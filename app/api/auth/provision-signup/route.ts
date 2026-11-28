@@ -11,6 +11,7 @@ import {
   type SupportedRole,
 } from "@/lib/completion-reminders";
 import { normalizePublisherCode } from "@/lib/affiliates/links";
+import { claimPublisherSignup, hasPublisherSignupAttribution } from "@/lib/affiliates/signup-attribution";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -1960,9 +1961,9 @@ export async function POST(request: NextRequest) {
       metadata.referred_by_code,
     );
 
-    const referralResolution = await resolveReferralCode(
-      submittedReferralCode,
-    );
+    const existingPublisherAttribution = verifiedUserId === userId && Boolean(submittedReferralCode)
+      && await hasPublisherSignupAttribution(userId);
+    const referralResolution = await resolveReferralCode(existingPublisherAttribution ? null : submittedReferralCode);
 
     const resolvedAmbassadorReferralCode =
       referralResolution.status === "resolved" &&
@@ -2098,6 +2099,9 @@ export async function POST(request: NextRequest) {
       intent: requestedIntent,
     });
 
+    const publisherAttributed = verifiedUserId === userId && (requestedIntent === "pet_parent" || requestedIntent === "both")
+      && referralResolution.status === "none" && (existingPublisherAttribution || await claimPublisherSignup(userId));
+
     // Growth Center 2.0 — first-party attributed signup event (idempotent).
     try {
       const { recordGrowthSignupAttribution } = await import(
@@ -2212,6 +2216,7 @@ export async function POST(request: NextRequest) {
       // by the provisioning RPC, not the code that referred them.
       referralCode: result.referral_code || null,
 
+      publisherAttributed,
       appliedReferral: {
         code: referral.submittedCode || null,
         applied: referral.applied,

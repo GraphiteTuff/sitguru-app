@@ -1,10 +1,11 @@
 import "server-only";
 
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { normalizePublisherCode } from "./links";
+import { hashPublisherClaim, publisherClaimCookie } from "./signup-attribution";
 
 function trackingKey() {
   const value = process.env.AFFILIATE_REFERRAL_HASH_KEY?.trim();
@@ -33,17 +34,29 @@ export async function recordPublisherVisit(code: string, channel: "link" | "qr" 
   const key = trackingKey();
   if (!normalized || !key) return;
 
-  const requestHeaders = await headers();
+  const [requestHeaders, cookieStore] = await Promise.all([headers(), cookies()]);
   const ip = (requestHeaders.get("x-vercel-forwarded-for") ??
     (process.env.NODE_ENV === "production" ? "" : "127.0.0.1")).split(",")[0].trim();
   if (!isIP(ip)) return;
 
   const day = new Date().toISOString().slice(0, 10);
   const fingerprint = createHmac("sha256", key).update([day, normalized, ip].join("|")).digest("hex");
-  const { error } = await supabaseAdmin.rpc("record_affiliate_publisher_visit", {
+  const priorClaim = cookieStore.get(publisherClaimCookie)?.value;
+  const token = priorClaim && /^[a-f0-9]{64}$/.test(priorClaim) ? null : randomBytes(32).toString("hex");
+  const { data, error } = await supabaseAdmin.rpc("record_affiliate_publisher_visit", {
     publisher_code: normalized,
     channel,
     fingerprint,
+    claim_hash: token ? hashPublisherClaim(token) : null,
   });
-  if (error) console.warn("[publisher link] recording failed", error.code);
+  if (error) {
+    console.warn("[publisher link] recording failed", error.code);
+    return;
+  }
+  if (typeof data === "number" && Number.isInteger(data) && data >= 1 && data <= 365 && token) {
+    cookieStore.set(publisherClaimCookie, token, {
+      path: "/", secure: process.env.NODE_ENV === "production", sameSite: "lax",
+      httpOnly: true, maxAge: data * 24 * 60 * 60,
+    });
+  }
 }

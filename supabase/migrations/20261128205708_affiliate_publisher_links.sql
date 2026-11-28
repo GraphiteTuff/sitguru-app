@@ -13,6 +13,13 @@ alter table public.affiliate_publisher_links enable row level security;
 revoke all on public.affiliate_publisher_links from public, anon, authenticated, service_role;
 grant select, insert on public.affiliate_publisher_links to service_role;
 
+alter table public.referral_clicks
+  add column publisher_claim_hash text check (publisher_claim_hash ~ '^[0-9a-f]{64}$'),
+  add column publisher_agreement_id uuid references public.affiliate_publisher_agreement_versions(id) on delete restrict;
+
+create unique index affiliate_publisher_click_claim_idx on public.referral_clicks (publisher_claim_hash)
+  where publisher_claim_hash is not null;
+
 create function public.set_affiliate_publisher_account_status(intake uuid, actor uuid, expected_revision integer, next_status text)
 returns void language plpgsql security invoker set search_path = ''
 as $$
@@ -109,48 +116,53 @@ end;
 $$;
 
 create function public.resolve_affiliate_publisher_link(publisher_code text)
-returns table (code_id uuid, display_name text, campaign text)
+returns table (code_id uuid, display_name text, campaign text, agreement_id uuid, attribution_days integer)
 language sql stable security invoker set search_path = ''
 as $$
-  select r.id, a.display_name, l.campaign
+  select r.id, a.display_name, l.campaign, v.id, v.attribution_days
     from public.affiliate_publisher_controls p
     join public.referral_codes r on r.code = upper(publisher_code) and r.status = 'inactive'
       and r.source = 'affiliate_publisher' and r.campaign_type = 'affiliate' and r.payout_eligible = false
     join public.affiliate_publisher_links l on l.referral_code_id = r.id
     join public.affiliates a on a.id = l.affiliate_id and a.status = 'active'
     join public.affiliate_publisher_intake i on i.affiliate_id = a.id and i.status = 'active'
-    join public.affiliate_publisher_agreement_acceptances aa on aa.accepted_by = a.user_id and aa.agreement_version_id = (
-      select v.id from public.affiliate_publisher_agreement_versions v
-        where v.affiliate_id = a.id order by v.version desc limit 1
+    join public.affiliate_publisher_agreement_versions v on v.id = (
+      select latest.id from public.affiliate_publisher_agreement_versions latest
+        where latest.affiliate_id = a.id order by latest.version desc limit 1
     )
+    join public.affiliate_publisher_agreement_acceptances aa on aa.accepted_by = a.user_id
+      and aa.agreement_version_id = v.id
     where p.singleton and p.referral_tracking
       and affiliate_publisher_private.verified_account(i.business_email) = a.user_id;
 $$;
 
-create function public.record_affiliate_publisher_visit(publisher_code text, channel text, fingerprint text)
-returns boolean language plpgsql security invoker set search_path = ''
+create function public.record_affiliate_publisher_visit(publisher_code text, channel text, fingerprint text, claim_hash text default null)
+returns integer language plpgsql security invoker set search_path = ''
 as $$
 declare
   link record;
 begin
   if channel is null or channel not in ('link','qr','email')
-    or fingerprint is null or fingerprint !~ '^[0-9a-f]{64}$' then return false; end if;
+    or fingerprint is null or fingerprint !~ '^[0-9a-f]{64}$'
+    or (claim_hash is not null and claim_hash !~ '^[0-9a-f]{64}$') then return null; end if;
   perform 1 from public.affiliate_publisher_controls where singleton and referral_tracking for share;
-  if not found then return false; end if;
+  if not found then return null; end if;
 
   select * into link from public.resolve_affiliate_publisher_link(publisher_code);
-  if not found then return false; end if;
+  if not found then return null; end if;
 
   perform pg_advisory_xact_lock(hashtextextended(link.code_id::text || ':' || fingerprint, 937147));
   if exists (
     select 1 from public.referral_clicks
     where referral_code_id = link.code_id and ip_hash = fingerprint and utm_source = 'affiliate_publisher'
       and created_at >= now() - interval '90 seconds'
-  ) then return false; end if;
+  ) then return null; end if;
 
-  insert into public.referral_clicks (referral_code_id, landing_page, utm_source, utm_medium, utm_campaign, ip_hash)
-    values (link.code_id, '/r/' || upper(publisher_code), 'affiliate_publisher', channel, link.campaign, fingerprint);
-  return true;
+  insert into public.referral_clicks
+    (referral_code_id, landing_page, utm_source, utm_medium, utm_campaign, ip_hash, publisher_claim_hash, publisher_agreement_id)
+    values (link.code_id, '/r/' || upper(publisher_code), 'affiliate_publisher', channel, link.campaign,
+      fingerprint, claim_hash, link.agreement_id);
+  return link.attribution_days;
 end;
 $$;
 
@@ -180,13 +192,13 @@ $$;
 revoke all on function public.set_affiliate_publisher_account_status(uuid,uuid,integer,text),
   public.create_affiliate_publisher_link(uuid,uuid,text),
   public.resolve_affiliate_publisher_link(text),
-  public.record_affiliate_publisher_visit(text,text,text),
+  public.record_affiliate_publisher_visit(text,text,text,text),
   public.list_affiliate_publisher_links(uuid)
   from public, anon, authenticated;
 grant execute on function public.set_affiliate_publisher_account_status(uuid,uuid,integer,text),
   public.create_affiliate_publisher_link(uuid,uuid,text),
   public.resolve_affiliate_publisher_link(text),
-  public.record_affiliate_publisher_visit(text,text,text),
+  public.record_affiliate_publisher_visit(text,text,text,text),
   public.list_affiliate_publisher_links(uuid)
   to service_role;
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readPayPalCaptureCost } from "@/lib/paypal/capture-evidence";
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -1282,6 +1283,9 @@ function buildPaymentLedgerPayload({
   const payerUserId = getBookingOwnerUserId(booking);
   const payeeUserId = getBookingGuruUserId(booking);
   const methodLabel = paymentMethodLabel(context.fundingSource);
+  const captureEvidence = paymentStatus === "paid" && event.id && event.event_type === "PAYMENT.CAPTURE.COMPLETED"
+    ? readPayPalCaptureCost(context.resource, context.captureId, financial.amountCents)
+    : null;
 
   return {
     payer_user_id: payerUserId,
@@ -1348,6 +1352,9 @@ function buildPaymentLedgerPayload({
       funding_source: context.fundingSource || "paypal",
       guru_net_cents: financial.guruNetCents,
       guru_payout_cents: financial.guruPayoutCents,
+      ...(captureEvidence ? {
+        paypal_capture_evidence: { ...captureEvidence, event_type: event.event_type, event_id: event.id },
+      } : {}),
       paypal_fee_cents: financial.paypalFeeCents,
       paypal_net_cents: financial.netAmountCents,
       summary: event.summary || null,

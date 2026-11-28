@@ -52,7 +52,7 @@ begin
     where l.id = link_id and r.status = 'inactive' and not r.payout_eligible;
 
   if exists (select 1 from public.resolve_affiliate_publisher_link(code))
-    or public.record_affiliate_publisher_visit(code, 'qr', repeat('a', 64)) then
+    or public.record_affiliate_publisher_visit(code, 'qr', repeat('a', 64)) is not null then
     raise exception 'Affiliate tracking ran with tracking disabled';
   end if;
 
@@ -60,10 +60,10 @@ begin
   if not exists (select 1 from public.resolve_affiliate_publisher_link(lower(code))) then
     raise exception 'Publisher code did not resolve';
   end if;
-  if not public.record_affiliate_publisher_visit(code, 'qr', repeat('a', 64)) then
+  if public.record_affiliate_publisher_visit(code, 'qr', repeat('a', 64)) is distinct from 30 then
     raise exception 'Eligible visit was not recorded';
   end if;
-  if public.record_affiliate_publisher_visit(code, 'email', repeat('a', 64)) then
+  if public.record_affiliate_publisher_visit(code, 'email', repeat('a', 64)) is not null then
     raise exception 'Repeated visit via another channel was recorded';
   end if;
   if not exists (select 1 from public.list_affiliate_publisher_links(owner_id) where visits = 1 and qr_visits = 1) then
@@ -72,7 +72,7 @@ begin
 
   perform public.set_affiliate_publisher_account_status(intake_id, staff, 2, 'paused');
   if exists (select 1 from public.resolve_affiliate_publisher_link(code))
-    or public.record_affiliate_publisher_visit(code, 'qr', repeat('b', 64)) then
+    or public.record_affiliate_publisher_visit(code, 'qr', repeat('b', 64)) is not null then
     raise exception 'Paused publisher retained referral tracking';
   end if;
 end;
