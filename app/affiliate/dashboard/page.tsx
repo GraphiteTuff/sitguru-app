@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import NotificationBell from "@/components/NotificationBell";
+import { PublisherReferralLinks } from "@/components/affiliates/PublisherReferralLinks";
 import { SiteAccountMenu } from "@/components/sitguru/SiteAccountMenu";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -9,7 +10,7 @@ import { acceptAffiliateAgreement } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AffiliateDashboardPage({ searchParams }: { searchParams: Promise<{ agreement?: string }> }) {
+export default async function AffiliateDashboardPage({ searchParams }: { searchParams: Promise<{ agreement?: string; links?: string }> }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Faffiliate%2Fdashboard");
@@ -27,7 +28,8 @@ export default async function AffiliateDashboardPage({ searchParams }: { searchP
   }
   if (!affiliates.length) notFound();
 
-  const status = (await searchParams).agreement;
+  const { agreement: status, links } = await searchParams;
+  const activeAccounts = affiliates.filter((affiliate) => affiliate.status === "active");
   const { data: profile } = await supabase
     .from("profiles")
     .select("first_name")
@@ -98,6 +100,7 @@ export default async function AffiliateDashboardPage({ searchParams }: { searchP
           );
         })}
       </section>
+      {activeAccounts.length > 0 && <PublisherReferralLinks actor={user.id} accounts={activeAccounts} result={links} />}
       <section className="space-y-3 rounded-2xl border border-emerald-100 bg-white p-4 sm:p-6">
         <h2 className="text-xl font-black">Resources and support</h2>
         <Link href="/contact" className="inline-flex min-h-11 items-center rounded-xl bg-emerald-800 px-4 font-semibold !text-white">Contact SitGuru</Link>

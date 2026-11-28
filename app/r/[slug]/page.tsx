@@ -2,6 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, BadgeCheck, Handshake, PawPrint, QrCode, ShieldCheck, Users } from "lucide-react";
 import { resolvePublicReferral, referralCampaign, referralSignupUrl } from "@/lib/referrals/public-referral";
+import { normalizePublisherCode } from "@/lib/affiliates/links";
+import { resolvePublisherVisit } from "@/lib/affiliates/publisher-visit";
+import { continuePublisherVisit } from "./publisher-actions";
 import { trackReferralClick } from "@/lib/referrals/trackReferralClick";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +21,25 @@ function fromQuery(params: Record<string, string | string[] | undefined>, key: s
 
 export default async function PublicReferralInvitation({ params, searchParams }: PageProps) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const publisherCode = normalizePublisherCode(slug);
+  if (publisherCode) {
+    const publisher = await resolvePublisherVisit(publisherCode);
+    if (!publisher) notFound();
+    const channel = fromQuery(query, "via");
+    return (
+      <main className="mx-auto max-w-2xl space-y-5 px-4 py-12 text-slate-950 sm:px-8">
+        <Link href="/" className="font-black text-emerald-900">SitGuru</Link>
+        <h1 className="break-words text-3xl font-black">{publisher.display_name} invites you to SitGuru</h1>
+        <p>Find local pet care. You can let SitGuru count this visit for the publisher, or find care without sharing the referral.</p>
+        <form action={continuePublisherVisit.bind(null, publisherCode, channel)} className="flex flex-wrap gap-3">
+          <button className="min-h-12 rounded-xl bg-emerald-800 px-4 font-bold !text-white">Continue with referral tracking</button>
+          <Link className="inline-flex min-h-12 items-center rounded-xl border border-emerald-200 px-4 font-bold text-emerald-900" href="/find-care">Find care without referral tracking</Link>
+        </form>
+        <Link className="inline-flex min-h-11 items-center font-semibold text-emerald-900 underline" href="/privacy">Privacy policy</Link>
+      </main>
+    );
+  }
+
   const referral = await resolvePublicReferral(slug);
   if (!referral) notFound();
 

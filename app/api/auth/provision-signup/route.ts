@@ -10,6 +10,7 @@ import {
   sendImmediateProfileCompletionNotice,
   type SupportedRole,
 } from "@/lib/completion-reminders";
+import { normalizePublisherCode } from "@/lib/affiliates/links";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -820,7 +821,7 @@ async function resolveReferralCode(
     };
   }
 
-  if (!isValidReferralCodeFormat(submittedCode)) {
+  if (normalizePublisherCode(submittedCode) || !isValidReferralCodeFormat(submittedCode)) {
     return {
       status: "invalid_format",
       submittedCode,

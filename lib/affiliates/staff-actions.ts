@@ -70,6 +70,25 @@ export async function submitAffiliateStaffForm(form: FormData) {
     redirect(path + "?result=saved&case=" + encodeURIComponent(data));
   }
 
+  if (form.get("intent") === "account_status") {
+    if (portal !== "admin") redirect(path + "?result=invalid");
+    const parsed = intakeRevision.omit({ note: true }).extend({
+      next_status: z.enum(["active", "paused"]),
+    }).safeParse(Object.fromEntries(form));
+    if (!parsed.success) redirect(path + "?result=invalid");
+
+    const { intake, revision, next_status } = parsed.data;
+    const { error } = await supabaseAdmin.rpc("set_affiliate_publisher_account_status", {
+      intake, actor: actor.id, expected_revision: revision, next_status,
+    });
+    if (error) {
+      console.error("[affiliate account status]", error.code);
+      const result = error.code === "40001" ? "conflict" : error.code === "42501" ? "agreement_required" : "write_failed";
+      redirect(path + "?result=" + result + "&case=" + intake);
+    }
+    redirect(path + "?result=saved&case=" + intake);
+  }
+
   if (form.get("intent") === "publish_agreement") {
     if (portal !== "admin") redirect(path + "?result=invalid");
     const parsed = agreementSchema.safeParse(Object.fromEntries(form));

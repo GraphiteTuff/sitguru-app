@@ -18,6 +18,7 @@ const results = {
   conflict: "Another staff member updated this record. Review the latest information before trying again.",
   invalid: "Check the required fields and try again.",
   verified_account_required: "Ask the applicant to verify a SitGuru account with their application email before publishing an agreement.",
+  agreement_required: "The verified affiliate owner must accept the latest agreement before activation.",
   existing_account: "An existing affiliate account must be reconciled before publishing this agreement.",
   invalid_visibility: "Public enrollment requires both public and staff visibility.",
   write_failed: "The update could not be saved. Try again later.",
@@ -205,6 +206,17 @@ export default async function AffiliateIntakeWorkspace({ portal, searchParams }:
               <button className={buttonClass} name="decision" value="approved">Approve for onboarding</button>
               <button className="min-h-11 rounded-xl border border-red-200 px-4 py-2 font-bold text-red-800" name="decision" value="rejected">Reject application</button>
             </div>
+          </form>
+        )}
+        {portal === "admin" && (currentStatus === "active" || (acceptedAt && (currentStatus === "onboarding" || currentStatus === "paused"))) && (
+          <form action={submitAffiliateStaffForm} className="space-y-3 border-t pt-4">
+            <h3 className="text-lg font-bold">Affiliate account</h3>
+            <input name="portal" type="hidden" value="admin" />
+            <input name="intent" type="hidden" value="account_status" />
+            <input name="intake" type="hidden" value={selected.id} />
+            <input name="revision" type="hidden" value={selected.revision} />
+            <input name="next_status" type="hidden" value={currentStatus === "active" ? "paused" : "active"} />
+            <button className={buttonClass}>{currentStatus === "active" ? "Pause account" : "Activate account"}</button>
           </form>
         )}
         {portal === "admin" && (currentStatus === "approved" || currentStatus === "onboarding") && (
