@@ -63,6 +63,10 @@ export async function submitPartnerApplication(
     };
   }
 
+  if (applicantType === "affiliate") {
+    return { ok: false, message: "Visit the Affiliate & Publisher Program to apply when enrollment is open." };
+  }
+
   if (!contactName) {
     return {
       ok: false,

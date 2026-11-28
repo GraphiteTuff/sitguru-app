@@ -110,6 +110,7 @@ export const HQ_NAV_SECTIONS: HqNavSection[] = [
       { label: "Referrals", href: "/admin/referrals", icon: "link" },
       { label: "Programs", href: "/admin/programs", icon: "programs" },
       { label: "Partners", href: "/admin/partners", icon: "partners" },
+      { label: "Affiliate & Publisher Program", href: "/admin/affiliates", icon: "partners" },
       { label: "Pet Events", href: "/admin/community/events", icon: "calendar" },
       { label: "Market Growth", href: "/admin/market-growth", icon: "map" },
       { label: "Email Updates", href: "/admin/email-updates", icon: "mail" },

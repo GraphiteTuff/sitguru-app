@@ -211,6 +211,7 @@ export async function notifyHqNewSignup(input: {
 }
 
 export async function notifyHqPartnerApplication(input: {
+  publisherIntake?: boolean;
   id?: string;
   applicantType?: string;
   name: string;
@@ -221,7 +222,7 @@ export async function notifyHqPartnerApplication(input: {
   const kind = text(input.applicantType).replace(/_/g, " ") || "partner";
   const who = text(input.businessName) || text(input.name) || "A new partner";
   const contact = text(input.email) || text(input.phone) || "No contact yet";
-  const href = text(input.id)
+  const href = input.publisherIntake ? "/admin/affiliates" : text(input.id)
     ? `/admin/partners/applications/${encodeURIComponent(text(input.id))}`
     : "/admin/partners/applications";
 

@@ -57,6 +57,7 @@ export const MANAGER_PORTAL_SIDEBAR = [
   { href: MANAGER_ROUTES.reads, label: "Reads & Media", match: "prefix" as const, group: "My Growth Work" },
   { href: MANAGER_ROUTES.communityStudio, label: "Community Studio", match: "prefix" as const, group: "My Growth Work" },
   { href: "/manager/community-studio/guru-match", label: "Guru Match & Share", match: "prefix" as const, group: "My Growth Work" },
+  { href: "/manager/affiliates", label: "Affiliate & Publisher Program", match: "prefix" as const, group: "My Growth Work" },
   { href: MANAGER_ROUTES.outreach, label: "Community Outreach", match: "prefix" as const, group: "My Growth Work" },
   { href: MANAGER_ROUTES.surveys, label: "Polls & Surveys", match: "prefix" as const, group: "My Growth Work" },
   { href: MANAGER_ROUTES.conversions, label: "Growth & Conversions", match: "prefix" as const, group: "My Growth Work" },
@@ -91,6 +92,7 @@ export const MANAGER_GROWTH_PREFIXES = [
   "/manager/reads",
   "/manager/gurus",
   "/manager/partners",
+  "/manager/affiliates",
   "/manager/results",
   "/manager/metrics",
 ] as const;

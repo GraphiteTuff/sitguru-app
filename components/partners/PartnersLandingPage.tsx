@@ -232,7 +232,7 @@ function PartnerReveal({
   );
 }
 
-export default function PartnersLandingPage() {
+export default function PartnersLandingPage({ showAffiliateEnrollment }: { showAffiliateEnrollment: boolean }) {
   const [track, setTrack] = useState<PartnerTrack>("local");
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -502,13 +502,9 @@ export default function PartnersLandingPage() {
                 >
                   ambassadors
                 </Link>
-                , and{" "}
-                <Link
-                  href="/affiliate-program"
-                  className="underline underline-offset-2"
-                >
-                  affiliates
-                </Link>
+                {showAffiliateEnrollment && (
+                  <> and <Link href="/affiliates" className="underline underline-offset-2">Affiliate &amp; Publisher Program</Link></>
+                )}
                 .
               </p>
             </div>

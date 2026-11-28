@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { getAffiliatePublisherControls } from "@/lib/affiliates/program";
+
+export const dynamic = "force-dynamic";
 import PartnersLandingPage from "@/components/partners/PartnersLandingPage";
 
 export const metadata: Metadata = {
@@ -10,6 +13,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function PartnerNetworkPage() {
-  return <PartnersLandingPage />;
+export default async function PartnerNetworkPage() {
+  const controls = await getAffiliatePublisherControls();
+  return <PartnersLandingPage showAffiliateEnrollment={controls.public_visibility && controls.public_enrollment} />;
 }

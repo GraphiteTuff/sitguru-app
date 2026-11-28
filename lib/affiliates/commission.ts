@@ -1,4 +1,4 @@
-/** Pure calculation only. Never authorizes a payout or establishes attribution. */
+/** Calculates whole cents from verified, transaction-level inputs. */
 export interface AffiliateCommissionInput {
   enabled: boolean;
   agreementActive: boolean;
@@ -9,19 +9,39 @@ export interface AffiliateCommissionInput {
   selfReferral: boolean;
   platformRevenueCents: number;
   processingCostCents: number;
+  approvedDeductionsCents?: number;
   rateBasisPoints: number;
 }
+
 export function calculateAffiliateCommission(input: AffiliateCommissionInput): number {
-  const { platformRevenueCents, processingCostCents, rateBasisPoints } = input;
-  if (![platformRevenueCents, processingCostCents, rateBasisPoints].every(n => Number.isSafeInteger(n) && n >= 0) || rateBasisPoints > 10000) {
+  const {
+    platformRevenueCents,
+    processingCostCents,
+    approvedDeductionsCents = 0,
+    rateBasisPoints,
+  } = input;
+  const amounts = [platformRevenueCents, processingCostCents, approvedDeductionsCents, rateBasisPoints];
+  if (amounts.some((cents) => !Number.isSafeInteger(cents) || cents < 0) || rateBasisPoints > 10_000) {
     throw new RangeError("Invalid commission inputs");
   }
-  if (!input.enabled || !input.agreementActive || !input.attributionVerified ||
-      !input.firstCompletedBooking || !input.paymentSettled ||
-      input.refundedOrDisputed || input.selfReferral) return 0;
-  const eligible = Math.max(0, platformRevenueCents - processingCostCents);
-  return Number(BigInt(eligible) * BigInt(rateBasisPoints) / BigInt(10000));
+
+  if (
+    input.enabled !== true ||
+    input.agreementActive !== true ||
+    input.attributionVerified !== true ||
+    input.firstCompletedBooking !== true ||
+    input.paymentSettled !== true ||
+    input.refundedOrDisputed !== false ||
+    input.selfReferral !== false
+  ) return 0;
+
+  const eligibleCents = BigInt(platformRevenueCents) - BigInt(processingCostCents) - BigInt(approvedDeductionsCents);
+  if (eligibleCents <= BigInt(0)) return 0;
+
+  return Number(eligibleCents * BigInt(rateBasisPoints) / BigInt(10_000));
 }
+
+/** Proposed terms for review. Signed agreements supply the actual terms. */
 export const proposedAffiliateDefaults = Object.freeze({
   publicEnrollmentEnabled: false,
   commissionsEnabled: false,
@@ -29,5 +49,6 @@ export const proposedAffiliateDefaults = Object.freeze({
   rateBasisPoints: 2000,
   attributionDays: 30,
   minimumPayoutCents: 2500,
+  payoutFrequency: "monthly",
   pilotDays: 90,
 });
