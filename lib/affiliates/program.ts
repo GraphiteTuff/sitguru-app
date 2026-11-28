@@ -62,3 +62,9 @@ export const researchFields = [
   ["market_alignment", "Market alignment"],
   ["recommendation", "Pilot recommendation"],
 ] as const;
+
+export function readAgreementAcceptance(embedded: unknown) {
+  const row: unknown = Array.isArray(embedded) ? embedded[0] : embedded;
+  if (!row || typeof row !== "object" || !("accepted_at" in row)) return null;
+  return typeof row.accepted_at === "string" ? row.accepted_at : null;
+}
