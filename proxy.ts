@@ -8,46 +8,13 @@ import {
 import {
   decideAdminPath,
   hasGrowthOnlyRole,
-  isGrowthAllowedAdminPath,
 } from "@/lib/admin/growth-paths";
-import { parsePortalAreas } from "@/lib/admin/portal-areas";
+import { resolveAdminIdentityForUser } from "@/lib/admin/identity";
 import {
   guruLookupOrFilter,
   isEligibleGuruProfile,
   shouldRepairMissingGuruRole,
 } from "@/lib/auth/guru-access";
-
-const ADMIN_PROFILE_ROLES = new Set([
-  "founder",
-  "owner",
-  "super_admin",
-  "admin",
-  "finance_admin",
-  "finance",
-  "accounting",
-  "bookkeeper",
-  "billing_admin",
-  "support_admin",
-  "operations",
-  "operations_admin",
-  "moderator",
-  "hr_admin",
-  "sales_admin",
-  "marketing_admin",
-  "social_community_manager",
-  "partner_admin",
-  "customer_service",
-  "guru_approvals_admin",
-  "developer_admin",
-  "executive_viewer",
-  "finance_viewer",
-  "support_viewer",
-  "marketing_viewer",
-  "tech_support_admin",
-  "technical_support",
-  "systems_admin",
-  "trust_safety_admin",
-]);
 
 function normalizeValue(value: string | null | undefined) {
   return String(value || "").trim().toLowerCase();
@@ -55,27 +22,6 @@ function normalizeValue(value: string | null | undefined) {
 
 function normalizeEmail(value: string | null | undefined) {
   return normalizeAdminEmail(value);
-}
-
-function getEnvAdminEmails() {
-  return String(
-    process.env.SITGURU_FINANCE_ADMIN_EMAILS || process.env.ADMIN_EMAILS || "",
-  )
-    .split(",")
-    .map((email) => normalizeEmail(email))
-    .filter(Boolean);
-}
-
-function isSuperUserEmail(email: string | null | undefined) {
-  return isHardcodedSuperUserEmail(email);
-}
-
-function isEnvAdminEmail(email: string | null | undefined) {
-  return getEnvAdminEmails().includes(normalizeEmail(email));
-}
-
-function isAdminProfileRole(role: string | null | undefined) {
-  return ADMIN_PROFILE_ROLES.has(normalizeValue(role));
 }
 
 function isAdminLoginPath(pathname: string) {
@@ -471,72 +417,24 @@ export async function proxy(request: NextRequest) {
   }
 
   const userEmail = normalizeEmail(user.email);
-  const isSuperUser = isSuperUserEmail(userEmail) || isEnvAdminEmail(userEmail);
+  const isSuperUser = Boolean(user.email_confirmed_at && isHardcodedSuperUserEmail(userEmail));
 
-  if (requiresAdminAccess && isSuperUser) {
-    return responseRef.current;
-  }
-
-  if (requiresAdminAccess && !isSuperUser) {
-    // Founder personal marketplace login may preview Ava Growth Workspace only —
-    // never full Admin HQ.
-    if (isFounderPersonalMarketplaceEmail(userEmail)) {
-      if (
-        pathname === "/admin" ||
-        pathname === "/admin/" ||
-        !isGrowthAllowedAdminPath(pathname)
-      ) {
-        const growthUrl = request.nextUrl.clone();
-        growthUrl.pathname = "/manager";
-        growthUrl.search = "";
-        return NextResponse.redirect(growthUrl);
-      }
-      return responseRef.current;
-    }
-
-    const [{ data: adminProfile }, { data: adminRoleRows }] = await Promise.all([
-      supabase
-        .from("profiles")
-        .select("id, email, role, account_type, is_active")
-        .eq("id", user.id)
-        .maybeSingle(),
-      supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id),
-    ]);
-
-    const profileRole = normalizeValue(adminProfile?.role);
-    const roleList = (adminRoleRows || [])
-      .map((row) => normalizeValue(row.role))
-      .filter(Boolean);
-    const profileActive = adminProfile?.is_active !== false;
-    const hasAdminRole =
-      profileActive &&
-      (isAdminProfileRole(profileRole) ||
-        roleList.some((role) => isAdminProfileRole(role)));
-
-    if (hasAdminRole) {
-      const growthOnly = hasGrowthOnlyRole([profileRole, ...roleList]);
-      const { data: hqAccess } = await supabase
-        .from("admin_user_access")
-        .select("portal_areas")
-        .eq("user_id", user.id)
-        .eq("is_active", true)
-        .maybeSingle();
+  if (requiresAdminAccess) {
+    const identity = await resolveAdminIdentityForUser(user);
+    if (identity?.canAccessAdmin) {
+      const growthOnly = hasGrowthOnlyRole([identity.role]);
       const decision = decideAdminPath({
         pathname,
+        isSuperUser: identity.isSuperUser,
         growthOnly,
-        portalAreas: parsePortalAreas(hqAccess?.portal_areas),
+        portalAreas: identity.portalAreas,
       });
-
       if (!decision.allowed) {
         const growthUrl = request.nextUrl.clone();
         growthUrl.pathname = decision.redirectTo;
         growthUrl.search = "";
         return NextResponse.redirect(growthUrl);
       }
-
       return responseRef.current;
     }
 

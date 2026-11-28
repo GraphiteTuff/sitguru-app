@@ -6,6 +6,7 @@ import { getAffiliatePublisherControls, intakeStatuses, readAgreementAcceptance,
 import { getAffiliateStaff } from "@/lib/affiliates/staff";
 import { submitAffiliateStaffForm } from "@/lib/affiliates/staff-actions";
 import { PublisherBookingPreflight } from "./PublisherBookingPreflight";
+import { PublisherFinanceDesk } from "./PublisherFinanceDesk";
 
 const inputClass = "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-950";
 const buttonClass = "inline-flex min-h-11 items-center rounded-xl bg-emerald-800 px-4 py-2 font-bold !text-white";
@@ -25,7 +26,7 @@ const results = {
   write_failed: "The update could not be saved. Try again later.",
 } as const;
 
-type Query = { status?: string; case?: string; search?: string; result?: string; booking?: string };
+type Query = { status?: string; case?: string; search?: string; result?: string; booking?: string; finance?: string };
 type Props = { portal: "manager" | "admin"; searchParams: Promise<Query> };
 
 export default async function AffiliateIntakeWorkspace({ portal, searchParams }: Props) {
@@ -128,7 +129,10 @@ export default async function AffiliateIntakeWorkspace({ portal, searchParams }:
         <div className={panelClass}><p>Awaiting review</p><p className="text-3xl font-black">{reviews.count}</p></div>
       </div>
       {programControls}
-      {portal === "admin" && <PublisherBookingPreflight booking={params.booking} />}
+      {portal === "admin" && <>
+        <PublisherBookingPreflight booking={params.booking} accrualEnabled={controls.commission_accrual} />
+        <PublisherFinanceDesk outcome={params.finance} isSuperUser={actor.isSuperUser} />
+      </>}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className={panelClass}>
           <h2 className="text-xl font-bold">Affiliate pipeline</h2>

@@ -1,5 +1,5 @@
+import { getAdminIdentity as getTrustedAdminIdentity } from "@/lib/admin/access";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -76,29 +76,6 @@ type ReportPayload = {
   sourceHealth: SourceStatus[];
   savedExportRecordId?: string | null;
 };
-
-const ADMIN_ROLES = [
-  "owner",
-  "super_admin",
-  "admin",
-  "finance_admin",
-  "finance",
-  "accounting",
-  "bookkeeper",
-  "operations",
-  "support_admin",
-  "moderator",
-];
-
-const FINANCE_ROLES = [
-  "owner",
-  "super_admin",
-  "admin",
-  "finance_admin",
-  "finance",
-  "accounting",
-  "bookkeeper",
-];
 
 const SOURCE_TABLES = [
   "bookings",
@@ -344,102 +321,9 @@ function sumRows(rows: AnyRow[]) {
   return rows.reduce((sum, row) => sum + Math.abs(getAmount(row)), 0);
 }
 
-function getEnvAdminEmails() {
-  return String(
-    process.env.SITGURU_FINANCE_ADMIN_EMAILS ||
-      process.env.ADMIN_EMAILS ||
-      process.env.NEXT_PUBLIC_ADMIN_EMAILS ||
-      "",
-  )
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-function hasAdminRole(role: string) {
-  return ADMIN_ROLES.includes(role.trim().toLowerCase());
-}
-
-function hasFinancialRole(role: string) {
-  return FINANCE_ROLES.includes(role.trim().toLowerCase());
-}
-
-async function safeRows<T>(
-  query: PromiseLike<{ data: unknown; error: unknown }>,
-  label: string,
-): Promise<T[]> {
-  try {
-    const result = await query;
-
-    if (result.error) {
-      console.warn(`Report generation query skipped for ${label}:`, result.error);
-      return [];
-    }
-
-    return Array.isArray(result.data) ? (result.data as T[]) : [];
-  } catch (error) {
-    console.warn(`Report generation query skipped for ${label}:`, error);
-    return [];
-  }
-}
-
 async function getAdminIdentity(): Promise<AdminIdentity | null> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) return null;
-
-  const userEmail = (user.email || "").toLowerCase();
-  const envAdminEmails = getEnvAdminEmails();
-
-  const profileChecks = await Promise.all([
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("admin_users")
-        .select("role,email,is_active,can_access_financials")
-        .eq("user_id", user.id)
-        .limit(1),
-      "admin_users_report_access",
-    ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("profiles")
-        .select("role,email,is_active,can_access_financials")
-        .eq("id", user.id)
-        .limit(1),
-      "profiles_report_access",
-    ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("users")
-        .select("role,email,is_active,can_access_financials")
-        .eq("id", user.id)
-        .limit(1),
-      "users_report_access",
-    ),
-  ]);
-
-  const profile = profileChecks.flat().find(Boolean) || {};
-  const role = asTrimmedString(profile.role) || "admin";
-  const active =
-    profile.is_active === undefined
-      ? true
-      : getOptionalBoolean(profile.is_active);
-  const explicitFinanceAccess = getOptionalBoolean(profile.can_access_financials);
-  const envAllowed = envAdminEmails.includes(userEmail);
-
-  return {
-    id: user.id,
-    email: userEmail,
-    role,
-    canAccessReports: active && (hasAdminRole(role) || envAllowed),
-    canAccessFinancials:
-      active && (hasFinancialRole(role) || explicitFinanceAccess || envAllowed),
-  };
+  const actor = await getTrustedAdminIdentity();
+  return actor ? { ...actor, canAccessReports: actor.canAccessAdmin } : null;
 }
 
 async function requireReportAdmin() {

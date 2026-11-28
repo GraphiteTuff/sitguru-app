@@ -1,6 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminUser } from "@/lib/supabase/admin";
+import { requireAdminUser } from "@/lib/admin/request-access";
 import { getPetParentReadiness } from "@/lib/pet-parent-readiness";
 
 type AuthUserSummary = {

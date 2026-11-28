@@ -2,7 +2,7 @@ begin;
 
 -- Evidence preview for authorized Finance users. This function does not post
 -- transactions or apply payout approvals.
-create function public.inspect_affiliate_publisher_booking(target_booking uuid)
+create function public.inspect_affiliate_publisher_booking(target_booking uuid, prior_commission uuid default null)
 returns jsonb language plpgsql stable security invoker set search_path = ''
 as $$
 declare
@@ -26,7 +26,7 @@ begin
   customer := coalesce(booking.pet_parent_id, booking.customer_id);
   if customer is null then return jsonb_build_object('status', 'customer_review'); end if;
 
-  select c.id, v.rate_basis_points, v.hold_days, a.user_id as publisher_user
+  select c.id, v.id as agreement_id, v.affiliate_id, v.rate_basis_points, v.hold_days, v.minimum_payout_cents, a.user_id as publisher_user
     into conversion
     from public.referral_conversions c
     join public.affiliate_publisher_agreement_versions v on v.id = c.publisher_agreement_id
@@ -41,7 +41,7 @@ begin
     return jsonb_build_object('status', 'attribution_unavailable');
   end if;
 
-  if exists (select 1 from public.commission_ledger where booking_id = target_booking)
+  if exists (select 1 from public.commission_ledger where booking_id = target_booking and id is distinct from prior_commission)
     or exists (select 1 from public.referral_commissions where booking_id = target_booking) then
     return jsonb_build_object('status', 'compensation_review');
   end if;
@@ -125,6 +125,11 @@ begin
   candidate := floor(greatest(0, payment.marketplace_support_cents - processing_cost)::numeric
     * conversion.rate_basis_points / 10000)::bigint;
   return jsonb_build_object('status', 'evidence_matched',
+    'conversion_id', conversion.id, 'agreement_id', conversion.agreement_id,
+    'affiliate_id', conversion.affiliate_id, 'recipient_id', conversion.publisher_user,
+    'payment_id', payment.id, 'booking_total_cents', payment.amount_cents,
+    'provider_reference', case when payment.provider = 'paypal' then payment.paypal_capture_id else payment.stripe_charge_id end,
+    'minimum_payout_cents', conversion.minimum_payout_cents,
     'payment_provider', payment.provider, 'platform_revenue_cents', payment.marketplace_support_cents,
     'processing_cost_cents', processing_cost,
     'candidate_commission_cents', candidate, 'rate_basis_points', conversion.rate_basis_points,
@@ -132,7 +137,7 @@ begin
 end;
 $$;
 
-revoke all on function public.inspect_affiliate_publisher_booking(uuid) from public, anon, authenticated;
-grant execute on function public.inspect_affiliate_publisher_booking(uuid) to service_role;
+revoke all on function public.inspect_affiliate_publisher_booking(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.inspect_affiliate_publisher_booking(uuid,uuid) to service_role;
 
 commit;

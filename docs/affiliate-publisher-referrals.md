@@ -15,4 +15,16 @@ Publisher visit recording requires `AFFILIATE_REFERRAL_HASH_KEY`. Set a random s
 
 The publisher landing page records a consented visit and keeps a first-party, HTTP-only claim cookie for the signed agreement window. Verified new Pet Parent signup paths can redeem that claim once into the existing conversion table. The conversion references the visit and the agreement. Unknown, expired, paused, previously attributed, and self-referral claims do not become publisher conversions.
 
-Booking reconciliation in Admin HQ can preview payment evidence for a completed, attributed booking. The preview requires one matching paid booking payment and either a settled Stripe processing record or verified PayPal capture evidence with a matching gross and net amount. Ambiguous first bookings, refunds, disputes, and existing commission records require review. Ledger posting, refund allocation, and payout settlement remain pending. Keep the production enrollment, referral tracking, accrual, and payout controls disabled through those release checks.
+## Finance review and activation
+
+Booking reconciliation in Admin HQ previews a completed, attributed booking. It requires one paid booking payment backed by either a settled Stripe processing record or a verified PayPal capture with matching gross and net amounts. Ambiguous first bookings, refunds, disputes, and existing compensation require review.
+
+Finance can post one pending commission per booking and signup conversion. Posting snapshots the agreement, source payment, Marketplace Support, processing cost, and integer-cents amount. The shared commission register and financial ledger record the liability. The agreement hold starts at posting and must elapse before approval. An unresolved partial refund or dispute puts the commission on hold and cancels an unpaid batch. A documented full refund or full chargeback adds a reversal. For a paid commission, the reversal records a recoverable amount and keeps the original payment record.
+
+Finance approves eligible monthly batches in the existing partner payout register after the signed minimum is reached. A second reviewer records the exact amount and reference from a confirmed transfer through an authorized workflow. This action never moves money. Automatic payouts remain disabled. If a transfer and refund cross in flight, Finance must reconcile the transfer and reversal as an exception before issuing another payment.
+
+## Release checks
+
+Review and back any legacy staff account with an active HQ assignment matched by authenticated user ID. Profile roles do not grant HQ or Finance access. Verified owner email bootstrap remains available.
+
+Run the migrations and end-to-end checks in a production-shaped isolated environment. Verify staff assignments, authorized publisher and customer signup, Stripe and PayPal events, refunds, and an approved synthetic payout. Apply this release with public enrollment, tracking, accrual, and payouts disabled. After approval, authorized staff can enable public enrollment separately. A Super Admin can enable referral tracking, then accrual, then manual payout processing in Program controls. Configure the server tracking key before enabling tracking.

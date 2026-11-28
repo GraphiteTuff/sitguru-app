@@ -1,5 +1,5 @@
+import { getAdminIdentity } from "@/lib/admin/access";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -152,24 +152,7 @@ type FinancialOverviewResponse = {
 
 type AnyRow = Record<string, unknown>;
 
-type AdminIdentity = {
-  id: string;
-  email: string;
-  role: string;
-  canAccessFinancials: boolean;
-};
-
 const BREAK_EVEN_TARGET = 1450000;
-
-const FINANCE_ROLES = [
-  "owner",
-  "super_admin",
-  "admin",
-  "finance_admin",
-  "finance",
-  "accounting",
-  "bookkeeper",
-];
 
 const TABLE_NAMES = [
   "admin_plaid_accounts",
@@ -600,22 +583,6 @@ function getPlaidEnvironment() {
   return process.env.PLAID_ENV?.trim() || "production";
 }
 
-function getEnvAdminEmails() {
-  return String(
-    process.env.SITGURU_FINANCE_ADMIN_EMAILS ||
-      process.env.ADMIN_EMAILS ||
-      process.env.NEXT_PUBLIC_ADMIN_EMAILS ||
-      "",
-  )
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-function hasFinancialRole(role: string) {
-  return FINANCE_ROLES.includes(role.trim().toLowerCase());
-}
-
 async function safeRows<T>(
   query: PromiseLike<{ data: unknown; error: unknown }>,
   label: string,
@@ -667,64 +634,6 @@ async function checkSource(table: string): Promise<SourceStatus> {
       message: "Table unavailable or not yet configured.",
     };
   }
-}
-
-async function getAdminIdentity(): Promise<AdminIdentity | null> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) return null;
-
-  const userEmail = (user.email || "").toLowerCase();
-  const envAdminEmails = getEnvAdminEmails();
-
-  const profileChecks = await Promise.all([
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("admin_users")
-        .select("role,email,is_active,can_access_financials")
-        .eq("user_id", user.id)
-        .limit(1),
-      "admin_users_financial_overview_access",
-    ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("profiles")
-        .select("role,email,is_active,can_access_financials")
-        .eq("id", user.id)
-        .limit(1),
-      "profiles_financial_overview_access",
-    ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("users")
-        .select("role,email,is_active,can_access_financials")
-        .eq("id", user.id)
-        .limit(1),
-      "users_financial_overview_access",
-    ),
-  ]);
-
-  const profile = (profileChecks.flat().find(Boolean) || {}) as AnyRow;
-  const role = asTrimmedString(profile.role) || "admin";
-  const active =
-    profile.is_active === undefined
-      ? true
-      : getOptionalBoolean(profile.is_active);
-  const explicitFinanceAccess = getOptionalBoolean(profile.can_access_financials);
-  const envAllowed = envAdminEmails.includes(userEmail);
-
-  return {
-    id: user.id,
-    email: userEmail,
-    role,
-    canAccessFinancials:
-      active && (hasFinancialRole(role) || explicitFinanceAccess || envAllowed),
-  };
 }
 
 function getNewestProductionItemIds(items: AnyRow[]) {

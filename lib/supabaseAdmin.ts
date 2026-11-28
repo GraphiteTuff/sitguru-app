@@ -9,7 +9,7 @@
 export {
   createSupabaseAdminClient,
   getBearerToken,
-  requireAdminUser,
   requireAuthenticatedUser,
   supabaseAdmin,
 } from "@/lib/supabase/admin";
+export { requireAdminUser } from "@/lib/admin/request-access";

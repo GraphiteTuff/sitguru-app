@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminUser } from "@/lib/supabase/admin";
+import { requireAdminUser } from "@/lib/admin/request-access";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 
 function mapAuthErrorStatus(message: string) {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { submitPublisherFinanceAction } from "@/lib/affiliates/finance-actions";
 
 const statusText = {
   booking_unavailable: "Booking unavailable.",
@@ -26,7 +27,7 @@ const evidence = z.object({
 
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-export async function PublisherBookingPreflight({ booking }: { booking?: string }) {
+export async function PublisherBookingPreflight({ booking, accrualEnabled }: { booking?: string; accrualEnabled: boolean }) {
   const bookingId = z.string().uuid().safeParse(booking);
   const result = bookingId.success ? await supabaseAdmin.rpc("inspect_affiliate_publisher_booking", { target_booking: bookingId.data }) : null;
   const match = evidence.safeParse(result?.data);
@@ -55,6 +56,13 @@ export async function PublisherBookingPreflight({ booking }: { booking?: string 
             <div><dt>Commission estimate</dt><dd className="font-bold">{currency.format(match.data.candidate_commission_cents / 100)}</dd></div>
             <div><dt>Agreement hold</dt><dd className="font-bold">{match.data.hold_days} days</dd></div>
           </dl>
+          {accrualEnabled && bookingId.success && match.data.candidate_commission_cents > 0 && (
+            <form action={submitPublisherFinanceAction}>
+              <input type="hidden" name="intent" value="post" />
+              <input type="hidden" name="booking" value={bookingId.data} />
+              <button className="inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-3 font-semibold !text-white">Post pending commission</button>
+            </form>
+          )}
         </div>
       )}
     </section>
