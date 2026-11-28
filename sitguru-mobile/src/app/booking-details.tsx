@@ -369,7 +369,7 @@ export default function BookingDetailsScreen() {
     }
 
     if (bookingView.fees !== null) {
-      rows.push({ label: 'Service fee', value: formatUsd(bookingView.fees) });
+      rows.push({ label: 'Marketplace Support', value: formatUsd(bookingView.fees) });
     }
 
     if (bookingView.credit !== null && bookingView.credit > 0) {

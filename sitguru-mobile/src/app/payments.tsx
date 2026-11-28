@@ -92,7 +92,7 @@ type BookingSummary = {
   subtotalCents: number | null;
   additionalPetCents: number;
   discountCents: number;
-  /** Null until the server confirms the marketplace fee for this booking. */
+  /** Null until the server confirms Marketplace Support for this booking. */
   sitguruFeeCents: number | null;
   sitguruFeePercent: number | null;
   creditsCents: number;
@@ -1272,7 +1272,7 @@ export default function PaymentsScreen() {
 
   /*
     Tip percentages apply to the service subtotal, matching the percentage
-    math in the checkout API. A tip is never charged on the SitGuru fee.
+    math in the checkout API. A tip is never applied to Marketplace Support.
   */
   const tipBaseCents =
     preview !== null
@@ -2141,7 +2141,7 @@ export default function PaymentsScreen() {
                       ? 'This booking has a confirmed payment. Open the receipt or booking details below.'
                       : accepted
                         ? breakdown.totalBeforeTaxCents === null
-                          ? 'SitGuru confirms the service fee and your final total on the secure checkout page.'
+                          ? 'You’ll see Marketplace Support and your final total at checkout.'
                           : 'The booking is accepted and ready for SitGuru Checkout. Sales tax, if any, is added by Stripe.'
                         : 'No payment is due yet. The Pay button appears after the Guru accepts and the final amount is confirmed.'}
               </Text>
@@ -2339,10 +2339,10 @@ export default function PaymentsScreen() {
                   </Text>
                   <Text style={styles.body}>
                     {breakdown.source === 'server'
-                      ? 'These amounts came straight from the SitGuru payment server, so the pre-tax total below is what Stripe will collect.'
+                      ? 'This is your confirmed total before any applicable tax.'
                       : breakdown.source === 'booking'
-                        ? 'These amounts come from your booking record. SitGuru re-confirms the service fee the moment checkout opens, and the confirmed figures replace the ones below.'
-                        : 'This booking does not carry a confirmed SitGuru service fee yet, so no total is shown here. Your exact amount appears on the secure checkout page before you pay anything.'}
+                        ? 'This estimate comes from your booking. You’ll see the confirmed Marketplace Support amount at checkout.'
+                        : 'You’ll see the confirmed Marketplace Support amount and your exact total before you pay.'}
                   </Text>
                 </View>
               ) : null}
@@ -2359,8 +2359,8 @@ export default function PaymentsScreen() {
               <InfoRow
                 label={
                   breakdown.feePercent
-                    ? `SitGuru service fee (${breakdown.feePercent}%)`
-                    : 'SitGuru service fee'
+                    ? `Marketplace Support (${breakdown.feePercent}%)`
+                    : 'Marketplace Support'
                 }
                 value={
                   booking ? formatOrUnknown(breakdown.feeCents) : 'Not available'

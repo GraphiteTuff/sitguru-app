@@ -192,7 +192,7 @@ const LESSONS: Lesson[] = [
   {
     id: 'earnings',
     category: 'earnings',
-    title: 'Understand earnings and marketplace fees',
+    title: 'Understand earnings and Marketplace Support',
     description:
       'Know how booking totals, fees, adjustments, tips, and payouts are shown.',
     duration: '6 min',

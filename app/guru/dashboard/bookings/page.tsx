@@ -157,6 +157,8 @@ const NOTE_LABELS = [
   "Medications",
   "Pet notes",
   "Emergency / special instructions",
+  "Marketplace Support estimate",
+  "Marketplace Support amount",
   "Customer-facing SitGuru marketplace fee estimate",
   "SitGuru marketplace fee estimate",
   "SitGuru marketplace fee amount",
@@ -709,16 +711,17 @@ function buildNoteSections(booking: BookingRow): NoteSection[] {
 
   const paymentSummary: NoteItem[] = [
     {
-      label: "Marketplace fee",
+      label: "Marketplace Support",
       value:
         getFirstNoteValue(values, [
+          "Marketplace Support estimate",
           "Customer-facing SitGuru marketplace fee estimate",
           "SitGuru marketplace fee estimate",
         ]) || "Not provided",
     },
     {
-      label: "Marketplace fee amount",
-      value: getFirstNoteValue(values, ["SitGuru marketplace fee amount"]) || "Not provided",
+      label: "Marketplace Support amount",
+      value: getFirstNoteValue(values, ["Marketplace Support amount", "SitGuru marketplace fee amount"]) || "Not provided",
     },
     {
       label: "Guru tip",
