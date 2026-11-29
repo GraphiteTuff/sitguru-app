@@ -3587,21 +3587,25 @@ function ServiceAreaCard({
 
 function PhotoGallery({ name, photos }: { name: string; photos: string[] }) {
   return (
-    <div className="rounded-[2rem] border border-emerald-100 bg-white p-6 shadow-sm">
-      <h2 className="text-2xl font-black text-slate-950">Photo gallery</h2>
+    <section aria-labelledby="guru-gallery-title" className="rounded-[2rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
+      <h2 id="guru-gallery-title" className="text-2xl font-black text-slate-950">Life with Pets</h2>
+      <p className="mt-2 text-sm text-slate-600">Get to know {name} and their love for animals.</p>
       {photos.length ? (
         <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {photos.map((photo) => (
-            <li key={photo} className="relative aspect-square overflow-hidden rounded-2xl bg-emerald-50">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo} alt="" className="absolute inset-0 h-full w-full bg-white object-cover object-center" />
+          {photos.map((photo, index) => (
+            <li key={photo} className="overflow-hidden rounded-2xl border border-emerald-100 bg-slate-50">
+              <a href={photo} target="_blank" rel="noopener noreferrer" aria-label={`Open photo ${index + 1} of ${name} at full size in a new tab`} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo} alt={`${name}'s gallery photo ${index + 1}`} loading="lazy" className="aspect-[4/3] w-full object-contain" />
+                <span className="block px-2 py-3 text-center text-xs font-semibold text-slate-700">View full photo</span>
+              </a>
             </li>
           ))}
         </ul>
       ) : (
         <p className="mt-3 text-sm font-semibold leading-6 text-slate-600">Photos will show here when {name} adds them.</p>
       )}
-    </div>
+    </section>
   );
 }
 
