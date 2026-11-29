@@ -4,8 +4,7 @@ const branch = process.env.VERCEL_GIT_COMMIT_REF || "unknown";
 const environment = process.env.VERCEL_ENV || "unset";
 console.log(`Deploy check: ref=${branch} env=${environment}`);
 
-// Do not skip the production source branch here. Preview deployments of that
-// branch still fail in verify-deployment-environment.mjs, so they cannot publish.
+// Do not skip sitguru-main. Vercel labels some of those deployments as preview.
 if (process.env.VERCEL_GIT_COMMIT_REF === "sitguru-main") {
   console.log("Production source branch may build.");
   process.exit(1);
