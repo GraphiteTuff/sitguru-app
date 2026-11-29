@@ -1302,7 +1302,7 @@ function GuruResultPhoto({
   const showPhoto = Boolean(photoUrl) && !imageFailed;
 
   return (
-    <div className="relative h-[320px] w-full shrink-0 overflow-hidden bg-slate-100 sm:h-[380px] md:h-auto md:min-h-[360px] md:w-[210px] md:self-stretch xl:w-[240px]">
+    <div className="relative h-[clamp(140px,30dvh,250px)] w-full shrink-0 overflow-hidden bg-slate-100 sm:h-[300px] md:h-auto md:min-h-[360px] md:w-[210px] md:self-stretch xl:w-[240px]">
       {showPhoto ? (
         <img
           src={photoUrl}
@@ -2866,12 +2866,12 @@ function SearchPageContent() {
                           guruName={guruName}
                         />
 
-                        <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5 lg:p-6">
+                        <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-5 lg:p-6">
                           <div className="min-h-0 flex-1">
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div className="flex flex-col gap-1.5 sm:gap-3 sm:flex-row sm:items-start sm:justify-between">
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <h2 className="line-clamp-2 text-2xl font-bold leading-tight text-slate-950 sm:text-3xl">
+                                  <h2 className="line-clamp-2 text-xl font-bold leading-tight text-slate-950 sm:text-3xl">
                                     {guruName}
                                   </h2>
 
@@ -2940,29 +2940,29 @@ function SearchPageContent() {
                               </div>
 
                               <div className="grid shrink-0 grid-cols-2 gap-2 sm:min-w-[160px]">
-                                <div className="rounded-2xl bg-slate-50 px-3 py-2.5 text-center">
+                                <div className="rounded-2xl bg-slate-50 px-2 py-1 text-center sm:px-3 sm:py-2.5">
                                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                                     Rating
                                   </div>
-                                  <div className="mt-1 text-lg font-bold text-slate-900">
+                                  <div className="text-base font-bold sm:mt-1 sm:text-lg text-slate-900">
                                     {guruRating > 0
                                       ? guruRating.toFixed(1)
                                       : "New"}
                                   </div>
                                 </div>
 
-                                <div className="rounded-2xl bg-slate-50 px-3 py-2.5 text-center">
+                                <div className="rounded-2xl bg-slate-50 px-2 py-1 text-center sm:px-3 sm:py-2.5">
                                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                                     Reviews
                                   </div>
-                                  <div className="mt-1 text-lg font-bold text-slate-900">
+                                  <div className="text-base font-bold sm:mt-1 sm:text-lg text-slate-900">
                                     {guru.review_count || 0}
                                   </div>
                                 </div>
                               </div>
                             </div>
 
-                            <div className="mt-4 flex max-h-[66px] flex-wrap gap-2 overflow-hidden text-sm text-slate-700">
+                            <div className="mt-2 flex max-h-[34px] sm:mt-4 sm:max-h-[66px] flex-wrap gap-2 overflow-hidden text-sm text-slate-700">
                               <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-bold text-emerald-800">
                                 {guruRateDisplay.primary}
                                 {guruRateDisplay.primary === "Custom quote" ||
@@ -2975,19 +2975,19 @@ function SearchPageContent() {
                                 ) : null}
                               </span>
 
-                              <span className="rounded-full border border-slate-200 bg-white px-3 py-1 font-medium">
+                              <span className="hidden rounded-full border border-slate-200 bg-white px-3 py-1 font-medium sm:inline">
                                 {guru.experience_years
                                   ? `${guru.experience_years}+ years experience`
                                   : "More about my experience coming soon"}
                               </span>
 
-                              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-bold text-emerald-800">
+                              <span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-bold text-emerald-800 sm:inline">
                                 Accepts care within {guruRadius} mi
                               </span>
                             </div>
 
                             {services.length > 0 ? (
-                              <div className="mt-4 flex max-h-[62px] flex-wrap gap-2 overflow-hidden">
+                              <div className="mt-2 flex max-h-[30px] sm:mt-4 sm:max-h-[62px] flex-wrap gap-2 overflow-hidden">
                                 {visibleServices.map((service) => (
                                   <span
                                     key={service}
@@ -3005,7 +3005,7 @@ function SearchPageContent() {
                               </div>
                             ) : null}
 
-                            <div className="mt-4">
+                            <div className="hidden sm:mt-4 sm:block">
                               {guru.bio ? (
                                 <p className="line-clamp-2 text-sm leading-6 text-slate-600 sm:text-base">
                                   {guru.bio}
@@ -3020,14 +3020,14 @@ function SearchPageContent() {
                             </div>
                           </div>
 
-                          <div className="mt-5 grid grid-cols-2 gap-3">
+                          <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3">
                             <Link
                               href={getGuruHref(guru)}
                               prefetch={true}
                               onClick={() =>
                                 trackGuruProfileClick(guru, `Meet ${guruFirstName}`)
                               }
-                              className="inline-flex min-h-[58px] items-center justify-center rounded-2xl border-2 border-emerald-700 bg-white px-2 py-3 text-sm font-black text-emerald-800 transition hover:bg-slate-50"
+                              className="inline-flex min-h-[44px] sm:min-h-[58px] items-center justify-center rounded-2xl border-2 border-emerald-700 bg-white px-2 py-2 sm:py-3 text-sm font-black text-emerald-800 transition hover:bg-slate-50"
                             >
                               Meet {guruFirstName}
                             </Link>
@@ -3037,7 +3037,7 @@ function SearchPageContent() {
                                 type="button"
                                 disabled
                                 aria-disabled="true"
-                                className="inline-flex min-h-[58px] cursor-not-allowed items-center justify-center rounded-2xl bg-emerald-600 px-2 py-3 text-sm font-black text-white opacity-55"
+                                className="inline-flex min-h-[44px] sm:min-h-[58px] cursor-not-allowed items-center justify-center rounded-2xl bg-emerald-600 px-2 py-2 sm:py-3 text-sm font-black text-white opacity-55"
                               >
                                 {bookingButtonLabel}
                               </button>
@@ -3053,7 +3053,7 @@ function SearchPageContent() {
                                 onClick={() => {
                                   trackBookingCtaClick(guru);
                                 }}
-                                className="inline-flex min-h-[58px] items-center justify-center rounded-2xl bg-gradient-to-r from-orange-500 to-[#ff7200] px-2 py-3 text-sm font-black text-white transition hover:from-orange-600 hover:to-orange-500"
+                                className="inline-flex min-h-[44px] sm:min-h-[58px] items-center justify-center rounded-2xl bg-gradient-to-r from-orange-500 to-[#ff7200] px-2 py-2 sm:py-3 text-sm font-black text-white transition hover:from-orange-600 hover:to-orange-500"
                               >
                                 {bookingButtonLabel}
                               </Link>
