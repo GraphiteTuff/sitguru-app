@@ -20,7 +20,9 @@ declare
   batch_status text;
 begin
   insert into auth.users (id,email,email_confirmed_at) values
-    (owner_id,'publisher@example.invalid',now()),(finance_one,'finance1@example.invalid',now()),(finance_two,'finance2@example.invalid',now());
+    (owner_id,'publisher@example.invalid',now()),(customer,'customer@example.invalid',now()),
+    (finance_one,'finance1@example.invalid',now()),(finance_two,'finance2@example.invalid',now());
+  insert into public.gurus (id) values ('fc2430e2-b33f-446c-8592-d1432f843dca');
   insert into public.affiliates(user_id, display_name, email, status) values (owner_id,'Fixture Publisher','publisher@example.invalid','active') returning id into affiliate_key;
   insert into public.affiliate_publisher_intake(organization_name,business_email,status,affiliate_id)
     values ('Fixture Publisher','publisher@example.invalid','active',affiliate_key);
@@ -33,12 +35,13 @@ begin
   insert into public.referral_clicks(referral_code_id,publisher_agreement_id) values(code_key,agreement_key) returning id into click_key;
   insert into public.referral_conversions(referred_user_id,referral_code_id,conversion_type,status,publisher_click_id,publisher_agreement_id)
     values(customer,code_key,'customer_signup','pending',click_key,agreement_key);
-  insert into public.bookings(customer_id,status,payment_status) values(customer,'completed','paid') returning id into booking_key;
+  insert into public.bookings(customer_id,sitter_id,status,booking_status,payment_status)
+    values(customer,'fc2430e2-b33f-446c-8592-d1432f843dca','completed','completed','paid') returning id into booking_key;
   insert into public.booking_payments(booking_id,customer_id,provider,currency,status,paid_at,amount_cents,marketplace_support_cents,stripe_charge_id)
     values(booking_key::text,customer,'stripe','usd','paid',now(),20000,3000,'ch_affiliate_fixture') returning id into payment_key;
   insert into public.stripe_transactions
-    (stripe_charge_id,currency,type,status,amount_cents,fee_cents,net_cents,available_on)
-    values('ch_affiliate_fixture','usd','payment','paid',20000,600,19400,current_date);
+    (stripe_transaction_id,stripe_charge_id,currency,type,status,amount_cents,fee_cents,net_cents,available_on)
+    values('ch_affiliate_fixture','ch_affiliate_fixture','usd','payment','paid',20000,600,19400,current_date);
 
   if public.post_affiliate_publisher_commission(booking_key,finance_one)->>'status' is distinct from 'disabled' then
     raise exception 'Commission posted with flag off';

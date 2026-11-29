@@ -17,6 +17,7 @@ const internshipStaging = {
   VERCEL_GIT_COMMIT_SHA: "a".repeat(40),
   SITGURU_PREVIEW_RELEASE_SHA: "a".repeat(40),
 };
+const affiliateStaging = { ...internshipStaging, VERCEL_GIT_COMMIT_REF: "feature/affiliate-publisher-program" };
 test("internship Preview requires its staging project and an approved release SHA", () => {
   assert.equal(deploymentEnvironmentError(internshipStaging), null);
   assert.ok(deploymentEnvironmentError({ ...internshipStaging, VERCEL_GIT_COMMIT_SHA: "b".repeat(40) }));
@@ -26,6 +27,16 @@ test("internship Preview requires its staging project and an approved release SH
 test("isolated branch preview can build only after explicit opt-in", () => {
   assert.equal(previewEnvironmentError(safe), null);
   for (const key of ["SITGURU_ENABLE_SAFE_PREVIEW", "SITGURU_ISOLATED_BACKEND", "SUPABASE_SERVICE_ROLE_KEY"]) assert.ok(previewEnvironmentError({ ...safe, [key]: "" }));
+});
+test("affiliate Preview requires SitGuru Staging, the approved commit, and staging-only credentials", () => {
+  assert.equal(deploymentEnvironmentError(affiliateStaging), null);
+  for (const overrides of [
+    { SITGURU_PREVIEW_RELEASE_SHA: "b".repeat(40) },
+    { SITGURU_PREVIEW_SUPABASE_REF: safe.SITGURU_PREVIEW_SUPABASE_REF, NEXT_PUBLIC_SUPABASE_URL: safe.NEXT_PUBLIC_SUPABASE_URL },
+    { SUPABASE_SERVICE_ROLE_KEY: "" },
+    { PAYPAL_CLIENT_SECRET: "synthetic-live-key" },
+    { VERCEL_ENV: "production" },
+  ]) assert.ok(deploymentEnvironmentError({ ...affiliateStaging, ...overrides }));
 });
 test("production, other branches, and production backend remain blocked", () => {
   assert.ok(previewEnvironmentError({ ...safe, VERCEL_ENV: "production" }));
@@ -53,6 +64,7 @@ test('Vercel command exit codes skip unsafe previews and reject forced builds', 
   for (const [env, ignore, build] of [
     [{VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:'sitguru-main'},1,0],
     [internshipStaging,1,0],
+    [affiliateStaging,1,0],
     [{...internshipStaging,RESEND_API_KEY:'synthetic-live-key'},0,1],
     [{...internshipStaging,SUPABASE_SERVICE_ROLE_KEY:''},0,1],
   ]) {

@@ -25,6 +25,10 @@ Finance approves eligible monthly batches in the existing partner payout registe
 
 ## Release checks
 
-Review and back any legacy staff account with an active HQ assignment matched by authenticated user ID. Profile roles do not grant HQ or Finance access. Verified owner email bootstrap remains available.
+Profile roles do not grant HQ or Finance access. The 13 legacy admin profiles reviewed for this release had no matching Auth user by ID or email and no staff approval history. The verified owner accounts and Ava's active Growth assignment are available for staff verification.
+
+SitGuru Staging (`ehdvngkqddttcwhjubwu`) has a schema-only baseline for the shared affiliate, referral and Finance tables. Apply the program migrations there in order and run the rollback-only tests in `supabase/tests`. The staging baseline limits access to the server role and contains no copied production records or legacy integration automation.
+
+The protected affiliate Preview requires branch-scoped staging Supabase credentials, `SITGURU_ENABLE_SAFE_PREVIEW=true`, `SITGURU_ISOLATED_BACKEND=true`, `SITGURU_PREVIEW_SUPABASE_REF=ehdvngkqddttcwhjubwu`, and `SITGURU_PREVIEW_RELEASE_SHA` set to the approved commit. Provision the staging publishable and service-role credentials directly in Vercel and keep payment and notification credentials out of Preview.
 
 Run the migrations and end-to-end checks in a production-shaped isolated environment. Verify staff assignments, authorized publisher and customer signup, Stripe and PayPal events, refunds, and an approved synthetic payout. Apply this release with public enrollment, tracking, accrual, and payouts disabled. After approval, authorized staff can enable public enrollment separately. A Super Admin can enable referral tracking, then accrual, then manual payout processing in Program controls. Configure the server tracking key before enabling tracking.

@@ -5,7 +5,9 @@ set local role authenticated;
 do $$
 declare
   member uuid := gen_random_uuid();
+  attempted_staff uuid := gen_random_uuid();
 begin
+  perform set_config('request.jwt.claim.sub', member::text, true);
   insert into public.profiles(id,role) values (member,'customer');
   update public.profiles set role = 'both' where id = member;
   begin
@@ -14,7 +16,8 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    insert into public.profiles(id,role) values (gen_random_uuid(),'finance_admin');
+    perform set_config('request.jwt.claim.sub', attempted_staff::text, true);
+    insert into public.profiles(id,role) values (attempted_staff,'super_admin');
     raise exception 'A member inserted a staff role';
   exception when insufficient_privilege then null;
   end;

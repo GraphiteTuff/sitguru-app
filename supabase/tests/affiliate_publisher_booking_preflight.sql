@@ -1,6 +1,11 @@
 -- Run only with synthetic payment and booking fixtures.
 begin;
 
+insert into auth.users (id, email, email_confirmed_at) values
+  ('fc2430e2-b33f-446c-8592-d1432f843dc6', 'publisher@example.invalid', now()),
+  ('fc2430e2-b33f-446c-8592-d1432f843dc7', 'customer@example.invalid', now());
+insert into public.gurus (id) values ('fc2430e2-b33f-446c-8592-d1432f843dca');
+
 set local role service_role;
 do $$
 declare
@@ -29,8 +34,8 @@ begin
   insert into public.referral_conversions
     (referred_user_id, referral_code_id, conversion_type, status, publisher_click_id, publisher_agreement_id)
     values (customer, code_id, 'customer_signup', 'pending', click_id, agreement_id);
-  insert into public.bookings (customer_id, status, payment_status)
-    values (customer, 'completed', 'paid') returning id into booking_id;
+  insert into public.bookings (customer_id, sitter_id, status, booking_status, payment_status)
+    values (customer, 'fc2430e2-b33f-446c-8592-d1432f843dca', 'completed', 'completed', 'paid') returning id into booking_id;
 
   if public.inspect_affiliate_publisher_booking(booking_id)->>'status' is distinct from 'payment_review' then
     raise exception 'Missing payment did not fail closed';
@@ -46,8 +51,8 @@ begin
   insert into public.stripe_balance_transactions (stripe_balance_transaction_id, stripe_source_id)
     values ('txn_fixture', 'ch_fixture');
   insert into public.stripe_transactions
-    (stripe_balance_transaction_id, currency, type, status, amount_cents, fee_cents, net_cents, available_on)
-    values ('txn_fixture', 'usd', 'payment', 'paid', 20000, 600, 19400, current_date);
+    (stripe_transaction_id, stripe_balance_transaction_id, currency, type, status, amount_cents, fee_cents, net_cents, available_on)
+    values ('ch_fixture', 'txn_fixture', 'usd', 'payment', 'paid', 20000, 600, 19400, current_date);
   result := public.inspect_affiliate_publisher_booking(booking_id);
   if result->>'status' is distinct from 'evidence_matched' or (result->>'candidate_commission_cents')::integer is distinct from 480 then
     raise exception 'Commission evidence does not match integer cents fixture';
