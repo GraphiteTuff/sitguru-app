@@ -55,6 +55,7 @@ const PORTAL_AREA_PREFIXES: Record<AdminNavModule, readonly string[]> = {
     "/admin/bookings",
     "/admin/petparents",
     "/admin/gurus",
+    "/admin/guru-gallery",
     "/admin/ambassadors",
     "/admin/hr",
     "/admin/ambassador-training",

@@ -1,0 +1,509 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { loadGuruProfileForUser } from "@/lib/gurus/load-guru-profile-for-user";
+import { GalleryError } from "@/lib/guru-gallery/http";
+import {
+  GALLERY_BUCKET,
+  MAX_GALLERY_PHOTOS,
+  MAX_GALLERY_VIDEOS,
+  SIGNED_URL_SECONDS,
+  activeCount,
+  additionError,
+  assignSortOrders,
+  compareGalleryItems,
+  extensionForMime,
+  friendlyGalleryError,
+  galleryStoragePath,
+  isOwnerStoragePath,
+  isUuid,
+  kindForMime,
+  maxBytesForKind,
+  mimeFromExtension,
+  normalizeMimeType,
+  sanitizeCaption,
+  sanitizeModerationNote,
+  visiblePublicItems,
+  type GalleryKind,
+  type GalleryStatus,
+} from "@/lib/guru-gallery/policy";
+import type { GalleryItem, PublicGalleryItem } from "@/lib/guru-gallery/types";
+
+type GalleryRow = {
+  id: string;
+  guru_id: string;
+  user_id: string;
+  media_kind: GalleryKind;
+  caption: string | null;
+  storage_bucket: string;
+  storage_path: string;
+  mime_type: string;
+  file_name: string | null;
+  file_size: number;
+  sort_order: number;
+  is_cover: boolean;
+  status: GalleryStatus;
+  moderation_note: string | null;
+  moderated_at: string | null;
+  created_at: string;
+};
+
+const GALLERY_COLUMNS =
+  "id,guru_id,user_id,media_kind,caption,storage_bucket,storage_path,mime_type,file_name,file_size,sort_order,is_cover,status,moderation_note,moderated_at,created_at";
+
+function asRow(value: unknown): GalleryRow | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as GalleryRow;
+  if (!row.id || !row.storage_path || !row.media_kind) return null;
+  return row;
+}
+
+function sortable(row: GalleryRow) {
+  return {
+    id: row.id,
+    mediaKind: row.media_kind,
+    status: row.status,
+    isCover: row.is_cover,
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+  };
+}
+
+async function signPaths(paths: string[]) {
+  const urls = new Map<string, string>();
+  if (!paths.length) return urls;
+  const { data, error } = await supabaseAdmin.storage
+    .from(GALLERY_BUCKET)
+    .createSignedUrls(paths, SIGNED_URL_SECONDS);
+  if (error || !data) return urls;
+  data.forEach((entry, index) => {
+    if (!entry.signedUrl) return;
+    urls.set(paths[index], entry.signedUrl);
+    if (entry.path) urls.set(entry.path, entry.signedUrl);
+  });
+  return urls;
+}
+
+function toItem(row: GalleryRow, playbackUrl: string): GalleryItem {
+  return {
+    id: row.id,
+    guruId: row.guru_id,
+    userId: row.user_id,
+    mediaKind: row.media_kind,
+    caption: row.caption || "",
+    mimeType: row.mime_type,
+    fileName: row.file_name,
+    fileSize: row.file_size,
+    sortOrder: row.sort_order,
+    isCover: row.is_cover,
+    status: row.status,
+    moderationNote: row.moderation_note || "",
+    moderatedAt: row.moderated_at,
+    createdAt: row.created_at,
+    playbackUrl,
+  };
+}
+
+function toPublicItem(item: GalleryItem): PublicGalleryItem {
+  return {
+    id: item.id,
+    mediaKind: item.mediaKind,
+    caption: item.caption,
+    isCover: item.isCover,
+    sortOrder: item.sortOrder,
+    playbackUrl: item.playbackUrl,
+    mimeType: item.mimeType,
+  };
+}
+
+async function hydrate(rows: GalleryRow[]) {
+  const urls = await signPaths(rows.map((row) => row.storage_path));
+  return rows
+    .map((row) => toItem(row, urls.get(row.storage_path) || ""))
+    .sort(compareGalleryItems);
+}
+
+function throwGalleryWriteError(error: { message?: string } | null): never {
+  const friendly = friendlyGalleryError(error?.message || "");
+  throw new GalleryError(400, friendly || "We could not save that Life with Pets update.");
+}
+
+export async function ownedGuru(userId: string, email?: string | null) {
+  const guru = await loadGuruProfileForUser(userId, email);
+  const guruId = String(guru?.id || "");
+  if (!isUuid(guruId)) {
+    throw new GalleryError(403, "Finish your Guru profile before adding Life with Pets media.");
+  }
+  return {
+    id: guruId,
+    slug: String(guru?.slug || ""),
+    name: String(guru?.full_name || guru?.display_name || guru?.name || "Guru"),
+  };
+}
+
+async function listRowsForUser(userId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("guru_gallery_items")
+    .select(GALLERY_COLUMNS)
+    .eq("user_id", userId)
+    .order("sort_order", { ascending: true });
+  if (error) {
+    console.error("Life with Pets owner query failed", error);
+    throw new GalleryError(500, "We could not load your Life with Pets gallery.");
+  }
+  return (data || []).map(asRow).filter((row): row is GalleryRow => Boolean(row));
+}
+
+export async function listOwnerGallery(userId: string, email?: string | null) {
+  await ownedGuru(userId, email);
+  const items = await hydrate(await listRowsForUser(userId));
+  return {
+    items,
+    limits: {
+      photos: { used: activeCount(items, "photo"), max: MAX_GALLERY_PHOTOS },
+      videos: { used: activeCount(items, "video"), max: MAX_GALLERY_VIDEOS },
+    },
+  };
+}
+
+async function readStoredObjectOnce(storagePath: string) {
+  const [folder, name] = storagePath.split("/");
+  const { data, error } = await supabaseAdmin.storage.from(GALLERY_BUCKET).list(folder, {
+    limit: 1000,
+    search: name,
+  });
+  if (error) return null;
+  const match = (data || []).find((entry) => entry.name === name);
+  if (!match) return null;
+  const metadata = (match.metadata || {}) as { size?: number; mimetype?: string; contentLength?: number };
+  const extension = name.split(".").pop() || "";
+  const mime =
+    kindForMime(normalizeMimeType(metadata.mimetype))
+      ? normalizeMimeType(metadata.mimetype)
+      : mimeFromExtension(extension);
+  return {
+    size: Number(metadata.size || metadata.contentLength || 0),
+    mime: mime || "",
+  };
+}
+
+async function readStoredObject(storagePath: string) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const stored = await readStoredObjectOnce(storagePath);
+    if (stored?.size && stored.mime) return stored;
+    await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
+  }
+  return readStoredObjectOnce(storagePath);
+}
+
+export async function createUploadTicket(input: {
+  userId: string;
+  email?: string | null;
+  mimeType: string;
+  fileSize: number;
+  fileName?: string | null;
+}) {
+  const guru = await ownedGuru(input.userId, input.email);
+  const mimeType = normalizeMimeType(input.mimeType);
+  const kind = kindForMime(mimeType);
+  const fileSize = Number(input.fileSize);
+  if (!kind || !extensionForMime(mimeType)) {
+    throw new GalleryError(400, "Use a JPG, PNG, WEBP photo or an MP4, MOV, or WEBM video.");
+  }
+  if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > maxBytesForKind(kind)) {
+    throw new GalleryError(
+      400,
+      kind === "photo" ? "Photos must be 8MB or smaller." : "Videos must be 50MB or smaller.",
+    );
+  }
+  const rows = await listRowsForUser(input.userId);
+  const limitError = additionError(rows.map(sortable), kind);
+  if (limitError) throw new GalleryError(400, limitError);
+
+  const storagePath = galleryStoragePath(input.userId, mimeType);
+  if (!storagePath) throw new GalleryError(400, "We could not prepare that upload.");
+  const { data, error } = await supabaseAdmin.storage.from(GALLERY_BUCKET).createSignedUploadUrl(storagePath);
+  if (error || !data?.token) {
+    console.error("Life with Pets upload ticket failed", error);
+    throw new GalleryError(500, "We could not start that upload.");
+  }
+  return {
+    bucket: GALLERY_BUCKET,
+    path: storagePath,
+    token: data.token,
+    mediaKind: kind,
+    guruId: guru.id,
+    fileName: String(input.fileName || "").slice(0, 180),
+  };
+}
+
+export async function registerGalleryUpload(input: {
+  client: SupabaseClient;
+  userId: string;
+  email?: string | null;
+  storagePath: string;
+  caption?: unknown;
+}) {
+  const guru = await ownedGuru(input.userId, input.email);
+  const existing = await listRowsForUser(input.userId);
+  const already = existing.find((row) => row.storage_path === input.storagePath);
+  if (already) {
+    const [item] = await hydrate([already]);
+    return item;
+  }
+
+  const stored = await readStoredObject(input.storagePath);
+  const mimeType = stored?.mime || "";
+  const kind = kindForMime(mimeType);
+  if (!stored || !kind || !isOwnerStoragePath(input.userId, input.storagePath, mimeType)) {
+    throw new GalleryError(400, "That file is not ready to add. Upload it again.");
+  }
+  if (stored.size <= 0 || stored.size > maxBytesForKind(kind)) {
+    await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([input.storagePath]);
+    throw new GalleryError(
+      400,
+      kind === "photo" ? "Photos must be 8MB or smaller." : "Videos must be 50MB or smaller.",
+    );
+  }
+  const limitError = additionError(existing.map(sortable), kind);
+  if (limitError) {
+    await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([input.storagePath]);
+    throw new GalleryError(400, limitError);
+  }
+
+  const sortOrder = existing.reduce((max, row) => Math.max(max, row.sort_order), -1) + 1;
+  const { data, error } = await input.client
+    .from("guru_gallery_items")
+    .insert({
+      guru_id: guru.id,
+      user_id: input.userId,
+      media_kind: kind,
+      caption: sanitizeCaption(input.caption),
+      storage_bucket: GALLERY_BUCKET,
+      storage_path: input.storagePath,
+      mime_type: mimeType,
+      file_name: input.storagePath.split("/").pop() || null,
+      file_size: stored.size,
+      sort_order: sortOrder,
+      is_cover: false,
+      status: "pending",
+    })
+    .select(GALLERY_COLUMNS)
+    .single();
+
+  if (error || !data) {
+    await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([input.storagePath]);
+    throwGalleryWriteError(error);
+  }
+  const [item] = await hydrate([asRow(data)!]);
+  return item;
+}
+
+async function ownedRow(userId: string, itemId: string) {
+  if (!isUuid(itemId)) throw new GalleryError(404, "That gallery item was not found.");
+  const rows = await listRowsForUser(userId);
+  const row = rows.find((item) => item.id === itemId);
+  if (!row) throw new GalleryError(404, "That gallery item was not found.");
+  return { row, rows };
+}
+
+export async function updateGalleryItem(input: {
+  client: SupabaseClient;
+  userId: string;
+  email?: string | null;
+  itemId: string;
+  caption?: unknown;
+  isCover?: boolean;
+}) {
+  await ownedGuru(input.userId, input.email);
+  const { row } = await ownedRow(input.userId, input.itemId);
+  const patch: { caption?: string; is_cover?: boolean } = {};
+  if (input.caption !== undefined) patch.caption = sanitizeCaption(input.caption);
+  if (input.isCover !== undefined) {
+    if (input.isCover && row.media_kind !== "photo") {
+      throw new GalleryError(400, "Choose a photo as the cover.");
+    }
+    if (input.isCover && row.status === "rejected") {
+      throw new GalleryError(400, "Replace a rejected photo before making it the cover.");
+    }
+    patch.is_cover = input.isCover;
+  }
+  if (!Object.keys(patch).length) {
+    const [item] = await hydrate([row]);
+    return item;
+  }
+  const { data, error } = await input.client
+    .from("guru_gallery_items")
+    .update(patch)
+    .eq("id", row.id)
+    .eq("user_id", input.userId)
+    .select(GALLERY_COLUMNS)
+    .single();
+  if (error || !data) throwGalleryWriteError(error);
+  const [item] = await hydrate([asRow(data)!]);
+  return item;
+}
+
+export async function deleteGalleryItem(input: {
+  client: SupabaseClient;
+  userId: string;
+  email?: string | null;
+  itemId: string;
+}) {
+  await ownedGuru(input.userId, input.email);
+  const { row } = await ownedRow(input.userId, input.itemId);
+  const { error } = await input.client
+    .from("guru_gallery_items")
+    .delete()
+    .eq("id", row.id)
+    .eq("user_id", input.userId);
+  if (error) throwGalleryWriteError(error);
+  await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([row.storage_path]);
+  return { id: row.id };
+}
+
+export async function reorderGallery(input: {
+  client: SupabaseClient;
+  userId: string;
+  email?: string | null;
+  orderedIds: string[];
+}) {
+  await ownedGuru(input.userId, input.email);
+  const rows = await listRowsForUser(input.userId);
+  const plan = assignSortOrders(
+    rows.map((row) => row.id),
+    input.orderedIds,
+  );
+  if (!plan) throw new GalleryError(400, "Refresh the gallery and try the new order again.");
+  for (const step of plan) {
+    const { error } = await input.client
+      .from("guru_gallery_items")
+      .update({ sort_order: step.sortOrder })
+      .eq("id", step.id)
+      .eq("user_id", input.userId);
+    if (error) throwGalleryWriteError(error);
+  }
+  return listOwnerGallery(input.userId, input.email);
+}
+
+export async function listApprovedGuruGallery(guruId: string): Promise<PublicGalleryItem[]> {
+  if (!isUuid(guruId)) return [];
+  const { data, error } = await supabaseAdmin
+    .from("guru_gallery_items")
+    .select(GALLERY_COLUMNS)
+    .eq("guru_id", guruId)
+    .eq("status", "approved")
+    .order("sort_order", { ascending: true });
+  if (error) {
+    console.error("Life with Pets public query failed", error);
+    return [];
+  }
+  const items = await hydrate((data || []).map(asRow).filter((row): row is GalleryRow => Boolean(row)));
+  return visiblePublicItems(items)
+    .filter((item) => item.playbackUrl)
+    .map(toPublicItem);
+}
+
+export async function listApprovedGuruGalleryBySlug(slug: string) {
+  const cleanSlug = slug.trim().toLowerCase();
+  if (!cleanSlug || cleanSlug.length > 180) return { guru: null, items: [] as PublicGalleryItem[] };
+  const { data, error } = await supabaseAdmin
+    .from("gurus")
+    .select("id,slug,full_name,display_name")
+    .eq("slug", cleanSlug)
+    .maybeSingle();
+  if (error || !data?.id) return { guru: null, items: [] as PublicGalleryItem[] };
+  const items = await listApprovedGuruGallery(String(data.id));
+  return {
+    guru: {
+      id: String(data.id),
+      slug: String(data.slug || cleanSlug),
+      name: String(data.full_name || data.display_name || "Guru"),
+    },
+    items,
+  };
+}
+
+export type ModerationGalleryItem = GalleryItem & {
+  guruName: string;
+  guruSlug: string;
+};
+
+export async function listGalleryForModeration(status: GalleryStatus | "all") {
+  let query = supabaseAdmin
+    .from("guru_gallery_items")
+    .select(GALLERY_COLUMNS)
+    .order("created_at", { ascending: false })
+    .limit(150);
+  if (status !== "all") query = query.eq("status", status);
+  const { data, error } = await query;
+  if (error) {
+    console.error("Life with Pets moderation query failed", error);
+    throw new GalleryError(500, "We could not load gallery submissions.");
+  }
+  const rows = (data || []).map(asRow).filter((row): row is GalleryRow => Boolean(row));
+  const items = await hydrate(rows);
+  const guruIds = [...new Set(items.map((item) => item.guruId))];
+  const { data: gurus } = guruIds.length
+    ? await supabaseAdmin.from("gurus").select("id,slug,full_name,display_name").in("id", guruIds)
+    : { data: [] };
+  const names = new Map(
+    (gurus || []).map((guru) => [
+      String(guru.id),
+      {
+        name: String(guru.full_name || guru.display_name || "Guru"),
+        slug: String(guru.slug || ""),
+      },
+    ]),
+  );
+  return items.map((item) => ({
+    ...item,
+    guruName: names.get(item.guruId)?.name || "Guru",
+    guruSlug: names.get(item.guruId)?.slug || "",
+  }));
+}
+
+export async function moderateGalleryItem(input: {
+  itemId: string;
+  adminId: string;
+  decision: "approved" | "rejected";
+  note: unknown;
+}) {
+  if (!isUuid(input.itemId) || !isUuid(input.adminId)) {
+    throw new GalleryError(400, "That submission could not be reviewed.");
+  }
+  const note = sanitizeModerationNote(input.note);
+  if (input.decision === "rejected" && note.length < 3) {
+    throw new GalleryError(400, "Add a short note so the Guru knows what to change.");
+  }
+  const { data: existing, error: readError } = await supabaseAdmin
+    .from("guru_gallery_items")
+    .select(GALLERY_COLUMNS)
+    .eq("id", input.itemId)
+    .maybeSingle();
+  const row = asRow(existing);
+  if (readError || !row) throw new GalleryError(404, "That submission was not found.");
+  const { data, error } = await supabaseAdmin
+    .from("guru_gallery_items")
+    .update({
+      status: input.decision,
+      moderation_note: note,
+      moderated_by: input.adminId,
+      moderated_at: new Date().toISOString(),
+      is_cover: input.decision === "approved" ? row.is_cover : false,
+    })
+    .eq("id", row.id)
+    .select(GALLERY_COLUMNS)
+    .single();
+  if (error || !data) throwGalleryWriteError(error);
+  const [item] = await hydrate([asRow(data)!]);
+  const { data: guru } = await supabaseAdmin
+    .from("gurus")
+    .select("slug,full_name,display_name")
+    .eq("id", row.guru_id)
+    .maybeSingle();
+  return {
+    item,
+    slug: String(guru?.slug || ""),
+    guruName: String(guru?.full_name || guru?.display_name || "Guru"),
+  };
+}

@@ -2128,6 +2128,12 @@ export default async function GuruDashboardPage() {
             <summary className="cursor-pointer px-4 py-3 text-sm font-black text-slate-800">Update profile photo</summary>
             <div className="border-t border-slate-200 p-4">
               <GuruMediaUploader userId={user.id} guruProfileId={String(guruProfile.id ?? "")} displayName={name} initialPhotoUrl={imageUrl} />
+              <p className="mt-3 text-sm font-semibold text-slate-700">
+                Profile photo stays on your portrait.{" "}
+                <Link href="/guru/dashboard/gallery" className="font-black text-[#0D5C3A] underline">
+                  Manage Life with Pets photos and videos
+                </Link>
+              </p>
             </div>
           </details>
         </section>

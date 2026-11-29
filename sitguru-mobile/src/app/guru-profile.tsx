@@ -34,6 +34,7 @@ import {
 
 import SitGuruButton from '@/components/SitGuruButton';
 import SitGuruIconButton from '@/components/SitGuruIconButton';
+import LifeWithPetsSection from '@/components/guru/LifeWithPetsSection';
 import SitGuruProfilePhotoFrame from '@/components/SitGuruProfilePhotoFrame';
 import SitGuruScreen from '@/components/SitGuruScreen';
 import SitGuruThemeToggle from '@/components/SitGuruThemeToggle';
@@ -529,23 +530,15 @@ export default function GuruProfileScreen() {
                   </View>
                 </View>
 
-                {profileMedia.gallery.length ||
-                guruIntroVideoUrl ||
-                profileMedia.video ? (
+                <LifeWithPetsSection
+                  guruId={selectedGuru.id}
+                  isDark={isDark}
+                  name={guruFirstName || guruName}
+                  slug={getGuruSlug(selectedGuru)}
+                />
+
+                {guruIntroVideoUrl || profileMedia.video ? (
                   <View style={styles.mediaCard}>
-                    {profileMedia.gallery.length ? (
-                      <View style={styles.galleryRow}>
-                        {profileMedia.gallery.map((item) => (
-                          <Image
-                            key={item.id}
-                            accessibilityLabel={`${guruName} gallery photo`}
-                            alt={`${guruName} gallery photo`}
-                            source={{ uri: item.fileUrl }}
-                            style={styles.galleryImage}
-                          />
-                        ))}
-                      </View>
-                    ) : null}
                     {guruIntroVideoUrl || profileMedia.video?.fileUrl ? (
                       <GuruIntroVideo
                         key={
