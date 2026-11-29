@@ -1302,12 +1302,13 @@ function GuruResultPhoto({
   const showPhoto = Boolean(photoUrl) && !imageFailed;
 
   return (
-    <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-slate-100 md:aspect-auto md:min-h-[360px] md:w-[210px] md:self-stretch xl:w-[240px]">
+    <div className="relative h-[320px] w-full shrink-0 overflow-hidden bg-slate-100 sm:h-[380px] md:h-auto md:min-h-[360px] md:w-[210px] md:self-stretch xl:w-[240px]">
       {showPhoto ? (
         <img
           src={photoUrl}
           alt={guruName}
-          className="absolute inset-0 h-full w-full object-contain object-center"
+          className="absolute inset-0 block h-full w-full"
+          style={{ objectFit: "contain", objectPosition: "center", width: "100%", height: "100%" }}
           onError={() => setImageFailed(true)}
         />
       ) : (
