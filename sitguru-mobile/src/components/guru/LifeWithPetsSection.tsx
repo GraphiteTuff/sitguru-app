@@ -19,17 +19,34 @@ type LifeWithPetsSectionProps = {
   isDark: boolean;
 };
 
-function GalleryVideo({ uri }: { uri: string }) {
+function GalleryVideo({ uri, label }: { uri: string; label: string }) {
+  const [playing, setPlaying] = useState(false);
   const player = useVideoPlayer(uri, (instance) => {
     instance.loop = false;
   });
+
   return (
-    <VideoView
-      player={player}
-      style={styles.video}
-      contentFit="contain"
-      nativeControls
-    />
+    <View style={styles.videoFrame}>
+      <VideoView
+        player={player}
+        style={styles.video}
+        contentFit="contain"
+        nativeControls={playing}
+      />
+      {playing ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onPress={() => {
+            player.play();
+            setPlaying(true);
+          }}
+          style={styles.watch}
+        >
+          <Text style={styles.watchLabel}>▶  Watch video</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -64,14 +81,14 @@ export default function LifeWithPetsSection({
     <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
       <Text style={[styles.title, { color: palette.text }]}>Life with Pets</Text>
       <Text style={[styles.copy, { color: palette.muted }]}>
-        Get to know {name}. Photos stay complete, without cropping, and only approved media is shown.
+        Get to know {name} and their love for animals.
       </Text>
       {items.length ? (
         <View style={styles.grid}>
           {items.map((item, index) => (
             <View key={item.id} style={styles.tile}>
               {item.mediaKind === 'video' ? (
-                <GalleryVideo uri={item.playbackUrl} />
+                <GalleryVideo uri={item.playbackUrl} label={item.caption || `Watch video ${index + 1}`} />
               ) : (
                 <Pressable
                   accessibilityRole="button"
@@ -79,13 +96,12 @@ export default function LifeWithPetsSection({
                   onPress={() => setActive(item)}
                 >
                   <Image
-                    accessibilityLabel={item.caption || `${name} photo ${index + 1}`}
+                    accessibilityLabel={item.caption || `${name} photo ${index + 1}. Opens full screen without cropping.`}
                     alt={item.caption || `${name} photo ${index + 1}`}
                     resizeMode="contain"
                     source={{ uri: item.playbackUrl }}
                     style={styles.photo}
                   />
-                  <Text style={styles.openLabel}>View full photo</Text>
                 </Pressable>
               )}
               {item.caption ? <Text style={[styles.caption, { color: palette.text }]}>{item.caption}</Text> : null}
@@ -135,28 +151,46 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   grid: {
-    gap: 12,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
   },
   tile: {
     gap: 6,
+    maxWidth: '48%',
+    width: '48%',
   },
   photo: {
     backgroundColor: '#F8FAF9',
     borderRadius: 16,
-    height: 220,
+    height: 150,
     width: '100%',
+  },
+  videoFrame: {
+    borderRadius: 16,
+    overflow: 'hidden',
   },
   video: {
     backgroundColor: '#08140F',
-    borderRadius: 16,
-    height: 220,
+    height: 150,
     width: '100%',
   },
-  openLabel: {
-    color: '#0D5C3A',
+  watch: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.72)',
+    borderRadius: 999,
+    bottom: 8,
+    justifyContent: 'center',
+    left: 8,
+    minHeight: 44,
+    paddingHorizontal: 10,
+    position: 'absolute',
+    right: 8,
+  },
+  watchLabel: {
+    color: '#FFFFFF',
     fontFamily: AppFonts.bold,
-    fontSize: 12,
-    textAlign: 'center',
+    fontSize: 13,
   },
   caption: {
     fontFamily: AppFonts.medium,
