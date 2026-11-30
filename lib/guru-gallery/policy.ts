@@ -11,7 +11,14 @@ export const MAX_MODERATION_NOTE_LENGTH = 500;
 export const SIGNED_URL_SECONDS = 60 * 60 * 6;
 export const PRIMARY_PUBLIC_BUCKET = "profile-photos";
 
-const PHOTO_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+const PHOTO_MIME = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+]);
 const VIDEO_MIME = new Set(["video/mp4", "video/quicktime", "video/webm"]);
 
 const EXTENSION_BY_MIME: Record<string, string> = {
@@ -19,6 +26,8 @@ const EXTENSION_BY_MIME: Record<string, string> = {
   "image/jpg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
+  "image/heic": "heic",
+  "image/heif": "heif",
   "video/mp4": "mp4",
   "video/quicktime": "mov",
   "video/webm": "webm",

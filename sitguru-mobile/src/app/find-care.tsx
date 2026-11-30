@@ -39,6 +39,7 @@ import BubblePressable from "@/components/BubblePressable";
 import GuruPhotoCarousel from "@/components/guru/GuruPhotoCarousel";
 import SitGuruButton from "@/components/SitGuruButton";
 import SitGuruIconButton from "@/components/SitGuruIconButton";
+import { loadPublicLifeWithPets } from "@/lib/data/guru-gallery";
 import { useKeyboardSafe } from "@/components/mobile/KeyboardSafeHost";
 import SitGuruChip from "@/components/mobile/SitGuruChip";
 import { SitGuruIcon } from "@/components/SitGuruIcon";
@@ -140,6 +141,49 @@ function GuruAvatarImage({
     >
       <Text style={initialsStyle}>{initials}</Text>
     </View>
+  );
+}
+
+function GuruCardHeroWithGallery({
+  guru,
+  photoUrl,
+  name,
+  styles,
+}: {
+  guru: PublicGuruProfile;
+  photoUrl?: string | null;
+  name?: string | null;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadPublicLifeWithPets({
+      slug: String(guru.slug || ""),
+      guruId: String(guru.id || ""),
+    })
+      .then((result) => {
+        if (cancelled) return;
+        const urls = (result.items || [])
+          .filter((item) => item.mediaKind === "photo" && item.playbackUrl)
+          .map((item) => item.playbackUrl)
+          .filter((url) => isRealGuruPhotoUrl(url));
+        setGalleryUrls(urls);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [guru.id, guru.slug]);
+
+  return (
+    <GuruCardHeroImage
+      galleryUrls={galleryUrls}
+      name={name}
+      photoUrl={photoUrl}
+      styles={styles}
+    />
   );
 }
 
@@ -2620,7 +2664,12 @@ function GuruDiscoveryCard({
         scaleTo={0.97}
         style={styles.guruProfilePhotoButton}
       >
-        <GuruCardHeroImage name={name} photoUrl={photoUrl} styles={styles} />
+        <GuruCardHeroWithGallery
+          guru={guru}
+          name={name}
+          photoUrl={photoUrl}
+          styles={styles}
+        />
         <View pointerEvents="none" style={styles.guruProfilePhotoShade} />
       </BubblePressable>
 

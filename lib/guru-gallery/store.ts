@@ -209,7 +209,10 @@ export async function createUploadTicket(input: {
   const kind = kindForMime(mimeType);
   const fileSize = Number(input.fileSize);
   if (!kind || !extensionForMime(mimeType)) {
-    throw new GalleryError(400, "Use a JPG, PNG, WEBP photo or an MP4, MOV, or WEBM video.");
+    throw new GalleryError(
+      400,
+      "Use a JPG, PNG, WEBP, or HEIC photo or an MP4, MOV, or WEBM video.",
+    );
   }
   if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > maxBytesForKind(kind)) {
     throw new GalleryError(
@@ -503,6 +506,45 @@ export async function updateGalleryItem(input: {
   return item;
 }
 
+async function clearSyncedPrimaryIfNeeded(row: GalleryRow) {
+  if (row.media_kind !== "photo" || !row.is_cover) return;
+  const publicPath = `${row.user_id}/primary-${row.id}.webp`;
+  const publicPathJpg = `${row.user_id}/primary-${row.id}.jpg`;
+  await supabaseAdmin.storage.from(PRIMARY_PUBLIC_BUCKET).remove([publicPath, publicPathJpg]);
+  await supabaseAdmin.storage.from("guru-photos").remove([publicPath, publicPathJpg]);
+
+  // Prefer the next approved featured/first photo; otherwise clear avatar fields.
+  const { data: nextCover } = await supabaseAdmin
+    .from("guru_gallery_items")
+    .select(GALLERY_COLUMNS)
+    .eq("guru_id", row.guru_id)
+    .eq("media_kind", "photo")
+    .eq("status", "approved")
+    .neq("id", row.id)
+    .order("is_cover", { ascending: false })
+    .order("sort_order", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  const next = asRow(nextCover);
+  if (next) {
+    await syncPrimaryProfilePhoto(next);
+    return;
+  }
+  const cleared = {
+    profile_photo_url: null,
+    photo_url: null,
+    avatar_url: null,
+    image_url: null,
+    updated_at: new Date().toISOString(),
+  };
+  await supabaseAdmin.from("gurus").update(cleared).eq("id", row.guru_id);
+  await supabaseAdmin.from("profiles").update({
+    avatar_url: null,
+    profile_photo_url: null,
+    updated_at: cleared.updated_at,
+  }).eq("id", row.user_id);
+}
+
 export async function deleteGalleryItem(input: {
   client: SupabaseClient;
   userId: string;
@@ -518,6 +560,7 @@ export async function deleteGalleryItem(input: {
     .eq("user_id", input.userId);
   if (error) throwGalleryWriteError(error);
   await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([row.storage_path]);
+  await clearSyncedPrimaryIfNeeded(row);
   return { id: row.id };
 }
 
@@ -661,6 +704,9 @@ export async function moderateGalleryItem(input: {
   if (input.decision === "approved" && updated.is_cover && updated.media_kind === "photo") {
     await syncPrimaryProfilePhoto(updated);
   }
+  if (input.decision === "rejected" && row.is_cover && row.media_kind === "photo") {
+    await clearSyncedPrimaryIfNeeded({ ...row, is_cover: true });
+  }
   const [item] = await hydrate([updated]);
   const { data: guru } = await supabaseAdmin
     .from("gurus")
@@ -693,10 +739,23 @@ export async function moderateGalleryItem(input: {
 
 /** Admin overview: photo counts per Guru for incomplete gallery identification. */
 export async function listGuruGalleryCompleteness() {
-  const { data, error } = await supabaseAdmin
-    .from("guru_gallery_items")
-    .select("guru_id,media_kind,status,is_cover")
-    .neq("status", "rejected");
+  const { data: gurus, error: guruError } = await supabaseAdmin
+    .from("gurus")
+    .select("id,slug,full_name,display_name,profile_photo_url,photo_url,avatar_url,is_active,status")
+    .neq("status", "deleted")
+    .limit(500);
+  if (guruError) {
+    console.error("Gallery completeness guru query failed", guruError);
+    return [];
+  }
+  const guruIds = (gurus || []).map((guru) => String(guru.id)).filter(Boolean);
+  const { data, error } = guruIds.length
+    ? await supabaseAdmin
+        .from("guru_gallery_items")
+        .select("guru_id,media_kind,status,is_cover")
+        .in("guru_id", guruIds)
+        .neq("status", "rejected")
+    : { data: [], error: null };
   if (error) {
     console.error("Gallery completeness query failed", error);
     return [];
@@ -723,13 +782,6 @@ export async function listGuruGalleryCompleteness() {
     }
     byGuru.set(guruId, entry);
   }
-  const guruIds = [...byGuru.keys()];
-  const { data: gurus } = guruIds.length
-    ? await supabaseAdmin
-        .from("gurus")
-        .select("id,slug,full_name,display_name,profile_photo_url,photo_url,avatar_url")
-        .in("id", guruIds)
-    : { data: [] };
   return (gurus || []).map((guru) => {
     const stats = byGuru.get(String(guru.id)) || {
       photos: 0,
@@ -737,6 +789,7 @@ export async function listGuruGalleryCompleteness() {
       approvedPhotos: 0,
       hasPrimary: false,
     };
+    const hasAvatar = Boolean(guru.profile_photo_url || guru.photo_url || guru.avatar_url);
     return {
       guruId: String(guru.id),
       slug: String(guru.slug || ""),
@@ -744,8 +797,8 @@ export async function listGuruGalleryCompleteness() {
       photoCount: stats.photos,
       approvedPhotoCount: stats.approvedPhotos,
       videoCount: stats.videos,
-      hasPrimary: stats.hasPrimary || Boolean(guru.profile_photo_url || guru.photo_url || guru.avatar_url),
-      incomplete: stats.approvedPhotos < 3 || !stats.hasPrimary,
+      hasPrimary: stats.hasPrimary || hasAvatar,
+      incomplete: stats.approvedPhotos < 3 || (!stats.hasPrimary && !hasAvatar),
       atCap: stats.photos >= MAX_GALLERY_PHOTOS,
       maxPhotos: MAX_GALLERY_PHOTOS,
     };

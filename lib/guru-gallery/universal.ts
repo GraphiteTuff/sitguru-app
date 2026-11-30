@@ -1,8 +1,4 @@
-import {
-  UNIVERSAL_PUBLIC_PHOTO_LIMIT,
-  compareGalleryItems,
-  type GallerySortable,
-} from "@/lib/guru-gallery/policy";
+import { UNIVERSAL_PUBLIC_PHOTO_LIMIT } from "@/lib/guru-gallery/policy";
 
 export type UniversalPhotoSlide = {
   id: string;
@@ -40,12 +36,26 @@ export function isUsablePublicPhotoUrl(url: string | null | undefined) {
   return !PLACEHOLDER_PATTERNS.some((pattern) => lower.includes(pattern));
 }
 
-type GalleryPhotoLike = GallerySortable & {
+/** Accepts owner rows or public API items (status may be omitted when already approved). */
+export type GalleryPhotoLike = {
+  id: string;
+  mediaKind: "photo" | "video";
   playbackUrl?: string;
   caption?: string;
-  mediaKind: "photo" | "video";
-  status: string;
+  isCover?: boolean;
+  sortOrder?: number;
+  createdAt?: string;
+  status?: string;
 };
+
+function comparePublicPhotos(left: GalleryPhotoLike, right: GalleryPhotoLike) {
+  const cover = Number(Boolean(right.isCover)) - Number(Boolean(left.isCover));
+  if (cover) return cover;
+  const leftOrder = Number(left.sortOrder || 0);
+  const rightOrder = Number(right.sortOrder || 0);
+  if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+  return String(left.createdAt || "").localeCompare(String(right.createdAt || ""));
+}
 
 /**
  * Build the ordered universal photo set for Find Care cards and public profiles.
@@ -82,15 +92,19 @@ export function buildUniversalPhotoSlides(input: {
   }
 
   const photos = (input.galleryItems || [])
-    .filter((item) => item.mediaKind === "photo" && item.status === "approved" && item.playbackUrl)
-    .sort(compareGalleryItems);
+    .filter((item) => {
+      if (item.mediaKind !== "photo" || !item.playbackUrl) return false;
+      // Public API items are already approved; owner rows may include status.
+      return !item.status || item.status === "approved";
+    })
+    .sort(comparePublicPhotos);
 
   for (const item of photos) {
     push({
       id: item.id,
       url: String(item.playbackUrl),
       caption: item.caption || "",
-      isPrimary: item.isCover,
+      isPrimary: Boolean(item.isCover),
     });
   }
 

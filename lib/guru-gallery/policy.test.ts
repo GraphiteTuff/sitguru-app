@@ -31,6 +31,8 @@ function item(overrides: Partial<GallerySortable> = {}): GallerySortable {
 test("gallery accepts photos and videos and rejects other files", () => {
   assert.equal(kindForMime("image/jpeg"), "photo");
   assert.equal(kindForMime("image/webp"), "photo");
+  assert.equal(kindForMime("image/heic"), "photo");
+  assert.equal(kindForMime("image/heif"), "photo");
   assert.equal(kindForMime("video/mp4"), "video");
   assert.equal(kindForMime("video/quicktime"), "video");
   assert.equal(kindForMime("application/pdf"), null);
