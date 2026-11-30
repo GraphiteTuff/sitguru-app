@@ -5,7 +5,7 @@ import {
   galleryOptions,
   requireGalleryActor,
 } from "@/lib/guru-gallery/http";
-import { deleteGalleryItem, updateGalleryItem } from "@/lib/guru-gallery/store";
+import { deleteGalleryItem, replaceGalleryUpload, updateGalleryItem } from "@/lib/guru-gallery/store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -31,6 +31,23 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       itemId: id,
       caption: body && "caption" in body ? body.caption : undefined,
       isCover: typeof body?.isCover === "boolean" ? body.isCover : undefined,
+    });
+    return galleryJson(request, { item });
+  } catch (error) {
+    return galleryErrorResponse(request, error);
+  }
+}
+
+export async function POST(request: NextRequest, context: RouteContext) {
+  try {
+    const actor = await requireGalleryActor(request);
+    const { id } = await context.params;
+    const body = (await request.json().catch(() => null)) as { storagePath?: unknown } | null;
+    const item = await replaceGalleryUpload({
+      userId: actor.userId,
+      email: actor.email,
+      itemId: id,
+      storagePath: String(body?.storagePath || "").trim(),
     });
     return galleryJson(request, { item });
   } catch (error) {

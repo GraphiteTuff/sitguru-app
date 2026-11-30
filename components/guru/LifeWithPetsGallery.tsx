@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { PublicGalleryItem } from "@/lib/guru-gallery/types";
 
 type LifeWithPetsGalleryProps = {
@@ -71,7 +71,7 @@ export default function LifeWithPetsGallery({ name, items }: LifeWithPetsGallery
 
   const photoCount = items.filter((item) => item.mediaKind !== "video").length;
 
-  function step(direction: -1 | 1) {
+  const step = useCallback((direction: -1 | 1) => {
     if (activeIndex == null || photoCount < 2) return;
     for (let offset = 1; offset <= items.length; offset += 1) {
       const next = (activeIndex + direction * offset + items.length) % items.length;
@@ -80,7 +80,19 @@ export default function LifeWithPetsGallery({ name, items }: LifeWithPetsGallery
         return;
       }
     }
-  }
+  }, [activeIndex, items, photoCount]);
+
+  useEffect(() => {
+    if (activeIndex == null) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "ArrowLeft") step(-1);
+      if (event.key === "ArrowRight") step(1);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeIndex, step]);
+
+  const touchStart = useRef<number | null>(null);
 
   return (
     <section aria-labelledby={titleId} className="rounded-[2rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
@@ -89,9 +101,14 @@ export default function LifeWithPetsGallery({ name, items }: LifeWithPetsGallery
         Get to know your Guru and their love for animals.
       </p>
       {items.length ? (
-        <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
+        <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
           {items.map((item, index) => (
-            <li key={item.id} className="min-w-0 overflow-hidden rounded-2xl border border-emerald-100 bg-slate-50">
+            <li
+              key={item.id}
+              className={`min-w-0 overflow-hidden rounded-2xl border border-emerald-100 bg-slate-50 ${
+                index === 0 && item.isCover && item.mediaKind === "photo" ? "col-span-2" : ""
+              }`}
+            >
               {item.mediaKind === "video" ? (
                 <GalleryVideo item={item} name={name} index={index} />
               ) : (
@@ -104,6 +121,8 @@ export default function LifeWithPetsGallery({ name, items }: LifeWithPetsGallery
                   <img
                     src={item.playbackUrl}
                     alt={item.caption || `${name}'s Life with Pets photo ${index + 1}`}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    decoding="async"
                     className="aspect-square w-full bg-white object-contain"
                   />
                   <span className="sr-only">View full photo without cropping</span>
@@ -126,6 +145,17 @@ export default function LifeWithPetsGallery({ name, items }: LifeWithPetsGallery
         aria-label={`${name} Life with Pets`}
         className="m-auto w-[min(100%,72rem)] max-w-[96vw] rounded-3xl border border-emerald-100 bg-slate-950 p-3 text-white backdrop:bg-slate-950/80 sm:p-4"
         onClose={closeViewer}
+        onTouchStart={(event) => {
+          touchStart.current = event.changedTouches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(event) => {
+          const start = touchStart.current;
+          const end = event.changedTouches[0]?.clientX;
+          touchStart.current = null;
+          if (start == null || end == null) return;
+          if (end - start > 48) step(-1);
+          if (start - end > 48) step(1);
+        }}
       >
         {active && active.mediaKind !== "video" ? (
           <div className="flex max-h-[92vh] flex-col gap-3">

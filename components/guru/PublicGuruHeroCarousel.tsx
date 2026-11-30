@@ -23,8 +23,8 @@ export default function PublicGuruHeroCarousel({
   });
 
   const frame = compact
-    ? "relative h-80 w-full overflow-hidden rounded-[1.75rem] border border-emerald-100 sm:h-[420px]"
-    : "relative h-[360px] w-full overflow-hidden rounded-[2rem] border border-white shadow-[0_18px_40px_rgba(15,23,42,0.14)] sm:h-[420px] lg:h-[520px]";
+    ? "relative aspect-[3/4] w-full overflow-hidden rounded-[1.75rem] border border-emerald-100"
+    : "relative aspect-[3/4] w-full overflow-hidden rounded-[2rem] border border-white shadow-[0_18px_40px_rgba(15,23,42,0.14)]";
 
   return (
     <div className={frame}>

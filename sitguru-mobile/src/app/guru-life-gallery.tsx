@@ -36,7 +36,7 @@ function PreviewVideo({ uri }: { uri: string }) {
 
 export default function GuruLifeGalleryScreen() {
   return (
-    <RoleGate requiredRole="guru" title="My Photo Gallery">
+    <RoleGate requiredRole="guru" title="Life with Pets">
       <GuruLifeGalleryEditor />
     </RoleGate>
   );
@@ -77,28 +77,46 @@ function GuruLifeGalleryEditor() {
     };
   }, [load, user?.id]);
 
-  async function pick(kind: 'photo' | 'video') {
+  async function pick(kind: 'photo' | 'video', source: 'library' | 'camera' = 'library') {
     setError('');
     setMessage('');
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setError('Photo library access is required to add Life with Pets media.');
-      return;
+    if (source === 'camera') {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setError('Camera access is required to take a gallery photo.');
+        return;
+      }
+    } else {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setError('Photo library access is required to add Life with Pets media.');
+        return;
+      }
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: kind === 'video' ? ['videos'] : ['images'],
-      quality: 0.9,
-      allowsEditing: false,
-    });
-    const asset = result.assets?.[0];
-    if (result.canceled || !asset) return;
+    const result = source === 'camera'
+      ? await ImagePicker.launchCameraAsync({
+          mediaTypes: ['images'],
+          quality: 0.9,
+          allowsEditing: false,
+        })
+      : await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: kind === 'video' ? ['videos'] : ['images'],
+          quality: 0.9,
+          allowsEditing: false,
+          allowsMultipleSelection: kind === 'photo',
+          selectionLimit: kind === 'photo' ? 10 : 1,
+        });
+    const assets = result.assets || [];
+    if (result.canceled || !assets.length) return;
     setBusy(true);
     try {
-      await uploadLifeWithPetsMedia({
-        localUri: asset.uri,
-        mimeType: asset.mimeType,
-        fileName: asset.fileName,
-      });
+      for (const asset of assets) {
+        await uploadLifeWithPetsMedia({
+          localUri: asset.uri,
+          mimeType: asset.mimeType,
+          fileName: asset.fileName,
+        });
+      }
       await load();
       setMessage('Uploaded. Pet Parents see it after SitGuru approves it.');
     } catch (uploadError) {
@@ -175,9 +193,9 @@ function GuruLifeGalleryEditor() {
           <Text style={styles.backLabel}>Dashboard</Text>
         </Pressable>
         <Text style={styles.kicker}>GURU DASHBOARD</Text>
-        <Text style={styles.title}>My Photo Gallery</Text>
+        <Text style={styles.title}>Life with Pets</Text>
         <Text style={styles.copy}>
-          Show Pet Parents who you are. Add up to {limits.photos.max} photos (including your primary) and {limits.videos.max} videos. Setting a primary photo updates Find Care. Only approved media appears publicly.
+          Add up to {limits.photos.max} photos and {limits.videos.max} videos. Your profile photo stays separate. A featured photo leads the public gallery. Only approved media appears publicly.
         </Text>
         <Text style={styles.counts}>
           {limits.photos.used} of {limits.photos.max} photos · {limits.videos.used}/{limits.videos.max} videos
@@ -186,10 +204,18 @@ function GuruLifeGalleryEditor() {
           <Pressable
             accessibilityRole="button"
             disabled={busy || limits.photos.used >= limits.photos.max}
-            onPress={() => pick('photo')}
+            onPress={() => pick('photo', 'library')}
             style={styles.primary}
           >
             <Text style={styles.primaryLabel}>{busy ? 'Working...' : 'Add Photo'}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy || limits.photos.used >= limits.photos.max}
+            onPress={() => pick('photo', 'camera')}
+            style={styles.secondary}
+          >
+            <Text style={styles.secondaryLabel}>Camera</Text>
           </Pressable>
           <Pressable accessibilityRole="button" disabled={busy} onPress={() => pick('video')} style={styles.secondary}>
             <Text style={styles.secondaryLabel}>Add video</Text>
@@ -209,7 +235,7 @@ function GuruLifeGalleryEditor() {
             )}
             <Text style={styles.status}>
               {item.mediaKind} · {item.status || 'pending'}
-              {item.isCover ? ' · primary' : ''}
+              {item.isCover ? ' · featured' : ''}
             </Text>
             {item.moderationNote ? <Text style={styles.note}>SitGuru feedback: {item.moderationNote}</Text> : null}
             <TextInput
@@ -226,7 +252,7 @@ function GuruLifeGalleryEditor() {
               </Pressable>
               {item.mediaKind === 'photo' && !item.isCover ? (
                 <Pressable accessibilityRole="button" onPress={() => makeCover(item)} style={styles.smallSecondary}>
-                  <Text style={styles.secondaryLabel}>Set as primary</Text>
+                  <Text style={styles.secondaryLabel}>Set featured</Text>
                 </Pressable>
               ) : null}
               <Pressable accessibilityRole="button" disabled={index === 0} onPress={() => move(item, -1)} style={styles.smallSecondary}>

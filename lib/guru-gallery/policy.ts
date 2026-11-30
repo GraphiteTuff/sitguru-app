@@ -1,8 +1,10 @@
 export const GALLERY_BUCKET = "guru-life-gallery";
-/** Life with Pets gallery photograph cap (including featured/primary). */
+/** Life with Pets photograph cap. The profile photo is separate and is not counted. */
 export const MAX_GALLERY_PHOTOS = 20;
-/** Find Care / card surfaces can still show a focused subset. */
+/** Find Care cards show a focused subset. The public Life with Pets section shows every approved item. */
 export const UNIVERSAL_PUBLIC_PHOTO_LIMIT = 10;
+
+export const PHOTO_CAP_MESSAGE = `Life with Pets holds up to ${MAX_GALLERY_PHOTOS} photos. Delete one to add another.`;
 export const MAX_GALLERY_VIDEOS = 5;
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
@@ -121,7 +123,7 @@ export function additionError(items: GallerySortable[], kind: GalleryKind) {
   const max = kind === "photo" ? MAX_GALLERY_PHOTOS : MAX_GALLERY_VIDEOS;
   if (used >= max) {
     return kind === "photo"
-      ? `Life with Pets holds up to ${MAX_GALLERY_PHOTOS} photos. Delete one to add another.`
+      ? PHOTO_CAP_MESSAGE
       : "Life with Pets holds up to 5 videos. Delete one to add another.";
   }
   return null;
@@ -156,7 +158,7 @@ export function assignSortOrders(currentIds: string[], orderedIds: string[]) {
 export function friendlyGalleryError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error || "");
   if (message.includes("20 photos") || message.includes("10 photos") || /up to \d+ photos/i.test(message)) {
-    return `Life with Pets holds up to ${MAX_GALLERY_PHOTOS} photos. Delete one to add another.`;
+    return PHOTO_CAP_MESSAGE;
   }
   if (message.includes("5 videos")) {
     return "Life with Pets holds up to 5 videos. Delete one to add another.";
@@ -166,7 +168,7 @@ export function friendlyGalleryError(error: unknown) {
     return "New photos and videos stay pending until SitGuru approves them.";
   }
   if (message.includes("only caption, order, and cover")) {
-    return "You can edit the caption, order, and primary photo.";
+    return "You can edit the caption, order, and featured photograph.";
   }
   return "";
 }

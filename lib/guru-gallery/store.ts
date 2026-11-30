@@ -1,12 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { loadGuruProfileForUser } from "@/lib/gurus/load-guru-profile-for-user";
+import { getGuruProfilePhotoUrl } from "@/lib/gurus/profile-photo";
+import {
+  isPubliclyVisibleGuruProfile,
+  type GuruPublicVisibilityFields,
+} from "@/lib/gurus/public-visibility";
 import { GalleryError } from "@/lib/guru-gallery/http";
 import {
   GALLERY_BUCKET,
   MAX_GALLERY_PHOTOS,
   MAX_GALLERY_VIDEOS,
-  PRIMARY_PUBLIC_BUCKET,
   SIGNED_URL_SECONDS,
   activeCount,
   additionError,
@@ -27,6 +31,10 @@ import {
   type GalleryKind,
   type GalleryStatus,
 } from "@/lib/guru-gallery/policy";
+import {
+  buildUniversalPhotoSlides,
+  type UniversalPhotoSlide,
+} from "@/lib/guru-gallery/universal";
 import { sanitizeGalleryPhoto } from "@/lib/guru-gallery/image-sanitize";
 import type { GalleryItem, PublicGalleryItem } from "@/lib/guru-gallery/types";
 
@@ -155,9 +163,25 @@ async function listRowsForUser(userId: string) {
   return (data || []).map(asRow).filter((row): row is GalleryRow => Boolean(row));
 }
 
+async function loadLegacyPhotoUrls(userId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("profile_media")
+    .select("file_url,kind")
+    .eq("user_id", userId)
+    .in("kind", ["gallery", "cover"]);
+  if (error) {
+    console.error("Legacy profile photo query failed", error);
+    return [] as string[];
+  }
+  return (data || [])
+    .map((row) => String(row.file_url || "").trim())
+    .filter(Boolean);
+}
+
 export async function listOwnerGallery(userId: string, email?: string | null) {
   await ownedGuru(userId, email);
-  const items = await hydrate(await listRowsForUser(userId));
+  const rows = await listRowsForUser(userId);
+  const items = await hydrate(rows);
   return {
     items,
     limits: {
@@ -203,6 +227,7 @@ export async function createUploadTicket(input: {
   mimeType: string;
   fileSize: number;
   fileName?: string | null;
+  replacingItemId?: string | null;
 }) {
   const guru = await ownedGuru(input.userId, input.email);
   const mimeType = normalizeMimeType(input.mimeType);
@@ -221,8 +246,16 @@ export async function createUploadTicket(input: {
     );
   }
   const rows = await listRowsForUser(input.userId);
-  const limitError = additionError(rows.map(sortable), kind);
-  if (limitError) throw new GalleryError(400, limitError);
+  const replacingId = String(input.replacingItemId || "").trim();
+  if (replacingId) {
+    const target = rows.find((row) => row.id === replacingId);
+    if (!target || target.media_kind !== "photo" || kind !== "photo") {
+      throw new GalleryError(404, "Choose a gallery photo to replace.");
+    }
+  } else {
+    const limitError = additionError(rows.map(sortable), kind);
+    if (limitError) throw new GalleryError(400, limitError);
+  }
 
   const storagePath = galleryStoragePath(input.userId, mimeType);
   if (!storagePath) throw new GalleryError(400, "We could not prepare that upload.");
@@ -342,99 +375,96 @@ export async function registerGalleryUpload(input: {
   return item;
 }
 
+/**
+ * Swap the file behind an existing photo. The row id, caption, and order stay.
+ * Content returns to pending review. The previous object is removed only after
+ * the row points at the optimized replacement.
+ */
+export async function replaceGalleryUpload(input: {
+  userId: string;
+  email?: string | null;
+  itemId: string;
+  storagePath: string;
+}) {
+  await ownedGuru(input.userId, input.email);
+  const { row } = await ownedRow(input.userId, input.itemId);
+  if (row.media_kind !== "photo") {
+    throw new GalleryError(400, "Replace a photo, or delete the video and add a new one.");
+  }
+  if (row.storage_path === input.storagePath) {
+    const [item] = await hydrate([row]);
+    return item;
+  }
+
+  const stored = await readStoredObject(input.storagePath);
+  const mimeType = stored?.mime || "";
+  if (!stored || kindForMime(mimeType) !== "photo" || !isOwnerStoragePath(input.userId, input.storagePath, mimeType)) {
+    throw new GalleryError(400, "That replacement is not ready. Upload it again.");
+  }
+
+  const { data: blob, error: downloadError } = await supabaseAdmin.storage
+    .from(GALLERY_BUCKET)
+    .download(input.storagePath);
+  if (downloadError || !blob) {
+    await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([input.storagePath]);
+    throw new GalleryError(400, "That replacement is not ready. Upload it again.");
+  }
+
+  let optimizedPath = "";
+  let sanitized;
+  try {
+    sanitized = await sanitizeGalleryPhoto(new Uint8Array(await blob.arrayBuffer()));
+  } catch (error) {
+    await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([input.storagePath]);
+    const message = error instanceof Error ? error.message : "That file is not a valid photo.";
+    throw new GalleryError(400, message);
+  }
+
+  optimizedPath = `${input.userId}/${crypto.randomUUID()}.${sanitized.extension}`;
+  const { error: rewriteError } = await supabaseAdmin.storage
+    .from(GALLERY_BUCKET)
+    .upload(optimizedPath, sanitized.bytes, {
+      contentType: sanitized.mime,
+      upsert: false,
+    });
+  if (rewriteError) {
+    await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([input.storagePath]);
+    throw new GalleryError(400, "We could not optimize that photo. Try a JPG or PNG.");
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("guru_gallery_items")
+    .update({
+      storage_path: optimizedPath,
+      mime_type: sanitized.mime,
+      file_name: optimizedPath.split("/").pop() || null,
+      file_size: sanitized.bytes.byteLength,
+      status: "pending",
+      moderation_note: "",
+      moderated_by: null,
+      moderated_at: null,
+    })
+    .eq("id", row.id)
+    .eq("user_id", input.userId)
+    .select(GALLERY_COLUMNS)
+    .single();
+  if (error || !data) {
+    await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([optimizedPath, input.storagePath]);
+    throwGalleryWriteError(error);
+  }
+
+  await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([row.storage_path, input.storagePath]);
+  const updated = asRow(data)!;
+  const [item] = await hydrate([updated]);
+  return item;
+}
+
 async function ownedRow(userId: string, itemId: string) {
   if (!isUuid(itemId)) throw new GalleryError(404, "That gallery item was not found.");
   const rows = await listRowsForUser(userId);
   const row = rows.find((item) => item.id === itemId);
   if (!row) throw new GalleryError(404, "That gallery item was not found.");
   return { row, rows };
-}
-
-/**
- * Copy an approved gallery photo into the public profile-photos bucket and
- * sync gurus + profiles avatar fields so Find Care / booking / dashboards update.
- */
-async function syncPrimaryProfilePhoto(row: GalleryRow) {
-  if (row.media_kind !== "photo") return null;
-  const { data: blob, error: downloadError } = await supabaseAdmin.storage
-    .from(GALLERY_BUCKET)
-    .download(row.storage_path);
-  if (downloadError || !blob) {
-    console.error("Primary photo download failed", downloadError);
-    return null;
-  }
-  const input = new Uint8Array(await blob.arrayBuffer());
-  let sanitized;
-  try {
-    sanitized = await sanitizeGalleryPhoto(input);
-  } catch (error) {
-    console.error("Primary photo sanitize failed", error);
-    return null;
-  }
-  const publicPath = `${row.user_id}/primary-${row.id}.${sanitized.extension}`;
-  const { error: uploadError } = await supabaseAdmin.storage
-    .from(PRIMARY_PUBLIC_BUCKET)
-    .upload(publicPath, sanitized.bytes, {
-      contentType: sanitized.mime,
-      upsert: true,
-      cacheControl: "3600",
-    });
-  if (uploadError) {
-    // Fallback bucket used by older profile uploads.
-    const fallback = await supabaseAdmin.storage.from("guru-photos").upload(publicPath, sanitized.bytes, {
-      contentType: sanitized.mime,
-      upsert: true,
-      cacheControl: "3600",
-    });
-    if (fallback.error) {
-      console.error("Primary photo public upload failed", uploadError, fallback.error);
-      return null;
-    }
-    const { data: publicData } = supabaseAdmin.storage.from("guru-photos").getPublicUrl(publicPath);
-    await applyPrimaryPhotoFields(row, publicData.publicUrl);
-    return publicData.publicUrl;
-  }
-  const { data: publicData } = supabaseAdmin.storage
-    .from(PRIMARY_PUBLIC_BUCKET)
-    .getPublicUrl(publicPath);
-  await applyPrimaryPhotoFields(row, publicData.publicUrl);
-  return publicData.publicUrl;
-}
-
-async function applyPrimaryPhotoFields(row: GalleryRow, publicUrl: string) {
-  const timestamp = new Date().toISOString();
-  const guruPatch = {
-    profile_photo_url: publicUrl,
-    photo_url: publicUrl,
-    avatar_url: publicUrl,
-    image_url: publicUrl,
-    updated_at: timestamp,
-  };
-  const { error: guruError } = await supabaseAdmin
-    .from("gurus")
-    .update(guruPatch)
-    .eq("id", row.guru_id);
-  if (guruError) console.error("Primary guru photo sync failed", guruError);
-
-  const { error: profileError } = await supabaseAdmin
-    .from("profiles")
-    .update({
-      avatar_url: publicUrl,
-      profile_photo_url: publicUrl,
-      updated_at: timestamp,
-    })
-    .eq("id", row.user_id);
-  if (profileError) {
-    // Some deployments use user_id instead of id on profiles.
-    await supabaseAdmin
-      .from("profiles")
-      .update({
-        avatar_url: publicUrl,
-        profile_photo_url: publicUrl,
-        updated_at: timestamp,
-      })
-      .eq("user_id", row.user_id);
-  }
 }
 
 export async function updateGalleryItem(input: {
@@ -451,10 +481,10 @@ export async function updateGalleryItem(input: {
   if (input.caption !== undefined) patch.caption = sanitizeCaption(input.caption);
   if (input.isCover !== undefined) {
     if (input.isCover && row.media_kind !== "photo") {
-      throw new GalleryError(400, "Choose a photo as the primary.");
+      throw new GalleryError(400, "Choose a photo as the featured photograph.");
     }
     if (input.isCover && row.status === "rejected") {
-      throw new GalleryError(400, "Replace a rejected photo before making it the primary.");
+      throw new GalleryError(400, "Replace a rejected photo before featuring it.");
     }
     patch.is_cover = input.isCover;
   }
@@ -463,10 +493,8 @@ export async function updateGalleryItem(input: {
     return item;
   }
 
-  const captionChanged =
-    patch.caption !== undefined && patch.caption !== (row.caption || "");
-  // Caption edits on approved media return to pending for SitGuru re-review.
-  // Owners cannot change status themselves — use the service role for that reset only.
+  const captionChanged = patch.caption !== undefined && patch.caption !== (row.caption || "");
+  // Approved caption edits return to pending. Owners cannot change status themselves.
   if (captionChanged && row.status === "approved") {
     const { data, error } = await supabaseAdmin
       .from("guru_gallery_items")
@@ -482,11 +510,7 @@ export async function updateGalleryItem(input: {
       .select(GALLERY_COLUMNS)
       .single();
     if (error || !data) throwGalleryWriteError(error);
-    const updated = asRow(data)!;
-    if (patch.is_cover) {
-      // Featured flag can stay; public sync waits until re-approval.
-    }
-    const [item] = await hydrate([updated]);
+    const [item] = await hydrate([asRow(data)!]);
     return item;
   }
 
@@ -498,51 +522,8 @@ export async function updateGalleryItem(input: {
     .select(GALLERY_COLUMNS)
     .single();
   if (error || !data) throwGalleryWriteError(error);
-  const updated = asRow(data)!;
-  if (patch.is_cover && updated.status === "approved") {
-    await syncPrimaryProfilePhoto(updated);
-  }
-  const [item] = await hydrate([updated]);
+  const [item] = await hydrate([asRow(data)!]);
   return item;
-}
-
-async function clearSyncedPrimaryIfNeeded(row: GalleryRow) {
-  if (row.media_kind !== "photo" || !row.is_cover) return;
-  const publicPath = `${row.user_id}/primary-${row.id}.webp`;
-  const publicPathJpg = `${row.user_id}/primary-${row.id}.jpg`;
-  await supabaseAdmin.storage.from(PRIMARY_PUBLIC_BUCKET).remove([publicPath, publicPathJpg]);
-  await supabaseAdmin.storage.from("guru-photos").remove([publicPath, publicPathJpg]);
-
-  // Prefer the next approved featured/first photo; otherwise clear avatar fields.
-  const { data: nextCover } = await supabaseAdmin
-    .from("guru_gallery_items")
-    .select(GALLERY_COLUMNS)
-    .eq("guru_id", row.guru_id)
-    .eq("media_kind", "photo")
-    .eq("status", "approved")
-    .neq("id", row.id)
-    .order("is_cover", { ascending: false })
-    .order("sort_order", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  const next = asRow(nextCover);
-  if (next) {
-    await syncPrimaryProfilePhoto(next);
-    return;
-  }
-  const cleared = {
-    profile_photo_url: null,
-    photo_url: null,
-    avatar_url: null,
-    image_url: null,
-    updated_at: new Date().toISOString(),
-  };
-  await supabaseAdmin.from("gurus").update(cleared).eq("id", row.guru_id);
-  await supabaseAdmin.from("profiles").update({
-    avatar_url: null,
-    profile_photo_url: null,
-    updated_at: cleared.updated_at,
-  }).eq("id", row.user_id);
 }
 
 export async function deleteGalleryItem(input: {
@@ -560,7 +541,6 @@ export async function deleteGalleryItem(input: {
     .eq("user_id", input.userId);
   if (error) throwGalleryWriteError(error);
   await supabaseAdmin.storage.from(GALLERY_BUCKET).remove([row.storage_path]);
-  await clearSyncedPrimaryIfNeeded(row);
   return { id: row.id };
 }
 
@@ -588,8 +568,22 @@ export async function reorderGallery(input: {
   return listOwnerGallery(input.userId, input.email);
 }
 
-export async function listApprovedGuruGallery(guruId: string): Promise<PublicGalleryItem[]> {
-  if (!isUuid(guruId)) return [];
+async function loadPublicGuruRow(guruId: string) {
+  const { data, error } = await supabaseAdmin.from("gurus").select("*").eq("id", guruId).maybeSingle();
+  if (error || !data?.id) return null;
+  return data as Record<string, unknown>;
+}
+
+export async function listPublicGalleryBundle(guruId: string): Promise<{
+  items: PublicGalleryItem[];
+  photos: UniversalPhotoSlide[];
+}> {
+  if (!isUuid(guruId)) return { items: [], photos: [] };
+  const guru = await loadPublicGuruRow(guruId);
+  if (!guru || !isPubliclyVisibleGuruProfile(guru as GuruPublicVisibilityFields)) {
+    return { items: [], photos: [] };
+  }
+
   const { data, error } = await supabaseAdmin
     .from("guru_gallery_items")
     .select(GALLERY_COLUMNS)
@@ -598,33 +592,63 @@ export async function listApprovedGuruGallery(guruId: string): Promise<PublicGal
     .order("sort_order", { ascending: true });
   if (error) {
     console.error("Life with Pets public query failed", error);
-    return [];
+    return { items: [], photos: [] };
   }
-  const items = await hydrate((data || []).map(asRow).filter((row): row is GalleryRow => Boolean(row)));
-  // Life with Pets public section shows every approved item (photo + video).
-  // Find Care cards apply UNIVERSAL_PUBLIC_PHOTO_LIMIT client-side.
-  return visiblePublicItems(items)
-    .filter((item) => item.playbackUrl)
-    .map(toPublicItem);
+  const approved = visiblePublicItems(
+    await hydrate((data || []).map(asRow).filter((row): row is GalleryRow => Boolean(row))),
+  ).filter((item) => item.playbackUrl);
+  const userId = String(guru.user_id || "");
+  const legacyUrls = isUuid(userId) ? await loadLegacyPhotoUrls(userId) : [];
+  const primaryUrl = getGuruProfilePhotoUrl(guru as {
+    profile_photo_url?: string | null;
+    photo_url?: string | null;
+    avatar_url?: string | null;
+    image_url?: string | null;
+  });
+  const photos = buildUniversalPhotoSlides({
+    primaryUrl,
+    galleryItems: approved,
+    legacyUrls,
+  });
+  return {
+    items: approved.map(toPublicItem),
+    photos,
+  };
+}
+
+export async function listApprovedGuruGallery(guruId: string): Promise<PublicGalleryItem[]> {
+  const bundle = await listPublicGalleryBundle(guruId);
+  return bundle.items;
 }
 
 export async function listApprovedGuruGalleryBySlug(slug: string) {
   const cleanSlug = slug.trim().toLowerCase();
-  if (!cleanSlug || cleanSlug.length > 180) return { guru: null, items: [] as PublicGalleryItem[] };
+  if (!cleanSlug || cleanSlug.length > 180) {
+    return { guru: null, items: [] as PublicGalleryItem[], photos: [] as UniversalPhotoSlide[] };
+  }
   const { data, error } = await supabaseAdmin
     .from("gurus")
     .select("id,slug,full_name,display_name")
     .eq("slug", cleanSlug)
     .maybeSingle();
-  if (error || !data?.id) return { guru: null, items: [] as PublicGalleryItem[] };
-  const items = await listApprovedGuruGallery(String(data.id));
+  if (error || !data?.id) {
+    return { guru: null, items: [] as PublicGalleryItem[], photos: [] as UniversalPhotoSlide[] };
+  }
+  const bundle = await listPublicGalleryBundle(String(data.id));
+  if (!bundle.items.length && !bundle.photos.length) {
+    const visible = await loadPublicGuruRow(String(data.id));
+    if (!visible || !isPubliclyVisibleGuruProfile(visible as GuruPublicVisibilityFields)) {
+      return { guru: null, items: [] as PublicGalleryItem[], photos: [] as UniversalPhotoSlide[] };
+    }
+  }
   return {
     guru: {
       id: String(data.id),
       slug: String(data.slug || cleanSlug),
       name: String(data.full_name || data.display_name || "Guru"),
     },
-    items,
+    items: bundle.items,
+    photos: bundle.photos,
   };
 }
 
@@ -633,13 +657,46 @@ export type ModerationGalleryItem = GalleryItem & {
   guruSlug: string;
 };
 
-export async function listGalleryForModeration(status: GalleryStatus | "all") {
+export type ModerationListFilters = {
+  kind?: "photo" | "video" | "all";
+  guru?: string;
+  from?: string;
+  to?: string;
+};
+
+function moderationDate(value: string | undefined, end: boolean) {
+  const raw = String(value || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "";
+  return end ? `${raw}T23:59:59.999Z` : `${raw}T00:00:00.000Z`;
+}
+
+export async function countPendingGalleryItems() {
+  const { count, error } = await supabaseAdmin
+    .from("guru_gallery_items")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
+  if (error) {
+    console.error("Life with Pets pending count failed", error);
+    return 0;
+  }
+  return count || 0;
+}
+
+export async function listGalleryForModeration(
+  status: GalleryStatus | "all",
+  filters: ModerationListFilters = {},
+) {
   let query = supabaseAdmin
     .from("guru_gallery_items")
     .select(GALLERY_COLUMNS)
     .order("created_at", { ascending: false })
-    .limit(150);
+    .limit(200);
   if (status !== "all") query = query.eq("status", status);
+  if (filters.kind === "photo" || filters.kind === "video") query = query.eq("media_kind", filters.kind);
+  const from = moderationDate(filters.from, false);
+  const to = moderationDate(filters.to, true);
+  if (from) query = query.gte("created_at", from);
+  if (to) query = query.lte("created_at", to);
   const { data, error } = await query;
   if (error) {
     console.error("Life with Pets moderation query failed", error);
@@ -660,11 +717,34 @@ export async function listGalleryForModeration(status: GalleryStatus | "all") {
       },
     ]),
   );
-  return items.map((item) => ({
-    ...item,
-    guruName: names.get(item.guruId)?.name || "Guru",
-    guruSlug: names.get(item.guruId)?.slug || "",
-  }));
+  const needle = String(filters.guru || "").trim().toLowerCase().slice(0, 80);
+  return items
+    .map((item) => ({
+      ...item,
+      guruName: names.get(item.guruId)?.name || "Guru",
+      guruSlug: names.get(item.guruId)?.slug || "",
+    }))
+    .filter((item) => !needle || item.guruName.toLowerCase().includes(needle) || item.guruSlug.toLowerCase().includes(needle));
+}
+
+async function notifyGalleryReview(userId: string, decision: "approved" | "rejected", note: string) {
+  const href = "/guru/dashboard/gallery";
+  const now = new Date().toISOString();
+  const { error } = await supabaseAdmin.from("notifications").insert({
+    user_id: userId,
+    title: decision === "approved" ? "Life with Pets approved" : "Life with Pets needs a change",
+    body:
+      decision === "approved"
+        ? "SitGuru approved a Life with Pets item. Pet Parents can see it on your profile."
+        : note || "SitGuru sent a Life with Pets item back. Open your gallery to update it.",
+    type: decision === "approved" ? "guru_gallery_approved" : "guru_gallery_rejected",
+    href,
+    link: href,
+    is_read: false,
+    created_at: now,
+    updated_at: now,
+  });
+  if (error) console.error("Gallery review notification failed", error);
 }
 
 export async function moderateGalleryItem(input: {
@@ -672,6 +752,7 @@ export async function moderateGalleryItem(input: {
   adminId: string;
   decision: "approved" | "rejected";
   note: unknown;
+  pendingOnly?: boolean;
 }) {
   if (!isUuid(input.itemId) || !isUuid(input.adminId)) {
     throw new GalleryError(400, "That submission could not be reviewed.");
@@ -687,6 +768,12 @@ export async function moderateGalleryItem(input: {
     .maybeSingle();
   const row = asRow(existing);
   if (readError || !row) throw new GalleryError(404, "That submission was not found.");
+  if (row.user_id === input.adminId) {
+    throw new GalleryError(403, "You cannot review your own Life with Pets media.");
+  }
+  if (input.pendingOnly && row.status !== "pending") {
+    throw new GalleryError(400, "Bulk approval only includes media waiting for review.");
+  }
   const { data, error } = await supabaseAdmin
     .from("guru_gallery_items")
     .update({
@@ -701,13 +788,8 @@ export async function moderateGalleryItem(input: {
     .single();
   if (error || !data) throwGalleryWriteError(error);
   const updated = asRow(data)!;
-  if (input.decision === "approved" && updated.is_cover && updated.media_kind === "photo") {
-    await syncPrimaryProfilePhoto(updated);
-  }
-  if (input.decision === "rejected" && row.is_cover && row.media_kind === "photo") {
-    await clearSyncedPrimaryIfNeeded({ ...row, is_cover: true });
-  }
   const [item] = await hydrate([updated]);
+  await notifyGalleryReview(row.user_id, input.decision, note);
   const { data: guru } = await supabaseAdmin
     .from("gurus")
     .select("slug,full_name,display_name")

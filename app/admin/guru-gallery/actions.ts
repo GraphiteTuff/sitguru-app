@@ -59,3 +59,35 @@ export async function moderateGuruGallery(formData: FormData) {
     bounce("error", message);
   }
 }
+
+export async function moderateGuruGalleryBulk(formData: FormData) {
+  const identity = await getAdminIdentity();
+  if (!identity?.canAccessAdmin || !isAdminPathAllowedForModules(MODERATION_PATH, identity.modules)) {
+    redirect("/admin/login");
+  }
+
+  const ids = [...new Set(formData.getAll("ids").map((value) => String(value || "").trim()).filter(Boolean))].slice(0, 40);
+  if (!ids.length) bounce("error", "Select pending media before approving a batch.");
+
+  let approved = 0;
+  try {
+    for (const id of ids) {
+      const result = await moderateGalleryItem({
+        itemId: id,
+        adminId: identity.id,
+        decision: "approved",
+        note: "Approved in a reviewed batch.",
+        pendingOnly: true,
+      });
+      if (result.slug) revalidatePath(`/guru/${result.slug}`);
+      approved += 1;
+    }
+    revalidatePath(MODERATION_PATH);
+    bounce("approved", `Approved ${approved} pending ${approved === 1 ? "item" : "items"}.`);
+  } catch (error) {
+    if (isNextRedirect(error)) throw error;
+    revalidatePath(MODERATION_PATH);
+    const message = error instanceof GalleryError ? error.message : "We could not approve that batch.";
+    bounce("error", approved ? `${message} ${approved} already approved.` : message);
+  }
+}

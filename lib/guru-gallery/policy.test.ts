@@ -140,6 +140,27 @@ test("gallery migration keeps storage private and public rows approved-only", ()
   assert.doesNotMatch(sql, /user_metadata/);
 });
 
+test("life with pets migration caps photos at 20 and videos at 5 without deleting rows", () => {
+  const sql = readFileSync(
+    new URL(
+      "../../supabase/migrations/20261130033000_guru_gallery_universal_cap.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(sql, /up to 20 photos/);
+  assert.match(sql, /up to 5 videos/);
+  assert.match(sql, /pg_advisory_xact_lock/);
+  assert.match(sql, /guru_gallery_profile_is_public/);
+  assert.match(sql, /status = 'approved'/);
+  assert.match(sql, /SECURITY DEFINER/);
+  assert.match(sql, /SET search_path = public/);
+  assert.match(sql, /DROP FUNCTION IF EXISTS public\.guru_universal_photo_slots/);
+  assert.doesNotMatch(sql, /DELETE FROM public\.guru_gallery_items/);
+  assert.doesNotMatch(sql, /user_metadata/);
+  assert.doesNotMatch(sql, /up to 10 photos/);
+});
+
 test("restore-20 migration keeps Life with Pets photo capacity at 20", () => {
   const sql = readFileSync(
     new URL(

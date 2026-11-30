@@ -198,9 +198,8 @@ function GuruCardHeroImage({
   styles: ReturnType<typeof createStyles>;
   galleryUrls?: string[];
 }) {
-  const { imageFailed, markImageFailed } = useFailedPhotoUrl(photoUrl);
   const usablePhoto =
-    photoUrl && isRealGuruPhotoUrl(photoUrl) && !imageFailed ? photoUrl : "";
+    photoUrl && isRealGuruPhotoUrl(photoUrl) ? photoUrl : "";
   const initials = initialsFromName(name);
   const carouselSlides = useMemo(() => {
     const urls = [
@@ -219,53 +218,12 @@ function GuruCardHeroImage({
       .map((url, index) => ({ id: `${index}-${url.slice(-24)}`, url }));
   }, [usablePhoto, galleryUrls]);
 
-  if (carouselSlides.length > 1) {
-    return (
-      <View style={styles.guruProfilePhotoStage}>
-        <GuruPhotoCarousel
-          slides={carouselSlides}
-          name={name || "Guru"}
-          height={280}
-        />
-      </View>
-    );
-  }
-
-  if (!usablePhoto) {
-    return (
-      <View style={styles.guruProfilePhotoStage}>
-        <View style={styles.guruProfilePhotoInitialsWrap}>
-          <Text style={styles.guruProfilePhotoInitials}>{initials}</Text>
-        </View>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.guruProfilePhotoStage}>
-      <Image
-        accessible={false}
-        accessibilityElementsHidden
-        alt=""
-        blurRadius={Platform.OS === "web" ? 0 : 6}
-        onError={markImageFailed}
-        resizeMode="cover"
-        source={{ uri: usablePhoto }}
-        style={styles.guruProfilePhotoBackdrop}
-      />
-
-      <View
-        pointerEvents="none"
-        style={styles.guruProfilePhotoBackdropTint}
-      />
-
-      <Image
-        accessibilityLabel={`${name || "Guru"} profile photo`}
-        alt={`${name || "Guru"} profile photo`}
-        onError={markImageFailed}
-        resizeMode="contain"
-        source={{ uri: usablePhoto }}
-        style={styles.guruProfilePhoto}
+      <GuruPhotoCarousel
+        slides={carouselSlides}
+        name={name || initials || "Guru"}
+        height={148}
       />
     </View>
   );

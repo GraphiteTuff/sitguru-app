@@ -57,6 +57,51 @@ function comparePublicPhotos(left: GalleryPhotoLike, right: GalleryPhotoLike) {
   return String(left.createdAt || "").localeCompare(String(right.createdAt || ""));
 }
 
+export type UniversalSlotPhoto = {
+  id: string;
+  url?: string | null;
+  status?: string | null;
+  isCover?: boolean;
+};
+
+/**
+ * Unique photo count for the universal gallery.
+ * The primary occupies a slot. A featured gallery photo is the same slot when a
+ * primary URL is already present. Legacy URLs that match the primary are skipped.
+ */
+export function countUniversalPhotoSlots(input: {
+  primaryUrl?: string | null;
+  galleryPhotos?: UniversalSlotPhoto[] | null;
+  legacyUrls?: Array<string | null | undefined> | null;
+}) {
+  const seen = new Set<string>();
+  const active = (input.galleryPhotos || []).filter((item) => item.status !== "rejected");
+  const primaryUsable = isUsablePublicPhotoUrl(input.primaryUrl);
+
+  if (primaryUsable) {
+    seen.add(normalizePhotoIdentity(input.primaryUrl));
+  }
+
+  for (const item of active) {
+    if (primaryUsable && item.isCover) continue;
+    const key =
+      item.url && isUsablePublicPhotoUrl(item.url)
+        ? normalizePhotoIdentity(item.url)
+        : `gallery:${item.id}`;
+    seen.add(key);
+  }
+
+  for (const url of input.legacyUrls || []) {
+    if (!isUsablePublicPhotoUrl(url)) continue;
+    seen.add(normalizePhotoIdentity(url));
+  }
+
+  return {
+    used: seen.size,
+    atCap: seen.size >= UNIVERSAL_PUBLIC_PHOTO_LIMIT,
+  };
+}
+
 /**
  * Build the ordered universal photo set for Find Care cards and public profiles.
  * Primary avatar is always included first when present, then approved gallery photos,
@@ -65,6 +110,7 @@ function comparePublicPhotos(left: GalleryPhotoLike, right: GalleryPhotoLike) {
 export function buildUniversalPhotoSlides(input: {
   primaryUrl?: string | null;
   galleryItems?: GalleryPhotoLike[] | null;
+  legacyUrls?: Array<string | null | undefined> | null;
   limit?: number;
 }): UniversalPhotoSlide[] {
   const limit = Math.max(1, Math.min(input.limit ?? UNIVERSAL_PUBLIC_PHOTO_LIMIT, UNIVERSAL_PUBLIC_PHOTO_LIMIT));
@@ -82,7 +128,8 @@ export function buildUniversalPhotoSlides(input: {
     });
   };
 
-  if (isUsablePublicPhotoUrl(input.primaryUrl)) {
+  const primaryUsable = isUsablePublicPhotoUrl(input.primaryUrl);
+  if (primaryUsable) {
     push({
       id: "primary",
       url: String(input.primaryUrl).trim(),
@@ -94,6 +141,8 @@ export function buildUniversalPhotoSlides(input: {
   const photos = (input.galleryItems || [])
     .filter((item) => {
       if (item.mediaKind !== "photo" || !item.playbackUrl) return false;
+      // The featured gallery file is the same portrait as the synced primary URL.
+      if (primaryUsable && item.isCover) return false;
       // Public API items are already approved; owner rows may include status.
       return !item.status || item.status === "approved";
     })
@@ -104,7 +153,16 @@ export function buildUniversalPhotoSlides(input: {
       id: item.id,
       url: String(item.playbackUrl),
       caption: item.caption || "",
-      isPrimary: Boolean(item.isCover),
+      isPrimary: Boolean(item.isCover) && !primaryUsable,
+    });
+  }
+
+  for (const [index, url] of (input.legacyUrls || []).entries()) {
+    if (!isUsablePublicPhotoUrl(url)) continue;
+    push({
+      id: `legacy-${index}`,
+      url: String(url).trim(),
+      caption: "",
     });
   }
 

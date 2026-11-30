@@ -18,6 +18,25 @@ test("sanitizeGalleryPhoto accepts jpeg and returns optimized webp without faili
   assert.ok(result.bytes.byteLength > 0);
 });
 
+test("sanitizeGalleryPhoto accepts png and webp and strips to webp", async () => {
+  const png = await sharp({
+    create: { width: 800, height: 1000, channels: 4, background: { r: 13, g: 92, b: 58, alpha: 1 } },
+  })
+    .png()
+    .toBuffer();
+  const pngResult = await sanitizeGalleryPhoto(png);
+  assert.equal(pngResult.mime, "image/webp");
+
+  const webp = await sharp({
+    create: { width: 900, height: 1200, channels: 3, background: "#ffffff" },
+  })
+    .webp()
+    .toBuffer();
+  const webpResult = await sanitizeGalleryPhoto(webp);
+  assert.equal(webpResult.extension, "webp");
+  assert.ok(webpResult.bytes.byteLength < webp.byteLength + 500000);
+});
+
 test("sanitizeGalleryPhoto rejects tiny images", async () => {
   const tiny = await sharp({
     create: { width: 40, height: 40, channels: 3, background: "#ffffff" },
