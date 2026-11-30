@@ -88,7 +88,7 @@ export const HQ_NAV_SECTIONS: HqNavSection[] = [
     items: [
       { label: "Bookings", href: "/admin/bookings", icon: "calendar" },
       { label: "Reviews", href: "/admin/reviews", icon: "reviews" },
-      { label: "Life with Pets", href: "/admin/guru-gallery", icon: "clipboard" },
+      { label: "Guru Photo Gallery", href: "/admin/guru-gallery", icon: "clipboard" },
       { label: "Disputes", href: "/admin/disputes", icon: "disputes" },
       { label: "Payments", href: "/admin/payments", icon: "payments" },
       { label: "Guru Payouts", href: "/admin/payouts", icon: "payouts" },
