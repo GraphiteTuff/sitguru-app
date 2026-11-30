@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from "react";
 import {
-  Dimensions,
   FlatList,
   Image,
   Modal,
@@ -26,8 +25,6 @@ type GuruPhotoCarouselProps = {
   height?: number;
 };
 
-const WIDTH = Dimensions.get("window").width;
-
 export default function GuruPhotoCarousel({
   slides,
   name,
@@ -36,6 +33,7 @@ export default function GuruPhotoCarousel({
   const [index, setIndex] = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const [failed, setFailed] = useState<Record<string, boolean>>({});
+  const [frameWidth, setFrameWidth] = useState(0);
   const usable = useMemo(
     () => slides.filter((slide) => slide.url && !failed[slide.id]),
     [slides, failed],
@@ -67,7 +65,13 @@ export default function GuruPhotoCarousel({
   }
 
   return (
-    <View style={[styles.stage, { height }]}>
+    <View
+      style={[styles.stage, { height }]}
+      onLayout={(event) => {
+        const nextWidth = Math.round(event.nativeEvent.layout.width);
+        if (nextWidth > 0 && nextWidth !== frameWidth) setFrameWidth(nextWidth);
+      }}
+    >
       <FlatList
         ref={listRef}
         data={usable}
@@ -77,12 +81,17 @@ export default function GuruPhotoCarousel({
         showsHorizontalScrollIndicator={false}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={{ viewAreaCoveragePercentThreshold: 60 }}
+        getItemLayout={(_, itemIndex) => ({
+          length: frameWidth,
+          offset: frameWidth * itemIndex,
+          index: itemIndex,
+        })}
         renderItem={({ item, index: itemIndex }) => (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${name} photo ${itemIndex + 1}`}
             onPress={() => setLightbox(true)}
-            style={{ width: WIDTH, height }}
+            style={{ width: frameWidth || "100%", height }}
           >
             <Image
               source={{ uri: item.url }}

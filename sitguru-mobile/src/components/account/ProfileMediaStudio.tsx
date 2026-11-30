@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, ImagePlus, Trash2, Video } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,7 +15,13 @@ import SitGuruButton from '@/components/SitGuruButton';
 import SitGuruIconButton from '@/components/SitGuruIconButton';
 import { AppFonts } from '@/constants/fonts';
 import { useProfileMedia } from '@/hooks/data/useProfileMedia';
-import { uploadLifeWithPetsMedia, MAX_GALLERY_PHOTOS } from '@/lib/data/guru-gallery';
+import {
+  deleteLifeWithPetsItem,
+  loadOwnerLifeWithPets,
+  uploadLifeWithPetsMedia,
+  MAX_GALLERY_PHOTOS,
+  type MobileGalleryItem,
+} from '@/lib/data/guru-gallery';
 import {
   MAX_INTRO_VIDEO_BYTES,
   MAX_INTRO_VIDEO_SECONDS,
@@ -95,6 +101,18 @@ export default function ProfileMediaStudio({
   const palette = useMemo(() => getPalette(isDark), [isDark]);
   const media = useProfileMedia(userId);
   const [busy, setBusy] = useState<string | null>(null);
+  const [lifeItems, setLifeItems] = useState<MobileGalleryItem[]>([]);
+
+  useEffect(() => {
+    if (!isGuru || busy) return;
+    let cancelled = false;
+    void loadOwnerLifeWithPets().then((payload) => {
+      if (!cancelled) setLifeItems(payload.items);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [busy, isGuru]);
 
   const cover = coverUrl || media.cover?.fileUrl || null;
   const videoUrl = introVideoUrl || media.video?.fileUrl || null;
@@ -252,27 +270,40 @@ export default function ProfileMediaStudio({
         </Text>
       ) : null}
       <View style={styles.gallery}>
-        {media.gallery.map((item) => (
+        {(isGuru ? lifeItems : media.gallery).map((item) => {
+          const uri = isGuru
+            ? (item as MobileGalleryItem).playbackUrl
+            : (item as (typeof media.gallery)[number]).fileUrl;
+          const status = isGuru ? (item as MobileGalleryItem).status : undefined;
+          return (
           <View key={item.id} style={styles.galleryItem}>
             <Image
               accessibilityLabel="Gallery photo"
               alt="Gallery photo"
-              source={{ uri: item.fileUrl }}
+              source={{ uri }}
               style={styles.galleryImage}
             />
+            {status && status !== 'approved' ? (
+              <Text style={styles.statusBadge}>{status === 'rejected' ? 'Rejected' : 'Pending'}</Text>
+            ) : null}
             <View style={styles.deleteBadge}>
               <SitGuruIconButton
                 accessibilityLabel="Remove photo"
                 onPress={() => {
                   void runUpload('delete', async () => {
-                    await media.remove(item);
+                    if (isGuru) {
+                      await deleteLifeWithPetsItem(item.id);
+                      return;
+                    }
+                    await media.remove(item as (typeof media.gallery)[number]);
                   });
                 }}>
                 <Trash2 color="#FFFFFF" size={16} strokeWidth={2.3} />
               </SitGuruIconButton>
             </View>
           </View>
-        ))}
+          );
+        })}
         {!isGuru && media.gallery.length < MAX_PROFILE_GALLERY ? (
           <SitGuruButton
             label={busy === 'gallery' ? 'Saving…' : 'Add photo'}
@@ -294,7 +325,7 @@ export default function ProfileMediaStudio({
             variant="secondary"
           />
         ) : null}
-        {isGuru ? (
+        {isGuru && lifeItems.filter((item) => item.mediaKind === 'photo' && item.status !== 'rejected').length < MAX_GALLERY_PHOTOS ? (
           <SitGuruButton
             label={busy === 'gallery' ? 'Saving…' : 'Add Photo'}
             onPress={() =>
@@ -490,6 +521,19 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -4,
     top: -4,
+  },
+  statusBadge: {
+    position: 'absolute',
+    left: 4,
+    bottom: 4,
+    borderRadius: 999,
+    backgroundColor: '#0D5C3A',
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+    overflow: 'hidden',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
   },
   videoBlock: {
     gap: 8,

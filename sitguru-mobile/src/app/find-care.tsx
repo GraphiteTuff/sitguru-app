@@ -223,7 +223,7 @@ function GuruCardHeroImage({
       <GuruPhotoCarousel
         slides={carouselSlides}
         name={name || initials || "Guru"}
-        height={280}
+        height={148}
       />
     </View>
   );
