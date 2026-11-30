@@ -24,6 +24,7 @@ export type GuruPhotoCarouselProps = {
 };
 
 const BRAND = "#0D5C3A";
+const PLACEHOLDER_SRC = "/images/sitguru-logo-mark.png";
 
 function initialsFrom(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -176,10 +177,14 @@ export default function GuruPhotoCarousel({
           </button>
         </>
       ) : (
-        <div className="flex h-full min-h-full w-full items-center justify-center">
-          <div className="flex h-24 w-24 items-center justify-center rounded-full border border-emerald-200 bg-white text-2xl font-black text-emerald-700 shadow-sm">
-            {fallback}
-          </div>
+        <div className="flex h-full min-h-full w-full items-center justify-center p-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={PLACEHOLDER_SRC}
+            alt=""
+            className="max-h-full max-w-[46%] object-contain"
+          />
+          <span className="sr-only">{fallback} photo unavailable</span>
         </div>
       )}
 

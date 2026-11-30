@@ -34,8 +34,8 @@ import {
 
 import SitGuruButton from '@/components/SitGuruButton';
 import SitGuruIconButton from '@/components/SitGuruIconButton';
+import GuruPhotoCarousel from '@/components/guru/GuruPhotoCarousel';
 import LifeWithPetsSection from '@/components/guru/LifeWithPetsSection';
-import SitGuruProfilePhotoFrame from '@/components/SitGuruProfilePhotoFrame';
 import SitGuruScreen from '@/components/SitGuruScreen';
 import SitGuruThemeToggle from '@/components/SitGuruThemeToggle';
 import MarketplaceTrustNote from '@/components/mobile/MarketplaceTrustNote';
@@ -378,20 +378,20 @@ export default function GuruProfileScreen() {
                     />
                   ) : null}
                   <View style={styles.heroPhotoWrap}>
-                    <SitGuruProfilePhotoFrame
-                      fallbackEmoji=""
-                      helperLabel={
-                        preview
-                          ? 'Local Guru preview'
-                          : 'Public Guru photo'
-                      }
-                      imageUrl={guruPhotoUrl}
+                    <GuruPhotoCarousel
+                      height={320}
                       name={guruName}
-                      roleLabel={getGuruSearchBadge(
-                        selectedGuru,
-                      )}
-                      shape="portrait"
-                      size="hero"
+                      slides={[
+                        guruPhotoUrl,
+                        ...profileMedia.gallery.map((item) => item.fileUrl),
+                        profileMedia.cover?.fileUrl || '',
+                      ]
+                        .filter((url, index, all) => {
+                          const key = url.split('?')[0].toLowerCase();
+                          return Boolean(url) && all.findIndex((candidate) => candidate.split('?')[0].toLowerCase() === key) === index;
+                        })
+                        .slice(0, 10)
+                        .map((url, index) => ({ id: `hero-${index}`, url }))}
                     />
 
                     <View style={styles.photoStatusBadge}>

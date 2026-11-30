@@ -12,6 +12,8 @@ import {
 } from "react-native";
 import { SITGURU_BRAND_GREEN } from "@/constants/native-permissions";
 
+const PLACEHOLDER = require("../../assets/images/sitguru-logo-light.png");
+
 export type MobileGallerySlide = {
   id: string;
   url: string;
@@ -52,9 +54,14 @@ export default function GuruPhotoCarousel({
   if (!usable.length) {
     return (
       <View style={[styles.stage, { height }]}>
-        <View style={styles.initialsWrap}>
-          <Text style={styles.initials}>{name.trim().slice(0, 1).toUpperCase() || "G"}</Text>
-        </View>
+        <Image
+          accessibilityLabel={`${name} photo unavailable`}
+          alt=""
+          resizeMode="contain"
+          source={PLACEHOLDER}
+          style={styles.placeholder}
+        />
+        <Text style={styles.srOnly}>{name.trim().slice(0, 1).toUpperCase() || "G"}</Text>
       </View>
     );
   }
@@ -127,6 +134,17 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
     backgroundColor: "transparent",
+  },
+  placeholder: {
+    width: "46%",
+    height: "46%",
+    alignSelf: "center",
+  },
+  srOnly: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
   },
   initialsWrap: {
     alignSelf: "center",

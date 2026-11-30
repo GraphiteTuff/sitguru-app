@@ -3683,7 +3683,7 @@ function PublicGuruProfilePage({
                   compact
                 />
                 {gallery.length ? (
-                  <a href="#guru-photos" className="absolute bottom-4 left-4 z-[3] rounded-full bg-white/95 px-3 py-2 text-xs font-black text-slate-900 shadow">
+                  <a href="#guru-photos" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-emerald-50 px-3 py-2 text-xs font-black text-[#0D5C3A]">
                     Life with Pets ({gallery.length})
                   </a>
                 ) : null}

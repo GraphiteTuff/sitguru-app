@@ -1,7 +1,7 @@
 import { sitguruApiFetch } from '@/lib/data/api';
 import { supabase } from '@/lib/supabase';
 
-export const MAX_GALLERY_PHOTOS = 20;
+export const MAX_GALLERY_PHOTOS = 10;
 export const MAX_GALLERY_VIDEOS = 5;
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;

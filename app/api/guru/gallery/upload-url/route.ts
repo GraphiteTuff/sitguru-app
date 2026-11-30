@@ -21,6 +21,7 @@ export async function POST(request: NextRequest) {
       mimeType?: unknown;
       fileSize?: unknown;
       fileName?: unknown;
+      replacingItemId?: unknown;
     } | null;
     const ticket = await createUploadTicket({
       userId: actor.userId,
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
       mimeType: String(body?.mimeType || ""),
       fileSize: Number(body?.fileSize),
       fileName: typeof body?.fileName === "string" ? body.fileName : null,
+      replacingItemId: typeof body?.replacingItemId === "string" ? body.replacingItemId : null,
     });
     return galleryJson(request, ticket);
   } catch (error) {

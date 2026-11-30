@@ -63,7 +63,7 @@ export default async function AdminGuruGalleryPage({ searchParams }: PageProps) 
         <section className="rounded-[1.6rem] border border-amber-200 bg-amber-50 p-4 sm:p-5">
           <h2 className="text-lg font-black text-amber-950">Incomplete galleries</h2>
           <p className="mt-1 text-sm font-semibold text-amber-900">
-            Gurus with few approved Life with Pets photos or without a featured/primary photo.
+            Gurus with few approved Photo Gallery photos or without a primary photo.
           </p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {incomplete.map((entry) => (

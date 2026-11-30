@@ -283,8 +283,8 @@ export default function GuruWorkspaceHome({
         </nav>
         <Link href="/guru/dashboard/gallery" className="flex min-h-[4.5rem] items-center justify-between gap-3 rounded-[1.4rem] border border-emerald-100 bg-[#F7FFFB] px-4 py-3">
           <span>
-            <span className="flex items-center gap-2 text-sm font-black text-slate-950"><Images className="h-5 w-5 text-[#0D5C3A]" aria-hidden />Life with Pets</span>
-            <span className="mt-1 block text-xs font-semibold text-slate-600">Show Pet Parents who you are · up to 20 photos + 5 videos.</span>
+            <span className="flex items-center gap-2 text-sm font-black text-slate-950"><Images className="h-5 w-5 text-[#0D5C3A]" aria-hidden />My Photo Gallery</span>
+            <span className="mt-1 block text-xs font-semibold text-slate-600">Show Pet Parents who you are · up to 10 photos, including your primary.</span>
           </span>
           <ChevronRight className="h-5 w-5 shrink-0 text-[#0D5C3A]" aria-hidden />
         </Link>

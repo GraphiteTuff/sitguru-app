@@ -46,7 +46,7 @@ function GuruLifeGalleryEditor() {
   const { user } = useAuth();
   const [items, setItems] = useState<MobileGalleryItem[]>([]);
   const [limits, setLimits] = useState<MobileGalleryLimits>({
-    photos: { used: 0, max: 20 },
+    photos: { used: 0, max: 10 },
     videos: { used: 0, max: 5 },
   });
   const [captions, setCaptions] = useState<Record<string, string>>({});
@@ -77,28 +77,46 @@ function GuruLifeGalleryEditor() {
     };
   }, [load, user?.id]);
 
-  async function pick(kind: 'photo' | 'video') {
+  async function pick(kind: 'photo' | 'video', source: 'library' | 'camera' = 'library') {
     setError('');
     setMessage('');
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setError('Photo library access is required to add Life with Pets media.');
-      return;
+    if (source === 'camera') {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setError('Camera access is required to take a gallery photo.');
+        return;
+      }
+    } else {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setError('Photo library access is required to add Life with Pets media.');
+        return;
+      }
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: kind === 'video' ? ['videos'] : ['images'],
-      quality: 0.9,
-      allowsEditing: false,
-    });
-    const asset = result.assets?.[0];
-    if (result.canceled || !asset) return;
+    const result = source === 'camera'
+      ? await ImagePicker.launchCameraAsync({
+          mediaTypes: ['images'],
+          quality: 0.9,
+          allowsEditing: false,
+        })
+      : await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: kind === 'video' ? ['videos'] : ['images'],
+          quality: 0.9,
+          allowsEditing: false,
+          allowsMultipleSelection: kind === 'photo',
+          selectionLimit: kind === 'photo' ? 10 : 1,
+        });
+    const assets = result.assets || [];
+    if (result.canceled || !assets.length) return;
     setBusy(true);
     try {
-      await uploadLifeWithPetsMedia({
-        localUri: asset.uri,
-        mimeType: asset.mimeType,
-        fileName: asset.fileName,
-      });
+      for (const asset of assets) {
+        await uploadLifeWithPetsMedia({
+          localUri: asset.uri,
+          mimeType: asset.mimeType,
+          fileName: asset.fileName,
+        });
+      }
       await load();
       setMessage('Uploaded. Pet Parents see it after SitGuru approves it.');
     } catch (uploadError) {
@@ -186,10 +204,18 @@ function GuruLifeGalleryEditor() {
           <Pressable
             accessibilityRole="button"
             disabled={busy || limits.photos.used >= limits.photos.max}
-            onPress={() => pick('photo')}
+            onPress={() => pick('photo', 'library')}
             style={styles.primary}
           >
             <Text style={styles.primaryLabel}>{busy ? 'Working...' : 'Add Photo'}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy || limits.photos.used >= limits.photos.max}
+            onPress={() => pick('photo', 'camera')}
+            style={styles.secondary}
+          >
+            <Text style={styles.secondaryLabel}>Camera</Text>
           </Pressable>
           <Pressable accessibilityRole="button" disabled={busy} onPress={() => pick('video')} style={styles.secondary}>
             <Text style={styles.secondaryLabel}>Add video</Text>

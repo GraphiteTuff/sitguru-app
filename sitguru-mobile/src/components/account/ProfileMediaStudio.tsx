@@ -15,6 +15,7 @@ import SitGuruButton from '@/components/SitGuruButton';
 import SitGuruIconButton from '@/components/SitGuruIconButton';
 import { AppFonts } from '@/constants/fonts';
 import { useProfileMedia } from '@/hooks/data/useProfileMedia';
+import { uploadLifeWithPetsMedia, MAX_GALLERY_PHOTOS } from '@/lib/data/guru-gallery';
 import {
   MAX_INTRO_VIDEO_BYTES,
   MAX_INTRO_VIDEO_SECONDS,
@@ -242,8 +243,14 @@ export default function ProfileMediaStudio({
       </View>
 
       <Text style={[styles.itemTitle, { color: palette.title }]}>
-        Extra photos · {media.gallery.length}/{MAX_PROFILE_GALLERY}
+        {isGuru ? 'My Photo Gallery' : `Extra photos · ${media.gallery.length}/${MAX_PROFILE_GALLERY}`}
       </Text>
+      {isGuru ? (
+        <Text style={[styles.copy, { color: palette.muted }]}>
+          Show Pet Parents who you are. Up to {MAX_GALLERY_PHOTOS} photos, including your primary.
+          New photos are reviewed before they appear on Find Care.
+        </Text>
+      ) : null}
       <View style={styles.gallery}>
         {media.gallery.map((item) => (
           <View key={item.id} style={styles.galleryItem}>
@@ -266,7 +273,7 @@ export default function ProfileMediaStudio({
             </View>
           </View>
         ))}
-        {media.gallery.length < MAX_PROFILE_GALLERY ? (
+        {!isGuru && media.gallery.length < MAX_PROFILE_GALLERY ? (
           <SitGuruButton
             label={busy === 'gallery' ? 'Saving…' : 'Add photo'}
             onPress={() =>
@@ -280,6 +287,28 @@ export default function ProfileMediaStudio({
                     mimeType: asset.mimeType,
                     fileName: asset.fileName,
                   });
+                });
+              })
+            }
+            size="compact"
+            variant="secondary"
+          />
+        ) : null}
+        {isGuru ? (
+          <SitGuruButton
+            label={busy === 'gallery' ? 'Saving…' : 'Add Photo'}
+            onPress={() =>
+              choosePhotoSource((asset) => {
+                void runUpload('gallery', async () => {
+                  await uploadLifeWithPetsMedia({
+                    localUri: asset.uri,
+                    mimeType: asset.mimeType,
+                    fileName: asset.fileName,
+                  });
+                  Alert.alert(
+                    'Photo added',
+                    'SitGuru will review it before Pet Parents see it in My Photo Gallery.',
+                  );
                 });
               })
             }

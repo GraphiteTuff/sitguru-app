@@ -6,6 +6,7 @@ import type { PublicGalleryItem } from "@/lib/guru-gallery/types";
 import {
   buildUniversalPhotoSlides,
   isUsablePublicPhotoUrl,
+  type UniversalPhotoSlide,
 } from "@/lib/guru-gallery/universal";
 
 type GuruUniversalGalleryCardProps = {
@@ -37,6 +38,7 @@ export default function GuruUniversalGalleryCard({
   const [fetched, setFetched] = useState<PublicGalleryItem[] | null>(
     seed.length ? seed : null,
   );
+  const [serverSlides, setServerSlides] = useState<UniversalPhotoSlide[] | null>(null);
   const items = fetched ?? seed;
 
   useEffect(() => {
@@ -50,8 +52,13 @@ export default function GuruUniversalGalleryCard({
     let cancelled = false;
     void fetch(`/api/public/guru-gallery?${query}`, { cache: "no-store" })
       .then((response) => response.json())
-      .then((payload: { items?: PublicGalleryItem[] } | null) => {
-        if (cancelled || !Array.isArray(payload?.items)) return;
+      .then((payload: { items?: PublicGalleryItem[]; photos?: UniversalPhotoSlide[] } | null) => {
+        if (cancelled) return;
+        if (Array.isArray(payload?.photos) && payload.photos.length) {
+          setServerSlides(payload.photos);
+          return;
+        }
+        if (!Array.isArray(payload?.items)) return;
         setFetched(payload.items.filter((item) => item.mediaKind === "photo"));
       })
       .catch(() => undefined);
@@ -60,10 +67,12 @@ export default function GuruUniversalGalleryCard({
     };
   }, [guruId, slug, seed.length]);
 
-  const slides = buildUniversalPhotoSlides({
-    primaryUrl: isUsablePublicPhotoUrl(primaryUrl) ? primaryUrl : null,
-    galleryItems: items,
-  });
+  const slides =
+    serverSlides ||
+    buildUniversalPhotoSlides({
+      primaryUrl: isUsablePublicPhotoUrl(primaryUrl) ? primaryUrl : null,
+      galleryItems: items,
+    });
 
   return (
     <GuruPhotoCarousel
