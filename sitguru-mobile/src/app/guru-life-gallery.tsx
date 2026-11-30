@@ -36,7 +36,7 @@ function PreviewVideo({ uri }: { uri: string }) {
 
 export default function GuruLifeGalleryScreen() {
   return (
-    <RoleGate requiredRole="guru" title="My Photo Gallery">
+    <RoleGate requiredRole="guru" title="Life with Pets">
       <GuruLifeGalleryEditor />
     </RoleGate>
   );
@@ -46,7 +46,7 @@ function GuruLifeGalleryEditor() {
   const { user } = useAuth();
   const [items, setItems] = useState<MobileGalleryItem[]>([]);
   const [limits, setLimits] = useState<MobileGalleryLimits>({
-    photos: { used: 0, max: 10 },
+    photos: { used: 0, max: 20 },
     videos: { used: 0, max: 5 },
   });
   const [captions, setCaptions] = useState<Record<string, string>>({});
@@ -193,9 +193,9 @@ function GuruLifeGalleryEditor() {
           <Text style={styles.backLabel}>Dashboard</Text>
         </Pressable>
         <Text style={styles.kicker}>GURU DASHBOARD</Text>
-        <Text style={styles.title}>My Photo Gallery</Text>
+        <Text style={styles.title}>Life with Pets</Text>
         <Text style={styles.copy}>
-          Show Pet Parents who you are. Add up to {limits.photos.max} photos (including your primary) and {limits.videos.max} videos. Setting a primary photo updates Find Care. Only approved media appears publicly.
+          Add up to {limits.photos.max} photos and {limits.videos.max} videos. Your profile photo stays separate. A featured photo leads the public gallery. Only approved media appears publicly.
         </Text>
         <Text style={styles.counts}>
           {limits.photos.used} of {limits.photos.max} photos · {limits.videos.used}/{limits.videos.max} videos
@@ -235,7 +235,7 @@ function GuruLifeGalleryEditor() {
             )}
             <Text style={styles.status}>
               {item.mediaKind} · {item.status || 'pending'}
-              {item.isCover ? ' · primary' : ''}
+              {item.isCover ? ' · featured' : ''}
             </Text>
             {item.moderationNote ? <Text style={styles.note}>SitGuru feedback: {item.moderationNote}</Text> : null}
             <TextInput
@@ -252,7 +252,7 @@ function GuruLifeGalleryEditor() {
               </Pressable>
               {item.mediaKind === 'photo' && !item.isCover ? (
                 <Pressable accessibilityRole="button" onPress={() => makeCover(item)} style={styles.smallSecondary}>
-                  <Text style={styles.secondaryLabel}>Set as primary</Text>
+                  <Text style={styles.secondaryLabel}>Set featured</Text>
                 </Pressable>
               ) : null}
               <Pressable accessibilityRole="button" disabled={index === 0} onPress={() => move(item, -1)} style={styles.smallSecondary}>

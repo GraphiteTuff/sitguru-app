@@ -1,86 +1,18 @@
--- Universal Guru Photo Gallery: 10 photos including the primary.
--- Existing rows stay. New gallery photos and legacy profile_media photos are
--- blocked once the combined set is at the cap. Concurrent adds share one lock.
+-- Life with Pets limits: 20 photographs and 5 videos on guru_gallery_items.
+-- The Guru profile photograph is separate and is not counted.
+-- Existing rows stay. Concurrent inserts share one transaction lock.
+-- Approved rows are readable only for publicly eligible Guru profiles.
 
-CREATE OR REPLACE FUNCTION public.guru_universal_photo_slots(
-  p_guru_id uuid,
-  p_user_id uuid
-)
-RETURNS integer
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  jwt_role text := coalesce(auth.jwt() ->> 'role', '');
-  primary_url text;
-  gallery_count integer := 0;
-  has_cover boolean := false;
-  legacy_count integer := 0;
+DROP FUNCTION IF EXISTS public.guru_universal_photo_slots(uuid, uuid);
+
+DO $$
 BEGIN
-  IF p_guru_id IS NULL OR p_user_id IS NULL THEN
-    RETURN 0;
+  IF to_regclass('public.profile_media') IS NOT NULL THEN
+    DROP TRIGGER IF EXISTS profile_media_photo_cap_trigger ON public.profile_media;
   END IF;
+END $$;
 
-  IF jwt_role IS DISTINCT FROM 'service_role' AND auth.uid() IS DISTINCT FROM p_user_id THEN
-    RAISE EXCEPTION 'gallery owner mismatch';
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.gurus g
-    WHERE g.id = p_guru_id
-      AND (g.user_id = p_user_id OR g.id = p_user_id)
-  ) THEN
-    RAISE EXCEPTION 'gallery owner mismatch';
-  END IF;
-
-  SELECT btrim(coalesce(
-    nullif(btrim(g.profile_photo_url), ''),
-    nullif(btrim(g.photo_url), ''),
-    nullif(btrim(g.avatar_url), '')
-  ))
-    INTO primary_url
-  FROM public.gurus g
-  WHERE g.id = p_guru_id;
-
-  IF primary_url IS NULL
-     OR primary_url ILIKE '%sitguru-logo%'
-     OR primary_url ILIKE '%sitguru-admin-avatar%'
-     OR primary_url ILIKE '%sitguru-message-avatar%'
-     OR primary_url ILIKE '%/images/demo/%'
-     OR primary_url ILIKE '%placeholder%'
-  THEN
-    primary_url := NULL;
-  END IF;
-
-  SELECT count(*), bool_or(is_cover)
-    INTO gallery_count, has_cover
-  FROM public.guru_gallery_items
-  WHERE guru_id = p_guru_id
-    AND media_kind = 'photo'
-    AND status <> 'rejected';
-
-  SELECT count(*)
-    INTO legacy_count
-  FROM public.profile_media pm
-  WHERE pm.user_id = p_user_id
-    AND pm.kind IN ('gallery', 'cover')
-    AND (
-      primary_url IS NULL
-      OR lower(split_part(split_part(pm.file_url, '?', 1), '#', 1))
-         IS DISTINCT FROM lower(split_part(split_part(primary_url, '?', 1), '#', 1))
-    );
-
-  RETURN coalesce(gallery_count, 0)
-    + CASE WHEN primary_url IS NOT NULL AND NOT coalesce(has_cover, false) THEN 1 ELSE 0 END
-    + coalesce(legacy_count, 0);
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.guru_universal_photo_slots(uuid, uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.guru_universal_photo_slots(uuid, uuid) TO authenticated, service_role;
+DROP FUNCTION IF EXISTS public.profile_media_photo_cap();
 
 CREATE OR REPLACE FUNCTION public.guru_gallery_enforce()
 RETURNS trigger
@@ -90,7 +22,6 @@ AS $$
 DECLARE
   jwt_role text := coalesce(auth.jwt() ->> 'role', '');
   active_count integer;
-  photo_slots integer;
 BEGIN
   IF NEW.media_kind = 'video' THEN
     NEW.is_cover := false;
@@ -102,6 +33,10 @@ BEGIN
 
   IF NEW.media_kind = 'photo' AND NEW.file_size > 8388608 THEN
     RAISE EXCEPTION 'photos must be 8MB or smaller';
+  END IF;
+
+  IF NEW.media_kind = 'video' AND NEW.file_size > 52428800 THEN
+    RAISE EXCEPTION 'videos must be 50MB or smaller';
   END IF;
 
   IF TG_OP = 'INSERT' AND NEW.status IS DISTINCT FROM 'pending' THEN
@@ -141,24 +76,20 @@ BEGIN
   THEN
     PERFORM pg_advisory_xact_lock(hashtext(NEW.guru_id::text));
 
-    IF NEW.media_kind = 'photo' THEN
-      SELECT public.guru_universal_photo_slots(NEW.guru_id, NEW.user_id)
-        INTO photo_slots;
-      IF coalesce(photo_slots, 0) >= 10 THEN
-        RAISE EXCEPTION 'A Guru can keep up to 10 photos in the Photo Gallery';
-      END IF;
-    ELSE
-      SELECT count(*)
-        INTO active_count
-      FROM public.guru_gallery_items
-      WHERE guru_id = NEW.guru_id
-        AND media_kind = 'video'
-        AND status <> 'rejected'
-        AND id IS DISTINCT FROM NEW.id;
+    SELECT count(*)
+      INTO active_count
+    FROM public.guru_gallery_items
+    WHERE guru_id = NEW.guru_id
+      AND media_kind = NEW.media_kind
+      AND status <> 'rejected'
+      AND id IS DISTINCT FROM NEW.id;
 
-      IF coalesce(active_count, 0) >= 5 THEN
-        RAISE EXCEPTION 'A Guru can keep up to 5 videos in Life with Pets';
-      END IF;
+    IF NEW.media_kind = 'photo' AND coalesce(active_count, 0) >= 20 THEN
+      RAISE EXCEPTION 'A Guru can keep up to 20 photos in Life with Pets';
+    END IF;
+
+    IF NEW.media_kind = 'video' AND coalesce(active_count, 0) >= 5 THEN
+      RAISE EXCEPTION 'A Guru can keep up to 5 videos in Life with Pets';
     END IF;
   END IF;
 
@@ -178,64 +109,14 @@ REVOKE ALL ON FUNCTION public.guru_gallery_enforce() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.guru_gallery_enforce() TO authenticated, service_role;
 
 COMMENT ON FUNCTION public.guru_gallery_enforce() IS
-  'Enforces Photo Gallery ownership, pending inserts, a 10-photo universal cap, 5 videos, and one primary.';
-
-CREATE OR REPLACE FUNCTION public.profile_media_photo_cap()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = public
-AS $$
-DECLARE
-  guru_id uuid;
-  photo_slots integer;
-BEGIN
-  IF NEW.kind IS DISTINCT FROM 'gallery' AND NEW.kind IS DISTINCT FROM 'cover' THEN
-    RETURN NEW;
-  END IF;
-
-  SELECT g.id
-    INTO guru_id
-  FROM public.gurus g
-  WHERE g.user_id = NEW.user_id
-     OR g.id = NEW.user_id
-  ORDER BY CASE WHEN g.user_id = NEW.user_id THEN 0 ELSE 1 END
-  LIMIT 1;
-
-  IF guru_id IS NULL THEN
-    RETURN NEW;
-  END IF;
-
-  PERFORM pg_advisory_xact_lock(hashtext(guru_id::text));
-  SELECT public.guru_universal_photo_slots(guru_id, NEW.user_id)
-    INTO photo_slots;
-
-  IF coalesce(photo_slots, 0) >= 10 THEN
-    RAISE EXCEPTION 'A Guru can keep up to 10 photos in the Photo Gallery';
-  END IF;
-
-  RETURN NEW;
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.profile_media_photo_cap() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.profile_media_photo_cap() TO authenticated, service_role;
-
-DO $$
-BEGIN
-  IF to_regclass('public.profile_media') IS NULL THEN
-    RETURN;
-  END IF;
-
-  DROP TRIGGER IF EXISTS profile_media_photo_cap_trigger ON public.profile_media;
-  CREATE TRIGGER profile_media_photo_cap_trigger
-    BEFORE INSERT ON public.profile_media
-    FOR EACH ROW
-    EXECUTE FUNCTION public.profile_media_photo_cap();
-END $$;
+  'Enforces Life with Pets ownership, pending inserts, 20 photos, 5 videos, and one featured photograph. Profile photographs are not counted.';
 
 CREATE INDEX IF NOT EXISTS guru_gallery_active_photo_idx
   ON public.guru_gallery_items (guru_id)
   WHERE media_kind = 'photo' AND status <> 'rejected';
+
+CREATE INDEX IF NOT EXISTS guru_gallery_moderation_queue_idx
+  ON public.guru_gallery_items (status, media_kind, created_at DESC);
 
 CREATE OR REPLACE FUNCTION public.guru_gallery_profile_is_public(p_guru_id uuid)
 RETURNS boolean

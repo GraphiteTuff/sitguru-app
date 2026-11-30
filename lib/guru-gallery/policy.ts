@@ -1,13 +1,10 @@
 export const GALLERY_BUCKET = "guru-life-gallery";
-/**
- * Universal Guru photo gallery cap, including the primary photo.
- * Galleries that already exceed this stay readable for management.
- */
-export const MAX_GALLERY_PHOTOS = 10;
-/** Public Find Care cards and profiles expose at most this many photos. */
-export const UNIVERSAL_PUBLIC_PHOTO_LIMIT = MAX_GALLERY_PHOTOS;
+/** Life with Pets photograph cap. The profile photo is separate and is not counted. */
+export const MAX_GALLERY_PHOTOS = 20;
+/** Find Care cards show a focused subset. The public Life with Pets section shows every approved item. */
+export const UNIVERSAL_PUBLIC_PHOTO_LIMIT = 10;
 
-export const PHOTO_CAP_MESSAGE = `Photo Gallery holds up to ${MAX_GALLERY_PHOTOS} photos, including your primary. Delete one to add another.`;
+export const PHOTO_CAP_MESSAGE = `Life with Pets holds up to ${MAX_GALLERY_PHOTOS} photos. Delete one to add another.`;
 export const MAX_GALLERY_VIDEOS = 5;
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
@@ -171,7 +168,7 @@ export function friendlyGalleryError(error: unknown) {
     return "New photos and videos stay pending until SitGuru approves them.";
   }
   if (message.includes("only caption, order, and cover")) {
-    return "You can edit the caption, order, and primary photo.";
+    return "You can edit the caption, order, and featured photograph.";
   }
   return "";
 }

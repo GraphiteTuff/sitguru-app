@@ -243,11 +243,11 @@ export default function ProfileMediaStudio({
       </View>
 
       <Text style={[styles.itemTitle, { color: palette.title }]}>
-        {isGuru ? 'My Photo Gallery' : `Extra photos · ${media.gallery.length}/${MAX_PROFILE_GALLERY}`}
+        {isGuru ? 'Life with Pets' : `Extra photos · ${media.gallery.length}/${MAX_PROFILE_GALLERY}`}
       </Text>
       {isGuru ? (
         <Text style={[styles.copy, { color: palette.muted }]}>
-          Show Pet Parents who you are. Up to {MAX_GALLERY_PHOTOS} photos, including your primary.
+          Up to {MAX_GALLERY_PHOTOS} photos and 5 videos. Your profile photo stays separate.
           New photos are reviewed before they appear on Find Care.
         </Text>
       ) : null}
@@ -307,7 +307,7 @@ export default function ProfileMediaStudio({
                   });
                   Alert.alert(
                     'Photo added',
-                    'SitGuru will review it before Pet Parents see it in My Photo Gallery.',
+                    'SitGuru will review it before Pet Parents see it in Life with Pets.',
                   );
                 });
               })

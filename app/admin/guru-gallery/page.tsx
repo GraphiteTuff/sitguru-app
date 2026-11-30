@@ -4,10 +4,11 @@ import { getAdminIdentity } from "@/lib/admin/access";
 import { isAdminPathAllowedForModules } from "@/lib/admin/portal-areas";
 import type { GalleryStatus } from "@/lib/guru-gallery/policy";
 import {
+  countPendingGalleryItems,
   listGalleryForModeration,
   listGuruGalleryCompleteness,
 } from "@/lib/guru-gallery/store";
-import { moderateGuruGallery } from "@/app/admin/guru-gallery/actions";
+import { moderateGuruGallery, moderateGuruGalleryBulk } from "@/app/admin/guru-gallery/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,15 @@ export default async function AdminGuruGalleryPage({ searchParams }: PageProps) 
   const status = selectedStatus(firstParam(params.status));
   const notice = firstParam(params.message);
   const noticeStatus = firstParam(params.review);
-  const items = await listGalleryForModeration(status).catch(() => null);
+  const kindParam = firstParam(params.kind);
+  const kind = kindParam === "photo" || kindParam === "video" ? kindParam : "all";
+  const guruQuery = firstParam(params.guru).slice(0, 80);
+  const from = firstParam(params.from).slice(0, 10);
+  const to = firstParam(params.to).slice(0, 10);
+  const [items, pendingCount] = await Promise.all([
+    listGalleryForModeration(status, { kind, guru: guruQuery, from, to }).catch(() => null),
+    countPendingGalleryItems().catch(() => 0),
+  ]);
   const completeness = status === "all"
     ? await listGuruGalleryCompleteness().catch(() => [])
     : [];
@@ -52,10 +61,11 @@ export default async function AdminGuruGalleryPage({ searchParams }: PageProps) 
     <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
       <header className="public-dark-section rounded-[2rem] bg-[#0D5C3A] p-5 sm:p-7" data-brand-green>
         <p className="text-xs font-black uppercase tracking-[0.16em] !text-emerald-100">Trust and safety</p>
-        <h1 className="mt-2 text-3xl font-black !text-white">Guru Photo Gallery moderation</h1>
+        <h1 className="mt-2 text-3xl font-black !text-white">Life with Pets moderation</h1>
         <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 !text-emerald-50">
-          Review each Guru&apos;s gallery and primary photo. Approve media Pet Parents can see.
-          Rejected media stays private, with your note sent back to the Guru. Actions are recorded in the audit log.
+          Review Life with Pets photographs and videos. New uploads stay pending until you approve them.
+          Rejected and revoked media stay private, with your note sent back to the Guru.
+          {pendingCount ? ` ${pendingCount} waiting for review.` : " Nothing is waiting for review."}
         </p>
       </header>
 
@@ -63,7 +73,7 @@ export default async function AdminGuruGalleryPage({ searchParams }: PageProps) 
         <section className="rounded-[1.6rem] border border-amber-200 bg-amber-50 p-4 sm:p-5">
           <h2 className="text-lg font-black text-amber-950">Incomplete galleries</h2>
           <p className="mt-1 text-sm font-semibold text-amber-900">
-            Gurus with few approved Photo Gallery photos or without a primary photo.
+            Gurus with few approved Life with Pets photographs.
           </p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {incomplete.map((entry) => (
@@ -84,11 +94,57 @@ export default async function AdminGuruGalleryPage({ searchParams }: PageProps) 
         </section>
       ) : null}
 
+      <form method="get" className="grid gap-3 rounded-[1.6rem] border border-emerald-100 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
+        <input type="hidden" name="status" value={status} />
+        <label className="text-xs font-black uppercase tracking-wide text-slate-500">
+          Guru
+          <input
+            name="guru"
+            defaultValue={guruQuery}
+            maxLength={80}
+            placeholder="Name or profile link"
+            className="mt-1 block min-h-11 w-full rounded-2xl border border-emerald-100 px-3 text-sm font-semibold normal-case tracking-normal text-slate-900"
+          />
+        </label>
+        <label className="text-xs font-black uppercase tracking-wide text-slate-500">
+          Media
+          <select name="kind" defaultValue={kind} className="mt-1 block min-h-11 w-full rounded-2xl border border-emerald-100 px-3 text-sm font-semibold normal-case tracking-normal text-slate-900">
+            <option value="all">Photos and videos</option>
+            <option value="photo">Photographs</option>
+            <option value="video">Videos</option>
+          </select>
+        </label>
+        <label className="text-xs font-black uppercase tracking-wide text-slate-500">
+          From
+          <input type="date" name="from" defaultValue={from} className="mt-1 block min-h-11 w-full rounded-2xl border border-emerald-100 px-3 text-sm font-semibold text-slate-900" />
+        </label>
+        <label className="text-xs font-black uppercase tracking-wide text-slate-500">
+          To
+          <input type="date" name="to" defaultValue={to} className="mt-1 block min-h-11 w-full rounded-2xl border border-emerald-100 px-3 text-sm font-semibold text-slate-900" />
+        </label>
+        <button type="submit" className="inline-flex min-h-11 items-end justify-center self-end rounded-full bg-[#0D5C3A] px-4 text-sm font-black !text-white">
+          Apply filters
+        </button>
+      </form>
+
+      <form id="life-with-pets-bulk" action={moderateGuruGalleryBulk} className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-bold text-slate-700">{pendingCount} pending review</p>
+        <button type="submit" className="inline-flex min-h-11 items-center rounded-full border border-emerald-200 px-4 text-sm font-black text-[#0D5C3A]">
+          Approve selected pending
+        </button>
+      </form>
+
       <nav className="flex flex-wrap gap-2" aria-label="Gallery review filters">
         {filters.map((filter) => (
           <Link
             key={filter.value}
-            href={`/admin/guru-gallery?status=${filter.value}`}
+            href={`/admin/guru-gallery?${new URLSearchParams({
+              status: filter.value,
+              ...(guruQuery ? { guru: guruQuery } : {}),
+              ...(kind !== "all" ? { kind } : {}),
+              ...(from ? { from } : {}),
+              ...(to ? { to } : {}),
+            }).toString()}`}
             className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-black ${
               status === filter.value ? "bg-[#0D5C3A] !text-white" : "border border-emerald-200 text-[#0D5C3A]"
             }`}
@@ -142,7 +198,16 @@ export default async function AdminGuruGalleryPage({ searchParams }: PageProps) 
                 ) : null}
               </p>
               {item.caption ? <p className="mt-3 text-sm font-semibold leading-6 text-slate-800">{item.caption}</p> : null}
-              {item.moderationNote ? <p className="mt-2 text-sm font-semibold text-slate-600">Previous note: {item.moderationNote}</p> : null}
+              {item.moderationNote ? <p className="mt-2 text-sm font-semibold text-slate-600">Moderation feedback: {item.moderationNote}</p> : null}
+              {item.moderatedAt ? (
+                <p className="mt-1 text-xs font-semibold text-slate-500">Last review {new Date(item.moderatedAt).toLocaleString("en-US", { timeZone: "America/New_York" })} ET</p>
+              ) : null}
+              {item.status === "pending" ? (
+                <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-bold text-slate-800">
+                  <input form="life-with-pets-bulk" type="checkbox" name="ids" value={item.id} className="h-5 w-5" />
+                  Include in bulk approval
+                </label>
+              ) : null}
               <form action={moderateGuruGallery} className="mt-4 space-y-3">
                 <input type="hidden" name="id" value={item.id} />
                 <label className="block text-xs font-black uppercase tracking-wide text-slate-500" htmlFor={`note-${item.id}`}>
@@ -162,7 +227,7 @@ export default async function AdminGuruGalleryPage({ searchParams }: PageProps) 
                     Approve
                   </button>
                   <button type="submit" name="decision" value="rejected" className="inline-flex min-h-12 items-center justify-center rounded-full border border-red-200 px-5 text-sm font-black text-red-700">
-                    Reject with feedback
+                    {item.status === "approved" ? "Revoke with feedback" : "Reject with feedback"}
                   </button>
                 </div>
               </form>

@@ -25,7 +25,7 @@ export default async function GuruLifeGalleryPage() {
   const emptyGallery: OwnerGalleryResponse = {
     items: [],
     limits: {
-      photos: { used: 0, max: 10 },
+      photos: { used: 0, max: 20 },
       videos: { used: 0, max: 5 },
     },
   };

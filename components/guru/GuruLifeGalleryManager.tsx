@@ -17,7 +17,7 @@ type GuruLifeGalleryManagerProps = {
 const EMPTY: OwnerGalleryResponse = {
   items: [],
   limits: {
-    photos: { used: 0, max: 10 },
+    photos: { used: 0, max: 20 },
     videos: { used: 0, max: 5 },
   },
 };
@@ -161,7 +161,7 @@ export default function GuruLifeGalleryManager({
       });
       await readJson(response);
       await load();
-      setMessage("Primary photo updated. Approved primary photos sync to your public profile photo.");
+      setMessage("Featured photograph updated. Your profile photo stays the same.");
     } catch (coverError) {
       setError(coverError instanceof Error ? coverError.message : "We could not update the featured photo.");
     } finally {
@@ -240,10 +240,10 @@ export default function GuruLifeGalleryManager({
   return (
     <section id="my-photo-gallery" className="rounded-[1.8rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
       <p className="text-xs font-black uppercase tracking-[0.16em] text-[#0D5C3A]">Guru dashboard</p>
-      <Heading className="mt-2 text-3xl font-black text-slate-950">My Photo Gallery</Heading>
+      <Heading className="mt-2 text-3xl font-black text-slate-950">Life with Pets</Heading>
       <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-slate-600">
-        Show Pet Parents who you are. {displayName}, add up to {gallery.limits.photos.max} photos, including
-        your primary, and {gallery.limits.videos.max} videos. Pet Parents only see approved photos.
+        Get to know your Guru and their love for animals. {displayName}, add up to {gallery.limits.photos.max} photos
+        and {gallery.limits.videos.max} videos. Your profile photo stays separate. Pet Parents only see approved media.
       </p>
       <p className="mt-3 text-sm font-black text-slate-800">
         {gallery.limits.photos.used} of {gallery.limits.photos.max} photos · {gallery.limits.videos.used}/
@@ -369,7 +369,7 @@ export default function GuruLifeGalleryManager({
                 <span className={`rounded-full px-3 py-1 text-xs font-black uppercase tracking-wide ${item.status === "approved" ? "bg-emerald-50 text-[#0D5C3A]" : item.status === "rejected" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
                   {item.status === "pending" ? "Pending Review" : item.status}
                 </span>
-                {item.isCover ? <span className="rounded-full bg-emerald-700 px-3 py-1 text-xs font-black uppercase tracking-wide !text-white">Primary</span> : null}
+                {item.isCover ? <span className="rounded-full bg-emerald-700 px-3 py-1 text-xs font-black uppercase tracking-wide !text-white">Featured</span> : null}
               </div>
               {item.moderationNote ? <p className="mt-3 text-sm font-semibold leading-6 text-slate-700">SitGuru feedback: {item.moderationNote}</p> : null}
               <label className="mt-3 block text-xs font-black uppercase tracking-wide text-slate-500" htmlFor={`caption-${item.id}`}>
@@ -389,7 +389,7 @@ export default function GuruLifeGalleryManager({
                 </button>
                 {item.mediaKind === "photo" && !item.isCover ? (
                   <button type="button" disabled={busyId === item.id} onClick={() => setCover(item)} className="inline-flex min-h-11 items-center rounded-full border border-emerald-200 px-4 text-xs font-black text-[#0D5C3A] disabled:opacity-60">
-                    Set primary
+                    Set featured
                   </button>
                 ) : null}
                 {item.mediaKind === "photo" ? (
@@ -464,8 +464,8 @@ export function MyPhotoGallerySection({
   if (!gallery) {
     return (
       <section id="my-photo-gallery" className="rounded-[1.5rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-xl font-extrabold text-slate-950">My Photo Gallery</h2>
-        <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">Show Pet Parents who you are.</p>
+        <h2 className="text-xl font-extrabold text-slate-950">Life with Pets</h2>
+        <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">Get to know your Guru and their love for animals.</p>
         {error ? (
           <p className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p>
         ) : (
