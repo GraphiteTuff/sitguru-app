@@ -9,6 +9,7 @@ import {
   kindForMime,
   sanitizeCaption,
   sanitizeModerationNote,
+  universalPublicPhotos,
   visiblePublicItems,
   type GallerySortable,
 } from "@/lib/guru-gallery/policy";
@@ -63,13 +64,13 @@ test("storage paths stay inside the signed-in Guru folder", () => {
 });
 
 test("active gallery limits ignore rejected media", () => {
-  const photos = Array.from({ length: 20 }, (_, index) =>
+  const photos = Array.from({ length: 10 }, (_, index) =>
     item({
       id: `44444444-4444-4444-8444-${String(index).padStart(12, "0")}`,
       sortOrder: index,
     }),
   );
-  assert.match(additionError(photos, "photo") || "", /20 photos/);
+  assert.match(additionError(photos, "photo") || "", /10 photos/);
   photos[0] = item({ ...photos[0], status: "rejected" });
   assert.equal(additionError(photos, "photo"), null);
   assert.match(
@@ -135,4 +136,32 @@ test("gallery migration keeps storage private and public rows approved-only", ()
   assert.match(sql, /only caption, order, and cover can be edited/);
   assert.doesNotMatch(sql, /DELETE FROM storage\.objects/);
   assert.doesNotMatch(sql, /user_metadata/);
+});
+
+test("universal 10-photo migration lowers the insert cap without deleting extras", () => {
+  const sql = readFileSync(
+    new URL(
+      "../../supabase/migrations/20261130010000_guru_gallery_universal_10_photos.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(sql, /up to 10 photos/);
+  assert.match(sql, /up to 5 videos/);
+  assert.doesNotMatch(sql, /DELETE FROM public\.guru_gallery_items/);
+});
+
+test("universal public photos cap approved photos at 10 with cover first", () => {
+  const items = Array.from({ length: 12 }, (_, index) =>
+    item({
+      id: `77777777-7777-4777-8777-${String(index).padStart(12, "0")}`,
+      status: "approved",
+      isCover: index === 5,
+      sortOrder: index,
+      createdAt: `2026-11-29T00:00:${String(index).padStart(2, "0")}.000Z`,
+    }),
+  );
+  const visible = universalPublicPhotos(items);
+  assert.equal(visible.length, 10);
+  assert.equal(visible[0]?.isCover, true);
 });

@@ -25,7 +25,7 @@ export default async function GuruLifeGalleryPage() {
   const emptyGallery: OwnerGalleryResponse = {
     items: [],
     limits: {
-      photos: { used: 0, max: 20 },
+      photos: { used: 0, max: 10 },
       videos: { used: 0, max: 5 },
     },
   };
@@ -34,7 +34,7 @@ export default async function GuruLifeGalleryPage() {
   try {
     initialGallery = await listOwnerGallery(user.id, user.email);
   } catch (error) {
-    initialError = error instanceof GalleryError ? error.message : "We could not load your Life with Pets gallery.";
+    initialError = error instanceof GalleryError ? error.message : "We could not load your Photo Gallery.";
   }
 
   return (
@@ -43,6 +43,7 @@ export default async function GuruLifeGalleryPage() {
         displayName={displayName}
         initialError={initialError}
         initialGallery={initialGallery}
+        publicSlug={String(guru.slug || "")}
       />
     </div>
   );

@@ -36,6 +36,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BubblePressable from "@/components/BubblePressable";
+import GuruPhotoCarousel from "@/components/guru/GuruPhotoCarousel";
 import SitGuruButton from "@/components/SitGuruButton";
 import SitGuruIconButton from "@/components/SitGuruIconButton";
 import { useKeyboardSafe } from "@/components/mobile/KeyboardSafeHost";
@@ -146,15 +147,45 @@ function GuruCardHeroImage({
   photoUrl,
   name,
   styles,
+  galleryUrls,
 }: {
   photoUrl?: string | null;
   name?: string | null;
   styles: ReturnType<typeof createStyles>;
+  galleryUrls?: string[];
 }) {
   const { imageFailed, markImageFailed } = useFailedPhotoUrl(photoUrl);
   const usablePhoto =
     photoUrl && isRealGuruPhotoUrl(photoUrl) && !imageFailed ? photoUrl : "";
   const initials = initialsFromName(name);
+  const carouselSlides = useMemo(() => {
+    const urls = [
+      usablePhoto,
+      ...(galleryUrls || []).filter((url) => isRealGuruPhotoUrl(url)),
+    ].filter(Boolean) as string[];
+    const seen = new Set<string>();
+    return urls
+      .filter((url) => {
+        const key = url.split("?")[0].toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 10)
+      .map((url, index) => ({ id: `${index}-${url.slice(-24)}`, url }));
+  }, [usablePhoto, galleryUrls]);
+
+  if (carouselSlides.length > 1) {
+    return (
+      <View style={styles.guruProfilePhotoStage}>
+        <GuruPhotoCarousel
+          slides={carouselSlides}
+          name={name || "Guru"}
+          height={280}
+        />
+      </View>
+    );
+  }
 
   if (!usablePhoto) {
     return (

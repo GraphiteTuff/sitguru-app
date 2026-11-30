@@ -9,12 +9,13 @@ type GuruLifeGalleryManagerProps = {
   displayName: string;
   initialGallery: OwnerGalleryResponse;
   initialError?: string;
+  publicSlug?: string;
 };
 
 const EMPTY: OwnerGalleryResponse = {
   items: [],
   limits: {
-    photos: { used: 0, max: 20 },
+    photos: { used: 0, max: 10 },
     videos: { used: 0, max: 5 },
   },
 };
@@ -35,6 +36,7 @@ export default function GuruLifeGalleryManager({
   displayName,
   initialGallery,
   initialError = "",
+  publicSlug = "",
 }: GuruLifeGalleryManagerProps) {
   const photoRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLInputElement | null>(null);
@@ -125,9 +127,9 @@ export default function GuruLifeGalleryManager({
       });
       await readJson(response);
       await load();
-      setMessage("Cover photo updated.");
+      setMessage("Primary photo updated across Find Care and booking.");
     } catch (coverError) {
-      setError(coverError instanceof Error ? coverError.message : "We could not update the cover photo.");
+      setError(coverError instanceof Error ? coverError.message : "We could not update the primary photo.");
     } finally {
       setBusyId("");
     }
@@ -179,22 +181,24 @@ export default function GuruLifeGalleryManager({
   return (
     <section className="rounded-[1.8rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
       <p className="text-xs font-black uppercase tracking-[0.16em] text-[#0D5C3A]">Guru dashboard</p>
-      <h1 className="mt-2 text-3xl font-black text-slate-950">Life with Pets</h1>
+      <h1 className="mt-2 text-3xl font-black text-slate-950">My Photo Gallery</h1>
       <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-slate-600">
-        {displayName}, add up to {gallery.limits.photos.max} photos and {gallery.limits.videos.max} videos.
-        Your profile picture stays separate. Pet Parents only see media SitGuru has approved.
+        Show Pet Parents who you are. Add up to {gallery.limits.photos.max} photos
+        (including your primary) and {gallery.limits.videos.max} Life with Pets videos.
+        Pet Parents only see media SitGuru has approved. Setting a primary photo updates your
+        Find Care and booking photo everywhere.
       </p>
       <p className="mt-3 text-sm font-black text-slate-800">
-        {gallery.limits.photos.used}/{gallery.limits.photos.max} photos · {gallery.limits.videos.used}/{gallery.limits.videos.max} videos
+        {gallery.limits.photos.used} of {gallery.limits.photos.max} photos · {gallery.limits.videos.used}/{gallery.limits.videos.max} videos
       </p>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
         <button
           type="button"
-          disabled={busyId === "upload"}
+          disabled={busyId === "upload" || gallery.limits.photos.used >= gallery.limits.photos.max}
           onClick={() => photoRef.current?.click()}
           className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#0D5C3A] px-5 text-sm font-black !text-white disabled:opacity-60"
         >
-          {busyId === "upload" ? "Uploading..." : "Add photo"}
+          {busyId === "upload" ? "Uploading..." : "Add Photo"}
         </button>
         <button
           type="button"
@@ -208,13 +212,33 @@ export default function GuruLifeGalleryManager({
           Back to dashboard
         </Link>
       </div>
-      <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => upload(event.target.files?.[0], "")} />
+      <input
+        ref={photoRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+        multiple
+        capture="environment"
+        className="hidden"
+        onChange={(event) => {
+          const files = Array.from(event.target.files || []);
+          void (async () => {
+            for (const file of files) {
+              await upload(file, "");
+            }
+          })();
+        }}
+      />
       <input ref={videoRef} type="file" accept="video/mp4,video/quicktime,video/webm" className="hidden" onChange={(event) => upload(event.target.files?.[0], "")} />
       {message ? <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-bold text-[#0D5C3A]">{message}</p> : null}
       {error ? <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p> : null}
+      {gallery.limits.photos.used >= gallery.limits.photos.max ? (
+        <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
+          Gallery is full ({gallery.limits.photos.max} of {gallery.limits.photos.max}). Delete a photo before adding another. All items stay available here for management.
+        </p>
+      ) : null}
       {!gallery.items.length ? (
         <p className="mt-6 rounded-2xl bg-slate-50 px-4 py-4 text-sm font-semibold text-slate-600">
-          No Life with Pets media yet. Add a clear photo of you with pets.
+          No gallery photos yet. Add a clear photo of you with pets.
         </p>
       ) : null}
       <ul className="mt-5 grid gap-4">
@@ -238,7 +262,7 @@ export default function GuruLifeGalleryManager({
                 <span className={`rounded-full px-3 py-1 text-xs font-black uppercase tracking-wide ${item.status === "approved" ? "bg-emerald-50 text-[#0D5C3A]" : item.status === "rejected" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
                   {item.status}
                 </span>
-                {item.isCover ? <span className="rounded-full bg-emerald-700 px-3 py-1 text-xs font-black uppercase tracking-wide !text-white">Cover</span> : null}
+                {item.isCover ? <span className="rounded-full bg-emerald-700 px-3 py-1 text-xs font-black uppercase tracking-wide !text-white">Primary</span> : null}
               </div>
               {item.moderationNote ? <p className="mt-3 text-sm font-semibold leading-6 text-slate-700">SitGuru feedback: {item.moderationNote}</p> : null}
               <label className="mt-3 block text-xs font-black uppercase tracking-wide text-slate-500" htmlFor={`caption-${item.id}`}>
@@ -258,8 +282,17 @@ export default function GuruLifeGalleryManager({
                 </button>
                 {item.mediaKind === "photo" && !item.isCover ? (
                   <button type="button" disabled={busyId === item.id} onClick={() => setCover(item)} className="inline-flex min-h-11 items-center rounded-full border border-emerald-200 px-4 text-xs font-black text-[#0D5C3A] disabled:opacity-60">
-                    Make cover
+                    Set as primary
                   </button>
+                ) : null}
+                {publicSlug && item.mediaKind === "photo" ? (
+                  <Link
+                    href={`/guru/${encodeURIComponent(publicSlug)}#guru-photos`}
+                    className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-xs font-black text-slate-700"
+                    target="_blank"
+                  >
+                    Public preview
+                  </Link>
                 ) : null}
                 <button type="button" disabled={busyId === item.id || index === 0} onClick={() => move(item, -1)} className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-xs font-black text-slate-700 disabled:opacity-40">
                   Move up

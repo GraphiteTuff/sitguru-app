@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 import { getAdminIdentity } from "@/lib/admin/access";
 import { isAdminPathAllowedForModules } from "@/lib/admin/portal-areas";
 import type { GalleryStatus } from "@/lib/guru-gallery/policy";
-import { listGalleryForModeration } from "@/lib/guru-gallery/store";
+import {
+  listGalleryForModeration,
+  listGuruGalleryCompleteness,
+} from "@/lib/guru-gallery/store";
 import { moderateGuruGallery } from "@/app/admin/guru-gallery/actions";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +34,13 @@ export default async function AdminGuruGalleryPage({ searchParams }: PageProps) 
   const notice = firstParam(params.message);
   const noticeStatus = firstParam(params.review);
   const items = await listGalleryForModeration(status).catch(() => null);
+  const completeness = status === "all"
+    ? await listGuruGalleryCompleteness().catch(() => [])
+    : [];
+  const incomplete = completeness
+    .filter((entry) => entry.incomplete)
+    .sort((a, b) => a.approvedPhotoCount - b.approvedPhotoCount)
+    .slice(0, 40);
   const filters: { label: string; value: GalleryStatus | "all" }[] = [
     { label: "Pending", value: "pending" },
     { label: "Approved", value: "approved" },
@@ -42,11 +52,37 @@ export default async function AdminGuruGalleryPage({ searchParams }: PageProps) 
     <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
       <header className="public-dark-section rounded-[2rem] bg-[#0D5C3A] p-5 sm:p-7" data-brand-green>
         <p className="text-xs font-black uppercase tracking-[0.16em] !text-emerald-100">Trust and safety</p>
-        <h1 className="mt-2 text-3xl font-black !text-white">Life with Pets moderation</h1>
+        <h1 className="mt-2 text-3xl font-black !text-white">Guru Photo Gallery moderation</h1>
         <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 !text-emerald-50">
-          Approve the photos and videos Pet Parents can see. Rejected media stays private, with your note sent back to the Guru.
+          Review each Guru&apos;s gallery and primary photo. Approve media Pet Parents can see.
+          Rejected media stays private, with your note sent back to the Guru. Actions are recorded in the audit log.
         </p>
       </header>
+
+      {status === "all" && incomplete.length ? (
+        <section className="rounded-[1.6rem] border border-amber-200 bg-amber-50 p-4 sm:p-5">
+          <h2 className="text-lg font-black text-amber-950">Incomplete galleries</h2>
+          <p className="mt-1 text-sm font-semibold text-amber-900">
+            Gurus below the 10-photo gallery target or without an approved primary photo.
+          </p>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {incomplete.map((entry) => (
+              <li key={entry.guruId} className="rounded-2xl border border-amber-100 bg-white px-3 py-3 text-sm">
+                <p className="font-black text-slate-950">{entry.name}</p>
+                <p className="mt-1 font-semibold text-slate-600">
+                  {entry.approvedPhotoCount}/{entry.maxPhotos} approved · {entry.photoCount} managed
+                  {entry.hasPrimary ? "" : " · missing primary"}
+                </p>
+                {entry.slug ? (
+                  <Link href={`/guru/${entry.slug}`} className="mt-1 inline-block font-black text-[#0D5C3A]">
+                    View public profile
+                  </Link>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <nav className="flex flex-wrap gap-2" aria-label="Gallery review filters">
         {filters.map((filter) => (

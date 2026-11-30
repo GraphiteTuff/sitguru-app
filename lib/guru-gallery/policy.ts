@@ -1,11 +1,15 @@
 export const GALLERY_BUCKET = "guru-life-gallery";
-export const MAX_GALLERY_PHOTOS = 20;
+/** Authoritative universal photo gallery cap (primary + extras). */
+export const MAX_GALLERY_PHOTOS = 10;
+/** Public surfaces never expose more than this many photos. */
+export const UNIVERSAL_PUBLIC_PHOTO_LIMIT = 10;
 export const MAX_GALLERY_VIDEOS = 5;
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 export const MAX_CAPTION_LENGTH = 180;
 export const MAX_MODERATION_NOTE_LENGTH = 500;
 export const SIGNED_URL_SECONDS = 60 * 60 * 6;
+export const PRIMARY_PUBLIC_BUCKET = "profile-photos";
 
 const PHOTO_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 const VIDEO_MIME = new Set(["video/mp4", "video/quicktime", "video/webm"]);
@@ -108,7 +112,7 @@ export function additionError(items: GallerySortable[], kind: GalleryKind) {
   const max = kind === "photo" ? MAX_GALLERY_PHOTOS : MAX_GALLERY_VIDEOS;
   if (used >= max) {
     return kind === "photo"
-      ? "Life with Pets holds up to 20 photos. Delete one to add another."
+      ? `Your Photo Gallery holds up to ${MAX_GALLERY_PHOTOS} photos. Delete one to add another.`
       : "Life with Pets holds up to 5 videos. Delete one to add another.";
   }
   return null;
@@ -125,6 +129,13 @@ export function visiblePublicItems<T extends GallerySortable>(items: T[]) {
   return items.filter((item) => item.status === "approved").sort(compareGalleryItems);
 }
 
+/** Approved photos only, cover first, capped for universal public surfaces. */
+export function universalPublicPhotos<T extends GallerySortable>(items: T[]) {
+  return visiblePublicItems(items)
+    .filter((item) => item.mediaKind === "photo")
+    .slice(0, UNIVERSAL_PUBLIC_PHOTO_LIMIT);
+}
+
 export function assignSortOrders(currentIds: string[], orderedIds: string[]) {
   if (orderedIds.length !== currentIds.length) return null;
   if (new Set(orderedIds).size !== orderedIds.length) return null;
@@ -135,8 +146,8 @@ export function assignSortOrders(currentIds: string[], orderedIds: string[]) {
 
 export function friendlyGalleryError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error || "");
-  if (message.includes("20 photos")) {
-    return "Life with Pets holds up to 20 photos. Delete one to add another.";
+  if (message.includes("20 photos") || message.includes("10 photos") || /up to \d+ photos/i.test(message)) {
+    return `Your Photo Gallery holds up to ${MAX_GALLERY_PHOTOS} photos. Delete one to add another.`;
   }
   if (message.includes("5 videos")) {
     return "Life with Pets holds up to 5 videos. Delete one to add another.";
@@ -146,7 +157,7 @@ export function friendlyGalleryError(error: unknown) {
     return "New photos and videos stay pending until SitGuru approves them.";
   }
   if (message.includes("only caption, order, and cover")) {
-    return "You can edit the caption, order, and cover photo.";
+    return "You can edit the caption, order, and primary photo.";
   }
   return "";
 }

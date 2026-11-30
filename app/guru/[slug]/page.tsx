@@ -1,5 +1,6 @@
 import GuruProfileShare from "@/components/guru/GuruProfileShare";
 import LifeWithPetsGallery from "@/components/guru/LifeWithPetsGallery";
+import PublicGuruHeroCarousel from "@/components/guru/PublicGuruHeroCarousel";
 import { listApprovedGuruGallery } from "@/lib/guru-gallery/store";
 import type { PublicGalleryItem } from "@/lib/guru-gallery/types";
 import Link from "next/link";
@@ -2829,32 +2830,21 @@ function GuruAvatar({
 function PublicGuruHeroImage({
   name,
   imageUrl,
+  galleryItems = [],
   compact = false,
 }: {
   name: string;
   imageUrl?: string | null;
+  galleryItems?: PublicGalleryItem[];
   compact?: boolean;
 }) {
-  const frame = compact
-    ? "relative h-80 w-full overflow-hidden rounded-[1.75rem] border border-emerald-100 bg-emerald-50 sm:h-[420px]"
-    : "relative h-[360px] w-full overflow-hidden rounded-[2rem] border border-white bg-white shadow-[0_18px_40px_rgba(15,23,42,0.14)] sm:h-[420px] lg:h-[520px]";
-  if (imageUrl) {
-    return (
-      <div className={frame}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imageUrl}
-          alt={name}
-          className="sg-face-photo h-full w-full"
-        />
-      </div>
-    );
-  }
-
   return (
-    <div className="relative flex h-[360px] w-full items-center justify-center rounded-[2rem] border border-white bg-[linear-gradient(135deg,#dbfff3_0%,#dcebff_100%)] text-7xl font-black text-slate-900 shadow-[0_18px_40px_rgba(15,23,42,0.14)] sm:h-[420px] lg:h-[520px]">
-      {getInitials(name)}
-    </div>
+    <PublicGuruHeroCarousel
+      name={name}
+      primaryUrl={imageUrl}
+      galleryItems={galleryItems}
+      compact={compact}
+    />
   );
 }
 
@@ -3667,7 +3657,7 @@ function PublicGuruProfilePage({
             {manageGalleryHref ? (
               <>
                 {" · "}
-                <Link href={manageGalleryHref} className="underline">Manage Life with Pets</Link>
+                <Link href={manageGalleryHref} className="underline">Manage Photo Gallery</Link>
               </>
             ) : null}
           </p>
@@ -3686,10 +3676,15 @@ function PublicGuruProfilePage({
           <div className="rounded-[1.75rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
             <div className="grid gap-5 md:grid-cols-[minmax(240px,340px)_minmax(0,1fr)]">
               <div className="relative">
-                <PublicGuruHeroImage name={name} imageUrl={imageUrl} compact />
+                <PublicGuruHeroImage
+                  name={name}
+                  imageUrl={imageUrl}
+                  galleryItems={gallery}
+                  compact
+                />
                 {gallery.length ? (
-                  <a href="#guru-photos" className="absolute bottom-4 left-4 rounded-full bg-white/95 px-3 py-2 text-xs font-black text-slate-900 shadow">
-                    View photos ({gallery.length})
+                  <a href="#guru-photos" className="absolute bottom-4 left-4 z-[3] rounded-full bg-white/95 px-3 py-2 text-xs font-black text-slate-900 shadow">
+                    Life with Pets ({gallery.length})
                   </a>
                 ) : null}
               </div>
