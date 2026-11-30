@@ -43,6 +43,7 @@ export default async function GuruLifeGalleryPage() {
         displayName={displayName}
         initialError={initialError}
         initialGallery={initialGallery}
+        publicSlug={String(guru.slug || "")}
       />
     </div>
   );

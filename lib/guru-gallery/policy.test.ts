@@ -9,6 +9,7 @@ import {
   kindForMime,
   sanitizeCaption,
   sanitizeModerationNote,
+  universalPublicPhotos,
   visiblePublicItems,
   type GallerySortable,
 } from "@/lib/guru-gallery/policy";
@@ -30,6 +31,8 @@ function item(overrides: Partial<GallerySortable> = {}): GallerySortable {
 test("gallery accepts photos and videos and rejects other files", () => {
   assert.equal(kindForMime("image/jpeg"), "photo");
   assert.equal(kindForMime("image/webp"), "photo");
+  assert.equal(kindForMime("image/heic"), "photo");
+  assert.equal(kindForMime("image/heif"), "photo");
   assert.equal(kindForMime("video/mp4"), "video");
   assert.equal(kindForMime("video/quicktime"), "video");
   assert.equal(kindForMime("application/pdf"), null);
@@ -135,4 +138,32 @@ test("gallery migration keeps storage private and public rows approved-only", ()
   assert.match(sql, /only caption, order, and cover can be edited/);
   assert.doesNotMatch(sql, /DELETE FROM storage\.objects/);
   assert.doesNotMatch(sql, /user_metadata/);
+});
+
+test("restore-20 migration keeps Life with Pets photo capacity at 20", () => {
+  const sql = readFileSync(
+    new URL(
+      "../../supabase/migrations/20261130020000_guru_gallery_restore_20_photos.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(sql, /up to 20 photos/);
+  assert.match(sql, /up to 5 videos/);
+  assert.doesNotMatch(sql, /DELETE FROM public\.guru_gallery_items/);
+});
+
+test("universal public photos cap Find Care slides at 10 with cover first", () => {
+  const items = Array.from({ length: 12 }, (_, index) =>
+    item({
+      id: `77777777-7777-4777-8777-${String(index).padStart(12, "0")}`,
+      status: "approved",
+      isCover: index === 5,
+      sortOrder: index,
+      createdAt: `2026-11-29T00:00:${String(index).padStart(2, "0")}.000Z`,
+    }),
+  );
+  const visible = universalPublicPhotos(items);
+  assert.equal(visible.length, 10);
+  assert.equal(visible[0]?.isCover, true);
 });

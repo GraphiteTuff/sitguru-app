@@ -1,0 +1,300 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import type { UniversalPhotoSlide } from "@/lib/guru-gallery/universal";
+
+export type GuruPhotoCarouselProps = {
+  slides: UniversalPhotoSlide[];
+  altName: string;
+  className?: string;
+  /** Aspect ratio frame — default 3/4 */
+  aspectClassName?: string;
+  /** Soft initials fallback when empty/broken */
+  initials?: string;
+  /** Compact mode for Find Care cards */
+  compact?: boolean;
+};
+
+const BRAND = "#0D5C3A";
+
+function initialsFrom(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "SG";
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
+}
+
+export default function GuruPhotoCarousel({
+  slides,
+  altName,
+  className = "",
+  aspectClassName = "aspect-[3/4]",
+  initials,
+  compact = false,
+}: GuruPhotoCarouselProps) {
+  const labelId = useId();
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [index, setIndex] = useState(0);
+  const [lightbox, setLightbox] = useState(false);
+  const [failed, setFailed] = useState<Record<string, boolean>>({});
+  const drag = useRef<{ x: number; active: boolean }>({ x: 0, active: false });
+
+  const usable = slides.filter((slide) => slide.url && !failed[slide.id]);
+  const safeIndex = usable.length ? Math.min(index, usable.length - 1) : 0;
+  const active = usable[safeIndex] || null;
+  const showNav = usable.length > 1;
+  const fallback = initials || initialsFrom(altName);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (lightbox && !dialog.open) dialog.showModal();
+    if (!lightbox && dialog.open) dialog.close();
+  }, [lightbox]);
+
+  const go = useCallback(
+    (direction: -1 | 1) => {
+      if (usable.length < 2) return;
+      setIndex((current) => (current + direction + usable.length) % usable.length);
+    },
+    [usable.length],
+  );
+
+  function openLightbox() {
+    if (!active) return;
+    setLightbox(true);
+  }
+
+  function closeLightbox() {
+    setLightbox(false);
+    queueMicrotask(() => triggerRef.current?.focus());
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      go(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      go(1);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openLightbox();
+    } else if (event.key === "Escape" && lightbox) {
+      event.preventDefault();
+      closeLightbox();
+    }
+  }
+
+  function onPointerDown(event: ReactPointerEvent) {
+    drag.current = { x: event.clientX, active: true };
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+  }
+
+  function onPointerUp(event: ReactPointerEvent) {
+    if (!drag.current.active) return;
+    const delta = event.clientX - drag.current.x;
+    drag.current.active = false;
+    if (Math.abs(delta) < 40) return;
+    go(delta < 0 ? 1 : -1);
+  }
+
+  function markFailed(id: string) {
+    setFailed((current) => ({ ...current, [id]: true }));
+  }
+
+  return (
+    <div
+      className={`relative isolate overflow-hidden bg-gradient-to-br from-emerald-50 via-slate-50 to-slate-100 ${aspectClassName} ${className}`}
+      role="region"
+      aria-roledescription="carousel"
+      aria-labelledby={labelId}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onClick={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.stopPropagation()}
+    >
+      <p id={labelId} className="sr-only">
+        {altName} photo gallery
+      </p>
+
+      {active ? (
+        <>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={active.url}
+              alt=""
+              className="absolute inset-0 h-full w-full scale-110 opacity-25 blur-2xl"
+              style={{ objectFit: "cover", objectPosition: "center" }}
+            />
+            <div className="absolute inset-0 bg-white/40" />
+          </div>
+          <button
+            ref={triggerRef}
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              openLightbox();
+            }}
+            className="absolute inset-0 z-[1] flex items-center justify-center p-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C3A]"
+            aria-label={`View ${altName} photo ${safeIndex + 1} of ${usable.length}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              ref={trackRef as never}
+              src={active.url}
+              alt={`${altName} photo ${safeIndex + 1}`}
+              loading={active.lazy ? "lazy" : "eager"}
+              decoding="async"
+              className="block max-h-full max-w-full rounded-xl shadow-sm"
+              style={{
+                objectFit: "contain",
+                objectPosition: "center",
+                width: "auto",
+                height: "auto",
+                maxWidth: "100%",
+                maxHeight: "100%",
+              }}
+              onError={() => markFailed(active.id)}
+            />
+          </button>
+        </>
+      ) : (
+        <div className="flex h-full min-h-full w-full items-center justify-center">
+          <div className="flex h-24 w-24 items-center justify-center rounded-full border border-emerald-200 bg-white text-2xl font-black text-emerald-700 shadow-sm">
+            {fallback}
+          </div>
+        </div>
+      )}
+
+      {showNav ? (
+        <>
+          <button
+            type="button"
+            aria-label="Previous photo"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              go(-1);
+            }}
+            className={`absolute left-1 top-1/2 z-[2] -translate-y-1/2 rounded-full bg-white/90 text-[#0D5C3A] shadow ${
+              compact ? "h-8 w-8 text-sm" : "h-10 w-10 text-base"
+            } inline-flex items-center justify-center font-black`}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            aria-label="Next photo"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              go(1);
+            }}
+            className={`absolute right-1 top-1/2 z-[2] -translate-y-1/2 rounded-full bg-white/90 text-[#0D5C3A] shadow ${
+              compact ? "h-8 w-8 text-sm" : "h-10 w-10 text-base"
+            } inline-flex items-center justify-center font-black`}
+          >
+            ›
+          </button>
+          <div
+            className="absolute inset-x-0 bottom-2 z-[2] flex items-center justify-center gap-1.5"
+            role="tablist"
+            aria-label="Photo indicators"
+          >
+            {usable.map((slide, dotIndex) => (
+              <button
+                key={slide.id}
+                type="button"
+                role="tab"
+                aria-selected={dotIndex === safeIndex}
+                aria-label={`Photo ${dotIndex + 1}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setIndex(dotIndex);
+                }}
+                className={`h-2.5 w-2.5 rounded-full transition ${
+                  dotIndex === safeIndex ? "bg-[#0D5C3A]" : "bg-white/80 ring-1 ring-slate-300"
+                }`}
+                style={dotIndex === safeIndex ? { backgroundColor: BRAND } : undefined}
+              />
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      <dialog
+        ref={dialogRef}
+        aria-label={`${altName} photo`}
+        className="m-auto w-[min(100%,72rem)] max-w-[96vw] rounded-3xl border border-emerald-100 bg-slate-950 p-3 text-white backdrop:bg-slate-950/80 sm:p-4"
+        onClose={closeLightbox}
+        onCancel={(event) => {
+          event.preventDefault();
+          closeLightbox();
+        }}
+        onClick={(event) => event.stopPropagation()}
+      >
+        {active ? (
+          <div className="flex max-h-[92vh] flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-bold text-white">
+                {safeIndex + 1} of {usable.length}
+              </p>
+              <button
+                type="button"
+                onClick={closeLightbox}
+                className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-black text-slate-950"
+              >
+                Close
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={active.url}
+              alt={active.caption || `${altName} photo`}
+              className="max-h-[75vh] w-full object-contain"
+            />
+            {active.caption ? (
+              <p className="text-sm font-semibold leading-6 text-white">{active.caption}</p>
+            ) : null}
+            {showNav ? (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => go(-1)}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-white/10 text-sm font-black text-white"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => go(1)}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-[#0D5C3A] text-sm font-black !text-white"
+                >
+                  Next
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </dialog>
+    </div>
+  );
+}

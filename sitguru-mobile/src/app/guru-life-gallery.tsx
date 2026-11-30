@@ -36,7 +36,7 @@ function PreviewVideo({ uri }: { uri: string }) {
 
 export default function GuruLifeGalleryScreen() {
   return (
-    <RoleGate requiredRole="guru" title="Life with Pets">
+    <RoleGate requiredRole="guru" title="My Photo Gallery">
       <GuruLifeGalleryEditor />
     </RoleGate>
   );
@@ -175,16 +175,21 @@ function GuruLifeGalleryEditor() {
           <Text style={styles.backLabel}>Dashboard</Text>
         </Pressable>
         <Text style={styles.kicker}>GURU DASHBOARD</Text>
-        <Text style={styles.title}>Life with Pets</Text>
+        <Text style={styles.title}>My Photo Gallery</Text>
         <Text style={styles.copy}>
-          Add up to {limits.photos.max} photos and {limits.videos.max} videos. Your profile picture stays separate. Only approved media appears on your public profile.
+          Show Pet Parents who you are. Add up to {limits.photos.max} photos (including your primary) and {limits.videos.max} videos. Setting a primary photo updates Find Care. Only approved media appears publicly.
         </Text>
         <Text style={styles.counts}>
-          {limits.photos.used}/{limits.photos.max} photos · {limits.videos.used}/{limits.videos.max} videos
+          {limits.photos.used} of {limits.photos.max} photos · {limits.videos.used}/{limits.videos.max} videos
         </Text>
         <View style={styles.actions}>
-          <Pressable accessibilityRole="button" disabled={busy} onPress={() => pick('photo')} style={styles.primary}>
-            <Text style={styles.primaryLabel}>{busy ? 'Working...' : 'Add photo'}</Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy || limits.photos.used >= limits.photos.max}
+            onPress={() => pick('photo')}
+            style={styles.primary}
+          >
+            <Text style={styles.primaryLabel}>{busy ? 'Working...' : 'Add Photo'}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" disabled={busy} onPress={() => pick('video')} style={styles.secondary}>
             <Text style={styles.secondaryLabel}>Add video</Text>
@@ -204,7 +209,7 @@ function GuruLifeGalleryEditor() {
             )}
             <Text style={styles.status}>
               {item.mediaKind} · {item.status || 'pending'}
-              {item.isCover ? ' · cover' : ''}
+              {item.isCover ? ' · primary' : ''}
             </Text>
             {item.moderationNote ? <Text style={styles.note}>SitGuru feedback: {item.moderationNote}</Text> : null}
             <TextInput
@@ -221,7 +226,7 @@ function GuruLifeGalleryEditor() {
               </Pressable>
               {item.mediaKind === 'photo' && !item.isCover ? (
                 <Pressable accessibilityRole="button" onPress={() => makeCover(item)} style={styles.smallSecondary}>
-                  <Text style={styles.secondaryLabel}>Make cover</Text>
+                  <Text style={styles.secondaryLabel}>Set as primary</Text>
                 </Pressable>
               ) : null}
               <Pressable accessibilityRole="button" disabled={index === 0} onPress={() => move(item, -1)} style={styles.smallSecondary}>

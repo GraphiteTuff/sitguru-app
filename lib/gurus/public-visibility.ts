@@ -133,6 +133,11 @@ export function isPubliclyVisibleGuruProfile(
     return false;
   }
 
+  // Explicit public-visible wins over a stale is_public=false (Destiny-class rows).
+  if (profile.is_public_visible === true || profile.is_public === true) {
+    return true;
+  }
+
   // Explicit hide. Do not treat null as hidden.
   if (profile.is_public === false || profile.is_public_visible === false) {
     // Legacy Hazel/Kayla rows were stored as false + not_listed with a public slug.
@@ -144,10 +149,6 @@ export function isPubliclyVisibleGuruProfile(
     if (!allowSetupDespiteFalseFlags) {
       return false;
     }
-  }
-
-  if (profile.is_public === true || profile.is_public_visible === true) {
-    return true;
   }
 
   if (VISIBLE_PUBLIC_STATUSES.has(publicStatus)) {

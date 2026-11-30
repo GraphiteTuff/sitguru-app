@@ -2356,6 +2356,43 @@ function GuruDashboardProfilePageContent() {
                           className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3.5 text-base font-semibold !text-slate-950 placeholder:text-slate-500 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                         />
                       </div>
+
+                      <div className="md:col-span-2">
+                        <section
+                          id="my-photo-gallery"
+                          className="rounded-[1.5rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-5"
+                        >
+                          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0D5C3A]">
+                            Life with Pets
+                          </p>
+                          <h3 className="mt-2 text-xl font-extrabold text-slate-950">
+                            Show Pet Parents who you are
+                          </h3>
+                          <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
+                            Manage up to 20 photos and 5 videos. Add, reorder,
+                            set a featured photo, and preview the public gallery.
+                            Approved media appears on your public profile and
+                            Find Care cards.
+                          </p>
+                          <div className="mt-4 flex flex-wrap gap-2">
+                            <Link
+                              href="/guru/dashboard/gallery"
+                              className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#0D5C3A] px-5 text-sm font-black !text-white"
+                            >
+                              Open Life with Pets
+                            </Link>
+                            {slug.trim() ? (
+                              <Link
+                                href={`/guru/${encodeURIComponent(slug.trim())}#guru-photos`}
+                                className="inline-flex min-h-12 items-center justify-center rounded-full border border-emerald-200 px-5 text-sm font-black text-[#0D5C3A]"
+                                target="_blank"
+                              >
+                                Public preview
+                              </Link>
+                            ) : null}
+                          </div>
+                        </section>
+                      </div>
                     </div>
                   </section>
                 ) : null}

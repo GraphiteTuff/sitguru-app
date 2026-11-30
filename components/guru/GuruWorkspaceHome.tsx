@@ -284,7 +284,7 @@ export default function GuruWorkspaceHome({
         <Link href="/guru/dashboard/gallery" className="flex min-h-[4.5rem] items-center justify-between gap-3 rounded-[1.4rem] border border-emerald-100 bg-[#F7FFFB] px-4 py-3">
           <span>
             <span className="flex items-center gap-2 text-sm font-black text-slate-950"><Images className="h-5 w-5 text-[#0D5C3A]" aria-hidden />Life with Pets</span>
-            <span className="mt-1 block text-xs font-semibold text-slate-600">Up to 20 photos and 5 videos. Public after approval.</span>
+            <span className="mt-1 block text-xs font-semibold text-slate-600">Show Pet Parents who you are · up to 20 photos + 5 videos.</span>
           </span>
           <ChevronRight className="h-5 w-5 shrink-0 text-[#0D5C3A]" aria-hidden />
         </Link>

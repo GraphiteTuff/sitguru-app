@@ -18,6 +18,7 @@ import QuickBookOverlay, {
   buildExpressBookUrl,
 } from "@/components/booking/QuickBookOverlay";
 import GuruSearchMatchBadge from "@/components/search/GuruSearchCard";
+import GuruUniversalGalleryCard from "@/components/guru/GuruUniversalGalleryCard";
 import { trackEvent } from "@/lib/analytics/track";
 import { SEARCH_SERVICE_OPTIONS } from "@/lib/search/service-options";
 import { supabase } from "@/lib/supabase";
@@ -1294,38 +1295,24 @@ function getProviderMapMarkerRows(
 function GuruResultPhoto({
   photoUrl,
   guruName,
+  guruId,
+  slug,
 }: {
   photoUrl: string;
   guruName: string;
+  guruId?: string | number | null;
+  slug?: string | null;
 }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const showPhoto = Boolean(photoUrl) && !imageFailed;
-
   return (
-    <div className="relative isolate h-[clamp(140px,30dvh,250px)] w-full shrink-0 overflow-hidden border-b border-emerald-100 bg-gradient-to-br from-emerald-50 via-slate-50 to-slate-100 sm:h-[300px] md:h-auto md:min-h-[360px] md:w-[210px] md:self-stretch md:border-b-0 md:border-r xl:w-[240px]">
-      {showPhoto ? (
-        <>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <img src={photoUrl} alt="" className="absolute inset-0 h-full w-full scale-110 opacity-25 blur-2xl" style={{ objectFit: "cover", objectPosition: "center" }} />
-            <div className="absolute inset-0 bg-white/40" />
-          </div>
-          <div className="absolute inset-0 flex items-center justify-center p-2 sm:p-3">
-            <img
-              src={photoUrl}
-              alt={guruName}
-              className="block max-h-full max-w-full rounded-xl shadow-sm"
-              style={{ objectFit: "contain", objectPosition: "center", width: "auto", height: "auto", maxWidth: "100%", maxHeight: "100%" }}
-              onError={() => setImageFailed(true)}
-            />
-          </div>
-        </>
-      ) : (
-        <div className="flex h-full min-h-full w-full items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-slate-100">
-          <div className="flex h-24 w-24 items-center justify-center rounded-full border border-emerald-200 bg-white text-2xl font-black text-emerald-700 shadow-sm">
-            {getInitials(guruName)}
-          </div>
-        </div>
-      )}
+    <div className="relative isolate h-[clamp(140px,30dvh,250px)] w-full shrink-0 overflow-hidden border-b border-emerald-100 sm:h-[300px] md:h-auto md:min-h-[360px] md:w-[210px] md:self-stretch md:border-b-0 md:border-r xl:w-[240px]">
+      <GuruUniversalGalleryCard
+        guruId={guruId != null ? String(guruId) : null}
+        slug={slug}
+        primaryUrl={photoUrl}
+        altName={guruName}
+        compact
+        className="h-full min-h-[inherit]"
+      />
     </div>
   );
 }
@@ -2872,6 +2859,8 @@ function SearchPageContent() {
                         <GuruResultPhoto
                           photoUrl={photoUrl}
                           guruName={guruName}
+                          guruId={guru.id}
+                          slug={guru.slug}
                         />
 
                         <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-5 lg:p-6">
