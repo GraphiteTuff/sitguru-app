@@ -47,12 +47,12 @@ test('root deployment rule preserves production and gates the exact feature bran
   assert.ok(deploymentEnvironmentError({...safe,SITGURU_ENABLE_SAFE_PREVIEW:''}));
   assert.ok(deploymentEnvironmentError({...safe,VERCEL_ENV:'production'}));
   assert.ok(deploymentEnvironmentError({...safe,VERCEL_GIT_COMMIT_REF:'unapproved-branch'}));
-  assert.ok(deploymentEnvironmentError({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'sitguru-main'}));
+  assert.equal(deploymentEnvironmentError({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'sitguru-main'}), null);
 });
 test('Vercel command exit codes skip unsafe previews and reject forced builds', () => {
   for (const [env, ignore, build] of [
     [{VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:'sitguru-main'},1,0],
-    [{VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'sitguru-main'},0,1],
+    [{VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'sitguru-main'},1,0],
     [internshipStaging,1,0],
     [{...internshipStaging,RESEND_API_KEY:'synthetic-live-key'},0,1],
     [{...internshipStaging,SUPABASE_SERVICE_ROLE_KEY:''},0,1],

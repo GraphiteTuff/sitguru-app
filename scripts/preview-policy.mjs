@@ -32,11 +32,12 @@ export function previewEnvironmentError(env) {
   return null;
 }
 
-// Production retains its credentials and cron configuration. A sitguru-main
-// deployment only builds when Vercel marks it production. Preview deployments
-// are skipped. Feature builds must pass the isolated Preview policy.
+// sitguru-main is the production source branch. Vercel currently starts that
+// branch with VERCEL_ENV=preview as well as production; both must build so
+// www.sitguru.com can be updated. Every other branch still has to pass the
+// isolated Preview policy.
 export function deploymentEnvironmentError(env) {
-  if (env.VERCEL_GIT_COMMIT_REF === "sitguru-main" && env.VERCEL_ENV === "production") return null;
+  if (env.VERCEL_GIT_COMMIT_REF === "sitguru-main" && (env.VERCEL_ENV === "production" || env.VERCEL_ENV === "preview")) return null;
   if (env.VERCEL_GIT_COMMIT_REF === internshipBranch) return previewEnvironmentError(env);
   return "Only the production source branch or an isolated feature Preview can build.";
 }
