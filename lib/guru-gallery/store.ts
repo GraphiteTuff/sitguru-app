@@ -23,7 +23,6 @@ import {
   normalizeMimeType,
   sanitizeCaption,
   sanitizeModerationNote,
-  universalPublicPhotos,
   visiblePublicItems,
   type GalleryKind,
   type GalleryStatus,
@@ -460,6 +459,34 @@ export async function updateGalleryItem(input: {
     const [item] = await hydrate([row]);
     return item;
   }
+
+  const captionChanged =
+    patch.caption !== undefined && patch.caption !== (row.caption || "");
+  // Caption edits on approved media return to pending for SitGuru re-review.
+  // Owners cannot change status themselves — use the service role for that reset only.
+  if (captionChanged && row.status === "approved") {
+    const { data, error } = await supabaseAdmin
+      .from("guru_gallery_items")
+      .update({
+        ...patch,
+        status: "pending",
+        moderation_note: "",
+        moderated_by: null,
+        moderated_at: null,
+      })
+      .eq("id", row.id)
+      .eq("user_id", input.userId)
+      .select(GALLERY_COLUMNS)
+      .single();
+    if (error || !data) throwGalleryWriteError(error);
+    const updated = asRow(data)!;
+    if (patch.is_cover) {
+      // Featured flag can stay; public sync waits until re-approval.
+    }
+    const [item] = await hydrate([updated]);
+    return item;
+  }
+
   const { data, error } = await input.client
     .from("guru_gallery_items")
     .update(patch)
@@ -531,14 +558,11 @@ export async function listApprovedGuruGallery(guruId: string): Promise<PublicGal
     return [];
   }
   const items = await hydrate((data || []).map(asRow).filter((row): row is GalleryRow => Boolean(row)));
-  const photos = universalPublicPhotos(items)
+  // Life with Pets public section shows every approved item (photo + video).
+  // Find Care cards apply UNIVERSAL_PUBLIC_PHOTO_LIMIT client-side.
+  return visiblePublicItems(items)
     .filter((item) => item.playbackUrl)
     .map(toPublicItem);
-  const videos = visiblePublicItems(items)
-    .filter((item) => item.mediaKind === "video" && item.playbackUrl)
-    .map(toPublicItem);
-  // Universal public photo set is capped; Life with Pets videos remain available.
-  return [...photos, ...videos];
 }
 
 export async function listApprovedGuruGalleryBySlug(slug: string) {
@@ -721,7 +745,7 @@ export async function listGuruGalleryCompleteness() {
       approvedPhotoCount: stats.approvedPhotos,
       videoCount: stats.videos,
       hasPrimary: stats.hasPrimary || Boolean(guru.profile_photo_url || guru.photo_url || guru.avatar_url),
-      incomplete: stats.approvedPhotos < 1 || stats.photos < MAX_GALLERY_PHOTOS,
+      incomplete: stats.approvedPhotos < 3 || !stats.hasPrimary,
       atCap: stats.photos >= MAX_GALLERY_PHOTOS,
       maxPhotos: MAX_GALLERY_PHOTOS,
     };

@@ -46,7 +46,7 @@ function GuruLifeGalleryEditor() {
   const { user } = useAuth();
   const [items, setItems] = useState<MobileGalleryItem[]>([]);
   const [limits, setLimits] = useState<MobileGalleryLimits>({
-    photos: { used: 0, max: 10 },
+    photos: { used: 0, max: 20 },
     videos: { used: 0, max: 5 },
   });
   const [captions, setCaptions] = useState<Record<string, string>>({});

@@ -1,7 +1,7 @@
 export const GALLERY_BUCKET = "guru-life-gallery";
-/** Authoritative universal photo gallery cap (primary + extras). */
-export const MAX_GALLERY_PHOTOS = 10;
-/** Public surfaces never expose more than this many photos. */
+/** Life with Pets gallery photograph cap (including featured/primary). */
+export const MAX_GALLERY_PHOTOS = 20;
+/** Find Care / card surfaces can still show a focused subset. */
 export const UNIVERSAL_PUBLIC_PHOTO_LIMIT = 10;
 export const MAX_GALLERY_VIDEOS = 5;
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
@@ -112,7 +112,7 @@ export function additionError(items: GallerySortable[], kind: GalleryKind) {
   const max = kind === "photo" ? MAX_GALLERY_PHOTOS : MAX_GALLERY_VIDEOS;
   if (used >= max) {
     return kind === "photo"
-      ? `Your Photo Gallery holds up to ${MAX_GALLERY_PHOTOS} photos. Delete one to add another.`
+      ? `Life with Pets holds up to ${MAX_GALLERY_PHOTOS} photos. Delete one to add another.`
       : "Life with Pets holds up to 5 videos. Delete one to add another.";
   }
   return null;
@@ -147,7 +147,7 @@ export function assignSortOrders(currentIds: string[], orderedIds: string[]) {
 export function friendlyGalleryError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error || "");
   if (message.includes("20 photos") || message.includes("10 photos") || /up to \d+ photos/i.test(message)) {
-    return `Your Photo Gallery holds up to ${MAX_GALLERY_PHOTOS} photos. Delete one to add another.`;
+    return `Life with Pets holds up to ${MAX_GALLERY_PHOTOS} photos. Delete one to add another.`;
   }
   if (message.includes("5 videos")) {
     return "Life with Pets holds up to 5 videos. Delete one to add another.";

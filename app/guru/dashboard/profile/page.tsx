@@ -2363,23 +2363,23 @@ function GuruDashboardProfilePageContent() {
                           className="rounded-[1.5rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-5"
                         >
                           <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0D5C3A]">
-                            My Photo Gallery
+                            Life with Pets
                           </p>
                           <h3 className="mt-2 text-xl font-extrabold text-slate-950">
                             Show Pet Parents who you are
                           </h3>
                           <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                            Manage up to 10 photos including your primary. Add,
-                            reorder, set primary, and preview the public gallery.
-                            Approved photos appear on Find Care cards and your
-                            public profile.
+                            Manage up to 20 photos and 5 videos. Add, reorder,
+                            set a featured photo, and preview the public gallery.
+                            Approved media appears on your public profile and
+                            Find Care cards.
                           </p>
                           <div className="mt-4 flex flex-wrap gap-2">
                             <Link
                               href="/guru/dashboard/gallery"
                               className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#0D5C3A] px-5 text-sm font-black !text-white"
                             >
-                              Open Photo Gallery
+                              Open Life with Pets
                             </Link>
                             {slug.trim() ? (
                               <Link

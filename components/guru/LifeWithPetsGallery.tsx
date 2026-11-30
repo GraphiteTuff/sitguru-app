@@ -86,7 +86,7 @@ export default function LifeWithPetsGallery({ name, items }: LifeWithPetsGallery
     <section aria-labelledby={titleId} className="rounded-[2rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
       <h2 id={titleId} className="text-2xl font-black text-slate-950">Life with Pets</h2>
       <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-        Get to know {name} and their love for animals.
+        Get to know your Guru and their love for animals.
       </p>
       {items.length ? (
         <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
