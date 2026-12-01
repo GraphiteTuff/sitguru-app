@@ -21,7 +21,7 @@ export async function fetchFacebookMediaViews(
   pageToken: string,
   fetcher: typeof fetch = fetch,
 ): Promise<number | null> {
-  if (!/^\\d+_\\d+$/.test(postId) || !pageToken.trim()) return null;
+  if (!/^\d+_\d+$/.test(postId) || !pageToken.trim()) return null;
   const url = new URL("https://graph.facebook.com/v27.0/" + postId + "/insights");
   url.searchParams.set("metric", "post_media_view");
   url.searchParams.set("period", "lifetime");
