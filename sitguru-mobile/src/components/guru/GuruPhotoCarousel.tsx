@@ -10,8 +10,7 @@ import {
   type ViewToken,
 } from "react-native";
 import { SITGURU_BRAND_GREEN } from "@/constants/native-permissions";
-
-const PLACEHOLDER = require("../../assets/images/sitguru-logo-light.png");
+import PLACEHOLDER from "@/assets/images/sitguru-logo-light.png";
 
 export type MobileGallerySlide = {
   id: string;
@@ -95,6 +94,7 @@ export default function GuruPhotoCarousel({
           >
             <Image
               source={{ uri: item.url }}
+              alt=""
               resizeMode="contain"
               style={styles.image}
               onError={() => setFailed((current) => ({ ...current, [item.id]: true }))}
@@ -120,6 +120,7 @@ export default function GuruPhotoCarousel({
           </Pressable>
           <Image
             source={{ uri: usable[index]?.url }}
+            alt={usable[index]?.caption || `${name} photo ${index + 1}`}
             resizeMode="contain"
             style={styles.lightboxImage}
           />
