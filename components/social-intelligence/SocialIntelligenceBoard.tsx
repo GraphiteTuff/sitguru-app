@@ -175,11 +175,15 @@ export default function SocialIntelligenceBoard({
   const linkedinMessages: Record<string, string> = {
     connected: "SitGuru's LinkedIn Company Page was authorized. Select Sync LinkedIn to import its official posts.",
     setup_required: "Complete the LinkedIn Developer app and Vercel Production configuration shown below before connecting.",
-    cancelled: "LinkedIn authorization was cancelled. No changes were made to your existing social integrations.",
+    cancelled: "The LinkedIn sign-in was cancelled. No changes were made to SitGuru.",
+    scope_unavailable: "LinkedIn has not granted SitGuru the r_organization_social permission. The Community Management API request must be approved first; check the app's Products and Auth tabs, then reconnect.",
+    access_denied: "LinkedIn did not grant access. If you did not choose Deny, check the Community Management API approval and Company Page administrator access before trying again.",
+    app_not_authorized: "LinkedIn rejected the app authorization request. Check the registered redirect URL, Client ID, and the app's product approval.",
+    provider_unavailable: "LinkedIn could not complete sign-in right now. Try again when its authorization service is available.",
     invalid_state: "The LinkedIn authorization session expired or failed validation. Start a new connection from this page.",
     invalid_code: "LinkedIn returned an invalid authorization. Start again.",
     invalid_origin: "LinkedIn callback origin did not match SitGuru's configured domain.",
-    authorization_failed: "LinkedIn could not authorize the SitGuru Company Page. Check app approval, Page admin role, and r_organization_social permissions.",
+    authorization_failed: "LinkedIn returned an authorization error. Check Community Management API approval, assigned scopes, and the app settings before reconnecting.",
   };
   const linkedinFeedback = linkedinResult ? linkedinMessages[linkedinResult] || null : null;
 
@@ -401,11 +405,25 @@ export default function SocialIntelligenceBoard({
               <p className="text-xs text-slate-500">Revenue and verified bookings will populate after attributed post, booking, and payment IDs are connected. No estimates are shown as facts.</p>
             </section>
           </div>
+          {linkedinFeedback ? (
+            <div role="status" aria-label="LinkedIn authorization result"
+              className={`rounded-xl border px-4 py-3 text-sm leading-6 ${linkedinResult === "connected" ? "border-emerald-300 bg-emerald-50 text-[#0D5C3A]" : "border-amber-300 bg-amber-50 text-[#0F2744]"}`}>
+              <p className="font-black">{linkedinResult === "connected" ? "LinkedIn connected" : "LinkedIn connection not completed"}</p>
+              <p className="mt-1">{linkedinFeedback}</p>
+              {linkedinResult !== "connected" ? (
+                <a href="https://www.linkedin.com/developers/apps/266812414/auth"
+                  target="_blank" rel="noopener noreferrer"
+                  className="mt-2 inline-flex min-h-9 items-center font-bold text-[#0A66C2] underline underline-offset-2">
+                  Review SitGuru's LinkedIn app scopes
+                </a>
+              ) : null}
+            </div>
+          ) : null}
           <MetaPublishedContentPanel posts={snapshot.posts} sync={snapshot.metaSync}
             connections={snapshot.connections} publishedChannelCounts={snapshot.publishedChannelCounts}
             selectedPlatform={snapshot.platform} onSelectPlatform={(channel) => setFilter("platform", channel)}
             canRefresh={role !== "intern"} canManageLinkedIn={role === "admin"}
-            refreshing={metaRefreshing} feedback={metaFeedback || linkedinFeedback}
+            refreshing={metaRefreshing} feedback={metaFeedback}
             onRefresh={refreshMetaPosts} onLinkedInRefresh={refreshLinkedInPosts}
             linkedInRefreshing={linkedInRefreshing} onOpen={(id) => setFilter("post", id)} />
           <section className={DESK_SECTION}>
