@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   const liMeta = liRow?.metadata as { environment?: string; organization_id?: string } | null | undefined;
   const linkedinAuthorized = linkedinEnabled && !linkedinConnection?.error &&
     liRow?.status === "connected" && liMeta?.environment === "production" &&
-    liMeta.organization_id === "146968607" &&
+    liMeta?.organization_id === "146968607" &&
     Date.parse(liRow.token_expires_at || "") > Date.now() + 5 * 60 * 1000;
   const linkedin = linkedinAuthorized ? await Promise.allSettled([syncProviderPosts("linkedin")]) : [];
   const linkedinOutcome = linkedin.map((entry) =>
