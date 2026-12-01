@@ -20,7 +20,7 @@ const TIME_WINDOWS = [
 ];
 const SOURCES = [
   ["all", "All networks"], ["facebook", "Facebook"], ["instagram", "Instagram"],
-  ["tiktok", "TikTok"], ["x", "X"], ["youtube", "YouTube"],
+  ["tiktok", "TikTok"], ["x", "X"], ["youtube", "YouTube"], ["linkedin", "LinkedIn"],
 ];
 const METRICS: Array<{ key: SeriesMetric; label: string }> = [
   { key: "pageViews", label: "Site visits" },
@@ -120,8 +120,8 @@ function PostDetail({ post, onBack, contentHref, overviewHref }: { post: SocialP
       <article className={DESK_SECTION}>
         <h3 className="font-black text-[#0F2744]">Views across collected snapshots</h3>
         <p className="text-xs text-slate-500">A time series appears once the provider authorizes post insights and verified snapshots are recorded.</p>
-        <LineChart values={post.daily.map((point) => point.views || 0)} caption="Verified platform view snapshots by collection date" />
-        {post.daily.length ? <p className="text-xs text-slate-500">{post.daily.length} verified samples</p> : <p className="text-sm text-slate-600">Awaiting verified post-level analytics.</p>}
+        {post.daily.some((point) => point.views !== null) ? <LineChart values={post.daily.filter((point) => point.views !== null).map((point) => point.views as number)} caption="Verified platform view snapshots by collection date" /> : null}
+        {post.daily.some((point) => point.views !== null) ? <p className="text-xs text-slate-500">{post.daily.filter((point) => point.views !== null).length} verified view samples</p> : <p className="text-sm text-slate-600">Awaiting verified post-level analytics.</p>}
       </article>
       <h3 className="text-lg font-black text-[#0F2744]">Business impact from this post</h3>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
