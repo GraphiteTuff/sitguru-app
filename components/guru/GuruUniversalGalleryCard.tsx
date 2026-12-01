@@ -80,6 +80,7 @@ export default function GuruUniversalGalleryCard({
       altName={altName}
       className={className}
       compact={compact}
+      desktopCard
       aspectClassName="h-full min-h-[inherit] w-full"
     />
   );

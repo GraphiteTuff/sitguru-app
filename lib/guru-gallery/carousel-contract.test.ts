@@ -33,3 +33,11 @@ test("swipe captures the photo button and keeps the other buttons keyboard opera
   assert.match(carousel, /drag\.current\.suppressClick = true/);
   assert.match(carousel, /event\.target === event\.currentTarget/);
 });
+
+test("desktop card photos fill a fixed portrait frame with containment", () => {
+  assert.match(carousel, /desktopCard \? "lg:relative lg:aspect-\[3\/4\]/);
+  assert.match(carousel, /desktopCard \? "lg:h-full lg:w-full"/);
+  assert.match(carousel, /objectFit: "contain"/);
+  assert.match(carousel, /desktopCard \? "lg:mt-1\.5 lg:grid/);
+  assert.match(search, /lg:grid-cols-\[minmax\(0,1fr\)_minmax\(0,2fr\)\]/);
+});
