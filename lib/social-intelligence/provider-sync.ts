@@ -10,6 +10,7 @@ import { fetchOfficialMetaSnapshot } from "@/lib/meta/social-analytics";
 import { verifiedSitGuruFacebookPageToken } from "@/lib/meta/facebook-page-access";
 import { fetchFacebookMediaViews } from "./facebook-insights";
 import { fetchLinkedInOrganizationPosts } from "./linkedin-posts";
+import { getAuthorizedLinkedInToken } from "./linkedin-oauth";
 import { fetchAuthorizedTikTokVideoList } from "@/lib/tiktok/social-analytics";
 import type { SocialChannel } from "./types";
 
@@ -329,7 +330,7 @@ async function importFacebook(): Promise<ImportedPost[]> {
 }
 async function importLinkedIn(): Promise<ImportedPost[]> {
   const orgId = string(process.env.LINKEDIN_ORGANIZATION_ID);
-  const token = string(process.env.LINKEDIN_ACCESS_TOKEN);
+  const token = await getAuthorizedLinkedInToken();
   const posts = await fetchLinkedInOrganizationPosts(orgId, token);
   return posts.map((post) => ({
     ...post, platform: "linkedin" as const, thumbnail: null,
@@ -399,13 +400,13 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
   if (writeError || !publications) throw new Error("Could not save verified social post catalog.");
   const byId = new Map(publications.map((row) => [String(row.provider_post_id), String(row.id)]));
   const capturedAt = new Date().toISOString();
-  const metricRows = posts.map((post) => ({
+  const metricRows = (platform === "linkedin" ? [] : posts).map((post) => ({
     publication_id: byId.get(post.id),
     captured_at: capturedAt, views: post.views, reach: post.reach,
     likes: post.likes, comments: post.comments, shares: post.shares,
     saves: post.saves, follows: post.follows, hook_rate: null,
     average_watch_seconds: null,
-    source: platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
+    source: platform === "linkedin" ? "linkedin_posts_api" : platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
   })).filter((row) => Boolean(row.publication_id));
   let savedMetrics = 0;
   if (metricRows.length) {
