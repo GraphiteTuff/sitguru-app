@@ -136,7 +136,7 @@ export async function loadSocialIntelligenceSnapshot(input: {
     .limit(300);
   if (input.internId) contentQuery.eq("intern_id", input.internId);
 
-  const [allEvents, publications, samples, legacyPosts, connections, metaSyncRows] = await Promise.all([
+  const [allEvents, publications, samples, legacyPosts, connections, metaSyncRows, autoSyncRows] = await Promise.all([
     rows(supabaseAdmin.from("growth_campaign_events")
       .select("id,campaign_id,campaign_name,campaign_slug,event_type,source,medium,created_at,metadata,booking_id")
       .gte("created_at", filters.priorStartIso).lt("created_at", filters.endIso)
@@ -152,6 +152,9 @@ export async function loadSocialIntelligenceSnapshot(input: {
     rows(supabaseAdmin.from("growth_social_meta_sync_status")
       .select("platform,status,imported_posts,last_attempt_at,last_success_at")
       .limit(2), "Official Meta post import status", notices),
+    rows(supabaseAdmin.from("growth_social_auto_sync_status")
+      .select("platform,status,posts,metric_snapshots,note,last_attempt_at,last_success_at,updated_at")
+      .limit(6), "Unified social sync status", notices),
   ]);
 
   // Interns may only see attribution events and provider posts tied to their own
@@ -311,6 +314,24 @@ export async function loadSocialIntelligenceSnapshot(input: {
         importedPosts: count(row?.imported_posts) || 0,
         lastAttemptAt: text(row?.last_attempt_at) || null,
         lastSuccessAt: text(row?.last_success_at) || null,
+      };
+    }),
+    autoSync: SOCIAL_CHANNELS.map((platform) => {
+      const statusRow = autoSyncRows.find((item) => text(item.platform) === platform);
+      const lastSuccessAt = text(statusRow?.last_success_at) || null;
+      const checkedAt = text(statusRow?.updated_at) || null;
+      const knownStates = [
+        "synced", "recent", "partial", "needs_connection", "needs_approval",
+        "sandbox_only", "manual_paid", "not_available", "disabled", "error",
+      ];
+      const current = text(statusRow?.status);
+      return {
+        platform,
+        status: (knownStates.includes(current) ? current : "not_available") as import("./sync-all-policy").AutoSyncStatus,
+        posts: count(statusRow?.posts),
+        metricSnapshots: count(statusRow?.metric_snapshots),
+        note: text(statusRow?.note) || "No automatic provider sync has been recorded for this network yet.",
+        checkedAt, lastSuccessAt,
       };
     }),
     notices: Array.from(new Set(notices)),
