@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Camera, ExternalLink, MessageSquareText, Music2, RefreshCw, Video } from "lucide-react";
 import type { SocialConnectorStatus } from "@/lib/growth-center-v2/types";
 import type { MetaPublishedSync, SocialChannel, SocialPost } from "@/lib/social-intelligence/types";
+import type { AutoSyncEntry } from "@/lib/social-intelligence/sync-all-policy";
 
 const CHANNELS = [
   { id: "facebook", label: "Facebook", icon: MessageSquareText, tint: "border-[#DBEAFE] bg-[#EFF6FF]", iconTone: "bg-[#2563EB]", chip: "bg-[#2563EB]" },
@@ -23,6 +24,7 @@ function postStatus(
   sync: MetaPublishedSync[],
   connections: SocialConnectorStatus[],
   count: number,
+  autoSync: AutoSyncEntry[],
 ): { text: string; tone: "good" | "warning" | "neutral"; detail: string } {
   if (channel === "facebook" || channel === "instagram") {
     const state = sync.find((entry) => entry.platform === channel);
@@ -39,6 +41,15 @@ function postStatus(
     };
   }
 
+  const auto = autoSync.find((entry) => entry.platform === channel);
+  if (channel === "tiktok" && auto?.status === "sandbox_only") return {
+    text: "Sandbox only", tone: "warning",
+    detail: "The official @sitguruofficial account is linked in testing mode. Production API approval and video.list are required to import its real published videos.",
+  };
+  if (channel === "tiktok" && auto?.status === "needs_connection") return {
+    text: "Connect production", tone: "warning",
+    detail: "Reconnect the official TikTok account using approved production OAuth; sandbox statistics do not appear as production KPIs.",
+  };
   const connector = connections.find((entry) => entry.platform === channel);
   if (count > 0) return {
     text: "Posts cataloged", tone: "good",
@@ -77,12 +88,13 @@ const STATUS_TONES = {
 } as const;
 
 export default function MetaPublishedContentPanel({
-  posts, sync, connections, publishedChannelCounts, selectedPlatform,
-  canRefresh, canManageLinkedIn, refreshing, feedback, onRefresh, onLinkedInRefresh, linkedInRefreshing, onSelectPlatform, onOpen,
+  posts, sync, connections, autoSync, publishedChannelCounts, selectedPlatform,
+  canRefresh, canManageLinkedIn, refreshing, feedback, onRefresh, onSelectPlatform, onOpen,
 }: {
   posts: SocialPost[];
   sync: MetaPublishedSync[];
   connections: SocialConnectorStatus[];
+  autoSync: AutoSyncEntry[];
   publishedChannelCounts: Record<SocialChannel, number>;
   selectedPlatform: string;
   canRefresh: boolean;
@@ -90,13 +102,12 @@ export default function MetaPublishedContentPanel({
   refreshing: boolean;
   feedback: string | null;
   onRefresh: () => void;
-  onLinkedInRefresh: () => void;
-  linkedInRefreshing: boolean;
   onSelectPlatform: (platform: SocialChannel | "all") => void;
   onOpen: (id: string) => void;
 }) {
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const linkedInConnected = connections.some((entry) => entry.platform === "linkedin" && entry.status === "connected");
+  const tikTokSync = autoSync.find((item) => item.platform === "tiktok");
   const latest = [...posts]
     .sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""))
     .slice(0, 9);
@@ -115,47 +126,55 @@ export default function MetaPublishedContentPanel({
             with each channel&apos;s actual connection and post-data status.
           </p>
         </div>
-        {canRefresh ? (
-          <button type="button" onClick={onRefresh} disabled={refreshing}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] disabled:cursor-wait disabled:opacity-60">
-            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} aria-hidden="true" />
-            {refreshing ? "Importing Meta posts…" : "Sync Facebook & Instagram"}
-          </button>
-        ) : null}
-        {linkedInConnected && canRefresh ? (
-          <button type="button" onClick={onLinkedInRefresh} disabled={linkedInRefreshing}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs font-black text-[#0A66C2] transition hover:bg-[#DBEAFE] disabled:cursor-wait disabled:opacity-60">
-            <RefreshCw size={16} className={linkedInRefreshing ? "animate-spin" : ""} aria-hidden="true" />
-            {linkedInRefreshing ? "Importing LinkedIn…" : "Sync LinkedIn"}
-          </button>
-        ) : canManageLinkedIn ? (
-          <a href="/api/integrations/linkedin/start"
-            className="inline-flex min-h-11 items-center rounded-xl bg-[#0A66C2] px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[#084F99]">
-            Connect LinkedIn Company Page
-          </a>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {canRefresh ? (
+            <button type="button" onClick={onRefresh} disabled={refreshing}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] disabled:cursor-wait disabled:opacity-60">
+              <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} aria-hidden="true" />
+              {refreshing ? "Checking all six socials…" : "Sync All Socials"}
+            </button>
+          ) : null}
+          {!linkedInConnected && canManageLinkedIn ? (
+            <a href="/api/integrations/linkedin/start"
+              className="inline-flex min-h-11 items-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs font-black text-[#0A66C2] transition hover:bg-[#DBEAFE]">
+              Connect LinkedIn
+            </a>
+          ) : null}
+          {canManageLinkedIn && (tikTokSync?.status === "sandbox_only" || tikTokSync?.status === "needs_connection") ? (
+            <a href="https://developers.tiktok.com/" target="_blank" rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-black text-[#0F2744] transition hover:bg-slate-50">
+              TikTok production setup <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          ) : null}
+        </div>
       </div>
       {!linkedInConnected && canManageLinkedIn ? (
         <div className="border-b border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs font-semibold leading-5 text-[#0F2744] sm:px-5">
-          <strong>LinkedIn needs authorization:</strong> Create or verify SitGuru's LinkedIn Developer app, request
-          Community Management API access, and add this exact OAuth redirect URL:
-          <code className="mx-1 break-all rounded bg-white px-1.5 py-0.5 font-mono">https://www.sitguru.com/api/integrations/linkedin/callback</code>
-          Then configure the app client ID and secret in Vercel Production and select Connect LinkedIn.
+          <strong>LinkedIn API authorization pending:</strong> SitGuru&apos;s Company Page and OAuth redirect are configured.
+          The submitted Community Management API application must be approved and the organization-read scope granted before
+          you select Connect LinkedIn. Automatic checks will mark LinkedIn as awaiting approval instead of inventing metrics.
           <a href="https://www.linkedin.com/developers/apps" target="_blank" rel="noopener noreferrer"
             className="ml-2 font-black text-[#0A66C2] underline underline-offset-2">Open LinkedIn Developer Portal</a>
         </div>
       ) : null}
+      <p className="border-b border-slate-100 bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-slate-600 sm:px-5">
+        Automatically checks all six networks hourly. Only authorized, available provider data is imported.
+        TikTok sandbox data is excluded; X paid API calls require separate founder approval.
+      </p>
       <div className="grid gap-2 border-b border-slate-100 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 sm:px-5">
         {CHANNELS.map((platform) => {
           const channel = platform.id;
           const count = publishedChannelCounts[channel] ?? 0;
-          const status = postStatus(channel, sync, connections, count);
+          const status = postStatus(channel, sync, connections, count, autoSync);
+          const lastCheck = autoSync.find((item) => item.platform === channel);
+          const importUnavailable = count === 0 && channel !== "facebook" && channel !== "instagram" &&
+            status.text !== "Posts cataloged";
           const Icon = platform.icon;
           const selected = selectedPlatform === channel;
           return (
             <button type="button" key={channel} onClick={() => onSelectPlatform(selected ? "all" : channel)}
               aria-pressed={selected}
-              aria-label={platform.label + ": " + count + " published posts in selected period. " + status.text + ". Filter to " + platform.label}
+              aria-label={platform.label + ": " + (importUnavailable ? "post import not yet available" : count + " published posts in selected period") + ". " + status.text + ". Filter to " + platform.label}
               className={[
                 "flex min-w-0 flex-col items-start gap-2 rounded-xl border p-3 text-left transition hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]",
                 platform.tint, selected ? "ring-2 ring-[#2563EB]" : "",
@@ -166,13 +185,21 @@ export default function MetaPublishedContentPanel({
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-black text-[#0F2744]">{platform.label}</p>
-                  <p className="text-xs font-semibold text-slate-600">{count} {count === 1 ? "post" : "posts"} in period</p>
+                  <p className="text-xs font-semibold text-slate-600">
+                    {importUnavailable ? "— posts not imported" : count + " " + (count === 1 ? "post" : "posts") + " in period"}
+                  </p>
                 </div>
               </div>
               <span className={"rounded-full px-2.5 py-1 text-[11px] font-bold " + STATUS_TONES[status.tone]}>
                 {status.text}
               </span>
               <p className="text-[11px] leading-4 text-slate-600">{status.detail}</p>
+              {lastCheck?.checkedAt ? (
+                <p className="text-[10px] font-semibold leading-4 text-slate-500">
+                  Auto-check: {lastCheck.status.replaceAll("_", " ")}
+                  {lastCheck.lastSuccessAt ? " · Last verified: " + lastCheck.lastSuccessAt.slice(0, 16).replace("T", " ") + " UTC" : ""}
+                </p>
+              ) : null}
               <span className="mt-auto text-xs font-black text-[#2563EB]">{selected ? "Show all networks" : "View channel posts"}</span>
             </button>
           );
