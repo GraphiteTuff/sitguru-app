@@ -21,7 +21,7 @@
 3. Under **Scopes**, request `user.info.basic`, `user.info.stats`, and `video.list`; keep `video.upload` for draft uploads.
 4. Add the Login Kit redirect URL `https://www.sitguru.com/api/integrations/tiktok/callback`.
 5. Under **App review**, record a complete end-to-end demonstration of SitGuru.com logging in and showing verified TikTok account content and statistics, and submit the required review/revision.
-6. Only after TikTok approves Production and the requested scopes, configure `TIKTOK_OAUTH_MODE=production`, `TIKTOK_EXPECTED_OPEN_ID` (verify official account; never guess), and the approved app credentials in Vercel Production.
+6. Only after TikTok approves Production and the requested scopes, configure `TIKTOK_OAUTH_MODE=production`, `TIKTOK_EXPECTED_OPEN_ID` (verify official account; never guess), `TIKTOK_VIDEO_LIST_SCOPE_APPROVED=true`, and the approved app credentials in Vercel Production. Redeploy the production branch so the new environment is active.
 7. Reauthorize @sitguruofficial from the official `/api/integrations/tiktok/start` flow. Then use **Sync All Socials**. Verify matching official `open_id`, imported media and timestamp, never rely on sandbox records.
 
 Source: https://developers.tiktok.com/docs/en/getting-started-create-an-app and https://developers.tiktok.com/docs/en/display-api-get-started
