@@ -5,6 +5,7 @@
  */
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { syncOfficialMetaPosts } from "./meta-post-sync";
+import { fetchOfficialMetaSnapshot, persistOfficialMetaSnapshot } from "@/lib/meta/social-analytics";
 import { syncProviderPosts } from "./provider-sync";
 import { syncAuthorizedTikTok } from "@/lib/tiktok/social-analytics";
 import {
@@ -97,21 +98,29 @@ export async function synchronizeAllSocials(mode: "manual" | "scheduled"): Promi
   const work: Promise<void>[] = [];
   if (attempted.has("facebook") || attempted.has("instagram")) {
     work.push((async () => {
-      try {
-        const data = await syncOfficialMetaPosts({ automated: mode === "scheduled" });
-        for (const platform of ["facebook", "instagram"] as const) {
-          if (!attempted.has(platform)) continue;
-          const item = data.results.find((row) => row.platform === platform);
-          if (!item) record(platform, "error", "Meta returned no verified post-import result.");
-          else record(platform,
-            item.status === "imported" ? "synced" : item.status === "recent" ? "recent" : "error",
-            item.note, item.posts, null);
-        }
-      } catch {
-        for (const platform of ["facebook", "instagram"] as const) {
-          if (attempted.has(platform)) record(platform, "error",
-            "Meta posts could not be refreshed. Existing verified posts remain available.");
-        }
+      // Preserve the existing hourly Meta follower sync as well as posts.
+      // A failure in one dataset must not erase the other provider-sourced data.
+      const platforms = (["facebook", "instagram"] as const)
+        .filter((platform) => attempted.has(platform));
+      const [postResults, followerResults] = await Promise.all([
+        syncOfficialMetaPosts({ automated: mode === "scheduled" })
+          .then((result) => result.results).catch(() => []),
+        Promise.allSettled(platforms.map(async (platform) => {
+          const snapshot = await fetchOfficialMetaSnapshot(platform);
+          await persistOfficialMetaSnapshot(supabaseAdmin, snapshot);
+          return platform;
+        })),
+      ]);
+      for (const platform of platforms) {
+        const post = postResults.find((item) => item.platform === platform);
+        const postAvailable = post?.status === "imported" || post?.status === "recent";
+        const followerAvailable = followerResults[platforms.indexOf(platform)]?.status === "fulfilled";
+        const status: AutoSyncEntry["status"] = postAvailable && followerAvailable
+          ? "synced" : postAvailable || followerAvailable ? "partial" : "error";
+        record(platform, status,
+          (post ? "Posts: " + post.note : "Published posts unavailable.") +
+          (followerAvailable ? " Verified follower count refreshed." : " Follower count could not be refreshed."),
+          postAvailable ? post?.posts ?? null : null, null);
       }
     })());
   }
