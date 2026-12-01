@@ -10,6 +10,7 @@ const CHANNELS = [
   { id: "tiktok", label: "TikTok", icon: Music2, tint: "border-[#D7F5EE] bg-[#F0FDFA]", iconTone: "bg-[#102D38]", chip: "bg-[#102D38]" },
   { id: "x", label: "X", icon: null, tint: "border-slate-200 bg-[#F8FAFC]", iconTone: "bg-[#111827]", chip: "bg-[#111827]" },
   { id: "youtube", label: "YouTube", icon: Video, tint: "border-[#FECACA] bg-[#FFF5F5]", iconTone: "bg-[#DC2626]", chip: "bg-[#DC2626]" },
+  { id: "linkedin", label: "LinkedIn", icon: null, tint: "border-[#BFDBFE] bg-[#EFF6FF]", iconTone: "bg-[#0A66C2]", chip: "bg-[#0A66C2]" },
 ] as const;
 
 function compact(value: number | null) {
@@ -50,6 +51,10 @@ function postStatus(
     text: "Connection needs review", tone: "warning",
     detail: "Connection data is unavailable or stale. Post importing is not verified.",
   };
+  if (channel === "linkedin") return {
+    text: "Connect LinkedIn", tone: "neutral",
+    detail: "LinkedIn Company Page authorization and approved Community Management API access are required for official imports.",
+  };
   if (connector?.status === "manual") return {
     text: "Manual reporting", tone: "neutral",
     detail: "Only manually recorded activity is available. Post-level provider import is not verified.",
@@ -68,7 +73,7 @@ const STATUS_TONES = {
 
 export default function MetaPublishedContentPanel({
   posts, sync, connections, publishedChannelCounts, selectedPlatform,
-  canRefresh, refreshing, feedback, onRefresh, onSelectPlatform, onOpen,
+  canRefresh, refreshing, feedback, onRefresh, onLinkedInRefresh, linkedInRefreshing, onSelectPlatform, onOpen,
 }: {
   posts: SocialPost[];
   sync: MetaPublishedSync[];
@@ -79,6 +84,8 @@ export default function MetaPublishedContentPanel({
   refreshing: boolean;
   feedback: string | null;
   onRefresh: () => void;
+  onLinkedInRefresh: () => void;
+  linkedInRefreshing: boolean;
   onSelectPlatform: (platform: SocialChannel | "all") => void;
   onOpen: (id: string) => void;
 }) {
@@ -96,7 +103,7 @@ export default function MetaPublishedContentPanel({
           <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[#2563EB]">SitGuru Social Studio · Official social channels</p>
           <h2 className="mt-1 text-xl font-black text-[#0F2744] sm:text-2xl">Recently published across SitGuru social media</h2>
           <p className="mt-1 max-w-3xl text-xs font-medium leading-5 text-slate-600">
-            Facebook, Instagram, TikTok, X and YouTube in one view. See imported official posts and published Content Studio links,
+            Facebook, Instagram, TikTok, X, YouTube and LinkedIn in one view. See imported official posts and published Content Studio links,
             with each channel&apos;s actual connection and post-data status.
           </p>
         </div>
@@ -107,8 +114,15 @@ export default function MetaPublishedContentPanel({
             {refreshing ? "Importing Meta posts…" : "Sync Facebook & Instagram"}
           </button>
         ) : null}
+        {canRefresh ? (
+          <button type="button" onClick={onLinkedInRefresh} disabled={linkedInRefreshing}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs font-black text-[#0A66C2] transition hover:bg-[#DBEAFE] disabled:cursor-wait disabled:opacity-60">
+            <RefreshCw size={16} className={linkedInRefreshing ? "animate-spin" : ""} aria-hidden="true" />
+            {linkedInRefreshing ? "Checking LinkedIn…" : "Sync LinkedIn"}
+          </button>
+        ) : null}
       </div>
-      <div className="grid gap-2 border-b border-slate-100 bg-white p-4 sm:grid-cols-2 xl:grid-cols-5 sm:px-5">
+      <div className="grid gap-2 border-b border-slate-100 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 sm:px-5">
         {CHANNELS.map((platform) => {
           const channel = platform.id;
           const count = publishedChannelCounts[channel] ?? 0;
@@ -125,7 +139,7 @@ export default function MetaPublishedContentPanel({
               ].join(" ")}>
               <div className="flex w-full min-w-0 items-center gap-2.5">
                 <div className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white " + platform.iconTone}>
-                  {Icon ? <Icon size={19} aria-hidden="true" /> : <span className="text-xl font-black" aria-hidden="true">𝕏</span>}
+                  {Icon ? <Icon size={19} aria-hidden="true" /> : <span className="text-sm font-black" aria-hidden="true">{channel === "linkedin" ? "in" : "𝕏"}</span>}
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-black text-[#0F2744]">{platform.label}</p>
@@ -159,7 +173,7 @@ export default function MetaPublishedContentPanel({
                       className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full items-center justify-center">
-                      {Icon ? <Icon className="text-[#0F2744]" size={38} aria-hidden="true" /> : <span className="text-4xl font-black" aria-hidden="true">𝕏</span>}
+                      {Icon ? <Icon className="text-[#0F2744]" size={38} aria-hidden="true" /> : <span className="text-4xl font-black" aria-hidden="true">{post.channel === "linkedin" ? "in" : "𝕏"}</span>}
                     </div>
                   )}
                   <span className={"absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-black text-white shadow-sm " + platform.chip}>
@@ -206,7 +220,7 @@ export default function MetaPublishedContentPanel({
       )}
       <p className="border-t border-slate-100 bg-[#F8FAFC] px-4 py-3 text-xs font-medium leading-5 text-slate-600 sm:px-5">
         Meta sync covers Facebook and Instagram only. TikTok direct post imports require approved production video access;
-        X post polling and YouTube Analytics are not yet verified for this feed. A connected account does not necessarily provide
+        X post polling, YouTube Analytics and LinkedIn organization analytics are not yet verified for this feed. A connected account does not necessarily provide
         post insights. A dash means the provider did not supply that metric. Content authorship is attributed only when linked to an approved SitGuru Content Studio record.
       </p>
     </section>

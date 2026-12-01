@@ -2,14 +2,14 @@
  * A dashboard refresh reads existing snapshots. Only an explicit owner action
  * can contact social APIs; X never runs from the shared button or a cron.
  */
-export type UnifiedPlatform = "facebook" | "instagram" | "tiktok" | "x" | "youtube";
+export type UnifiedPlatform = "facebook" | "instagram" | "tiktok" | "x" | "youtube" | "linkedin";
 
 export function platformRefreshMode(
   platform: UnifiedPlatform,
   flags: { metaEnabled: boolean; tiktokEnabled: boolean; tiktokProduction: boolean },
 ): "sync" | "manual-paid" | "unavailable" {
   if (platform === "x") return "manual-paid";
-  if (platform === "youtube") return "unavailable";
+  if (platform === "youtube" || platform === "linkedin") return "unavailable";
   if (platform === "tiktok") {
     return flags.tiktokEnabled && flags.tiktokProduction ? "sync" : "unavailable";
   }

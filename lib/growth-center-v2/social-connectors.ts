@@ -10,6 +10,7 @@ const PLATFORMS = [
   { platform: "tiktok" as const, label: "TikTok" },
   { platform: "youtube" as const, label: "YouTube" },
   { platform: "x" as const, label: "X" },
+  { platform: "linkedin" as const, label: "LinkedIn" },
 ];
 
 type AnyRow = Record<string, unknown>;

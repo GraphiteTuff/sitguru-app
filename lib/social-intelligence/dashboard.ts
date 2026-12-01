@@ -165,7 +165,7 @@ export async function loadSocialIntelligenceSnapshot(input: {
   // even when a single platform filter is active. Keep counts inside the
   // user's permissions and selected date/campaign range, not the global catalog.
   const publishedChannelCounts: Record<SocialChannel, number> = {
-    facebook: 0, instagram: 0, tiktok: 0, x: 0, youtube: 0,
+    facebook: 0, instagram: 0, tiktok: 0, x: 0, youtube: 0, linkedin: 0,
   };
   const countedStudioIds = new Set<string>();
   for (const publication of permittedPublications) {

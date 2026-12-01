@@ -212,6 +212,7 @@ export function parseFiltersFromSearch(
         "instagram",
         "tiktok",
         "youtube",
+        "linkedin",
         "x",
         "sitguru",
       ].includes(platform)

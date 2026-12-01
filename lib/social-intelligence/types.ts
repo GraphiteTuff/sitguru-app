@@ -1,6 +1,6 @@
 import type { SocialConnectorStatus } from "@/lib/growth-center-v2/types";
 
-export const SOCIAL_CHANNELS = ["facebook", "instagram", "tiktok", "x", "youtube"] as const;
+export const SOCIAL_CHANNELS = ["facebook", "instagram", "tiktok", "x", "youtube", "linkedin"] as const;
 export type SocialChannel = (typeof SOCIAL_CHANNELS)[number];
 export const SOCIAL_LABELS: Record<SocialChannel, string> = {
   facebook: "Facebook",
@@ -8,6 +8,7 @@ export const SOCIAL_LABELS: Record<SocialChannel, string> = {
   tiktok: "TikTok",
   x: "X",
   youtube: "YouTube",
+  linkedin: "LinkedIn",
 };
 export type ImpactCounts = {
   pageViews: number;
