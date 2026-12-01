@@ -1,6 +1,7 @@
 import Link from "next/link";
 import SiteLogo from "@/components/SiteLogo";
 import EmailUpdatesSignup from "@/components/EmailUpdatesSignup";
+import { SITGURU_OFFICIAL_SOCIAL_LINKS } from "@/lib/chat/sitguru-social";
 import { VETERANS_MILITARY_FAMILIES_PROGRAM } from "@/lib/programs/veterans-military-families";
 import {
   FaFacebookF,
@@ -74,38 +75,20 @@ const companyLinks = [
   { label: "Admin", href: "/admin/login" },
 ];
 
-const socialLinks = [
-  {
-    label: "Facebook",
-    href: "https://www.facebook.com/SitGuruOfficial",
-    icon: FaFacebookF,
-  },
-  {
-    label: "Instagram",
-    href: "https://www.instagram.com/sitgurupetcare/",
-    icon: FaInstagram,
-  },
-  {
-    label: "TikTok",
-    href: "https://www.tiktok.com/@SitGuruOfficial",
-    icon: FaTiktok,
-  },
-  {
-    label: "X",
-    href: "https://x.com/SitGuruOfficial",
-    icon: FaXTwitter,
-  },
-  {
-    label: "YouTube",
-    href: "https://www.youtube.com/@SitGuruOfficial",
-    icon: FaYoutube,
-  },
-  {
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/company/sitguru/",
-    icon: FaLinkedinIn,
-  },
-];
+const socialIcons = {
+  facebook: FaFacebookF,
+  instagram: FaInstagram,
+  tiktok: FaTiktok,
+  x: FaXTwitter,
+  youtube: FaYoutube,
+  linkedin: FaLinkedinIn,
+} as const;
+
+// Footer and Rogue follow cards share one canonical destination list.
+const socialLinks = SITGURU_OFFICIAL_SOCIAL_LINKS.map((social) => ({
+  ...social,
+  icon: socialIcons[social.id],
+}));
 
 type FooterLink = {
   label: string;
