@@ -398,7 +398,7 @@ export default function SocialIntelligenceBoard({
                 <a href="https://www.linkedin.com/developers/apps/266812414/auth"
                   target="_blank" rel="noopener noreferrer"
                   className="mt-2 inline-flex min-h-9 items-center font-bold text-[#0A66C2] underline underline-offset-2">
-                  Review SitGuru's LinkedIn app scopes
+                  Review SitGuru&apos;s LinkedIn app scopes
                 </a>
               ) : null}
             </div>
