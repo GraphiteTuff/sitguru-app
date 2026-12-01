@@ -171,6 +171,18 @@ export default function SocialIntelligenceBoard({
   const [metaRefreshing, setMetaRefreshing] = useState(false);
   const [metaFeedback, setMetaFeedback] = useState<string | null>(null);
   const [linkedInRefreshing, setLinkedInRefreshing] = useState(false);
+  const linkedinResult = searchParams.get("linkedin");
+  const linkedinMessages: Record<string, string> = {
+    connected: "SitGuru's LinkedIn Company Page was authorized. Select Sync LinkedIn to import its official posts.",
+    setup_required: "Complete the LinkedIn Developer app and Vercel Production configuration shown below before connecting.",
+    cancelled: "LinkedIn authorization was cancelled. No changes were made to your existing social integrations.",
+    invalid_state: "The LinkedIn authorization session expired or failed validation. Start a new connection from this page.",
+    invalid_code: "LinkedIn returned an invalid authorization. Start again.",
+    invalid_origin: "LinkedIn callback origin did not match SitGuru's configured domain.",
+    authorization_failed: "LinkedIn could not authorize the SitGuru Company Page. Check app approval, Page admin role, and r_organization_social permissions.",
+  };
+  const linkedinFeedback = linkedinResult ? linkedinMessages[linkedinResult] || null : null;
+
   async function refreshMetaPosts() {
     if (metaRefreshing) return;
     setMetaRefreshing(true);
@@ -392,7 +404,8 @@ export default function SocialIntelligenceBoard({
           <MetaPublishedContentPanel posts={snapshot.posts} sync={snapshot.metaSync}
             connections={snapshot.connections} publishedChannelCounts={snapshot.publishedChannelCounts}
             selectedPlatform={snapshot.platform} onSelectPlatform={(channel) => setFilter("platform", channel)}
-            canRefresh={role !== "intern"} refreshing={metaRefreshing} feedback={metaFeedback}
+            canRefresh={role !== "intern"} canManageLinkedIn={role === "admin"}
+            refreshing={metaRefreshing} feedback={metaFeedback || linkedinFeedback}
             onRefresh={refreshMetaPosts} onLinkedInRefresh={refreshLinkedInPosts}
             linkedInRefreshing={linkedInRefreshing} onOpen={(id) => setFilter("post", id)} />
           <section className={DESK_SECTION}>
