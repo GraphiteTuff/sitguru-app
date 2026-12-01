@@ -5,6 +5,7 @@ import { VETERANS_MILITARY_FAMILIES_PROGRAM } from "@/lib/programs/veterans-mili
 import {
   FaFacebookF,
   FaInstagram,
+  FaLinkedinIn,
   FaTiktok,
   FaXTwitter,
   FaYoutube,
@@ -98,6 +99,11 @@ const socialLinks = [
     label: "YouTube",
     href: "https://www.youtube.com/@SitGuruOfficial",
     icon: FaYoutube,
+  },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/company/sitguru/",
+    icon: FaLinkedinIn,
   },
 ];
 
