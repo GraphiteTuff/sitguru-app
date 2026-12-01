@@ -20,5 +20,5 @@ test("gallery writes do not replace the Guru profile photograph", () => {
 test("public gallery delivery stays on approved items", () => {
   const store = source("./store.ts");
   assert.match(store, /\.eq\("status", "approved"\)/);
-  assert.match(store, /isPubliclyVisibleGuruProfile/);
+  assert.match(store, /isPublishedGuruGalleryProfile/);
 });

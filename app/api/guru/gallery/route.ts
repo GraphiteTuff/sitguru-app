@@ -33,7 +33,6 @@ export async function POST(request: NextRequest) {
     } | null;
     const storagePath = String(body?.storagePath || "").trim();
     const item = await registerGalleryUpload({
-      client: actor.client,
       userId: actor.userId,
       email: actor.email,
       storagePath,

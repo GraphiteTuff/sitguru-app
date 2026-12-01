@@ -22,7 +22,6 @@ export async function POST(request: NextRequest) {
       ? body.orderedIds.map((id) => String(id || ""))
       : [];
     const gallery = await reorderGallery({
-      client: actor.client,
       userId: actor.userId,
       email: actor.email,
       orderedIds,
