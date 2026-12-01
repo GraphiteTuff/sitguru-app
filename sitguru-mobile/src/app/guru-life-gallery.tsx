@@ -55,17 +55,23 @@ function GuruLifeGalleryEditor() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    const result = await loadOwnerLifeWithPets();
+  const applyGallery = useCallback((result: Awaited<ReturnType<typeof loadOwnerLifeWithPets>>) => {
     if (result.error) throw new Error(result.error);
     setItems(result.items);
     setLimits(result.limits);
     setCaptions(Object.fromEntries(result.items.map((item) => [item.id, item.caption || ''])));
   }, []);
 
+  const load = useCallback(async () => {
+    applyGallery(await loadOwnerLifeWithPets());
+  }, [applyGallery]);
+
   useEffect(() => {
     let mounted = true;
-    load()
+    loadOwnerLifeWithPets()
+      .then((result) => {
+        if (mounted) applyGallery(result);
+      })
       .catch((loadError) => {
         if (mounted) setError(loadError instanceof Error ? loadError.message : 'Gallery unavailable.');
       })
@@ -75,7 +81,7 @@ function GuruLifeGalleryEditor() {
     return () => {
       mounted = false;
     };
-  }, [load, user?.id]);
+  }, [applyGallery, user?.id]);
 
   async function pick(kind: 'photo' | 'video', source: 'library' | 'camera' = 'library') {
     setError('');

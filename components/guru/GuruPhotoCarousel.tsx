@@ -50,7 +50,11 @@ export default function GuruPhotoCarousel({
   const [index, setIndex] = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const [failed, setFailed] = useState<Record<string, boolean>>({});
-  const drag = useRef<{ x: number; active: boolean }>({ x: 0, active: false });
+  const drag = useRef<{ x: number; pointerId: number | null; suppressClick: boolean }>({
+    x: 0,
+    pointerId: null,
+    suppressClick: false,
+  });
 
   const usable = slides.filter((slide) => slide.url && !failed[slide.id]);
   const safeIndex = usable.length ? Math.min(index, usable.length - 1) : 0;
@@ -90,7 +94,7 @@ export default function GuruPhotoCarousel({
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
       go(1);
-    } else if (event.key === "Enter" || event.key === " ") {
+    } else if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) {
       event.preventDefault();
       openLightbox();
     } else if (event.key === "Escape" && lightbox) {
@@ -99,16 +103,18 @@ export default function GuruPhotoCarousel({
     }
   }
 
-  function onPointerDown(event: ReactPointerEvent) {
-    drag.current = { x: event.clientX, active: true };
-    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+  function onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag.current = { x: event.clientX, pointerId: event.pointerId, suppressClick: false };
+    if (showNav) event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function onPointerUp(event: ReactPointerEvent) {
-    if (!drag.current.active) return;
+  function onPointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (event.pointerId !== drag.current.pointerId) return;
     const delta = event.clientX - drag.current.x;
-    drag.current.active = false;
-    if (Math.abs(delta) < 40) return;
+    drag.current.pointerId = null;
+    if (!showNav || Math.abs(delta) < 40) return;
+    drag.current.suppressClick = true;
     go(delta < 0 ? 1 : -1);
   }
 
@@ -124,8 +130,6 @@ export default function GuruPhotoCarousel({
       aria-labelledby={labelId}
       tabIndex={0}
       onKeyDown={onKeyDown}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
       onClick={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
     >
@@ -148,12 +152,19 @@ export default function GuruPhotoCarousel({
           <button
             ref={triggerRef}
             type="button"
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => { drag.current.pointerId = null; }}
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
+              if (event.detail > 0 && drag.current.suppressClick) {
+                drag.current.suppressClick = false;
+                return;
+              }
               openLightbox();
             }}
-            className="absolute inset-0 z-[1] flex items-center justify-center p-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C3A]"
+            className="absolute inset-0 z-[1] flex touch-pan-y items-center justify-center p-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C3A]"
             aria-label={`View ${altName} photo ${safeIndex + 1} of ${usable.length}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -163,6 +174,7 @@ export default function GuruPhotoCarousel({
               alt={`${altName} photo ${safeIndex + 1}`}
               loading={active.lazy ? "lazy" : "eager"}
               decoding="async"
+              draggable={false}
               className="block max-h-full max-w-full rounded-xl shadow-sm"
               style={{
                 objectFit: "contain",
