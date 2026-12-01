@@ -25,3 +25,11 @@ test("Find Care photo carousel stays inside the card and booking links stay outs
   assert.match(search, /booking_url/);
   assert.doesNotMatch(search, /GuruUniversalGalleryCard[\s\S]{0,400}booking_url/);
 });
+
+test("swipe captures the photo button and keeps the other buttons keyboard operable", () => {
+  assert.match(carousel, /ref=\{triggerRef\}[\s\S]*?onPointerDown=\{onPointerDown\}/);
+  assert.doesNotMatch(carousel, /tabIndex=\{0\}[^>]*onPointerDown/);
+  assert.match(carousel, /touch-pan-y/);
+  assert.match(carousel, /drag\.current\.suppressClick = true/);
+  assert.match(carousel, /event\.target === event\.currentTarget/);
+});
