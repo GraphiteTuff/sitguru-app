@@ -10,7 +10,7 @@ import {
   type ViewToken,
 } from "react-native";
 import { SITGURU_BRAND_GREEN } from "@/constants/native-permissions";
-import PLACEHOLDER from "@/assets/images/sitguru-logo-light.png";
+import PLACEHOLDER from "../../assets/images/sitguru-logo-light.png";
 
 export type MobileGallerySlide = {
   id: string;
