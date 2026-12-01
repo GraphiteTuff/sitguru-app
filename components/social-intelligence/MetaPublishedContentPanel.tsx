@@ -73,7 +73,7 @@ const STATUS_TONES = {
 
 export default function MetaPublishedContentPanel({
   posts, sync, connections, publishedChannelCounts, selectedPlatform,
-  canRefresh, refreshing, feedback, onRefresh, onSelectPlatform, onOpen,
+  canRefresh, refreshing, feedback, onRefresh, onLinkedInRefresh, linkedInRefreshing, onSelectPlatform, onOpen,
 }: {
   posts: SocialPost[];
   sync: MetaPublishedSync[];
@@ -84,6 +84,8 @@ export default function MetaPublishedContentPanel({
   refreshing: boolean;
   feedback: string | null;
   onRefresh: () => void;
+  onLinkedInRefresh: () => void;
+  linkedInRefreshing: boolean;
   onSelectPlatform: (platform: SocialChannel | "all") => void;
   onOpen: (id: string) => void;
 }) {
@@ -112,6 +114,13 @@ export default function MetaPublishedContentPanel({
             {refreshing ? "Importing Meta posts…" : "Sync Facebook & Instagram"}
           </button>
         ) : null}
+        {canRefresh ? (
+          <button type="button" onClick={onLinkedInRefresh} disabled={linkedInRefreshing}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs font-black text-[#0A66C2] transition hover:bg-[#DBEAFE] disabled:cursor-wait disabled:opacity-60">
+            <RefreshCw size={16} className={linkedInRefreshing ? "animate-spin" : ""} aria-hidden="true" />
+            {linkedInRefreshing ? "Checking LinkedIn…" : "Sync LinkedIn"}
+          </button>
+        ) : null}
       </div>
       <div className="grid gap-2 border-b border-slate-100 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 sm:px-5">
         {CHANNELS.map((platform) => {
@@ -130,7 +139,7 @@ export default function MetaPublishedContentPanel({
               ].join(" ")}>
               <div className="flex w-full min-w-0 items-center gap-2.5">
                 <div className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white " + platform.iconTone}>
-                  {Icon ? <Icon size={19} aria-hidden="true" /> : <span className="text-xl font-black" aria-hidden="true">𝕏</span>}
+                  {Icon ? <Icon size={19} aria-hidden="true" /> : <span className="text-sm font-black" aria-hidden="true">{channel === "linkedin" ? "in" : "𝕏"}</span>}
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-black text-[#0F2744]">{platform.label}</p>
@@ -164,7 +173,7 @@ export default function MetaPublishedContentPanel({
                       className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full items-center justify-center">
-                      {Icon ? <Icon className="text-[#0F2744]" size={38} aria-hidden="true" /> : <span className="text-4xl font-black" aria-hidden="true">𝕏</span>}
+                      {Icon ? <Icon className="text-[#0F2744]" size={38} aria-hidden="true" /> : <span className="text-4xl font-black" aria-hidden="true">{post.channel === "linkedin" ? "in" : "𝕏"}</span>}
                     </div>
                   )}
                   <span className={"absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-black text-white shadow-sm " + platform.chip}>
