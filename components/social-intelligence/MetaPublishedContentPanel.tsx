@@ -44,6 +44,10 @@ function postStatus(
     text: "Posts cataloged", tone: "good",
     detail: "Published SitGuru content is recorded. Individual provider metrics appear only when verified.",
   };
+  if (channel === "linkedin" && connector?.status === "connected") return {
+    text: "Page authorized", tone: "good",
+    detail: "SitGuru LinkedIn Company Page is authorized. Use Sync LinkedIn to import official posts; performance insights require additional approved API data.",
+  };
   if (connector?.status === "connected") return {
     text: "Account metrics live", tone: "neutral",
     detail: "Account-level connection is available, but no published posts are cataloged for this period.",
@@ -74,7 +78,7 @@ const STATUS_TONES = {
 
 export default function MetaPublishedContentPanel({
   posts, sync, connections, publishedChannelCounts, selectedPlatform,
-  canRefresh, refreshing, feedback, onRefresh, onLinkedInRefresh, linkedInRefreshing, onSelectPlatform, onOpen,
+  canRefresh, canManageLinkedIn, refreshing, feedback, onRefresh, onLinkedInRefresh, linkedInRefreshing, onSelectPlatform, onOpen,
 }: {
   posts: SocialPost[];
   sync: MetaPublishedSync[];
@@ -82,6 +86,7 @@ export default function MetaPublishedContentPanel({
   publishedChannelCounts: Record<SocialChannel, number>;
   selectedPlatform: string;
   canRefresh: boolean;
+  canManageLinkedIn: boolean;
   refreshing: boolean;
   feedback: string | null;
   onRefresh: () => void;
@@ -91,6 +96,7 @@ export default function MetaPublishedContentPanel({
   onOpen: (id: string) => void;
 }) {
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
+  const linkedInConnected = connections.some((entry) => entry.platform === "linkedin" && entry.status === "connected");
   const latest = [...posts]
     .sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""))
     .slice(0, 9);
@@ -116,14 +122,29 @@ export default function MetaPublishedContentPanel({
             {refreshing ? "Importing Meta posts…" : "Sync Facebook & Instagram"}
           </button>
         ) : null}
-        {canRefresh ? (
+        {linkedInConnected && canRefresh ? (
           <button type="button" onClick={onLinkedInRefresh} disabled={linkedInRefreshing}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs font-black text-[#0A66C2] transition hover:bg-[#DBEAFE] disabled:cursor-wait disabled:opacity-60">
             <RefreshCw size={16} className={linkedInRefreshing ? "animate-spin" : ""} aria-hidden="true" />
-            {linkedInRefreshing ? "Checking LinkedIn…" : "Sync LinkedIn"}
+            {linkedInRefreshing ? "Importing LinkedIn…" : "Sync LinkedIn"}
           </button>
+        ) : canManageLinkedIn ? (
+          <a href="/api/integrations/linkedin/start"
+            className="inline-flex min-h-11 items-center rounded-xl bg-[#0A66C2] px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[#084F99]">
+            Connect LinkedIn Company Page
+          </a>
         ) : null}
       </div>
+      {!linkedInConnected && canManageLinkedIn ? (
+        <div className="border-b border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs font-semibold leading-5 text-[#0F2744] sm:px-5">
+          <strong>LinkedIn needs authorization:</strong> Create or verify SitGuru's LinkedIn Developer app, request
+          Community Management API access, and add this exact OAuth redirect URL:
+          <code className="mx-1 break-all rounded bg-white px-1.5 py-0.5 font-mono">https://www.sitguru.com/api/integrations/linkedin/callback</code>
+          Then configure the app client ID and secret in Vercel Production and select Connect LinkedIn.
+          <a href="https://www.linkedin.com/developers/apps" target="_blank" rel="noopener noreferrer"
+            className="ml-2 font-black text-[#0A66C2] underline underline-offset-2">Open LinkedIn Developer Portal</a>
+        </div>
+      ) : null}
       <div className="grid gap-2 border-b border-slate-100 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 sm:px-5">
         {CHANNELS.map((platform) => {
           const channel = platform.id;
