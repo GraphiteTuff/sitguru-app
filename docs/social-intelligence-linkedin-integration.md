@@ -1,7 +1,7 @@
 # SitGuru Social Intelligence — LinkedIn Company Page authorization
 
 Production branch: `sitguru-main` (not `main`).
-Official Company Page: https://www.linkedin.com/company/146968607/
+Official public Company Page: https://www.linkedin.com/company/sitguru/\nLinkedIn organization ID: 146968607. Public URLs and API identity are distinct.
 Verified organization ID: `146968607`.
 
 ## 1. Set up LinkedIn developer authorization (founder action)
