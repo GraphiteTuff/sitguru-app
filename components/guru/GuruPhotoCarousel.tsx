@@ -21,6 +21,7 @@ export type GuruPhotoCarouselProps = {
   initials?: string;
   /** Compact mode for Find Care cards */
   compact?: boolean;
+  desktopCard?: boolean;
 };
 
 const BRAND = "#0D5C3A";
@@ -42,11 +43,11 @@ export default function GuruPhotoCarousel({
   aspectClassName = "aspect-[3/4]",
   initials,
   compact = false,
+  desktopCard = false,
 }: GuruPhotoCarouselProps) {
   const labelId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const [failed, setFailed] = useState<Record<string, boolean>>({});
@@ -124,7 +125,7 @@ export default function GuruPhotoCarousel({
 
   return (
     <div
-      className={`relative isolate overflow-hidden bg-gradient-to-br from-emerald-50 via-slate-50 to-slate-100 ${aspectClassName} ${className}`}
+      className={`relative isolate overflow-hidden bg-gradient-to-br from-emerald-50 via-slate-50 to-slate-100 ${aspectClassName} ${className} ${desktopCard ? "lg:h-auto lg:min-h-0 lg:bg-none" : ""}`}
       role="region"
       aria-roledescription="carousel"
       aria-labelledby={labelId}
@@ -137,71 +138,68 @@ export default function GuruPhotoCarousel({
         {altName} photo gallery
       </p>
 
-      {active ? (
-        <>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={active.url}
-              alt=""
-              className="absolute inset-0 h-full w-full scale-110 opacity-25 blur-2xl"
-              style={{ objectFit: "cover", objectPosition: "center" }}
-            />
-            <div className="absolute inset-0 bg-white/40" />
-          </div>
-          <button
-            ref={triggerRef}
-            type="button"
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => { drag.current.pointerId = null; }}
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              if (event.detail > 0 && drag.current.suppressClick) {
-                drag.current.suppressClick = false;
-                return;
-              }
-              openLightbox();
-            }}
-            className="absolute inset-0 z-[1] flex touch-pan-y items-center justify-center p-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C3A]"
-            aria-label={`View ${altName} photo ${safeIndex + 1} of ${usable.length}`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              ref={trackRef as never}
-              src={active.url}
-              alt={`${altName} photo ${safeIndex + 1}`}
-              loading={active.lazy ? "lazy" : "eager"}
-              decoding="async"
-              draggable={false}
-              className="block max-h-full max-w-full rounded-xl shadow-sm"
-              style={{
-                objectFit: "contain",
-                objectPosition: "center",
-                width: "auto",
-                height: "auto",
-                maxWidth: "100%",
-                maxHeight: "100%",
+      <div className={`absolute inset-0 ${desktopCard ? "lg:relative lg:aspect-[3/4] lg:overflow-hidden lg:rounded-2xl lg:bg-slate-100" : ""}`}>
+        {active ? (
+          <>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={active.url}
+                alt=""
+                className="absolute inset-0 h-full w-full scale-110 opacity-25 blur-2xl"
+                style={{ objectFit: "cover", objectPosition: "center" }}
+              />
+              <div className="absolute inset-0 bg-white/40" />
+            </div>
+            <button
+              ref={triggerRef}
+              type="button"
+              onPointerDown={onPointerDown}
+              onPointerUp={onPointerUp}
+              onPointerCancel={() => { drag.current.pointerId = null; }}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.detail > 0 && drag.current.suppressClick) {
+                  drag.current.suppressClick = false;
+                  return;
+                }
+                openLightbox();
               }}
-              onError={() => markFailed(active.id)}
+              className="absolute inset-0 z-[1] flex touch-pan-y items-center justify-center p-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C3A]"
+              aria-label={`View ${altName} photo ${safeIndex + 1} of ${usable.length}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={active.url}
+                alt={`${altName} photo ${safeIndex + 1}`}
+                loading={active.lazy ? "lazy" : "eager"}
+                decoding="async"
+                draggable={false}
+                className={`block h-auto w-auto max-h-full max-w-full rounded-xl shadow-sm ${desktopCard ? "lg:h-full lg:w-full" : ""}`}
+                style={{
+                  objectFit: "contain",
+                  objectPosition: "center",
+                }}
+                onError={() => markFailed(active.id)}
+              />
+            </button>
+          </>
+        ) : (
+          <div className="flex h-full min-h-full w-full items-center justify-center p-6">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={PLACEHOLDER_SRC}
+              alt=""
+              className="max-h-full max-w-[46%] object-contain"
             />
-          </button>
-        </>
-      ) : (
-        <div className="flex h-full min-h-full w-full items-center justify-center p-6">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={PLACEHOLDER_SRC}
-            alt=""
-            className="max-h-full max-w-[46%] object-contain"
-          />
-          <span className="sr-only">{fallback} photo unavailable</span>
-        </div>
-      )}
+            <span className="sr-only">{fallback} photo unavailable</span>
+          </div>
+        )}
+      </div>
 
       {showNav ? (
-        <>
+        <div className={`contents ${desktopCard ? "lg:mt-1.5 lg:grid lg:grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] lg:items-center" : ""}`}>
           <button
             type="button"
             aria-label="Previous photo"
@@ -212,7 +210,7 @@ export default function GuruPhotoCarousel({
             }}
             className={`absolute left-1 top-1/2 z-[2] -translate-y-1/2 rounded-full bg-white/90 text-[#0D5C3A] shadow ${
               compact ? "h-8 w-8 text-sm" : "h-10 w-10 text-base"
-            } inline-flex items-center justify-center font-black`}
+            } inline-flex items-center justify-center font-black ${desktopCard ? "lg:static lg:order-1 lg:h-9 lg:w-9 lg:translate-y-0 lg:bg-transparent lg:shadow-none lg:hover:bg-emerald-50" : ""}`}
           >
             ‹
           </button>
@@ -226,12 +224,12 @@ export default function GuruPhotoCarousel({
             }}
             className={`absolute right-1 top-1/2 z-[2] -translate-y-1/2 rounded-full bg-white/90 text-[#0D5C3A] shadow ${
               compact ? "h-8 w-8 text-sm" : "h-10 w-10 text-base"
-            } inline-flex items-center justify-center font-black`}
+            } inline-flex items-center justify-center font-black ${desktopCard ? "lg:static lg:order-3 lg:h-9 lg:w-9 lg:translate-y-0 lg:bg-transparent lg:shadow-none lg:hover:bg-emerald-50" : ""}`}
           >
             ›
           </button>
           <div
-            className="absolute inset-x-0 bottom-2 z-[2] flex items-center justify-center gap-1.5"
+            className={`absolute inset-x-0 bottom-2 z-[2] flex items-center justify-center gap-1.5 ${desktopCard ? "lg:static lg:order-2" : ""}`}
             role="tablist"
             aria-label="Photo indicators"
           >
@@ -254,7 +252,7 @@ export default function GuruPhotoCarousel({
               />
             ))}
           </div>
-        </>
+        </div>
       ) : null}
 
       <dialog

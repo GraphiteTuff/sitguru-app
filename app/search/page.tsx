@@ -122,11 +122,8 @@ type GuruServiceRate = {
 };
 
 type GuruRateDisplay = {
-  eyebrow: string;
   primary: string;
   detail: string;
-  serviceLabel: string;
-  isFallback: boolean;
 };
 
 type ZipLookupResult = {
@@ -280,10 +277,15 @@ const RATE_UNIT_LABELS: Record<string, string> = {
   custom: "custom quote",
 };
 
-function formatCurrencyAmount(value: number | string | null | undefined) {
+function getRateAmount(value: number | string | null | undefined) {
+  if (value == null || (typeof value === "string" && !value.trim())) return null;
   const amount = Number(value);
+  return Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
 
-  if (!Number.isFinite(amount) || amount < 0) return "";
+function formatCurrencyAmount(value: number | string | null | undefined) {
+  const amount = getRateAmount(value);
+  if (amount === null) return "";
 
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -395,33 +397,8 @@ function getEnabledGuruRates(
     })
     .filter((rate) => rate.is_enabled !== false)
     .filter(
-      (rate) => rate.rate_unit === "custom" || Number(rate.rate_amount) >= 0,
+      (rate) => rate.rate_unit === "custom" || getRateAmount(rate.rate_amount) !== null,
     );
-}
-
-function formatServiceRate(rate: GuruServiceRate) {
-  const unit = RATE_UNIT_LABELS[String(rate.rate_unit || "visit")] || "visit";
-
-  if (rate.rate_unit === "custom") {
-    return {
-      primary: "Custom quote",
-      detail: rate.service_label || "Rates by service",
-    };
-  }
-
-  const amount = formatCurrencyAmount(rate.rate_amount);
-
-  if (!amount) {
-    return {
-      primary: "Rates coming soon",
-      detail: rate.service_label || "Rates by service",
-    };
-  }
-
-  return {
-    primary: amount,
-    detail: `/${unit}${rate.duration_minutes ? ` · ${rate.duration_minutes} min` : ""}`,
-  };
 }
 
 function getLowestPricedRate(rates: GuruServiceRate[]) {
@@ -449,17 +426,19 @@ function getGuruRateDisplay(
     const fallbackRate = selectedRate || getLowestPricedRate(enabledRates);
 
     if (fallbackRate) {
-      const formatted = formatServiceRate(fallbackRate);
-
+      const service = fallbackRate.service_label || selectedService;
+      if (fallbackRate.rate_unit === "custom") {
+        return { primary: "Custom quote", detail: service ? `· ${service}` : "" };
+      }
+      const amount = formatCurrencyAmount(fallbackRate.rate_amount);
+      const unit = RATE_UNIT_LABELS[String(fallbackRate.rate_unit || "visit")] || "visit";
+      const duration = Number(fallbackRate.duration_minutes);
       return {
-        eyebrow: selectedRate ? "Rate" : "From",
-        primary: formatted.primary,
-        detail: selectedRate
-          ? `${fallbackRate.service_label || selectedService} ${formatted.detail}`
-          : `Rates by service ${formatted.detail}`,
-        serviceLabel:
-          fallbackRate.service_label || selectedService || "Rates by service",
-        isFallback: false,
+        primary: `${selectedRate ? "" : "From "}${amount}/${unit}`,
+        detail: [Number.isFinite(duration) && duration > 0 ? `${duration} min` : "", selectedRate ? service : ""]
+          .filter(Boolean)
+          .map((item) => `· ${item}`)
+          .join(" "),
       };
     }
   }
@@ -467,11 +446,8 @@ function getGuruRateDisplay(
   const fallbackRate = getGuruRate(guru);
 
   return {
-    eyebrow: "Rate",
-    primary: fallbackRate === null ? "Rates coming soon" : `$${fallbackRate}`,
-    detail: fallbackRate === null ? "Care rates coming soon" : "/hr",
-    serviceLabel: "Base hourly rate",
-    isFallback: true,
+    primary: fallbackRate === null ? "Rates coming soon" : `${formatCurrencyAmount(fallbackRate)}/hour`,
+    detail: "",
   };
 }
 
@@ -862,10 +838,11 @@ function getBookGuruHref(guru: GuruRow) {
   return `${BOOK_GURU_BASE_PATH}/${getGuruPublicIdentifier(guru)}`;
 }
 
-function getGuruRating(guru: GuruRow) {
-  if (typeof guru.rating_avg === "number") return guru.rating_avg;
-  if (typeof guru.rating === "number") return guru.rating;
-  return 0;
+function getGuruRating(guru: GuruRow, reviewCount: number) {
+  if (reviewCount < 1) return null;
+  return [guru.rating_avg, guru.rating].find(
+    (rating): rating is number => typeof rating === "number" && rating >= 1 && rating <= 5,
+  ) ?? null;
 }
 
 function getGuruRate(guru: GuruRow) {
@@ -1304,7 +1281,7 @@ function GuruResultPhoto({
   slug?: string | null;
 }) {
   return (
-    <div className="relative isolate h-[clamp(140px,30dvh,250px)] w-full shrink-0 overflow-hidden border-b border-emerald-100 sm:h-[300px] md:h-auto md:min-h-[360px] md:w-[210px] md:self-stretch md:border-b-0 md:border-r xl:w-[240px]">
+    <div className="relative isolate h-[clamp(140px,30dvh,250px)] w-full shrink-0 overflow-hidden border-b border-emerald-100 sm:h-[300px] md:h-auto md:min-h-[360px] md:w-[210px] md:self-stretch md:border-b-0 md:border-r lg:h-auto lg:min-h-0 lg:w-auto lg:self-start lg:border-r-0 lg:py-4 lg:pl-4">
       <GuruUniversalGalleryCard
         guruId={guruId != null ? String(guruId) : null}
         slug={slug}
@@ -2763,7 +2740,8 @@ function SearchPageContent() {
                     serviceFilter,
                     serviceRatesByGuru,
                   );
-                  const guruRating = getGuruRating(guru);
+                  const reviewCount = Math.max(0, Number(guru.review_count) || 0);
+                  const guruRating = getGuruRating(guru, reviewCount);
                   const services = guru.services || [];
                   const visibleServices = services.slice(0, 4);
                   const extraServiceCount = Math.max(
@@ -2808,6 +2786,12 @@ function SearchPageContent() {
                     (bookingDisabled
                       ? "Bookings opening soon"
                       : `Book with ${guruFirstName}`);
+                  const bookingHref = bookingDisabled ? null : buildExpressBookUrl(
+                    getBookGuruHref(guru),
+                    quickPetId,
+                    zipFilter,
+                    { service: serviceFilter, date: bookingDate, end: bookingEnd, dates: bookingDates },
+                  );
 
                   const isAcademyCertified = certifiedGuruUserIds.has(
                     getGuruCertificationUserId(guru),
@@ -2833,29 +2817,7 @@ function SearchPageContent() {
                         setHighlightedGuruPosition(undefined);
                       }}
                     >
-                      {!bookingDisabled ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            trackBookingCtaClick(guru);
-                            setQuickBook({
-                              url: buildExpressBookUrl(
-                                getBookGuruHref(guru),
-                                quickPetId,
-                                zipFilter,
-                                { service: serviceFilter, date: bookingDate, end: bookingEnd, dates: bookingDates },
-                              ),
-                              guruName: guruFirstName,
-                            });
-                          }}
-                          className="absolute right-3 top-3 z-20 hidden items-center gap-1.5 sm:inline-flex rounded-full bg-emerald-600 px-3 py-2 text-xs font-black text-white shadow-lg shadow-emerald-600/30 transition hover:bg-emerald-700"
-                        >
-                          <Zap className="h-3.5 w-3.5" />
-                          Quick Book
-                        </button>
-                      ) : null}
-
-                      <div className="flex flex-col md:min-h-[360px] md:flex-row md:items-stretch">
+                      <div className="flex flex-col md:min-h-[360px] md:flex-row md:items-stretch lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                         <GuruResultPhoto
                           photoUrl={photoUrl}
                           guruName={guruName}
@@ -2878,15 +2840,11 @@ function SearchPageContent() {
                                     </span>
                                   ) : null}
 
-                                  {guru.is_verified ? (
+                                  {guru.is_verified === true ? (
                                     <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                                       Verified
                                     </span>
-                                  ) : (
-                                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                                      Trusted
-                                    </span>
-                                  )}
+                                  ) : null}
 
                                   {isAcademyCertified ? (
                                     <AcademyGraduateBadge
@@ -2936,55 +2894,61 @@ function SearchPageContent() {
                                 ) : null}
                               </div>
 
-                              <div className="grid shrink-0 grid-cols-2 gap-2 sm:min-w-[160px]">
-                                <div className="rounded-2xl bg-slate-50 px-2 py-1 text-center sm:px-3 sm:py-2.5">
-                                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                    Rating
+                              <div className="flex shrink-0 flex-col gap-2">
+                                <div className="grid grid-cols-2 gap-2 sm:min-w-[160px]">
+                                  <div className="rounded-2xl bg-slate-50 px-2 py-1 text-center sm:px-3 sm:py-2.5">
+                                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                      Rating
+                                    </div>
+                                    <div className="text-base font-bold sm:mt-1 sm:text-lg text-slate-900">
+                                      {guruRating?.toFixed(1) ?? "—"}
+                                    </div>
                                   </div>
-                                  <div className="text-base font-bold sm:mt-1 sm:text-lg text-slate-900">
-                                    {guruRating > 0
-                                      ? guruRating.toFixed(1)
-                                      : "New"}
-                                  </div>
-                                </div>
 
-                                <div className="rounded-2xl bg-slate-50 px-2 py-1 text-center sm:px-3 sm:py-2.5">
-                                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                    Reviews
-                                  </div>
-                                  <div className="text-base font-bold sm:mt-1 sm:text-lg text-slate-900">
-                                    {guru.review_count || 0}
+                                  <div className="rounded-2xl bg-slate-50 px-2 py-1 text-center sm:px-3 sm:py-2.5">
+                                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                      Reviews
+                                    </div>
+                                    <div className="text-base font-bold sm:mt-1 sm:text-lg text-slate-900">
+                                      {reviewCount}
+                                    </div>
                                   </div>
                                 </div>
+                                {bookingHref ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      trackBookingCtaClick(guru);
+                                      setQuickBook({ url: bookingHref, guruName: guruFirstName });
+                                    }}
+                                    className="hidden min-h-9 items-center justify-center gap-1.5 self-end rounded-full border border-emerald-200 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-50 sm:inline-flex"
+                                  >
+                                    <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Quick Book
+                                  </button>
+                                ) : null}
                               </div>
                             </div>
 
-                            <div className="mt-2 flex max-h-[34px] sm:mt-4 sm:max-h-[66px] flex-wrap gap-2 overflow-hidden text-sm text-slate-700">
+                            <div className="mt-2 flex flex-wrap items-start gap-2 text-sm text-slate-700 sm:mt-4">
                               <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-bold text-emerald-800">
                                 {guruRateDisplay.primary}
-                                {guruRateDisplay.primary === "Custom quote" ||
-                                guruRateDisplay.detail ? (
+                                {guruRateDisplay.detail ? (
                                   <span className="ml-1 font-semibold text-emerald-700">
-                                    {guruRateDisplay.primary === "Custom quote"
-                                      ? "· Book through SitGuru"
-                                      : guruRateDisplay.detail}
+                                    {guruRateDisplay.detail}
                                   </span>
                                 ) : null}
                               </span>
 
-                              <span className="hidden rounded-full border border-slate-200 bg-white px-3 py-1 font-medium sm:inline">
-                                {guru.experience_years
-                                  ? `${guru.experience_years}+ years experience`
-                                  : "More about my experience coming soon"}
-                              </span>
-
-                              <span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-bold text-emerald-800 sm:inline">
-                                Accepts care within {guruRadius} mi
-                              </span>
+                              {guru.experience_years && guru.experience_years > 0 ? (
+                                <span className="hidden rounded-full border border-slate-200 bg-white px-3 py-1 font-medium sm:inline">
+                                  {guru.experience_years}+ years experience
+                                </span>
+                              ) : null}
                             </div>
 
                             {services.length > 0 ? (
-                              <div className="mt-2 flex max-h-[30px] sm:mt-4 sm:max-h-[62px] flex-wrap gap-2 overflow-hidden">
+                              <div className="mt-2 flex max-h-[30px] flex-wrap gap-2 overflow-hidden sm:mt-4 sm:max-h-none">
                                 {visibleServices.map((service) => (
                                   <span
                                     key={service}
@@ -3029,7 +2993,7 @@ function SearchPageContent() {
                               Meet {guruFirstName}
                             </Link>
 
-                            {bookingDisabled ? (
+                            {bookingHref === null ? (
                               <button
                                 type="button"
                                 disabled
@@ -3040,12 +3004,7 @@ function SearchPageContent() {
                               </button>
                             ) : (
                               <Link
-                                href={buildExpressBookUrl(
-                                  getBookGuruHref(guru),
-                                  quickPetId,
-                                  zipFilter,
-                                  { service: serviceFilter, date: bookingDate, end: bookingEnd, dates: bookingDates },
-                                )}
+                                href={bookingHref}
                                 prefetch={true}
                                 onClick={() => {
                                   trackBookingCtaClick(guru);
