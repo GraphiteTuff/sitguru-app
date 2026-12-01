@@ -9,6 +9,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { fetchOfficialMetaSnapshot } from "@/lib/meta/social-analytics";
 import { verifiedSitGuruFacebookPageToken } from "@/lib/meta/facebook-page-access";
 import { fetchFacebookMediaViews } from "./facebook-insights";
+import { fetchLinkedInOrganizationPosts } from "./linkedin-posts";
 import { fetchAuthorizedTikTokVideoList } from "@/lib/tiktok/social-analytics";
 import type { SocialChannel } from "./types";
 
@@ -326,6 +327,16 @@ async function importFacebook(): Promise<ImportedPost[]> {
   }
   return result;
 }
+async function importLinkedIn(): Promise<ImportedPost[]> {
+  const orgId = string(process.env.LINKEDIN_ORGANIZATION_ID);
+  const token = string(process.env.LINKEDIN_ACCESS_TOKEN);
+  const posts = await fetchLinkedInOrganizationPosts(orgId, token);
+  return posts.map((post) => ({
+    ...post, platform: "linkedin" as const, thumbnail: null,
+    views: null, reach: null, likes: null, comments: null, shares: null,
+    saves: null, follows: null,
+  }));
+}
 async function importTikTok(): Promise<{ videos: ImportedPost[]; reason: string | null }> {
   const result = await fetchAuthorizedTikTokVideoList();
   if (!result.available) return { videos: [], reason: result.reason };
@@ -377,7 +388,7 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
       published_at: post.publishedAt,
       campaign_slug: string(studio?.campaign_id) ? (campaigns.get(string(studio?.campaign_id)) || "") : string(prior?.campaign_slug),
       tracking_key: studioId ? "sg_" + studioId : string(prior?.tracking_key),
-      source: platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
+      source: platform === "linkedin" ? "linkedin_posts_api" : platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
       updated_at: new Date().toISOString(),
     };
   });
@@ -405,7 +416,13 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
   }
   return { posts: publications.length, metricSnapshots: savedMetrics };
 }
-export async function syncProviderPosts(platform: "facebook" | "instagram" | "tiktok"): Promise<ProviderSyncResult> {
+export async function syncProviderPosts(platform: "facebook" | "instagram" | "tiktok" | "linkedin"): Promise<ProviderSyncResult> {
+  if (platform === "linkedin") {
+    const posts = await importLinkedIn();
+    const saved = await savePosts(platform, posts);
+    return { platform, status: "imported", ...saved,
+      note: "Official LinkedIn organization posts imported; engagement analytics require additional API authorization." };
+  }
   if (platform === "tiktok") {
     const result = await importTikTok();
     if (result.reason) return { platform, status: "unavailable", posts: 0, metricSnapshots: 0, note: result.reason };
