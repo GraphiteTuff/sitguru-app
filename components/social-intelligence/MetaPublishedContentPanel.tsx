@@ -167,12 +167,14 @@ export default function MetaPublishedContentPanel({
           const count = publishedChannelCounts[channel] ?? 0;
           const status = postStatus(channel, sync, connections, count, autoSync);
           const lastCheck = autoSync.find((item) => item.platform === channel);
+          const importUnavailable = count === 0 && channel !== "facebook" && channel !== "instagram" &&
+            status.text !== "Posts cataloged";
           const Icon = platform.icon;
           const selected = selectedPlatform === channel;
           return (
             <button type="button" key={channel} onClick={() => onSelectPlatform(selected ? "all" : channel)}
               aria-pressed={selected}
-              aria-label={platform.label + ": " + count + " published posts in selected period. " + status.text + ". Filter to " + platform.label}
+              aria-label={platform.label + ": " + (importUnavailable ? "post import not yet available" : count + " published posts in selected period") + ". " + status.text + ". Filter to " + platform.label}
               className={[
                 "flex min-w-0 flex-col items-start gap-2 rounded-xl border p-3 text-left transition hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]",
                 platform.tint, selected ? "ring-2 ring-[#2563EB]" : "",
@@ -183,7 +185,9 @@ export default function MetaPublishedContentPanel({
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-black text-[#0F2744]">{platform.label}</p>
-                  <p className="text-xs font-semibold text-slate-600">{count} {count === 1 ? "post" : "posts"} in period</p>
+                  <p className="text-xs font-semibold text-slate-600">
+                    {importUnavailable ? "— posts not imported" : count + " " + (count === 1 ? "post" : "posts") + " in period"}
+                  </p>
                 </div>
               </div>
               <span className={"rounded-full px-2.5 py-1 text-[11px] font-bold " + STATUS_TONES[status.tone]}>
