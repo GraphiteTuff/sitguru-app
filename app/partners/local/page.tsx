@@ -1,429 +1,216 @@
+import {
+  Building2, Dog, HeartHandshake, Megaphone, PawPrint, QrCode, Scissors, Stethoscope, Store, Wallet,
+} from "lucide-react";
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import { RelatedPartnerPrograms } from "@/components/partners/PartnerProgramLinks";
 import PartnerApplicationForm from "@/components/partners/PartnerApplicationForm";
+import { getHomepagePartnerSpotlight } from "@/lib/partners/homepage-spotlight";
+import { getSpotlightHeadshot } from "@/lib/partners/spotlight-images";
+
+export const metadata: Metadata = {
+  title: "Local Partner Program | SitGuru",
+  description: "Partner with SitGuru to connect local pet families with care. See how the program works, what approved partners receive, and how to apply.",
+};
 
 const partnerTypes = [
-  {
-    title: "Pet Stores",
-    description: "Retail and boutique pet supply stores.",
-    icon: "🏪",
-  },
-  {
-    title: "Groomers",
-    description: "Salons, mobile groomers, and grooming pros.",
-    icon: "✂️",
-  },
-  {
-    title: "Trainers",
-    description: "Dog trainers and behavior specialists.",
-    icon: "🦮",
-  },
-  {
-    title: "Rescues",
-    description: "Animal rescues, shelters, and adoption groups.",
-    icon: "💚",
-  },
-  {
-    title: "Vets",
-    description: "Veterinary clinics, hospitals, and pet health teams.",
-    icon: "🩺",
-  },
-  {
-    title: "Apartments",
-    description: "Pet-friendly apartment communities and property teams.",
-    icon: "🏢",
-  },
+  { key: "pet-store", title: "Pet stores", option: "Pet Store", icon: Store },
+  { key: "groomer", title: "Groomers", option: "Groomer", icon: Scissors },
+  { key: "trainer", title: "Trainers", option: "Trainer", icon: Dog },
+  { key: "rescue", title: "Rescues and shelters", option: "Rescue", icon: HeartHandshake },
+  { key: "vet", title: "Veterinary practices", option: "Vet", icon: Stethoscope },
+  { key: "pet-wellness", title: "Pet wellness providers", option: "Pet Wellness Provider", icon: PawPrint },
+  { key: "apartments", title: "Apartment communities", option: "Apartment Community", icon: Building2 },
+];
+
+const applicationTypes = [
+  ...partnerTypes.map(({ option }) => option),
+  "Dog Daycare", "Pet Photographer", "Pet Event Organizer", "Other Local Business",
+];
+
+const steps = [
+  { title: "Apply", description: "Tell us about your business, where you operate, and how you’d like to work together." },
+  { title: "Get set up", description: "SitGuru reviews your application and follows up by email. If approved, you’ll get a partner page, a unique referral link, and a QR code." },
+  { title: "Share and track", description: "Share your link or QR code with pet families. Use your dashboard to track visits, signups, bookings, and reward status." },
+];
+
+const benefits = [
+  { title: "Your partner page and QR code", description: "Share a branded page online and use your QR code at checkout or at local events.", icon: QrCode },
+  { title: "Co-branded marketing kit", description: "Get flyers, counter cards, and copy you can use to introduce SitGuru to your community.", icon: Megaphone },
+  { title: "Referral reporting and support", description: "Follow referral activity and reward status from your partner dashboard. SitGuru can help with setup.", icon: Wallet },
 ];
 
 const rewards = [
-  {
-    value: "$25–$40",
-    label: "per first completed booking",
-    icon: "💵",
-  },
-  {
-    value: "$50–$100",
-    label: "per referred Guru",
-    icon: "👤",
-  },
-  {
-    value: "$10–$25",
-    label: "rescue donation option",
-    icon: "🐾",
-  },
+  { amount: "$25–$40", description: "per qualifying first completed booking" },
+  { amount: "$50–$100", description: "per qualifying Guru referral" },
+  { amount: "$10–$25", description: "rescue donation option" },
 ];
 
-const receiveItems = [
-  {
-    title: "Custom Landing Page",
-    description: "A branded SitGuru page that highlights your business.",
-    icon: "🌐",
-  },
-  {
-    title: "QR Signage",
-    description: "Counter cards, flyers, and QR links for easy promotion.",
-    icon: "▦",
-  },
-  {
-    title: "Monthly Payouts",
-    description: "Trackable rewards with simple payout reporting.",
-    icon: "📅",
-  },
-  {
-    title: "Admin Support",
-    description: "SitGuru Admin can help manage setup and partner questions.",
-    icon: "🎧",
-  },
-  {
-    title: "Marketing Kit",
-    description: "Co-branded content, copy, and local promotion tools.",
-    icon: "📣",
-  },
+const questions = [
+  { title: "Is there a fee to join?", answer: "There’s no fee to apply or join the Local Partner Program." },
+  { title: "What happens after I apply?", answer: "SitGuru reviews your application and follows up using the contact email you provide. If approved, we’ll share your setup instructions, referral link, and marketing materials." },
+  { title: "When are referral rewards paid?", answer: "Approved rewards are paid on a monthly schedule. Your partner terms determine which completed activity qualifies and what you earn." },
+  { title: "Where can I find my link and QR code?", answer: "Once your approved business is linked to your account, sign in to the Partner Dashboard to see your referral materials and activity." },
 ];
 
-const processSteps = [
-  {
-    step: "1",
-    title: "Apply",
-    description: "Submit a quick application about your business.",
-    icon: "📝",
-  },
-  {
-    step: "2",
-    title: "Get Approved",
-    description: "SitGuru reviews and activates your partner account.",
-    icon: "✅",
-  },
-  {
-    step: "3",
-    title: "Receive QR Code & Link",
-    description: "Use your unique QR code and link to promote SitGuru.",
-    icon: "▦",
-  },
-  {
-    step: "4",
-    title: "Earn Rewards",
-    description: "Earn when qualified referrals complete real bookings.",
-    icon: "🎁",
-  },
-];
+const pageWidth = "mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10";
+const sectionTitle = "text-3xl! leading-tight! font-black! tracking-tight! text-[#092e24]! sm:text-4xl!";
+const textLink = "font-bold text-[#0D5C3A] underline decoration-[#8bbca4] underline-offset-4 hover:decoration-[#0D5C3A]";
 
-export default function LocalPartnersPage() {
+export default async function LocalPartnersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string | string[] }>;
+}) {
+  const [{ type }, spotlight] = await Promise.all([searchParams, getHomepagePartnerSpotlight()]);
+  const selectedType = partnerTypes.find(({ key }) => key === type)?.option;
+  const headshot = spotlight ? getSpotlightHeadshot(spotlight) : null;
+
   return (
-    <main className="min-h-screen bg-[#fbfaf6] text-slate-950">
-      <section className="border-b border-green-100 bg-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 lg:grid-cols-[0.92fr_1.08fr] lg:px-10 lg:py-16">
-          <div className="flex flex-col justify-center">
-            <div className="mb-5 text-sm font-semibold text-green-800">
-              <Link href="/partners" className="hover:text-green-950">
-                Partners
-              </Link>
-              <span className="mx-2 text-slate-400">/</span>
-              Local Partner Program
+    <main className="bg-[#f6faf7] text-slate-950">
+      <section className="bg-[#083b2e] text-white">
+        <div className={`${pageWidth} py-8 sm:py-12 lg:py-14`}>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm font-semibold text-emerald-50">
+            <Link href="/partners" className="underline decoration-emerald-200/60 underline-offset-4 hover:decoration-white">Partners</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Local Partner Program</span>
+          </nav>
+          <div className="mt-7 grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] lg:gap-12">
+            <div>
+              <h1 className="max-w-xl text-4xl! leading-[1.05]! tracking-[-0.045em]! text-white! sm:text-5xl! xl:text-6xl!">
+                Help local pet families find trusted care
+              </h1>
+              <p className="mt-5! max-w-xl text-lg leading-7 text-emerald-50 sm:text-xl sm:leading-8">
+                Join SitGuru’s Local Partner Program to share pet sitting and dog walking with your community and earn rewards for qualifying referrals.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href="#apply" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#d3f4a9] px-5 py-3 text-base font-bold text-[#113c28] hover:bg-[#e1fac5]">
+                  Apply to partner
+                </Link>
+                <Link href="#how-it-works" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-100/60 px-5 py-3 text-base font-bold text-white hover:bg-white/10">
+                  How it works
+                </Link>
+              </div>
+              <p className="mt-5! text-sm font-semibold text-emerald-50">
+                Already a partner? <Link href="/partners/dashboard" className="underline decoration-emerald-100/70 underline-offset-4 hover:decoration-white">Open your dashboard</Link>
+              </p>
             </div>
-
-            <h1 className="max-w-2xl text-5xl font-black leading-[0.95] tracking-tight text-green-950 sm:text-6xl lg:text-7xl">
-              Grow Locally with SitGuru
-            </h1>
-
-            <p className="mt-6 max-w-2xl text-xl font-semibold leading-8 text-slate-800">
-              Partner your pet store, grooming salon, training business, rescue,
-              vet office, or apartment community with SitGuru.
-            </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="#apply"
-                className="inline-flex items-center justify-center rounded-xl bg-green-800 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-green-900/15 transition hover:bg-green-900"
-              >
-                Become a Local Partner
-              </Link>
-
-              <Link
-                href="/contact"
-                className="inline-flex items-center justify-center rounded-xl border border-green-300 bg-white px-6 py-3 text-sm font-bold text-green-900 transition hover:border-green-800 hover:bg-green-50"
-              >
-                Schedule a Demo
-              </Link>
-            </div>
-
-            <div className="mt-8 grid gap-3 sm:grid-cols-3">
-              {[
-                ["🤝", "Trusted by local businesses"],
-                ["🛡️", "No fees to join"],
-                ["💵", "Rewards paid monthly"],
-              ].map(([icon, label]) => (
-                <div
-                  key={label}
-                  className="rounded-2xl border border-green-100 bg-[#fbfaf6] p-4 shadow-sm"
-                >
-                  <p className="text-2xl">{icon}</p>
-                  <p className="mt-2 text-sm font-bold text-slate-900">
-                    {label}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <Image src="/images/hero/sitguru-pet-care-signup-bandanas.jpg" alt="Two dogs wearing green SitGuru bandanas beside a person" width={1600} height={896} sizes="(min-width: 1280px) 555px, (min-width: 1024px) 45vw, 95vw" preload className="h-auto w-full rounded-3xl object-cover ring-1 ring-white/25" />
           </div>
+        </div>
+      </section>
 
-          <div className="rounded-[2rem] border border-green-100 bg-gradient-to-br from-green-50 via-white to-amber-50 p-4 shadow-2xl shadow-green-950/10">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="min-h-56 rounded-[1.5rem] bg-[radial-gradient(circle_at_30%_25%,#bbf7d0,transparent_28%),linear-gradient(135deg,#f0fdf4,#fff7ed)] p-5">
-                <p className="text-sm font-black text-green-950">
-                  Pet boutique partner
-                </p>
-                <p className="mt-2 text-sm leading-6 text-slate-700">
-                  QR signs at checkout help pet parents discover SitGuru.
-                </p>
-              </div>
+      <section id="how-it-works" aria-labelledby="partner-process-title" className={`${pageWidth} scroll-mt-28 py-12 sm:py-16`}>
+        <h2 id="partner-process-title" className={sectionTitle}>How local partnerships work</h2>
+        <ol className="mt-7 grid gap-4 sm:grid-cols-3">
+          {steps.map(({ title, description }, index) => (
+            <li key={title} className="rounded-2xl border border-[#d5e7dc] bg-white p-5 sm:p-6">
+              <span aria-hidden="true" className="inline-flex size-9 items-center justify-center rounded-full bg-[#e3f4e9] font-black text-[#0D5C3A]">{index + 1}</span>
+              <h3 className="mt-4! text-xl! font-extrabold! text-[#092e24]!">{title}</h3>
+              <p className="mt-2! text-base leading-7 text-slate-700">{description}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-              <div className="min-h-56 rounded-[1.5rem] bg-[radial-gradient(circle_at_70%_25%,#fed7aa,transparent_28%),linear-gradient(135deg,#fff7ed,#f8fafc)] p-5">
-                <p className="text-sm font-black text-green-950">
-                  Grooming partner
-                </p>
-                <p className="mt-2 text-sm leading-6 text-slate-700">
-                  Groomers can recommend sitting and walking support.
-                </p>
-              </div>
+      <section aria-labelledby="partner-types-title" className="border-y border-[#d5e7dc] bg-white">
+        <div className={`${pageWidth} grid items-start gap-7 py-12 sm:py-14 lg:grid-cols-[minmax(0,0.65fr)_minmax(0,1fr)] lg:gap-12`}>
+          <div>
+            <h2 id="partner-types-title" className={sectionTitle}>Who can apply</h2>
+            <p className="mt-3! max-w-lg text-base leading-7 text-slate-700">
+              Choose your business type to start an application. Daycares, pet photographers, event organizers, and other local businesses can apply too.
+            </p>
+          </div>
+          <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+            {partnerTypes.map(({ key, title, icon: Icon }) => (
+              <li key={key}>
+                <Link href={`/partners/local?type=${key}#apply`} className="flex min-h-14 items-center gap-3 rounded-xl border border-[#d5e7dc] bg-[#f6faf7] px-4 py-2 font-bold text-[#0a4b36] hover:border-[#0D5C3A] hover:bg-[#eaf6ee]">
+                  <Icon aria-hidden="true" className="size-5 shrink-0" /> {title}
+                </Link>
+              </li>
+            ))}
+            <li><Link href="#apply" className="flex min-h-14 items-center px-4 py-2 text-base font-bold text-[#0D5C3A] underline underline-offset-4">See all application types</Link></li>
+          </ul>
+        </div>
+      </section>
 
-              <div className="min-h-56 rounded-[1.5rem] bg-[radial-gradient(circle_at_35%_35%,#bfdbfe,transparent_28%),linear-gradient(135deg,#eff6ff,#f8fafc)] p-5">
-                <p className="text-sm font-black text-green-950">
-                  Training partner
-                </p>
-                <p className="mt-2 text-sm leading-6 text-slate-700">
-                  Trainers can refer families who need trusted daily care.
-                </p>
-              </div>
-
-              <div className="min-h-56 rounded-[1.5rem] bg-[radial-gradient(circle_at_70%_35%,#dcfce7,transparent_28%),linear-gradient(135deg,#f0fdf4,#ffffff)] p-5">
-                <p className="text-sm font-black text-green-950">
-                  Rescue partner
-                </p>
-                <p className="mt-2 text-sm leading-6 text-slate-700">
-                  Donation-based rewards can support rescue missions.
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-green-100 bg-white p-4 shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-green-100 text-xl">
-                  🐾
-                </div>
+      <section aria-labelledby="partner-benefits-title" className={`${pageWidth} grid gap-8 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)] lg:gap-12`}>
+        <div>
+          <h2 id="partner-benefits-title" className={sectionTitle}>What approved partners receive</h2>
+          <ul className="mt-6 flex flex-col gap-5">
+            {benefits.map(({ title, description, icon: Icon }) => (
+              <li key={title} className="flex items-start gap-4">
+                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#e3f4e9] text-[#0D5C3A]"><Icon aria-hidden="true" className="size-5" /></span>
                 <div>
-                  <p className="text-sm font-black text-green-950">
-                    Better care. Stronger communities. Happier pets.
-                  </p>
-                  <p className="text-xs text-slate-600">
-                    Local partners help SitGuru grow city by city.
-                  </p>
+                  <h3 className="text-lg! font-extrabold! text-[#092e24]!">{title}</h3>
+                  <p className="mt-1! text-base leading-7 text-slate-700">{description}</p>
                 </div>
-              </div>
-            </div>
-          </div>
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
-        <div className="text-center">
-          <p className="text-sm font-black uppercase tracking-[0.22em] text-green-700">
-            Partner with us
-          </p>
-          <h2 className="mt-3 text-4xl font-black tracking-tight text-green-950 sm:text-5xl">
-            Built for local pet businesses
-          </h2>
-        </div>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          {partnerTypes.map((type) => (
-            <div
-              key={type.title}
-              className="rounded-[1.5rem] border border-green-100 bg-white p-5 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
-            >
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-3xl">
-                {type.icon}
-              </div>
-              <h3 className="mt-4 text-lg font-black text-green-950">
-                {type.title}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                {type.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-green-100 bg-white">
-        <div className="mx-auto grid max-w-7xl gap-8 px-5 py-14 sm:px-8 lg:grid-cols-[1.2fr_0.8fr] lg:px-10">
-          <div className="rounded-[2rem] border border-green-100 bg-[#fbfaf6] p-6 shadow-sm sm:p-8">
-            <h2 className="text-center text-3xl font-black tracking-tight text-green-950 sm:text-4xl">
-              How Local Partnerships Work
-            </h2>
-
-            <div className="mt-8 grid gap-5 md:grid-cols-4">
-              {processSteps.map((item) => (
-                <div key={item.step} className="text-center">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-green-800 text-sm font-black text-white">
-                    {item.step}
-                  </div>
-                  <div className="mx-auto mt-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-green-100 text-3xl">
-                    {item.icon}
-                  </div>
-                  <h3 className="mt-4 text-lg font-black text-green-950">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    {item.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-[2rem] border border-green-100 bg-green-50 p-6 shadow-sm sm:p-8">
-            <h2 className="text-3xl font-black tracking-tight text-green-950">
-              Earn Great Rewards
-            </h2>
-
-            <div className="mt-6 space-y-4">
-              {rewards.map((reward) => (
-                <div
-                  key={reward.value}
-                  className="flex items-center gap-4 rounded-2xl border border-green-100 bg-white p-5 shadow-sm"
-                >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-100 text-2xl">
-                    {reward.icon}
-                  </div>
-                  <div>
-                    <p className="text-2xl font-black text-green-950">
-                      {reward.value}
-                    </p>
-                    <p className="text-sm text-slate-600">{reward.label}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <p className="mt-5 text-sm font-bold text-green-800">
-              Rewards should be paid only after qualified, completed activity.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
-        <div className="text-center">
-          <p className="text-sm font-black uppercase tracking-[0.22em] text-green-700">
-            What you receive
-          </p>
-          <h2 className="mt-3 text-4xl font-black tracking-tight text-green-950 sm:text-5xl">
-            Everything needed to promote SitGuru locally
-          </h2>
-        </div>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
-          {receiveItems.map((item) => (
-            <div
-              key={item.title}
-              className="rounded-[1.5rem] border border-green-100 bg-white p-5 shadow-sm"
-            >
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-3xl">
-                {item.icon}
-              </div>
-              <h3 className="mt-4 text-lg font-black text-green-950">
-                {item.title}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                {item.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-green-100 bg-white">
-        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
-          <div className="text-center">
-            <p className="text-sm font-black uppercase tracking-[0.22em] text-green-700">
-              Local examples
-            </p>
-            <h2 className="mt-3 text-4xl font-black tracking-tight text-green-950 sm:text-5xl">
-              Proud to partner with local businesses
-            </h2>
-          </div>
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-            {[
-              "Dogs & Cats Rule",
-              "Pawsitive Pet Supply",
-              "Happy Pup Grooming",
-              "Fetch & Learn",
-              "Bucks County Rescue",
-              "CityView Apartments",
-            ].map((name) => (
-              <div
-                key={name}
-                className="rounded-2xl border border-green-100 bg-[#fbfaf6] p-5 text-center shadow-sm"
-              >
-                <p className="text-lg font-black text-green-950">{name}</p>
-                <p className="mt-2 text-xs leading-5 text-slate-600">
-                  Example local partner
-                </p>
+        <div className="rounded-3xl bg-[#e7f5eb] p-6 sm:p-8">
+          <h3 className="text-2xl! font-black! text-[#092e24]!">Referral rewards</h3>
+          <dl className="mt-4 divide-y divide-[#c6dfcf]">
+            {rewards.map(({ amount, description }) => (
+              <div key={description} className="grid gap-0.5 py-3 min-[420px]:grid-cols-[7rem_1fr] min-[420px]:items-baseline min-[420px]:gap-3">
+                <dt className="text-xl font-black text-[#0D5C3A]">{amount}</dt>
+                <dd className="text-base text-slate-700">{description}</dd>
               </div>
             ))}
-          </div>
-
-          <div className="mt-10 grid gap-5 lg:grid-cols-2">
-            <div className="rounded-[1.5rem] border border-green-100 bg-[#fbfaf6] p-6 shadow-sm">
-              <p className="text-lg text-green-700">★★★★★</p>
-              <p className="mt-4 text-lg font-semibold leading-8 text-slate-800">
-                “SitGuru gives local pet businesses a simple way to recommend
-                trusted care while creating new customer value.”
-              </p>
-              <p className="mt-4 text-sm font-black text-green-950">
-                Jamie L. — Pet Store Partner
-              </p>
-            </div>
-
-            <div className="rounded-[1.5rem] border border-green-100 bg-[#fbfaf6] p-6 shadow-sm">
-              <p className="text-lg text-green-700">★★★★★</p>
-              <p className="mt-4 text-lg font-semibold leading-8 text-slate-800">
-                “The rescue donation option makes this a win for pet parents,
-                pets, and community organizations.”
-              </p>
-              <p className="mt-4 text-sm font-black text-green-950">
-                Maria S. — Rescue Partner
-              </p>
-            </div>
-          </div>
+          </dl>
+          <p className="mt-3! text-sm leading-6 text-slate-700">Your agreed partner terms and completed activity determine which rewards apply.</p>
         </div>
       </section>
 
-      <section id="apply" className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
-        <PartnerApplicationForm
-          applicantType="local_partner"
-          title="Ready to grow your business?"
-          description="Apply to become a SitGuru Local Partner. SitGuru Admin will review your application and follow up with next steps."
-          businessLabel="Business Name"
-          businessPlaceholder="Your business name"
-          typeLabel="Partner Type"
-          typeOptions={[
-            "Pet Store",
-            "Groomer",
-            "Trainer",
-            "Rescue",
-            "Vet",
-            "Apartment Community",
-            "Dog Daycare",
-            "Pet Photographer",
-            "Pet Event Organizer",
-            "Other Local Business",
-          ]}
-          websiteLabel="Business Website"
-          websitePlaceholder="https://yourbusiness.com"
-          submitLabel="Apply as Local Partner"
-        />
-      </section>
+      {spotlight && headshot ? (
+        <section aria-labelledby="local-spotlight-title" className="border-y border-[#d5e7dc] bg-white">
+          <div className={`${pageWidth} grid items-center gap-5 py-9 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-8 sm:py-10`}>
+            {/* The uploaded headshot is served at its original aspect ratio. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={headshot.src} alt={headshot.alt} loading="lazy" className="h-auto max-h-40 w-auto max-w-full rounded-2xl sm:justify-self-center" />
+            <div>
+              <p className="text-sm font-extrabold tracking-wider text-[#0D5C3A] uppercase">{spotlight.eyebrow}</p>
+              <h2 id="local-spotlight-title" className={`mt-1! ${sectionTitle}`}>{spotlight.title}</h2>
+              <p className="mt-2! text-lg font-semibold text-slate-700">{spotlight.subtitle}</p>
+              <Link href="/partners/spotlight/dr-gracyn-baldwin" className={`mt-4 inline-flex min-h-11 items-center ${textLink}`}>Read the partner spotlight</Link>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <div className={`${pageWidth} grid items-start gap-8 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.67fr)] lg:gap-10`}>
+        <section id="apply" aria-labelledby="local-partner-application-title" className="min-w-0 scroll-mt-28">
+          <PartnerApplicationForm
+            applicantType="local_partner"
+            title="Apply to become a local partner"
+            description="Tell us about your business and how to reach you. SitGuru will review your application and follow up by email."
+            businessLabel="Business or organization name"
+            typeLabel="Business type"
+            typeOptions={applicationTypes}
+            defaultBusinessType={selectedType}
+            websiteLabel="Business website"
+            websitePlaceholder="yourbusiness.com"
+            submitLabel="Submit partner application"
+          />
+        </section>
+        <section aria-label="Application questions">
+          <h2 className={sectionTitle}>Local partner questions</h2>
+          <div className="mt-5 divide-y divide-[#d5e7dc] rounded-2xl border border-[#d5e7dc] bg-white px-5">
+            {questions.map(({ title, answer }) => (
+              <details key={title} className="group py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-[#092e24] marker:hidden [&::-webkit-details-marker]:hidden">
+                  {title} <span aria-hidden="true" className="text-lg text-[#0D5C3A] group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-3! max-w-prose text-base leading-7 text-slate-700">{answer}</p>
+              </details>
+            ))}
+          </div>
+          <Link href="/contact" className={`mt-5 inline-flex min-h-11 items-center ${textLink}`}>Contact SitGuru about partnering</Link>
+        </section>
+      </div>
+      <RelatedPartnerPrograms current="/partners/local" />
     </main>
   );
 }

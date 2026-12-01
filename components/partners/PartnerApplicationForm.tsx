@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useMemo } from "react";
+import { CircleCheck } from "lucide-react";
+import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
 import {
   PartnerApplicantType,
   PartnerApplicationState,
@@ -15,6 +16,7 @@ type PartnerApplicationFormProps = {
   businessPlaceholder?: string;
   typeLabel?: string;
   typeOptions: string[];
+  defaultBusinessType?: string;
   websiteLabel?: string;
   websitePlaceholder?: string;
   submitLabel?: string;
@@ -46,6 +48,7 @@ export default function PartnerApplicationForm({
   businessPlaceholder,
   typeLabel = "Type",
   typeOptions,
+  defaultBusinessType = "",
   websiteLabel = "Website or Social",
   websitePlaceholder = "https://",
   submitLabel = "Apply Now",
@@ -54,33 +57,55 @@ export default function PartnerApplicationForm({
     submitPartnerApplication,
     initialState
   );
+  const isLocal = applicantType === "local_partner";
+  const showBusinessField = isLocal || applicantType === "national_partner";
+  const receipt = useRef<HTMLHeadingElement>(null);
+  const optionalLabel = isLocal ? <span className="ml-1 font-normal text-slate-500">(optional)</span> : null;
 
-  const showBusinessField = useMemo(() => {
-    return applicantType === "local_partner" || applicantType === "national_partner";
-  }, [applicantType]);
+  useEffect(() => {
+    if (isLocal && state.ok) receipt.current?.focus();
+  }, [isLocal, state.ok]);
+
+  function submitLocalApplication(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    // Dispatch explicitly so React's form reset does not clear inputs when the server asks for a retry.
+    const data = new FormData(event.currentTarget);
+    startTransition(() => formAction(data));
+  }
+
+  if (isLocal && state.ok) {
+    return (
+      <div className="rounded-3xl border border-[#d5e7dc] bg-white p-6 shadow-sm sm:p-8">
+        <CircleCheck aria-hidden="true" className="mb-4 size-9 text-[#0D5C3A]" />
+        <h2 id="local-partner-application-title" ref={receipt} tabIndex={-1} className="text-2xl! font-black! text-[#092e24]! focus:outline-none">Application received</h2>
+        <p className="mt-3! text-base leading-7 text-slate-700">SitGuru will review your application and follow up at the email address you provided.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-[2rem] border border-green-100 bg-white p-6 shadow-xl shadow-green-950/5 sm:p-8">
-      <div className="mx-auto max-w-3xl text-center">
-        <p className="text-sm font-black uppercase tracking-[0.22em] text-green-700">
+      <div className={isLocal ? "" : "mx-auto max-w-3xl text-center"}>
+        {!isLocal && <p className="text-sm font-black uppercase tracking-[0.22em] text-green-700">
           Apply now
-        </p>
+        </p>}
 
-        <h2 className="mt-3 text-4xl font-black tracking-tight text-green-950 sm:text-5xl">
+        <h2 id={isLocal ? "local-partner-application-title" : undefined} className={isLocal ? "text-2xl! leading-tight! font-black! text-[#092e24]! sm:text-3xl!" : "mt-3 text-4xl font-black tracking-tight text-green-950 sm:text-5xl"}>
           {title}
         </h2>
 
-        <p className="mt-4 text-lg leading-8 text-slate-600">{description}</p>
+        <p className={isLocal ? "mt-3! text-base leading-7 text-slate-700" : "mt-4 text-lg leading-8 text-slate-600"}>{description}</p>
 
-        <div className="mx-auto mt-5 inline-flex rounded-full border border-green-100 bg-green-50 px-4 py-2 text-sm font-bold text-green-800">
+        {!isLocal && <div className="mx-auto mt-5 inline-flex rounded-full border border-green-100 bg-green-50 px-4 py-2 text-sm font-bold text-green-800">
           Application Type: {applicantTypeLabel(applicantType)}
-        </div>
+        </div>}
       </div>
 
-      <form action={formAction} className="mt-8 space-y-5">
+      <form action={formAction} onSubmit={isLocal ? submitLocalApplication : undefined} aria-busy={pending} className="mt-8 space-y-5">
         <input type="hidden" name="applicant_type" value={applicantType} />
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className={isLocal ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 lg:grid-cols-2"}>
           {showBusinessField ? (
             <label className="block">
               <span className="text-sm font-bold text-slate-700">
@@ -90,6 +115,7 @@ export default function PartnerApplicationForm({
                 required
                 name="business_name"
                 type="text"
+                autoComplete="organization"
                 placeholder={businessPlaceholder ?? "Your business or brand name"}
                 className="mt-2 w-full rounded-xl border border-green-100 bg-[#fbfaf6] px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:bg-white"
               />
@@ -102,6 +128,7 @@ export default function PartnerApplicationForm({
               required
               name="contact_name"
               type="text"
+              autoComplete="name"
               placeholder="Your name"
               className="mt-2 w-full rounded-xl border border-green-100 bg-[#fbfaf6] px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:bg-white"
             />
@@ -115,17 +142,19 @@ export default function PartnerApplicationForm({
               required
               name="email"
               type="email"
+              autoComplete="email"
               placeholder="you@email.com"
               className="mt-2 w-full rounded-xl border border-green-100 bg-[#fbfaf6] px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:bg-white"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-bold text-slate-700">Phone</span>
+            <span className="text-sm font-bold text-slate-700">Phone{optionalLabel}</span>
             <input
               name="phone"
               type="tel"
-              placeholder="Optional"
+              autoComplete="tel"
+              placeholder={isLocal ? undefined : "Optional"}
               className="mt-2 w-full rounded-xl border border-green-100 bg-[#fbfaf6] px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:bg-white"
             />
           </label>
@@ -135,10 +164,11 @@ export default function PartnerApplicationForm({
               {typeLabel}
             </span>
             <select
+              key={defaultBusinessType}
               required
               name="business_type"
               className="mt-2 w-full rounded-xl border border-green-100 bg-[#fbfaf6] px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:bg-white"
-              defaultValue=""
+              defaultValue={defaultBusinessType}
             >
               <option value="" disabled>
                 Select type
@@ -153,18 +183,19 @@ export default function PartnerApplicationForm({
 
           <label className="block">
             <span className="text-sm font-bold text-slate-700">
-              {websiteLabel}
+              {websiteLabel}{optionalLabel}
             </span>
             <input
               name="website"
               type="text"
+              autoComplete="url"
               placeholder={websitePlaceholder}
               className="mt-2 w-full rounded-xl border border-green-100 bg-[#fbfaf6] px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:bg-white"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-bold text-slate-700">Social URL</span>
+            <span className="text-sm font-bold text-slate-700">Social URL{optionalLabel}</span>
             <input
               name="social_url"
               type="text"
@@ -173,23 +204,25 @@ export default function PartnerApplicationForm({
             />
           </label>
 
-          <div className="grid gap-4 sm:grid-cols-3 lg:col-span-2">
+          <div className={isLocal ? "grid gap-4 min-[460px]:grid-cols-3 sm:col-span-2" : "grid gap-4 sm:grid-cols-3 lg:col-span-2"}>
             <label className="block">
               <span className="text-sm font-bold text-slate-700">City</span>
               <input
                 required
                 name="city"
                 type="text"
+                autoComplete="address-level2"
                 placeholder="City"
                 className="mt-2 w-full rounded-xl border border-green-100 bg-[#fbfaf6] px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:bg-white"
               />
             </label>
 
             <label className="block">
-              <span className="text-sm font-bold text-slate-700">State</span>
+              <span className="text-sm font-bold text-slate-700">State{optionalLabel}</span>
               <input
                 name="state"
                 type="text"
+                autoComplete="address-level1"
                 placeholder="PA"
                 maxLength={2}
                 className="mt-2 w-full rounded-xl border border-green-100 bg-[#fbfaf6] px-4 py-3 text-sm uppercase outline-none transition focus:border-green-700 focus:bg-white"
@@ -197,19 +230,20 @@ export default function PartnerApplicationForm({
             </label>
 
             <label className="block">
-              <span className="text-sm font-bold text-slate-700">ZIP Code</span>
+              <span className="text-sm font-bold text-slate-700">ZIP Code{optionalLabel}</span>
               <input
                 name="zip_code"
                 type="text"
+                autoComplete="postal-code"
                 placeholder="18901"
                 className="mt-2 w-full rounded-xl border border-green-100 bg-[#fbfaf6] px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:bg-white"
               />
             </label>
           </div>
 
-          <label className="block lg:col-span-2">
+          <label className={isLocal ? "block sm:col-span-2" : "block lg:col-span-2"}>
             <span className="text-sm font-bold text-slate-700">
-              Tell us how you want to partner with SitGuru
+              Tell us how you want to partner with SitGuru{optionalLabel}
             </span>
             <textarea
               name="message"
@@ -222,6 +256,7 @@ export default function PartnerApplicationForm({
 
         {state.message ? (
           <div
+            role={state.ok ? "status" : "alert"}
             className={`rounded-2xl border px-4 py-3 text-sm font-bold ${
               state.ok
                 ? "border-green-200 bg-green-50 text-green-900"
@@ -233,9 +268,9 @@ export default function PartnerApplicationForm({
         ) : null}
 
         <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-green-100 bg-[#fbfaf6] p-4 sm:flex-row">
-          <p className="text-sm font-semibold text-green-800">
+          {!isLocal && <p className="text-sm font-semibold text-green-800">
             Applications are reviewed by SitGuru Admin before approval.
-          </p>
+          </p>}
 
           <button
             type="submit"

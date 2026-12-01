@@ -1,5 +1,3 @@
-import { redirect } from "next/navigation";
+export { default, metadata } from "../partners/affiliates/page";
 
-export default function LegacyAffiliateProgramPage() {
-  redirect("/affiliates");
-}
+export const dynamic = "force-dynamic";

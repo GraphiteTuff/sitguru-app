@@ -44,15 +44,6 @@ const defaultHeroPosterPath = "/images/sitguru-homepage-hero-poster.jpg";
 
 const heroVideos: readonly HeroVideo[] = [
   {
-    src: "/videos/sitguru-giving-thanks-homepage.mp4",
-    label: "SitGuru Giving Thanks",
-    poster: "/images/sitguru-giving-thanks-homepage-poster.jpg",
-    playbackRate: 1,
-    hasPromotionalAudio: true,
-    objectPositionClassName: "object-center",
-    frameClassName: "inset-0 h-full w-full object-contain",
-  },
-  {
     src: "/videos/sitguru-homepage-hero.mp4",
     label: "Dog Walking",
     poster: defaultHeroPosterPath,

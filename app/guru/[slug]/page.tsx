@@ -1,4 +1,8 @@
 import GuruProfileShare from "@/components/guru/GuruProfileShare";
+import LifeWithPetsGallery from "@/components/guru/LifeWithPetsGallery";
+import PublicGuruHeroCarousel from "@/components/guru/PublicGuruHeroCarousel";
+import { listApprovedGuruGallery } from "@/lib/guru-gallery/store";
+import type { PublicGalleryItem } from "@/lib/guru-gallery/types";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -1396,42 +1400,9 @@ async function findGuruUploadedPhotoFromMediaTables(guruProfile: GuruProfile) {
 }
 
 async function listGuruGallery(guruProfile: GuruProfile) {
-  const urls = new Set<string>();
-  const primary = getGuruImage(guruProfile);
-  if (primary) urls.add(primary);
-
-  const guruIds = Array.from(
-    new Set(
-      [guruProfile.id, guruProfile.user_id, guruProfile.profile_id]
-        .map((value) => String(value || "").trim())
-        .filter(Boolean),
-    ),
-  );
-
-  const mediaTables = ["guru_media", "guru_photos", "guru_profile_photos", "profile_media"];
-  const idColumns = ["guru_id", "user_id", "profile_id"];
-
-  for (const table of mediaTables) {
-    for (const column of idColumns) {
-      if (urls.size >= 9 || !guruIds.length) return Array.from(urls);
-      try {
-        const { data, error } = await supabaseAdmin
-          .from(table)
-          .select("*")
-          .in(column, guruIds)
-          .limit(12);
-        if (error || !Array.isArray(data)) continue;
-        for (const row of data as Record<string, unknown>[]) {
-          const imageUrl = getImageUrlFromRecord(row);
-          if (imageUrl) urls.add(imageUrl);
-        }
-      } catch {
-        // Optional media tables may not exist.
-      }
-    }
-  }
-
-  return Array.from(urls).slice(0, 9);
+  const guruId = String(guruProfile.id || "").trim();
+  if (!guruId) return [] as PublicGalleryItem[];
+  return listApprovedGuruGallery(guruId);
 }
 
 function mergeAccountProfileLocation(
@@ -2859,32 +2830,21 @@ function GuruAvatar({
 function PublicGuruHeroImage({
   name,
   imageUrl,
+  galleryItems = [],
   compact = false,
 }: {
   name: string;
   imageUrl?: string | null;
+  galleryItems?: PublicGalleryItem[];
   compact?: boolean;
 }) {
-  const frame = compact
-    ? "relative h-80 w-full overflow-hidden rounded-[1.75rem] border border-emerald-100 bg-emerald-50 sm:h-[420px]"
-    : "relative h-[360px] w-full overflow-hidden rounded-[2rem] border border-white bg-white shadow-[0_18px_40px_rgba(15,23,42,0.14)] sm:h-[420px] lg:h-[520px]";
-  if (imageUrl) {
-    return (
-      <div className={frame}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imageUrl}
-          alt={name}
-          className="sg-face-photo h-full w-full"
-        />
-      </div>
-    );
-  }
-
   return (
-    <div className="relative flex h-[360px] w-full items-center justify-center rounded-[2rem] border border-white bg-[linear-gradient(135deg,#dbfff3_0%,#dcebff_100%)] text-7xl font-black text-slate-900 shadow-[0_18px_40px_rgba(15,23,42,0.14)] sm:h-[420px] lg:h-[520px]">
-      {getInitials(name)}
-    </div>
+    <PublicGuruHeroCarousel
+      name={name}
+      primaryUrl={imageUrl}
+      galleryItems={galleryItems}
+      compact={compact}
+    />
   );
 }
 
@@ -3585,25 +3545,6 @@ function ServiceAreaCard({
   );
 }
 
-function PhotoGallery({ name, photos }: { name: string; photos: string[] }) {
-  return (
-    <div className="rounded-[2rem] border border-emerald-100 bg-white p-6 shadow-sm">
-      <h2 className="text-2xl font-black text-slate-950">Photo gallery</h2>
-      {photos.length ? (
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {photos.map((photo) => (
-            <li key={photo} className="relative aspect-square overflow-hidden rounded-2xl bg-emerald-50">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo} alt="" className="absolute inset-0 h-full w-full bg-white object-cover object-center" />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-3 text-sm font-semibold leading-6 text-slate-600">Photos will show here when {name} adds them.</p>
-      )}
-    </div>
-  );
-}
 
 function serviceCareIcon(label: string) {
   const value = label.toLowerCase();
@@ -3633,14 +3574,16 @@ function PublicGuruProfilePage({
   reviews,
   gallery,
   ownerPreview = false,
+  manageGalleryHref = null,
 }: {
   guruProfile: GuruProfile;
   serviceRates: GuruServiceRateRow[];
   identifier: string;
   universityProgress: GuruUniversityProgress;
   reviews: BookingReviewRow[];
-  gallery: string[];
+  gallery: PublicGalleryItem[];
   ownerPreview?: boolean;
+  manageGalleryHref?: string | null;
 }) {
   const name = getGuruName(guruProfile);
   const firstName = getFirstName(name);
@@ -3711,6 +3654,12 @@ function PublicGuruProfilePage({
               ? "This is the public profile Pet Parents see. "
               : "Preview — not publicly bookable yet. "}
             <Link href="/guru/dashboard" className="underline">Back to your Guru dashboard</Link>
+            {manageGalleryHref ? (
+              <>
+                {" · "}
+                <Link href={manageGalleryHref} className="underline">Manage Photo Gallery</Link>
+              </>
+            ) : null}
           </p>
         ) : null}
         <nav className="mb-5 flex flex-wrap items-center gap-2 text-sm font-bold text-slate-500">
@@ -3727,10 +3676,15 @@ function PublicGuruProfilePage({
           <div className="rounded-[1.75rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
             <div className="grid gap-5 md:grid-cols-[minmax(240px,340px)_minmax(0,1fr)]">
               <div className="relative">
-                <PublicGuruHeroImage name={name} imageUrl={imageUrl} compact />
+                <PublicGuruHeroImage
+                  name={name}
+                  imageUrl={imageUrl}
+                  galleryItems={gallery}
+                  compact
+                />
                 {gallery.length ? (
-                  <a href="#guru-photos" className="absolute bottom-4 left-4 rounded-full bg-white/95 px-3 py-2 text-xs font-black text-slate-900 shadow">
-                    View photos ({gallery.length})
+                  <a href="#guru-photos" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-emerald-50 px-3 py-2 text-xs font-black text-[#0D5C3A]">
+                    Life with Pets ({gallery.length})
                   </a>
                 ) : null}
               </div>
@@ -3810,16 +3764,13 @@ function PublicGuruProfilePage({
           </div>
         </section>
 
-        <section className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+        <section className="mt-4 grid items-start gap-4 lg:grid-cols-2">
           <ServiceAreaCard
             name={firstName}
             location={location}
             radius={serviceRadius}
             center={getServiceCenter(guruProfile)}
           />
-          <div id="guru-photos">
-            <PhotoGallery name={firstName} photos={gallery} />
-          </div>
           <div className="rounded-[2rem] border border-emerald-100 bg-white p-6 shadow-sm">
             <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0D5C3A]">PawReport</p>
             <h2 className="mt-2 text-2xl font-black text-slate-950">Updates from the visit</h2>
@@ -3828,6 +3779,10 @@ function PublicGuruProfilePage({
             </p>
           </div>
         </section>
+
+        <div id="guru-photos" className="mt-4">
+          <LifeWithPetsGallery name={firstName} items={gallery} />
+        </div>
 
         <section className="mt-4 rounded-[1.75rem] border border-emerald-100 bg-white p-5 shadow-sm">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -4396,6 +4351,7 @@ export default async function GuruSlugPage({ params }: PageProps) {
       reviews={reviews}
       gallery={gallery}
       ownerPreview={isViewingOwnGuruProfile || isAdminViewer}
+      manageGalleryHref={isViewingOwnGuruProfile ? "/guru/dashboard/gallery" : null}
     />
   );
 }

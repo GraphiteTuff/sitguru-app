@@ -26,6 +26,7 @@ import {
   Sparkles,
   UserCircle2,
 } from "lucide-react";
+import { MyPhotoGallerySection } from "@/components/guru/GuruLifeGalleryManager";
 import { PawIcon } from "@/components/ui/PawIcon";
 import { supabase } from "@/lib/supabase";
 import {
@@ -901,6 +902,7 @@ function GuruDashboardProfilePageContent() {
   const [experienceFieldError, setExperienceFieldError] = useState("");
   const [saveLocked, setSaveLocked] = useState(false);
   const [profilePhotoUrl, setProfilePhotoUrl] = useState("");
+  const [photoUploadPreview, setPhotoUploadPreview] = useState("");
   const [services, setServices] = useState<string[]>([]);
   const [serviceRates, setServiceRates] = useState<ServiceRateState[]>(() =>
     buildDefaultServiceRates(),
@@ -1247,6 +1249,7 @@ function GuruDashboardProfilePageContent() {
     const file = event.target.files?.[0];
     if (!file || !userId) return;
 
+    let previewUrl = "";
     setUploadingPhoto(true);
     setJustSaved(false);
     setErrorMessage("");
@@ -1265,6 +1268,8 @@ function GuruDashboardProfilePageContent() {
         return;
       }
 
+      previewUrl = URL.createObjectURL(file);
+      setPhotoUploadPreview(previewUrl);
       const uploaded = await uploadToFirstAvailableBucket(file, userId);
       setProfilePhotoUrl(uploaded.publicUrl);
       await updateProfileAvatar(userId, uploaded);
@@ -1274,6 +1279,8 @@ function GuruDashboardProfilePageContent() {
     } catch (error) {
       setErrorMessage(`Could not upload photo: ${stringifyError(error)}`);
     } finally {
+      setPhotoUploadPreview("");
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
       setUploadingPhoto(false);
       if (photoInputRef.current) photoInputRef.current.value = "";
     }
@@ -2260,8 +2267,7 @@ function GuruDashboardProfilePageContent() {
                               Profile photo
                             </p>
                             <p className="mt-1 text-sm font-semibold !text-slate-600">
-                              Upload a JPG, PNG, or WEBP photo. This becomes
-                              your mini avatar across SitGuru.
+                              Upload a JPG, PNG, or WEBP. For the clearest display, use a 900 × 1200 px portrait or larger.
                             </p>
                           </div>
 
@@ -2280,41 +2286,32 @@ function GuruDashboardProfilePageContent() {
                           </button>
                         </div>
 
-                        <div className="rounded-[1.5rem] border border-emerald-100 bg-emerald-50/60 p-4">
-                          {profilePhotoUrl ? (
-                            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                              <div className="relative h-28 w-28 overflow-hidden rounded-full border-4 border-white bg-white shadow-sm ring-1 ring-emerald-100">
-                                <Image
-                                  src={profilePhotoUrl}
-                                  alt="Guru profile preview"
-                                  fill
-                                  sizes="112px"
-                                  className="object-cover"
-                                  unoptimized
-                                />
-                              </div>
-                              <div>
-                                <p className="text-sm font-extrabold !text-slate-950">
-                                  Profile photo ready
-                                </p>
-                                {isGuruAcademyGraduate ? (
-                                  <p className="mt-1 text-sm font-extrabold !text-emerald-800">
-                                    Guru Academy Graduate
-                                  </p>
-                                ) : null}
-                                <p className="mt-1 break-all text-sm font-semibold leading-6 !text-slate-700">
-                                  {profilePhotoUrl}
-                                </p>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-3 !text-slate-700">
-                              <ImageIcon className="h-5 w-5 text-emerald-600" />
-                              <span className="text-sm font-semibold">
-                                No profile photo selected yet.
-                              </span>
-                            </div>
-                          )}
+                        <div className="flex flex-wrap items-center gap-4 rounded-[1.5rem] border border-emerald-100 bg-emerald-50/60 p-4">
+                          <div className="relative flex aspect-[3/4] w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-100 sm:w-36">
+                            {photoUploadPreview || profilePhotoUrl ? (
+                              <Image
+                                src={photoUploadPreview || profilePhotoUrl}
+                                alt="Your photo in the Find Care portrait frame"
+                                fill
+                                sizes="(min-width: 640px) 144px, 112px"
+                                className="object-contain object-center p-2"
+                                unoptimized
+                              />
+                            ) : (
+                              <ImageIcon aria-hidden="true" className="h-6 w-6 text-emerald-600" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-extrabold !text-slate-950">Find Care photo preview</p>
+                            <p className="mt-1 text-sm font-semibold leading-6 !text-slate-700">
+                              Your whole photo automatically fits a 3:4 portrait frame.
+                            </p>
+                            {isGuruAcademyGraduate ? (
+                              <p className="mt-1 text-sm font-extrabold !text-emerald-800">
+                                Guru Academy Graduate
+                              </p>
+                            ) : null}
+                          </div>
                         </div>
                       </div>
 
@@ -2354,6 +2351,13 @@ function GuruDashboardProfilePageContent() {
                           }
                           placeholder="https://..."
                           className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3.5 text-base font-semibold !text-slate-950 placeholder:text-slate-500 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                        />
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <MyPhotoGallerySection
+                          displayName={displayName.trim() || "Guru"}
+                          publicSlug={slug.trim()}
                         />
                       </div>
                     </div>

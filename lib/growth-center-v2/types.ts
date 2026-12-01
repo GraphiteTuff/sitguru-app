@@ -22,6 +22,7 @@ export type GrowthPlatform =
   | "instagram"
   | "tiktok"
   | "youtube"
+  | "linkedin"
   | "x"
   | "sitguru";
 

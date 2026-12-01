@@ -8,6 +8,9 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { fetchOfficialMetaSnapshot } from "@/lib/meta/social-analytics";
 import { verifiedSitGuruFacebookPageToken } from "@/lib/meta/facebook-page-access";
+import { fetchFacebookMediaViews } from "./facebook-insights";
+import { fetchLinkedInOrganizationPosts } from "./linkedin-posts";
+import { getAuthorizedLinkedInToken } from "./linkedin-oauth";
 import { fetchAuthorizedTikTokVideoList } from "@/lib/tiktok/social-analytics";
 import type { SocialChannel } from "./types";
 
@@ -50,7 +53,7 @@ function permalinkKey(raw: string) {
     const parsed = new URL(raw);
     if (parsed.protocol !== "https:") return "";
     const name = parsed.hostname.toLowerCase().replace(/^www\./, "");
-    if (!["instagram.com", "facebook.com", "tiktok.com", "youtube.com", "x.com"].includes(name)) return "";
+    if (!["instagram.com", "facebook.com", "tiktok.com", "youtube.com", "x.com", "linkedin.com"].includes(name)) return "";
     return name + parsed.pathname.replace(/\/$/, "").toLowerCase();
   } catch {
     return "";
@@ -311,7 +314,29 @@ async function importFacebook(): Promise<ImportedPost[]> {
       saves: null, follows: null,
     });
   }
+  // Media views are a separate, post-level Graph Insights endpoint.
+  // Resolve the verified Page credential once, then fetch at bounded concurrency.
+  // A rejected/unsupported metric must not turn into a reported zero.
+  if (pageToken && result.length) {
+    const CONCURRENCY = 6;
+    for (let offset = 0; offset < result.length; offset += CONCURRENCY) {
+      const batch = result.slice(offset, offset + CONCURRENCY);
+      await Promise.all(batch.map(async (post) => {
+        post.views = await fetchFacebookMediaViews(post.id, pageToken);
+      }));
+    }
+  }
   return result;
+}
+async function importLinkedIn(): Promise<ImportedPost[]> {
+  const orgId = string(process.env.LINKEDIN_ORGANIZATION_ID);
+  const token = await getAuthorizedLinkedInToken();
+  const posts = await fetchLinkedInOrganizationPosts(orgId, token);
+  return posts.map((post) => ({
+    ...post, platform: "linkedin" as const, thumbnail: null,
+    views: null, reach: null, likes: null, comments: null, shares: null,
+    saves: null, follows: null,
+  }));
 }
 async function importTikTok(): Promise<{ videos: ImportedPost[]; reason: string | null }> {
   const result = await fetchAuthorizedTikTokVideoList();
@@ -364,7 +389,7 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
       published_at: post.publishedAt,
       campaign_slug: string(studio?.campaign_id) ? (campaigns.get(string(studio?.campaign_id)) || "") : string(prior?.campaign_slug),
       tracking_key: studioId ? "sg_" + studioId : string(prior?.tracking_key),
-      source: platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
+      source: platform === "linkedin" ? "linkedin_posts_api" : platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
       updated_at: new Date().toISOString(),
     };
   });
@@ -375,13 +400,13 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
   if (writeError || !publications) throw new Error("Could not save verified social post catalog.");
   const byId = new Map(publications.map((row) => [String(row.provider_post_id), String(row.id)]));
   const capturedAt = new Date().toISOString();
-  const metricRows = posts.map((post) => ({
+  const metricRows = (platform === "linkedin" ? [] : posts).map((post) => ({
     publication_id: byId.get(post.id),
     captured_at: capturedAt, views: post.views, reach: post.reach,
     likes: post.likes, comments: post.comments, shares: post.shares,
     saves: post.saves, follows: post.follows, hook_rate: null,
     average_watch_seconds: null,
-    source: platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
+    source: platform === "linkedin" ? "linkedin_posts_api" : platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
   })).filter((row) => Boolean(row.publication_id));
   let savedMetrics = 0;
   if (metricRows.length) {
@@ -392,7 +417,13 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
   }
   return { posts: publications.length, metricSnapshots: savedMetrics };
 }
-export async function syncProviderPosts(platform: "facebook" | "instagram" | "tiktok"): Promise<ProviderSyncResult> {
+export async function syncProviderPosts(platform: "facebook" | "instagram" | "tiktok" | "linkedin"): Promise<ProviderSyncResult> {
+  if (platform === "linkedin") {
+    const posts = await importLinkedIn();
+    const saved = await savePosts(platform, posts);
+    return { platform, status: "imported", ...saved,
+      note: "Official LinkedIn organization posts imported; engagement analytics require additional API authorization." };
+  }
   if (platform === "tiktok") {
     const result = await importTikTok();
     if (result.reason) return { platform, status: "unavailable", posts: 0, metricSnapshots: 0, note: result.reason };

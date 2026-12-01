@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { getAffiliatePublisherControls } from "@/lib/affiliates/program";
+import PartnersLandingPage from "@/components/partners/PartnersLandingPage";
 
 export const dynamic = "force-dynamic";
-import PartnersLandingPage from "@/components/partners/PartnersLandingPage";
 
 export const metadata: Metadata = {
   title: "Partner with SitGuru | SitGuru Partner Network",
   description:
-    "Partner with SitGuru as a local pet business, wellness pro, community group, brand, or investor. Local stores, groomers, daycares, and more are welcome — not only pet wellness.",
+    "Explore SitGuru’s partner programs or send an inquiry about working together.",
   alternates: {
     canonical: "/partners",
   },

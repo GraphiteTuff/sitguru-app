@@ -36,8 +36,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BubblePressable from "@/components/BubblePressable";
+import GuruPhotoCarousel from "@/components/guru/GuruPhotoCarousel";
 import SitGuruButton from "@/components/SitGuruButton";
 import SitGuruIconButton from "@/components/SitGuruIconButton";
+import { loadPublicLifeWithPets } from "@/lib/data/guru-gallery";
 import { useKeyboardSafe } from "@/components/mobile/KeyboardSafeHost";
 import SitGuruChip from "@/components/mobile/SitGuruChip";
 import { SitGuruIcon } from "@/components/SitGuruIcon";
@@ -142,55 +144,86 @@ function GuruAvatarImage({
   );
 }
 
-function GuruCardHeroImage({
+function GuruCardHeroWithGallery({
+  guru,
   photoUrl,
   name,
   styles,
 }: {
+  guru: PublicGuruProfile;
   photoUrl?: string | null;
   name?: string | null;
   styles: ReturnType<typeof createStyles>;
 }) {
-  const { imageFailed, markImageFailed } = useFailedPhotoUrl(photoUrl);
-  const usablePhoto =
-    photoUrl && isRealGuruPhotoUrl(photoUrl) && !imageFailed ? photoUrl : "";
-  const initials = initialsFromName(name);
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
 
-  if (!usablePhoto) {
-    return (
-      <View style={styles.guruProfilePhotoStage}>
-        <View style={styles.guruProfilePhotoInitialsWrap}>
-          <Text style={styles.guruProfilePhotoInitials}>{initials}</Text>
-        </View>
-      </View>
-    );
-  }
+  useEffect(() => {
+    let cancelled = false;
+    void loadPublicLifeWithPets({
+      slug: String(guru.slug || ""),
+      guruId: String(guru.id || ""),
+    })
+      .then((result) => {
+        if (cancelled) return;
+        const urls = (result.items || [])
+          .filter((item) => item.mediaKind === "photo" && item.playbackUrl)
+          .map((item) => item.playbackUrl)
+          .filter((url) => isRealGuruPhotoUrl(url));
+        setGalleryUrls(urls);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [guru.id, guru.slug]);
+
+  return (
+    <GuruCardHeroImage
+      galleryUrls={galleryUrls}
+      name={name}
+      photoUrl={photoUrl}
+      styles={styles}
+    />
+  );
+}
+
+function GuruCardHeroImage({
+  photoUrl,
+  name,
+  styles,
+  galleryUrls,
+}: {
+  photoUrl?: string | null;
+  name?: string | null;
+  styles: ReturnType<typeof createStyles>;
+  galleryUrls?: string[];
+}) {
+  const usablePhoto =
+    photoUrl && isRealGuruPhotoUrl(photoUrl) ? photoUrl : "";
+  const initials = initialsFromName(name);
+  const carouselSlides = useMemo(() => {
+    const urls = [
+      usablePhoto,
+      ...(galleryUrls || []).filter((url) => isRealGuruPhotoUrl(url)),
+    ].filter(Boolean) as string[];
+    const seen = new Set<string>();
+    return urls
+      .filter((url) => {
+        const key = url.split("?")[0].toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 10)
+      .map((url, index) => ({ id: `${index}-${url.slice(-24)}`, url }));
+  }, [usablePhoto, galleryUrls]);
 
   return (
     <View style={styles.guruProfilePhotoStage}>
-      <Image
-        accessible={false}
-        accessibilityElementsHidden
-        alt=""
-        blurRadius={Platform.OS === "web" ? 0 : 6}
-        onError={markImageFailed}
-        resizeMode="cover"
-        source={{ uri: usablePhoto }}
-        style={styles.guruProfilePhotoBackdrop}
-      />
-
-      <View
-        pointerEvents="none"
-        style={styles.guruProfilePhotoBackdropTint}
-      />
-
-      <Image
-        accessibilityLabel={`${name || "Guru"} profile photo`}
-        alt={`${name || "Guru"} profile photo`}
-        onError={markImageFailed}
-        resizeMode="contain"
-        source={{ uri: usablePhoto }}
-        style={styles.guruProfilePhoto}
+      <GuruPhotoCarousel
+        slides={carouselSlides}
+        name={name || initials || "Guru"}
+        height={148}
       />
     </View>
   );
@@ -2589,7 +2622,12 @@ function GuruDiscoveryCard({
         scaleTo={0.97}
         style={styles.guruProfilePhotoButton}
       >
-        <GuruCardHeroImage name={name} photoUrl={photoUrl} styles={styles} />
+        <GuruCardHeroWithGallery
+          guru={guru}
+          name={name}
+          photoUrl={photoUrl}
+          styles={styles}
+        />
         <View pointerEvents="none" style={styles.guruProfilePhotoShade} />
       </BubblePressable>
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RelatedPartnerPrograms } from "@/components/partners/PartnerProgramLinks";
 import PartnerApplicationForm from "@/components/partners/PartnerApplicationForm";
 
 const ambassadorTypes = [
@@ -374,7 +375,7 @@ export default function SitGuruAmbassadorsPage() {
 
       <section
         id="toolkit"
-        className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10"
+        className="scroll-mt-28 mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10"
       >
         <div className="text-center">
           <p className="text-sm font-black uppercase tracking-[0.22em] text-green-700">
@@ -567,7 +568,7 @@ export default function SitGuruAmbassadorsPage() {
         </div>
       </section>
 
-      <section id="apply" className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
+      <section id="apply" className="scroll-mt-28 mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
         <PartnerApplicationForm
           applicantType="ambassador"
           title="Apply to become a SitGuru Ambassador"
@@ -588,6 +589,7 @@ export default function SitGuruAmbassadorsPage() {
           submitLabel="Apply as Ambassador"
         />
       </section>
+      <RelatedPartnerPrograms current="/partners/ambassadors" />
     </main>
   );
 }

@@ -25,6 +25,8 @@ Finance approves eligible monthly batches in the existing partner payout registe
 
 ## Release checks
 
+The legacy `/partners/affiliates` and `/affiliate-program` URLs show the closed-applications page while public visibility is off. When visibility is on, both forward to `/affiliates`. Only enabled enrollment exposes the application links in the Partner Network. The general partnership inquiry and the publisher application have separate forms and submission paths.
+
 Profile roles do not grant HQ or Finance access. The 13 legacy admin profiles reviewed for this release had no matching Auth user by ID or email and no staff approval history. The verified owner accounts and Ava's active Growth assignment are available for staff verification.
 
 SitGuru Staging (`ehdvngkqddttcwhjubwu`) has a schema-only baseline for the shared affiliate, referral and Finance tables. Apply the program migrations there in order and run the rollback-only tests in `supabase/tests`. The staging baseline limits access to the server role and contains no copied production records or legacy integration automation.

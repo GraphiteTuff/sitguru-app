@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft, ArrowUpRight, BarChart3, CalendarDays, CheckCircle2,
@@ -20,7 +20,7 @@ const TIME_WINDOWS = [
 ];
 const SOURCES = [
   ["all", "All networks"], ["facebook", "Facebook"], ["instagram", "Instagram"],
-  ["tiktok", "TikTok"], ["x", "X"], ["youtube", "YouTube"],
+  ["tiktok", "TikTok"], ["x", "X"], ["youtube", "YouTube"], ["linkedin", "LinkedIn"],
 ];
 const METRICS: Array<{ key: SeriesMetric; label: string }> = [
   { key: "pageViews", label: "Site visits" },
@@ -88,13 +88,18 @@ function StatCard({
   );
 }
 function PostDetail({ post, onBack, contentHref, overviewHref }: { post: SocialPost; onBack: () => void; contentHref: string; overviewHref: string }) {
-  const actions = [
-    ["Views", fmt(post.metrics.views)], ["Reach", fmt(post.metrics.reach)],
-    ["Likes", fmt(post.metrics.likes)], ["Comments", fmt(post.metrics.comments)],
-    ["Shares", fmt(post.metrics.shares)], ["Saves", fmt(post.metrics.saves)],
-    ["Follows", fmt(post.metrics.follows)], ["Hook rate", fmt(post.metrics.hookRate, "%")],
-    ["Average watch", fmt(post.metrics.averageWatchSeconds, " sec")],
+  const actions: Array<{ label: string; value: number | null; suffix?: string }> = [
+    { label: "Views", value: post.metrics.views },
+    { label: "Reach", value: post.metrics.reach },
+    { label: "Likes", value: post.metrics.likes },
+    { label: "Comments", value: post.metrics.comments },
+    { label: "Shares", value: post.metrics.shares },
+    { label: "Saves", value: post.metrics.saves },
+    { label: "Follows", value: post.metrics.follows },
+    { label: "Hook rate", value: post.metrics.hookRate, suffix: "%" },
+    { label: "Average watch", value: post.metrics.averageWatchSeconds, suffix: " sec" },
   ];
+  const available = actions.filter((metric) => metric.value !== null).length;
   return (
     <section className="space-y-4">
       <button type="button" onClick={onBack} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-[#0F2744]">
@@ -108,20 +113,31 @@ function PostDetail({ post, onBack, contentHref, overviewHref }: { post: SocialP
           <a href={post.publishedUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-blue-700">View original post <ExternalLink size={14}/></a>
         ) : null}
       </div>
+      <div role="status" className="rounded-xl border border-emerald-200 bg-[#F0FDF4] p-3">
+        <p className="text-sm font-black text-[#0F2744]">
+          {available ? available + " verified platform " + (available === 1 ? "metric" : "metrics") + " available" : "Provider insights not available yet"}
+        </p>
+        <p className="mt-1 text-xs text-slate-600">
+          {post.metrics.capturedAt ? "Captured: " + new Date(post.metrics.capturedAt).toLocaleString("en-US") : "Awaiting a verified provider snapshot."}
+          {" "}Unavailable values are not zeros. Facebook views represent provider media views, not unique reach.
+        </p>
+      </div>
       <h3 className="text-lg font-black text-[#0F2744]">Native platform insights</h3>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-        {actions.map(([label, value]) => (
-          <article key={label} className="rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] p-3">
-            <p className="text-xs font-bold text-slate-500">{label}</p>
-            <p className="mt-1 text-xl font-black text-[#0F2744]">{value}</p>
+        {actions.map((metric) => (
+          <article key={metric.label} className="rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] p-3">
+            <p className="text-xs font-bold text-slate-500">{metric.label}</p>
+            <p className="mt-1 text-xl font-black text-[#0F2744]">
+              {metric.value === null ? "Unavailable" : fmt(metric.value, metric.suffix || "")}
+            </p>
           </article>
         ))}
       </div>
       <article className={DESK_SECTION}>
         <h3 className="font-black text-[#0F2744]">Views across collected snapshots</h3>
         <p className="text-xs text-slate-500">A time series appears once the provider authorizes post insights and verified snapshots are recorded.</p>
-        <LineChart values={post.daily.map((point) => point.views || 0)} caption="Verified platform view snapshots by collection date" />
-        {post.daily.length ? <p className="text-xs text-slate-500">{post.daily.length} verified samples</p> : <p className="text-sm text-slate-600">Awaiting verified post-level analytics.</p>}
+        {post.daily.some((point) => point.views !== null) ? <LineChart values={post.daily.filter((point) => point.views !== null).map((point) => point.views as number)} caption="Verified platform view snapshots by collection date" /> : null}
+        {post.daily.some((point) => point.views !== null) ? <p className="text-xs text-slate-500">{post.daily.filter((point) => point.views !== null).length} verified view samples</p> : <p className="text-sm text-slate-600">Awaiting verified post-level analytics.</p>}
       </article>
       <h3 className="text-lg font-black text-[#0F2744]">Business impact from this post</h3>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -152,28 +168,48 @@ export default function SocialIntelligenceBoard({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [selectedMetric, setSelectedMetric] = useState<SeriesMetric>("pageViews");
-  const [metaRefreshing, setMetaRefreshing] = useState(false);
-  const [metaFeedback, setMetaFeedback] = useState<string | null>(null);
-  async function refreshMetaPosts() {
-    if (metaRefreshing) return;
-    setMetaRefreshing(true);
-    setMetaFeedback(null);
+  const [socialRefreshing, setSocialRefreshing] = useState(false);
+  const [socialFeedback, setSocialFeedback] = useState<string | null>(null);
+  const linkedinResult = searchParams.get("linkedin");
+  const linkedinMessages: Record<string, string> = {
+    connected: "SitGuru's LinkedIn Company Page was authorized. Select Sync LinkedIn to import its official posts.",
+    setup_required: "Complete the LinkedIn Developer app and Vercel Production configuration shown below before connecting.",
+    cancelled: "The LinkedIn sign-in was cancelled. No changes were made to SitGuru.",
+    scope_unavailable: "LinkedIn has not granted SitGuru the r_organization_social permission. The Community Management API request must be approved first; check the app's Products and Auth tabs, then reconnect.",
+    access_denied: "LinkedIn did not grant access. If you did not choose Deny, check the Community Management API approval and Company Page administrator access before trying again.",
+    app_not_authorized: "LinkedIn rejected the app authorization request. Check the registered redirect URL, Client ID, and the app's product approval.",
+    provider_unavailable: "LinkedIn could not complete sign-in right now. Try again when its authorization service is available.",
+    invalid_state: "The LinkedIn authorization session expired or failed validation. Start a new connection from this page.",
+    invalid_code: "LinkedIn returned an invalid authorization. Start again.",
+    invalid_origin: "LinkedIn callback origin did not match SitGuru's configured domain.",
+    authorization_failed: "LinkedIn returned an authorization error. Check Community Management API approval, assigned scopes, and the app settings before reconnecting.",
+  };
+  const linkedinFeedback = linkedinResult ? linkedinMessages[linkedinResult] || null : null;
+
+  async function refreshAllSocials() {
+    if (socialRefreshing) return;
+    setSocialRefreshing(true);
+    setSocialFeedback(null);
     try {
-      const response = await fetch("/api/social-intelligence/sync-meta", {
-        method: "POST",
-        credentials: "same-origin",
+      const response = await fetch("/api/social-intelligence/sync-all", {
+        method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
       });
-      const data = await response.json() as { error?: string; results?: Array<{ platform: string; posts: number; note: string }> };
-      if (!response.ok) throw new Error(data.error || "Meta post import unavailable.");
-      setMetaFeedback(data.results?.map((r) =>
-        r.platform + ": " + r.note + " (" + r.posts + " posts)"
-      ).join(" · ") || "Meta import checked.");
+      const data = await response.json() as {
+        error?: string;
+        results?: Array<{ platform: string; status: string; posts: number | null; note: string }>;
+      };
+      if (!response.ok) throw new Error(data.error || "Unified social sync is unavailable.");
+      setSocialFeedback(data.results?.map((row) =>
+        row.platform + ": " + row.status.replaceAll("_", " ") +
+        (row.posts == null ? "" : " (" + row.posts + " posts)") +
+        " — " + row.note
+      ).join(" · ") || "All six social network connections were checked.");
       router.refresh();
     } catch (error) {
-      setMetaFeedback(error instanceof Error ? error.message : "Meta sync could not complete.");
+      setSocialFeedback(error instanceof Error ? error.message : "Social auto-sync could not complete.");
     } finally {
-      setMetaRefreshing(false);
+      setSocialRefreshing(false);
     }
   }
   type LeaderboardKey = "views" | "clicks" | "shares" | "saves" | "engagement" | "follows" | "visits" | "signups" | "bookings";
@@ -203,7 +239,16 @@ export default function SocialIntelligenceBoard({
     return values.every((value) => value == null) ? null : values.reduce<number>((sum, value) => sum + (value || 0), 0);
   };
   const [loading, transition] = useTransition();
-  const selected = useMemo(() => snapshot.posts.find((post) => post.id === searchParams.get("post")), [snapshot.posts, searchParams]);
+  const requestedPostId = searchParams.get("post");
+  const selected = useMemo(() => snapshot.posts.find((post) => post.id === requestedPostId), [snapshot.posts, requestedPostId]);
+
+  // The report previously appeared below the filter toolbar; navigation could
+  // look like nothing happened. Bring the verified report into view.
+  useEffect(() => {
+    if (selected?.id) {
+      document.getElementById("sitguru-selected-post-report")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }, [selected?.id]);
 
   function setFilter(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -284,7 +329,34 @@ export default function SocialIntelligenceBoard({
       </div>
       <p className="text-xs font-semibold text-slate-500">{snapshot.rangeLabel} · Latest SitGuru snapshot: {new Date(snapshot.capturedAt).toLocaleString()} · Social metrics are provider snapshots; site metrics are first-party activity.</p>
 
-      {selected ? <PostDetail post={selected} contentHref={contentHref} overviewHref={overviewHref} onBack={() => setFilter("post","")}/> : (
+      {selected ? (
+        <div id="sitguru-selected-post-report" className="scroll-mt-4">
+          <PostDetail post={selected} contentHref={contentHref} overviewHref={overviewHref} onBack={() => setFilter("post","")}/>
+        </div>
+      ) : requestedPostId ? (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5" role="status">
+          <h2 className="text-lg font-black text-[#0F2744]">This post is outside the current filters</h2>
+          <p className="mt-2 text-sm text-slate-700">
+            The report link is valid, but this post is not included in the selected date, platform or campaign range.
+            Expand the range to find it instead of showing an empty page.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={() => {
+              const params = new URLSearchParams(searchParams.toString());
+              params.set("view", "social-intelligence");
+              params.set("preset", "last_90");
+              params.delete("start"); params.delete("end"); params.delete("platform"); params.delete("campaign");
+              transition(() => router.push(pathname + "?" + params.toString()));
+            }} className="min-h-11 rounded-xl bg-[#0D5C3A] px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">
+              Find post in last 90 days
+            </button>
+            <button type="button" onClick={() => setFilter("post", "")}
+              className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-[#0F2744]">
+              Back to all posts
+            </button>
+          </div>
+        </section>
+      ) : (
         <>
           <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
             <StatCard label="Post views" value={fmt(snapshot.postViews)} detail={snapshot.postMetricsAt ? "Last synced " + new Date(snapshot.postMetricsAt).toLocaleDateString() : "Provider insights not synced"} icon={Video} tone="violet"/>
@@ -317,14 +389,30 @@ export default function SocialIntelligenceBoard({
               <p className="text-xs text-slate-500">Revenue and verified bookings will populate after attributed post, booking, and payment IDs are connected. No estimates are shown as facts.</p>
             </section>
           </div>
+          {linkedinFeedback ? (
+            <div role="status" aria-label="LinkedIn authorization result"
+              className={`rounded-xl border px-4 py-3 text-sm leading-6 ${linkedinResult === "connected" ? "border-emerald-300 bg-emerald-50 text-[#0D5C3A]" : "border-amber-300 bg-amber-50 text-[#0F2744]"}`}>
+              <p className="font-black">{linkedinResult === "connected" ? "LinkedIn connected" : "LinkedIn connection not completed"}</p>
+              <p className="mt-1">{linkedinFeedback}</p>
+              {linkedinResult !== "connected" ? (
+                <a href="https://www.linkedin.com/developers/apps/266812414/auth"
+                  target="_blank" rel="noopener noreferrer"
+                  className="mt-2 inline-flex min-h-9 items-center font-bold text-[#0A66C2] underline underline-offset-2">
+                  Review SitGuru&apos;s LinkedIn app scopes
+                </a>
+              ) : null}
+            </div>
+          ) : null}
           <MetaPublishedContentPanel posts={snapshot.posts} sync={snapshot.metaSync}
-            connections={snapshot.connections} publishedChannelCounts={snapshot.publishedChannelCounts}
+            connections={snapshot.connections} autoSync={snapshot.autoSync}
+            publishedChannelCounts={snapshot.publishedChannelCounts}
             selectedPlatform={snapshot.platform} onSelectPlatform={(channel) => setFilter("platform", channel)}
-            canRefresh={role !== "intern"} refreshing={metaRefreshing} feedback={metaFeedback}
-            onRefresh={refreshMetaPosts} onOpen={(id) => setFilter("post", id)} />
+            canRefresh={role !== "intern"} canManageLinkedIn={role === "admin"}
+            refreshing={socialRefreshing} feedback={socialFeedback}
+            onRefresh={refreshAllSocials} onOpen={(id) => setFilter("post", id)} />
           <section className={DESK_SECTION}>
             <h2 className="flex items-center gap-2 text-lg font-black text-[#0F2744]"><Activity size={19} className="text-[#2563EB]" /> Connected channels</h2>
-            <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-5">
+            <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
               {snapshot.channels.map((item) => (
                 <button type="button" onClick={() => setFilter("platform",item.channel)} key={item.channel} className="min-h-24 rounded-xl border border-[#DBEAFE] bg-[#F8FAFC] p-3 text-left shadow-sm transition hover:border-[#2563EB] hover:bg-[#EFF6FF] focus-visible:ring-2 focus-visible:ring-[#2563EB]/30">
                   <p className="font-black capitalize text-[#0F2744]">{item.channel}</p>

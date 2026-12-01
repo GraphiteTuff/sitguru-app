@@ -1,6 +1,7 @@
 import type { SocialConnectorStatus } from "@/lib/growth-center-v2/types";
+import type { AutoSyncEntry } from "./sync-all-policy";
 
-export const SOCIAL_CHANNELS = ["facebook", "instagram", "tiktok", "x", "youtube"] as const;
+export const SOCIAL_CHANNELS = ["facebook", "instagram", "tiktok", "x", "youtube", "linkedin"] as const;
 export type SocialChannel = (typeof SOCIAL_CHANNELS)[number];
 export const SOCIAL_LABELS: Record<SocialChannel, string> = {
   facebook: "Facebook",
@@ -8,6 +9,7 @@ export const SOCIAL_LABELS: Record<SocialChannel, string> = {
   tiktok: "TikTok",
   x: "X",
   youtube: "YouTube",
+  linkedin: "LinkedIn",
 };
 export type ImpactCounts = {
   pageViews: number;
@@ -79,5 +81,6 @@ export type SocialIntelligenceSnapshot = {
   publishedChannelCounts: Record<SocialChannel, number>;
   connections: SocialConnectorStatus[];
   metaSync: MetaPublishedSync[];
+  autoSync: AutoSyncEntry[];
   notices: string[];
 };

@@ -8,6 +8,7 @@ import {
   Clock3,
   Gift,
   MapPin,
+  Images,
   MessageCircle,
   PawPrint,
   Search,
@@ -1575,6 +1576,15 @@ export default function GuruDashboardScreen() {
                       }
                       label="Grow"
                       onPress={() => router.push('/guru-referrals')}
+                      styles={styles}
+                    />
+
+                    <QuickAction
+                      icon={
+                        <Images color={palette.primary} size={22} strokeWidth={2.3} />
+                      }
+                      label="Life with Pets"
+                      onPress={() => router.push('/guru-life-gallery')}
                       styles={styles}
                     />
                   </View>

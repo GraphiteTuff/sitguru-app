@@ -12,6 +12,7 @@ import {
   MapPin,
   Megaphone,
   MessageCircle,
+  Images,
   PawPrint,
   QrCode,
   ShieldCheck,
@@ -280,6 +281,13 @@ export default function GuruWorkspaceHome({
           <QuickAction href="/guru/dashboard/profile" title="My Profile" helper="Photos, bio and services" icon={UserRound} />
           <QuickAction href="/guru/dashboard/promote" title="Share Profile" helper="Reach nearby Pet Parents" icon={Megaphone} />
         </nav>
+        <Link href="/guru/dashboard/gallery" className="flex min-h-[4.5rem] items-center justify-between gap-3 rounded-[1.4rem] border border-emerald-100 bg-[#F7FFFB] px-4 py-3">
+          <span>
+            <span className="flex items-center gap-2 text-sm font-black text-slate-950"><Images className="h-5 w-5 text-[#0D5C3A]" aria-hidden />Life with Pets</span>
+            <span className="mt-1 block text-xs font-semibold text-slate-600">Up to 20 photos and 5 videos. Your profile photo stays separate.</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-[#0D5C3A]" aria-hidden />
+        </Link>
 
       <section aria-label="Guru activity summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatChip href="/guru/dashboard/bookings" label="New requests" value={String(requests.length)} />
@@ -405,6 +413,7 @@ export default function GuruWorkspaceHome({
             { label: "Referrals", href: "/guru/dashboard/referrals", icon: Megaphone },
             { label: "Guru Academy", href: "/guru/dashboard/university", icon: GraduationCap },
             { label: "Trust & Safety", href: "/guru/dashboard/background-check", icon: ShieldCheck },
+            { label: "Life with Pets", href: "/guru/dashboard/gallery", icon: Images },
             { label: "Edit My Profile", href: "/guru/dashboard/profile", icon: UserRound },
           ].map((item) => {
             const Icon = item.icon;

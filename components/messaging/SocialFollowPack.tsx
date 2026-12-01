@@ -28,7 +28,7 @@ function detectPageSource() {
   }
 }
 
-/** Log which @SitGuruOfficial platform Rogue drove a visitor to follow. */
+/** Log which official SitGuru channel Rogue drove a visitor to follow. */
 function trackSocialFollowClick(
   link: SitGuruSocialPlatform,
   packSource: string,
@@ -41,7 +41,7 @@ function trackSocialFollowClick(
     metadata: {
       platform: link.id,
       platform_label: link.label,
-      handle: SITGURU_OFFICIAL_HANDLE,
+      handle: link.handle || SITGURU_OFFICIAL_HANDLE,
       destination_url: link.href,
       traffic_source: detectPageSource(),
       conversion_surface: "rogue_social_follow_pack",
@@ -50,7 +50,7 @@ function trackSocialFollowClick(
   });
 }
 
-/** Compact follow pack for Rogue chat — all @SitGuruOfficial. */
+/** Compact follow pack for all official SitGuru channels, including LinkedIn. */
 export function SocialFollowPack({
   source = "rogue_homepage_chat",
 }: SocialFollowPackProps) {
@@ -81,11 +81,11 @@ export function SocialFollowPack({
       data-analytics-surface="rogue_social_follow_pack"
     >
       <p className="m-0 px-3 pt-2.5 text-xs font-semibold text-slate-900">
-        Follow {SITGURU_OFFICIAL_HANDLE}
+        Follow SitGuru
       </p>
       <p className="m-0 px-3 pt-0.5 text-[11px] leading-snug text-slate-600">
-        Events, pack moments, and community highlights — same handle on every
-        platform.
+        Events, pack moments, and community highlights across our official
+        social channels.
       </p>
       <div className="flex flex-wrap gap-1.5 px-3 py-2.5">
         {SITGURU_OFFICIAL_SOCIAL_LINKS.map((link) => (

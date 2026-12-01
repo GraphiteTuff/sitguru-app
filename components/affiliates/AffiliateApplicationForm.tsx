@@ -9,7 +9,7 @@ const fields = [
   { key: "organization_name", label: "Individual or organization name", max: 140 },
   { key: "contact_name", label: "Contact name", max: 140 },
   { key: "business_email", label: "Business email", max: 254, type: "email" },
-  { key: "website", label: "Website URL", max: 500, type: "url" },
+  { key: "website", label: "Website or public profile URL", max: 500, type: "url" },
   { key: "organization_type", label: "Organization type", max: 100 },
   { key: "geographic_audience", label: "Geographic audience", max: 500 },
 ] as const;

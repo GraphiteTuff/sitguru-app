@@ -10,6 +10,7 @@ const PLATFORMS = [
   { platform: "tiktok" as const, label: "TikTok" },
   { platform: "youtube" as const, label: "YouTube" },
   { platform: "x" as const, label: "X" },
+  { platform: "linkedin" as const, label: "LinkedIn" },
 ];
 
 type AnyRow = Record<string, unknown>;
@@ -33,7 +34,7 @@ export async function loadSocialConnectorStatus(): Promise<SocialConnectorStatus
   try {
     const { data, error } = await supabaseAdmin
       .from("growth_social_connections")
-      .select("platform,status,account_label,last_synced_at,error_message,metadata")
+      .select("platform,status,account_label,token_expires_at,last_synced_at,error_message,metadata")
       .limit(20);
     if (!error && Array.isArray(data)) connectionRows = data as AnyRow[];
   } catch {
@@ -150,6 +151,32 @@ export async function loadSocialConnectorStatus(): Promise<SocialConnectorStatus
             : staging
               ? "Verified X account snapshot in isolated staging; not included in public production KPIs."
               : "Verified official X API follower count, captured at the time shown.",
+      };
+    }
+
+    if (item.platform === "linkedin") {
+      const connection = connectionRows.find((row) => text(row.platform) === "linkedin");
+      const metadata = connection?.metadata as { environment?: unknown; organization_id?: unknown } | null | undefined;
+      const expiryAt = text(connection?.token_expires_at);
+      const expiry = Date.parse(expiryAt);
+      const valid = text(connection?.status) === "connected" &&
+        metadata?.environment === "production" &&
+        metadata.organization_id === "146968607" &&
+        Number.isFinite(expiry) && expiry > Date.now() + 5 * 60 * 1000;
+      const expired = text(connection?.status) === "connected" && Number.isFinite(expiry) && expiry <= Date.now() + 5 * 60 * 1000;
+      return {
+        platform: "linkedin",
+        label: "LinkedIn",
+        status: valid ? "connected" : expired ? "error" : "not_configured",
+        accountLabel: "SitGuru · Company Page 146968607",
+        lastSyncedAt: valid ? text(connection?.last_synced_at) || null : null,
+        followers: null,
+        baselineFollowers: null,
+        setupHint: valid
+          ? "Founder-authorized LinkedIn Company Page; post import available. Engagement and follower analytics require separate verification."
+          : expired
+            ? "LinkedIn OAuth authorization expired. The founder must reconnect the Company Page."
+            : "Connect a LinkedIn developer app approved for Community Management API and authorize SitGuru's Company Page.",
       };
     }
 

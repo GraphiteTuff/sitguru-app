@@ -7,33 +7,29 @@
  */
 
 import {
-  useEffect,
   useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
   type ReactNode,
 } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
-  Activity,
-  ArrowRight,
   Building2,
   Check,
-  Handshake,
   HeartPulse,
   Network,
-  ShieldCheck,
-  Sparkles,
   Store,
   UsersRound,
 } from "lucide-react";
 import { AIScoutCompanion } from "@/components/officers/AIScoutCompanion";
 import type { CompanionLayoutMode } from "@/lib/companions/bot-config";
 import { submitPartnershipInquiry } from "@/lib/contact/partner-api";
+import { getPartnerPrograms } from "./PartnerProgramLinks";
 
 const BRAND = "#0D5C3A";
-const BRAND_DEEP = "#09462C";
+
 
 export type PartnerTrack =
   | "local"
@@ -114,46 +110,6 @@ const WELLNESS_FOCUS_OPTIONS = [
   "Other pet care professional",
 ] as const;
 
-const BENEFITS = [
-  {
-    title: "Reach local pet families",
-    description:
-      "Connect your storefront, service, or organization with Pet Parents and Gurus already looking for trusted local care on SitGuru.",
-    icon: <ShieldCheck className="h-6 w-6" aria-hidden />,
-  },
-  {
-    title: "Co-marketing that converts",
-    description:
-      "Use QR signage, referral links, and partner pathways so walk-ins and followers can discover SitGuru — and you earn when qualified bookings happen.",
-    icon: <Activity className="h-6 w-6" aria-hidden />,
-  },
-  {
-    title: "Built for many partner types",
-    description:
-      "Local businesses, wellness pros, community groups, brands, and growth partners each get a clear track — pet wellness is one option, not the only one.",
-    icon: <Handshake className="h-6 w-6" aria-hidden />,
-  },
-] as const;
-
-const PATHWAYS = [
-  {
-    href: "/partners/local",
-    title: "Local Partner Program",
-    description:
-      "Pet stores, groomers, trainers, rescues, vets, apartments, and neighborhood businesses.",
-  },
-  {
-    href: "/partners/national",
-    title: "National & brand partners",
-    description: "Multi-market brands and larger sponsorship or co-marketing plays.",
-  },
-  {
-    href: "/partners/apply",
-    title: "Full partner application",
-    description: "Longer form if you already know your partner, affiliate, or ambassador path.",
-  },
-] as const;
-
 function companionModeForTrack(track: PartnerTrack): CompanionLayoutMode {
   if (track === "investor") return "public-investor";
   if (track === "corporate" || track === "community" || track === "local") {
@@ -178,60 +134,6 @@ function fieldClass(hasError: boolean) {
   ].join(" ");
 }
 
-/** GPU-composited section reveal (opacity + translate3d). */
-function PartnerReveal({
-  children,
-  className = "",
-  delayMs = 0,
-}: {
-  children: ReactNode;
-  className?: string;
-  delayMs?: number;
-}) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduceMotion) {
-      // Visibility is handled by CSS for reduced-motion; mark in for consistency.
-      queueMicrotask(() => setVisible(true));
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      className={`partner-reveal ${visible ? "partner-reveal--in" : ""} ${className}`}
-      style={{ transitionDelay: visible ? `${delayMs}ms` : "0ms" }}
-    >
-      {children}
-    </div>
-  );
-}
-
 export default function PartnersLandingPage({ showAffiliateEnrollment }: { showAffiliateEnrollment: boolean }) {
   const [track, setTrack] = useState<PartnerTrack>("local");
   const [submitted, setSubmitted] = useState(false);
@@ -248,6 +150,7 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
   });
   const [errors, setErrors] = useState<ValidationErrors>({});
 
+  const formSection = useRef<HTMLElement>(null);
   const companionMode = companionModeForTrack(track);
 
   const handleInputChange = (
@@ -274,12 +177,12 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
     if (!fields.contactName.trim()) {
       activeErrors.contactName = "Please provide a primary contact name.";
     }
-    if (!emailCheck.test(fields.email)) {
-      activeErrors.email = "Provide a valid corporate email address.";
+    if (!emailCheck.test(fields.email.trim())) {
+      activeErrors.email = "Enter a valid contact email address.";
     }
     if (fields.trackDetails.trim().length < 15) {
       activeErrors.trackDetails =
-        "Please share a brief strategy overview (min 15 characters).";
+        "Tell us how you’d like to partner in at least 15 characters.";
     }
 
     setErrors(activeErrors);
@@ -289,7 +192,11 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
   const handleFormSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
-    if (!validate()) return;
+    if (loading) return;
+    if (!validate()) {
+      requestAnimationFrame(() => formSection.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
+    }
 
     setLoading(true);
     try {
@@ -297,6 +204,7 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
         TRACKS.find((item) => item.id === track)?.label || track;
       const details = [
         fields.trackDetails.trim(),
+        `Contact name: ${fields.contactName.trim()}`,
         `Partnership track: ${trackLabel}`,
         track === "local" ? `Local business focus: ${fields.localFocus}` : null,
         track === "wellness" ? `Wellness / care focus: ${fields.wellnessFocus}` : null,
@@ -312,6 +220,7 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
         fullName: fields.contactName.trim(),
         email: fields.email.trim(),
         organization: fields.companyName.trim(),
+        partnerCategory: trackLabel,
         message: details,
         source: "partners-landing",
         pagePath: "/partners",
@@ -325,6 +234,7 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
       }
 
       setSubmitted(true);
+      requestAnimationFrame(() => formSection.current?.querySelector("h2")?.focus());
     } catch (err) {
       console.error("Partnership ingestion failure:", err);
       setSubmitError("Unable to submit right now. Please try again.");
@@ -334,185 +244,54 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
   };
 
   return (
-    <div
-      className="min-h-screen font-sans antialiased text-slate-900"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse 80% 45% at 0% 0%, rgba(13,92,58,0.10), transparent 55%), radial-gradient(ellipse 55% 35% at 100% 8%, rgba(15,118,110,0.08), transparent 50%), linear-gradient(180deg, #f7fbf9 0%, #eef6f1 40%, #f8fafc 100%)",
-      }}
-    >
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8 lg:py-20">
-        <PartnerReveal className="mx-auto mb-14 max-w-3xl text-center md:mb-20">
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-emerald-800">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden />
-            Partner with SitGuru
-          </p>
-          <h1 className="mt-4 text-balance text-4xl font-black tracking-tight text-slate-950 sm:text-5xl md:text-6xl md:leading-[1.05]">
-            Partner with SitGuru —{" "}
-            <span
-              className="bg-clip-text text-transparent"
-              style={{
-                backgroundImage: `linear-gradient(90deg, ${BRAND} 0%, #0f766e 100%)`,
-              }}
-            >
-              local businesses welcome
-            </span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-pretty text-base font-semibold leading-relaxed text-slate-500 sm:text-lg">
-            Pet stores, groomers, daycares, cafés, apartments, wellness pros,
-            rescues, campuses, brands, and growth partners can all apply. Pet
-            wellness is one track — not the only way to partner.
-          </p>
-          <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <a
-              href="#partner-apply"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#0D5C3A] px-6 py-3 text-sm font-black text-white shadow-lg shadow-emerald-900/15 transition hover:bg-[#09462C]"
-            >
-              Start partnership request
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
-            <Link
-              href="/partners/local"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-6 py-3 text-sm font-black text-emerald-900 transition hover:bg-emerald-50"
-            >
-              Local Partner Program
-            </Link>
-          </div>
-        </PartnerReveal>
-
-        <PartnerReveal className="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-3 md:mb-14">
-          {PATHWAYS.map((pathway) => (
-            <Link
-              key={pathway.href}
-              href={pathway.href}
-              className="rounded-2xl border border-emerald-100/80 bg-white/90 p-5 shadow-sm transition hover:border-emerald-300 hover:shadow-md"
-            >
-              <p className="text-sm font-black text-slate-950">{pathway.title}</p>
-              <p className="mt-1.5 text-xs font-semibold leading-relaxed text-slate-500">
-                {pathway.description}
-              </p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-black text-[#0D5C3A]">
-                Learn more
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-              </span>
-            </Link>
-          ))}
-        </PartnerReveal>
-
-        <PartnerReveal className="mb-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:mb-20">
-          {BENEFITS.map((benefit, index) => (
-            <PartnerReveal
-              key={benefit.title}
-              delayMs={index * 80}
-              className="rounded-2xl border border-emerald-100/80 bg-white/90 p-6 shadow-sm backdrop-blur-[2px] transition hover:border-emerald-200 hover:shadow-md"
-            >
-              <span
-                className="grid h-11 w-11 place-items-center rounded-xl text-white"
-                style={{ backgroundColor: BRAND }}
-              >
-                {benefit.icon}
-              </span>
-              <h2 className="mt-4 text-lg font-black tracking-tight text-slate-950">
-                {benefit.title}
-              </h2>
-              <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-500">
-                {benefit.description}
-              </p>
-            </PartnerReveal>
-          ))}
-        </PartnerReveal>
-
-        <PartnerReveal className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          <aside
-            data-brand-green
-            className="public-dark-section lg:sticky lg:top-8 lg:col-span-4 overflow-hidden rounded-2xl p-6 text-white shadow-xl shadow-emerald-950/20 sm:p-7"
-            style={{
-              backgroundImage: `linear-gradient(155deg, ${BRAND} 0%, ${BRAND_DEEP} 55%, #0f766e 100%)`,
-              color: "#ffffff",
-            }}
-          >
-            <h2
-              className="text-xl font-black tracking-tight !text-white"
-              style={{ color: "#ffffff" }}
-            >
-              Partner perks
-            </h2>
-            <p className="mt-1 text-sm font-semibold text-emerald-50/95">
-              Referrals, QR tools, companion support, and shared growth for
-              businesses and organizations of many kinds.
+    <main className="min-h-screen bg-[#f6faf7] font-sans text-slate-900">
+      <section className="bg-[#083b2e] text-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-10 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-12 lg:px-10 lg:py-16">
+          <div>
+            <p className="text-sm font-extrabold tracking-[0.16em] text-[#d3f4a9] uppercase">SitGuru Partner Network</p>
+            <h1 className="mt-4! text-4xl! leading-[1.06]! tracking-[-0.045em]! text-balance text-white! sm:text-5xl! xl:text-6xl!">Grow with SitGuru</h1>
+            <p className="mt-5! max-w-xl text-lg leading-8 text-emerald-50">
+              Help more pet families find trusted care through local referrals, brand campaigns, and community outreach.
             </p>
-
-            <div className="mt-8 space-y-6">
-              <div className="flex gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/15 text-emerald-100">
-                  <Check className="h-4 w-4" aria-hidden />
-                </span>
-                <div>
-                  <h3
-                    className="text-sm font-black !text-white"
-                    style={{ color: "#ffffff" }}
-                  >
-                    Local referral pathways
-                  </h3>
-                  <p className="mt-0.5 text-xs font-semibold leading-relaxed text-emerald-100/90">
-                    Send pet families to SitGuru with trackable links and QR
-                    tools — earn when qualified bookings complete.
-                  </p>
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/15 text-emerald-100">
-                  <Check className="h-4 w-4" aria-hidden />
-                </span>
-                <div>
-                  <h3
-                    className="text-sm font-black !text-white"
-                    style={{ color: "#ffffff" }}
-                  >
-                    AI context hand-offs
-                  </h3>
-                  <p className="mt-0.5 text-xs font-semibold leading-relaxed text-emerald-100/90">
-                    Scout, Taco, or Rogue switches with your track so the right
-                    companion stays ready while you apply.
-                  </p>
-                </div>
-              </div>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="#partner-programs" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#d3f4a9] px-5 py-3 text-base font-bold text-[#113c28] hover:bg-[#e1fac5]">Explore programs</Link>
+              <Link href="#partner-apply" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-100/60 px-5 py-3 text-base font-bold text-white hover:bg-white/10">Send an inquiry</Link>
             </div>
+            <p className="mt-5! text-sm font-semibold text-emerald-50">
+              Already a partner? <Link href="/partners/dashboard" className="underline! underline-offset-4 hover:text-white">Open your dashboard</Link>
+            </p>
+          </div>
+          <Image src="/images/petperks/petperks-hero-sharing.jpg" alt="A person using a phone at home with their dog" width={1600} height={896} sizes="(min-width: 1280px) 550px, (min-width: 1024px) 45vw, 95vw" preload className="h-auto w-full rounded-3xl ring-1 ring-white/25" />
+        </div>
+      </section>
 
-            <div className="mt-8 space-y-2 border-t border-white/15 pt-6 text-xs font-semibold text-emerald-100/85">
-              <p>
-                Also explore{" "}
-                <Link
-                  href="/partners/local"
-                  className="underline underline-offset-2"
-                >
-                  local
-                </Link>
-                ,{" "}
-                <Link
-                  href="/partners/national"
-                  className="underline underline-offset-2"
-                >
-                  national
-                </Link>
-                ,{" "}
-                <Link
-                  href="/ambassadors"
-                  className="underline underline-offset-2"
-                >
-                  ambassadors
-                </Link>
-                {showAffiliateEnrollment && (
-                  <> and <Link href="/affiliates" className="underline underline-offset-2">Affiliate &amp; Publisher Program</Link></>
-                )}
-                .
-              </p>
-            </div>
+      <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
+        <section id="partner-programs" aria-labelledby="partner-programs-title" className="scroll-mt-28">
+          <h2 id="partner-programs-title" className="text-3xl! font-black! tracking-tight! text-[#092e24]! sm:text-4xl!">Find the right program</h2>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+            {getPartnerPrograms(showAffiliateEnrollment).map(program => (
+              <li key={program.href} className="rounded-2xl border border-[#d5e7dc] bg-white p-5 sm:p-6">
+                <h3 className="text-xl! font-extrabold! text-[#092e24]!">
+                  <Link href={program.href} className="underline! decoration-[#86b39b] underline-offset-4 hover:text-[#0D5C3A]">{program.title}</Link>
+                </h3>
+                <p className="mt-3! text-base leading-7 text-slate-700">{program.description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="mt-12 grid items-start gap-8 sm:mt-16 lg:grid-cols-[minmax(0,0.6fr)_minmax(0,1fr)] lg:gap-10">
+          <aside className="rounded-3xl border border-[#d5e7dc] bg-[#e7f5eb] p-6 sm:p-8">
+            <h2 className="text-2xl! font-black! text-[#092e24]!">Have something else in mind?</h2>
+            <p className="mt-3! text-base leading-7 text-slate-700">Tell us about a partnership idea, community initiative, or investment inquiry. SitGuru will review your message and follow up by email.</p>
+            <Link href="/partners/apply#inquiry-form" className="mt-4 inline-flex min-h-11 items-center font-bold text-[#0D5C3A] underline! underline-offset-4">Use the detailed inquiry form</Link>
           </aside>
 
           <section
             id="partner-apply"
-            className="lg:col-span-8 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 md:p-8"
+            ref={formSection}
+            aria-labelledby="partner-inquiry-title"
+            className="min-w-0 scroll-mt-28 rounded-3xl border border-[#d5e7dc] bg-white p-5 shadow-sm sm:p-7 md:p-8"
           >
             {submitted ? (
               <div className="animate-fadeIn py-14 text-center">
@@ -522,12 +301,11 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
                 >
                   <Check className="h-8 w-8" aria-hidden />
                 </span>
-                <h2 className="mt-5 text-2xl font-black text-slate-950">
-                  Application received
+                <h2 id="partner-inquiry-title" tabIndex={-1} className="mt-5 text-2xl! font-black! text-slate-950!">
+                  Inquiry received
                 </h2>
                 <p className="mx-auto mt-2 max-w-sm text-sm font-semibold text-slate-500">
-                  Our alliances team is reviewing your partnership details.
-                  Expect a response within one business day.
+                  SitGuru will review your inquiry and follow up at the email address you provided.
                 </p>
                 <button
                   type="button"
@@ -543,18 +321,14 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
             ) : (
               <form
                 onSubmit={handleFormSubmit}
+                aria-busy={loading}
                 className="space-y-6"
                 noValidate
               >
-                <div>
-                  <label className="mb-2 block text-xs font-black uppercase tracking-[0.12em] text-slate-500">
-                    What kind of partner are you?
-                  </label>
-                  <p className="mb-3 text-xs font-semibold text-slate-500">
-                    Choose the closest fit — local businesses and pet service
-                    shops belong here too, not only wellness clinics.
-                  </p>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                <h2 id="partner-inquiry-title" className="text-2xl! font-black! text-[#092e24]!">Send a partnership inquiry</h2>
+                <fieldset>
+                  <legend className="mb-3 text-sm font-bold text-slate-700">What kind of partnership are you interested in?</legend>
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                     {TRACKS.map((item) => {
                       const selected = track === item.id;
                       return (
@@ -585,14 +359,14 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
                           >
                             {item.label}
                           </span>
-                          <span className="text-[10px] font-semibold leading-snug text-slate-400">
+                          <span className="text-xs font-semibold leading-snug text-slate-600">
                             {item.hint}
                           </span>
                         </button>
                       );
                     })}
                   </div>
-                </div>
+                </fieldset>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
@@ -606,15 +380,18 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
                       id="companyName"
                       name="companyName"
                       type="text"
+                      required
+                      maxLength={120}
                       autoComplete="organization"
                       value={fields.companyName}
                       onChange={handleInputChange}
                       placeholder="e.g., Neighborhood Pet Supply, Happy Trails Daycare"
                       className={fieldClass(Boolean(errors.companyName))}
                       aria-invalid={Boolean(errors.companyName)}
+                      aria-describedby={errors.companyName ? "companyName-error" : undefined}
                     />
                     {errors.companyName ? (
-                      <p className="mt-1.5 text-xs font-bold text-rose-600">
+                      <p id="companyName-error" className="mt-1.5 text-xs font-bold text-rose-600">
                         {errors.companyName}
                       </p>
                     ) : null}
@@ -625,21 +402,24 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
                       htmlFor="contactName"
                       className="mb-1.5 block text-xs font-black uppercase tracking-[0.12em] text-slate-600"
                     >
-                      Contact anchor name
+                      Contact name
                     </label>
                     <input
                       id="contactName"
                       name="contactName"
                       type="text"
+                      required
+                      maxLength={120}
                       autoComplete="name"
                       value={fields.contactName}
                       onChange={handleInputChange}
                       placeholder="Primary contact"
                       className={fieldClass(Boolean(errors.contactName))}
                       aria-invalid={Boolean(errors.contactName)}
+                      aria-describedby={errors.contactName ? "contactName-error" : undefined}
                     />
                     {errors.contactName ? (
-                      <p className="mt-1.5 text-xs font-bold text-rose-600">
+                      <p id="contactName-error" className="mt-1.5 text-xs font-bold text-rose-600">
                         {errors.contactName}
                       </p>
                     ) : null}
@@ -651,21 +431,24 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
                     htmlFor="email"
                     className="mb-1.5 block text-xs font-black uppercase tracking-[0.12em] text-slate-600"
                   >
-                    Corporate email address
+                    Contact email
                   </label>
                   <input
                     id="email"
                     name="email"
                     type="email"
+                    required
+                    maxLength={180}
                     autoComplete="email"
                     value={fields.email}
                     onChange={handleInputChange}
                     placeholder="partnerships@company.com"
                     className={fieldClass(Boolean(errors.email))}
                     aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? "email-error" : undefined}
                   />
                   {errors.email ? (
-                    <p className="mt-1.5 text-xs font-bold text-rose-600">
+                    <p id="email-error" className="mt-1.5 text-xs font-bold text-rose-600">
                       {errors.email}
                     </p>
                   ) : null}
@@ -735,20 +518,24 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
                     htmlFor="trackDetails"
                     className="mb-1.5 block text-xs font-black uppercase tracking-[0.12em] text-slate-600"
                   >
-                    Partnership strategic proposal
+                    How would you like to partner?
                   </label>
                   <textarea
                     id="trackDetails"
                     name="trackDetails"
                     rows={4}
+                    required
+                    minLength={15}
+                    maxLength={3000}
                     value={fields.trackDetails}
                     onChange={handleInputChange}
                     placeholder="Tell us about your business or organization and how you’d like to partner — referrals, QR at checkout, events, co-marketing, or something else…"
                     className={fieldClass(Boolean(errors.trackDetails))}
                     aria-invalid={Boolean(errors.trackDetails)}
+                    aria-describedby={errors.trackDetails ? "trackDetails-error" : undefined}
                   />
                   {errors.trackDetails ? (
-                    <p className="mt-1.5 text-xs font-bold text-rose-600">
+                    <p id="trackDetails-error" className="mt-1.5 text-xs font-bold text-rose-600">
                       {errors.trackDetails}
                     </p>
                   ) : null}
@@ -770,28 +557,16 @@ export default function PartnersLandingPage({ showAffiliateEnrollment }: { showA
                 >
                   {loading
                     ? "Submitting partnership request..."
-                    : "Deploy partnership request"}
-                  {!loading ? (
-                    <ArrowRight className="h-4 w-4" aria-hidden />
-                  ) : null}
+                    : "Send inquiry"}
                 </button>
 
-                <p className="text-center text-[11px] font-semibold text-slate-400">
-                  Prefer the full packet?{" "}
-                  <Link
-                    href="/partners/apply"
-                    className="font-black text-[#0D5C3A] hover:underline"
-                  >
-                    Open partner application
-                  </Link>
-                </p>
               </form>
             )}
           </section>
-        </PartnerReveal>
+        </div>
       </div>
 
       <AIScoutCompanion mode={companionMode} currentPath="/partners" />
-    </div>
+    </main>
   );
 }

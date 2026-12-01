@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RelatedPartnerPrograms } from "@/components/partners/PartnerProgramLinks";
 import PartnerApplicationForm from "@/components/partners/PartnerApplicationForm";
 
 const categories = [
@@ -324,7 +325,7 @@ export default function NationalPartnersPage() {
 
       <section
         id="opportunities"
-        className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10"
+        className="scroll-mt-28 mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10"
       >
         <div className="text-center">
           <p className="text-sm font-black uppercase tracking-[0.22em] text-green-700">
@@ -390,7 +391,7 @@ export default function NationalPartnersPage() {
         </div>
       </section>
 
-      <section id="apply" className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
+      <section id="apply" className="scroll-mt-28 mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
         <PartnerApplicationForm
           applicantType="national_partner"
           title="Apply as a national partner"
@@ -414,6 +415,7 @@ export default function NationalPartnersPage() {
           submitLabel="Apply as National Partner"
         />
       </section>
+      <RelatedPartnerPrograms current="/partners/national" />
     </main>
   );
 }
