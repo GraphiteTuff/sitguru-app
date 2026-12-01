@@ -11,7 +11,7 @@ test("SitGuru exposes the six official social channels", () => {
 test("official LinkedIn Company Page uses a secure destination", () => {
   const linkedIn = SITGURU_OFFICIAL_SOCIAL_LINKS.find((social) => social.id === "linkedin");
   assert.ok(linkedIn);
-  assert.equal(linkedIn.href, "https://www.linkedin.com/company/sitguru/");
+  assert.equal(linkedIn.href, "https://www.linkedin.com/company/146968607/");
   assert.equal(linkedIn.label, "LinkedIn");
 });
 
