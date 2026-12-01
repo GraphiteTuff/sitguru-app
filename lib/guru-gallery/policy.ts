@@ -1,3 +1,9 @@
+import {
+  isPubliclyVisibleGuruProfile,
+  type GuruPublicVisibilityFields,
+} from "@/lib/gurus/public-visibility";
+import { isRemovedGuruAccount } from "@/lib/gurus/removed-account";
+
 export const GALLERY_BUCKET = "guru-life-gallery";
 /** Life with Pets photograph cap. The profile photo is separate and is not counted. */
 export const MAX_GALLERY_PHOTOS = 20;
@@ -37,6 +43,22 @@ const EXTENSION_BY_MIME: Record<string, string> = {
 
 export type GalleryKind = "photo" | "video";
 export type GalleryStatus = "pending" | "approved" | "rejected";
+
+const PUBLISHED_PROFILE_STATUSES = new Set(["public", "visible", "visible_setup_in_progress"]);
+
+export function isPublishedGuruGalleryProfile(profile: GuruPublicVisibilityFields) {
+  const publicStatus = String(profile.public_status || "").trim().toLowerCase();
+  return (
+    !isRemovedGuruAccount(profile) &&
+    publicStatus !== "suppressed" &&
+    profile.is_public !== false &&
+    profile.is_public_visible !== false &&
+    isPubliclyVisibleGuruProfile(profile) &&
+    (profile.is_public === true ||
+      profile.is_public_visible === true ||
+      PUBLISHED_PROFILE_STATUSES.has(publicStatus))
+  );
+}
 
 export type GallerySortable = {
   id: string;

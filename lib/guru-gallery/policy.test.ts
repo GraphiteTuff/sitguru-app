@@ -6,6 +6,7 @@ import {
   assignSortOrders,
   galleryStoragePath,
   isOwnerStoragePath,
+  isPublishedGuruGalleryProfile,
   kindForMime,
   sanitizeCaption,
   sanitizeModerationNote,
@@ -15,6 +16,18 @@ import {
 } from "@/lib/guru-gallery/policy";
 
 const userId = "11111111-1111-4111-8111-111111111111";
+
+test("gallery publication requires a visible, published Guru profile", () => {
+  assert.equal(isPublishedGuruGalleryProfile({ slug: "draft", status: "pending" }), false);
+  assert.equal(isPublishedGuruGalleryProfile({ is_public: false, is_public_visible: true }), false);
+  assert.equal(isPublishedGuruGalleryProfile({ is_public: true, public_status: "private" }), false);
+  assert.equal(isPublishedGuruGalleryProfile({ is_public: true, public_status: "suppressed" }), false);
+  assert.equal(isPublishedGuruGalleryProfile({ is_public: true, application_status: "rejected" }), false);
+  assert.equal(isPublishedGuruGalleryProfile({ is_public: true, admin_status: "suspended" }), false);
+  assert.equal(isPublishedGuruGalleryProfile({ is_active: false, is_public_visible: true }), false);
+  assert.equal(isPublishedGuruGalleryProfile({ public_status: "visible", booking_status: "listed_only" }), true);
+  assert.equal(isPublishedGuruGalleryProfile({ is_public: true }), true);
+});
 
 function item(overrides: Partial<GallerySortable> = {}): GallerySortable {
   return {

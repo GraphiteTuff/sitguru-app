@@ -1,11 +1,7 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { loadGuruProfileForUser } from "@/lib/gurus/load-guru-profile-for-user";
 import { getGuruProfilePhotoUrl } from "@/lib/gurus/profile-photo";
-import {
-  isPubliclyVisibleGuruProfile,
-  type GuruPublicVisibilityFields,
-} from "@/lib/gurus/public-visibility";
+import type { GuruPublicVisibilityFields } from "@/lib/gurus/public-visibility";
 import { GalleryError } from "@/lib/guru-gallery/http";
 import {
   GALLERY_BUCKET,
@@ -20,6 +16,7 @@ import {
   friendlyGalleryError,
   galleryStoragePath,
   isOwnerStoragePath,
+  isPublishedGuruGalleryProfile,
   isUuid,
   kindForMime,
   maxBytesForKind,
@@ -259,7 +256,9 @@ export async function createUploadTicket(input: {
 
   const storagePath = galleryStoragePath(input.userId, mimeType);
   if (!storagePath) throw new GalleryError(400, "We could not prepare that upload.");
-  const { data, error } = await supabaseAdmin.storage.from(GALLERY_BUCKET).createSignedUploadUrl(storagePath);
+  const { data, error } = await supabaseAdmin.storage
+    .from(GALLERY_BUCKET)
+    .createSignedUploadUrl(storagePath, { upsert: false });
   if (error || !data?.token) {
     console.error("Life with Pets upload ticket failed", error);
     throw new GalleryError(500, "We could not start that upload.");
@@ -275,7 +274,6 @@ export async function createUploadTicket(input: {
 }
 
 export async function registerGalleryUpload(input: {
-  client: SupabaseClient;
   userId: string;
   email?: string | null;
   storagePath: string;
@@ -348,7 +346,7 @@ export async function registerGalleryUpload(input: {
 
   const sortOrder = existing.reduce((max, row) => Math.max(max, row.sort_order), -1) + 1;
   const makePrimary = kind === "photo" && activeCount(existing.map(sortable), "photo") === 0;
-  const { data, error } = await input.client
+  const { data, error } = await supabaseAdmin
     .from("guru_gallery_items")
     .insert({
       guru_id: guru.id,
@@ -468,7 +466,6 @@ async function ownedRow(userId: string, itemId: string) {
 }
 
 export async function updateGalleryItem(input: {
-  client: SupabaseClient;
   userId: string;
   email?: string | null;
   itemId: string;
@@ -514,7 +511,7 @@ export async function updateGalleryItem(input: {
     return item;
   }
 
-  const { data, error } = await input.client
+  const { data, error } = await supabaseAdmin
     .from("guru_gallery_items")
     .update(patch)
     .eq("id", row.id)
@@ -527,14 +524,13 @@ export async function updateGalleryItem(input: {
 }
 
 export async function deleteGalleryItem(input: {
-  client: SupabaseClient;
   userId: string;
   email?: string | null;
   itemId: string;
 }) {
   await ownedGuru(input.userId, input.email);
   const { row } = await ownedRow(input.userId, input.itemId);
-  const { error } = await input.client
+  const { error } = await supabaseAdmin
     .from("guru_gallery_items")
     .delete()
     .eq("id", row.id)
@@ -545,7 +541,6 @@ export async function deleteGalleryItem(input: {
 }
 
 export async function reorderGallery(input: {
-  client: SupabaseClient;
   userId: string;
   email?: string | null;
   orderedIds: string[];
@@ -558,7 +553,7 @@ export async function reorderGallery(input: {
   );
   if (!plan) throw new GalleryError(400, "Refresh the gallery and try the new order again.");
   for (const step of plan) {
-    const { error } = await input.client
+    const { error } = await supabaseAdmin
       .from("guru_gallery_items")
       .update({ sort_order: step.sortOrder })
       .eq("id", step.id)
@@ -580,7 +575,7 @@ export async function listPublicGalleryBundle(guruId: string): Promise<{
 }> {
   if (!isUuid(guruId)) return { items: [], photos: [] };
   const guru = await loadPublicGuruRow(guruId);
-  if (!guru || !isPubliclyVisibleGuruProfile(guru as GuruPublicVisibilityFields)) {
+  if (!guru || !isPublishedGuruGalleryProfile(guru as GuruPublicVisibilityFields)) {
     return { items: [], photos: [] };
   }
 
@@ -637,7 +632,7 @@ export async function listApprovedGuruGalleryBySlug(slug: string) {
   const bundle = await listPublicGalleryBundle(String(data.id));
   if (!bundle.items.length && !bundle.photos.length) {
     const visible = await loadPublicGuruRow(String(data.id));
-    if (!visible || !isPubliclyVisibleGuruProfile(visible as GuruPublicVisibilityFields)) {
+    if (!visible || !isPublishedGuruGalleryProfile(visible as GuruPublicVisibilityFields)) {
       return { guru: null, items: [] as PublicGalleryItem[], photos: [] as UniversalPhotoSlide[] };
     }
   }

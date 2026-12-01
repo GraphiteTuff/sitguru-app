@@ -1,4 +1,3 @@
-import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -63,39 +62,12 @@ export function galleryErrorResponse(request: NextRequest, error: unknown) {
   return galleryJson(request, { error: "We could not update Life with Pets just now." }, 500);
 }
 
-function anonKey() {
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    "";
-  if (!key) throw new GalleryError(500, "SitGuru media is not configured.");
-  return key;
-}
-
-function supabaseUrl() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-  if (!url) throw new GalleryError(500, "SitGuru media is not configured.");
-  return url;
-}
-
-export function createBearerUserClient(accessToken: string): SupabaseClient {
-  return createSupabaseClient(supabaseUrl(), anonKey(), {
-    global: { headers: { Authorization: `Bearer ${accessToken}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
 export async function requireGalleryActor(request: NextRequest) {
   const header = request.headers.get("authorization") || "";
   if (header.toLowerCase().startsWith("bearer ")) {
     try {
       const { user } = await requireAuthenticatedUser(request);
-      const token = header.replace(/^Bearer\s+/i, "").trim();
-      return {
-        userId: user.id,
-        email: user.email || null,
-        client: createBearerUserClient(token),
-      };
+      return { userId: user.id, email: user.email || null };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Sign in required.";
       throw new GalleryError(401, message);
@@ -108,5 +80,5 @@ export async function requireGalleryActor(request: NextRequest) {
     error,
   } = await supabase.auth.getUser();
   if (error || !user) throw new GalleryError(401, "Sign in required.");
-  return { userId: user.id, email: user.email || null, client: supabase };
+  return { userId: user.id, email: user.email || null };
 }

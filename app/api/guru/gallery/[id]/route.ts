@@ -25,7 +25,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       isCover?: unknown;
     } | null;
     const item = await updateGalleryItem({
-      client: actor.client,
       userId: actor.userId,
       email: actor.email,
       itemId: id,
@@ -60,7 +59,6 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     const actor = await requireGalleryActor(request);
     const { id } = await context.params;
     const result = await deleteGalleryItem({
-      client: actor.client,
       userId: actor.userId,
       email: actor.email,
       itemId: id,
