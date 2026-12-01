@@ -8,6 +8,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { fetchOfficialMetaSnapshot } from "@/lib/meta/social-analytics";
 import { verifiedSitGuruFacebookPageToken } from "@/lib/meta/facebook-page-access";
+import { fetchFacebookMediaViews } from "./facebook-insights";
 import { fetchAuthorizedTikTokVideoList } from "@/lib/tiktok/social-analytics";
 import type { SocialChannel } from "./types";
 
@@ -50,7 +51,7 @@ function permalinkKey(raw: string) {
     const parsed = new URL(raw);
     if (parsed.protocol !== "https:") return "";
     const name = parsed.hostname.toLowerCase().replace(/^www\./, "");
-    if (!["instagram.com", "facebook.com", "tiktok.com", "youtube.com", "x.com"].includes(name)) return "";
+    if (!["instagram.com", "facebook.com", "tiktok.com", "youtube.com", "x.com", "linkedin.com"].includes(name)) return "";
     return name + parsed.pathname.replace(/\/$/, "").toLowerCase();
   } catch {
     return "";
@@ -310,6 +311,18 @@ async function importFacebook(): Promise<ImportedPost[]> {
       shares: number((row.shares as Row | null)?.count),
       saves: null, follows: null,
     });
+  }
+  // Media views are a separate, post-level Graph Insights endpoint.
+  // Resolve the verified Page credential once, then fetch at bounded concurrency.
+  // A rejected/unsupported metric must not turn into a reported zero.
+  if (pageToken && result.length) {
+    const CONCURRENCY = 6;
+    for (let offset = 0; offset < result.length; offset += CONCURRENCY) {
+      const batch = result.slice(offset, offset + CONCURRENCY);
+      await Promise.all(batch.map(async (post) => {
+        post.views = await fetchFacebookMediaViews(post.id, pageToken);
+      }));
+    }
   }
   return result;
 }
