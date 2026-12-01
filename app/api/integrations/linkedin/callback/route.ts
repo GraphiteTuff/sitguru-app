@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminIdentity } from "@/lib/admin/access";
 import { connectLinkedInCode, equalLinkedInState, getLinkedInConfig } from "@/lib/social-intelligence/linkedin-oauth";
+import { classifyLinkedInOAuthFailure } from "@/lib/social-intelligence/linkedin-oauth-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +33,11 @@ export async function GET(request: NextRequest) {
   const expectedState = request.cookies.get(COOKIE)?.value || "";
   const givenState = request.nextUrl.searchParams.get("state") || "";
   if (!equalLinkedInState(expectedState, givenState)) return finish("invalid_state");
-  if (request.nextUrl.searchParams.has("error")) return finish("cancelled");
+  if (request.nextUrl.searchParams.has("error")) {
+    // LinkedIn can deny a scope before consent. Only actual user-cancel errors
+    // are labelled "cancelled". No provider descriptions or codes leak to UI.
+    return finish(classifyLinkedInOAuthFailure(request.nextUrl.searchParams.get("error")));
+  }
   const code = request.nextUrl.searchParams.get("code") || "";
   if (code.length < 4 || code.length > 4096) return finish("invalid_code");
   try {
