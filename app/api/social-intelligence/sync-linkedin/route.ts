@@ -17,14 +17,19 @@ export async function POST(request: NextRequest) {
   if (viewer.internId !== null) {
     return NextResponse.json({ error: "Manager or Admin access required." }, { status: 403 });
   }
-  if (!process.env.LINKEDIN_ORGANIZATION_ID || !process.env.LINKEDIN_ACCESS_TOKEN) {
-    return NextResponse.json({ error: "LinkedIn organization API authorization is not configured. Connect a LinkedIn Developer app with approved r_organization_social access." }, { status: 503 });
+  if (!process.env.LINKEDIN_ORGANIZATION_ID) {
+    return NextResponse.json({ error: "SitGuru LinkedIn Company Page ID is not configured." }, { status: 503 });
   }
   try {
     const result = await syncProviderPosts("linkedin");
     return NextResponse.json({ result }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
+    const reason = error instanceof Error ? error.message : "";
+    const reconnect = /not been authorized|expired|Missing LinkedIn integration|not available in staging/i.test(reason);
+    // Do not expose provider exceptions, authorization codes or tokens.
     console.warn("LinkedIn organization import unavailable", error instanceof Error ? error.name : "unknown");
-    return NextResponse.json({ error: "LinkedIn could not import posts. Verify organization authorization and API access." }, { status: 502 });
+    return NextResponse.json({ error: reconnect
+      ? "Connect or reauthorize the SitGuru LinkedIn Company Page before syncing."
+      : "LinkedIn could not import posts. Check approved Community Management access." }, { status: reconnect ? 409 : 502 });
   }
 }

@@ -41,7 +41,7 @@ export const SITGURU_OFFICIAL_SOCIAL_LINKS: readonly SitGuruSocialPlatform[] = [
   {
     id: "linkedin",
     label: "LinkedIn",
-    href: "https://www.linkedin.com/company/146968607/",
+    href: "https://www.linkedin.com/company/sitguru/",
     handle: "SitGuru",
   },
 ] as const;
