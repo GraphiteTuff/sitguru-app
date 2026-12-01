@@ -154,6 +154,7 @@ export default function SocialIntelligenceBoard({
   const [selectedMetric, setSelectedMetric] = useState<SeriesMetric>("pageViews");
   const [metaRefreshing, setMetaRefreshing] = useState(false);
   const [metaFeedback, setMetaFeedback] = useState<string | null>(null);
+  const [linkedInRefreshing, setLinkedInRefreshing] = useState(false);
   async function refreshMetaPosts() {
     if (metaRefreshing) return;
     setMetaRefreshing(true);
@@ -174,6 +175,25 @@ export default function SocialIntelligenceBoard({
       setMetaFeedback(error instanceof Error ? error.message : "Meta sync could not complete.");
     } finally {
       setMetaRefreshing(false);
+    }
+  }
+  async function refreshLinkedInPosts() {
+    if (linkedInRefreshing) return;
+    setLinkedInRefreshing(true);
+    setMetaFeedback(null);
+    try {
+      const response = await fetch("/api/social-intelligence/sync-linkedin", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = await response.json() as { error?: string; result?: { posts: number; note: string } };
+      if (!response.ok) throw new Error(data.error || "LinkedIn import unavailable.");
+      setMetaFeedback("LinkedIn: " + (data.result?.note || "Import checked.") + " (" + (data.result?.posts || 0) + " posts)");
+      router.refresh();
+    } catch (error) {
+      setMetaFeedback(error instanceof Error ? error.message : "LinkedIn sync could not complete.");
+    } finally {
+      setLinkedInRefreshing(false);
     }
   }
   type LeaderboardKey = "views" | "clicks" | "shares" | "saves" | "engagement" | "follows" | "visits" | "signups" | "bookings";
@@ -321,10 +341,11 @@ export default function SocialIntelligenceBoard({
             connections={snapshot.connections} publishedChannelCounts={snapshot.publishedChannelCounts}
             selectedPlatform={snapshot.platform} onSelectPlatform={(channel) => setFilter("platform", channel)}
             canRefresh={role !== "intern"} refreshing={metaRefreshing} feedback={metaFeedback}
-            onRefresh={refreshMetaPosts} onOpen={(id) => setFilter("post", id)} />
+            onRefresh={refreshMetaPosts} onLinkedInRefresh={refreshLinkedInPosts}
+            linkedInRefreshing={linkedInRefreshing} onOpen={(id) => setFilter("post", id)} />
           <section className={DESK_SECTION}>
             <h2 className="flex items-center gap-2 text-lg font-black text-[#0F2744]"><Activity size={19} className="text-[#2563EB]" /> Connected channels</h2>
-            <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-5">
+            <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
               {snapshot.channels.map((item) => (
                 <button type="button" onClick={() => setFilter("platform",item.channel)} key={item.channel} className="min-h-24 rounded-xl border border-[#DBEAFE] bg-[#F8FAFC] p-3 text-left shadow-sm transition hover:border-[#2563EB] hover:bg-[#EFF6FF] focus-visible:ring-2 focus-visible:ring-[#2563EB]/30">
                   <p className="font-black capitalize text-[#0F2744]">{item.channel}</p>
