@@ -6,14 +6,23 @@ import PartnerSpotlightEditor from "@/components/partners/PartnerSpotlightEditor
 import { getHomepagePartnerSpotlight } from "@/lib/partners/homepage-spotlight";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { loadCommunityWorkspace } from "@/lib/community-studio/actions";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
 export default async function ManagerCommunityStudioPage() {
   const access = await requireGrowthWorkplace("manager");
   if (!access.ok) return access.ui;
-  const workspace = await loadCommunityWorkspace("manager");
-  const spotlight = await getHomepagePartnerSpotlight(true);
+  const canEditSpotlight = access.actor.isSuperUser || access.actor.email.toLowerCase() === "ava@sitguru.com";
+  const [workspace, spotlight] = await Promise.all([
+    loadCommunityWorkspace("manager"),
+    canEditSpotlight ? getHomepagePartnerSpotlight(true) : null,
+  ]);
+  let draftPhotoUrl: string | undefined;
+  if (spotlight && !spotlight.is_published && spotlight.image_path) {
+    const { data } = await supabaseAdmin.storage.from("sitguru-community-private").createSignedUrl(spotlight.image_path, 300);
+    draftPhotoUrl = data?.signedUrl;
+  }
   return <div className="space-y-5">
     <GrowthPlaybookPanel mode="manager" />
     <Link href="/manager/community-studio/guru-match"
@@ -28,7 +37,7 @@ export default async function ManagerCommunityStudioPage() {
       <span className="mt-1 block text-sm font-semibold text-slate-600">Promote current local pet events with tracked social links, graphics and QR codes. Expired events are removed automatically.</span></span>
       <span className="rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-black text-white">Open tool →</span>
     </Link>
-    {(access.actor.isSuperUser || access.actor.email.toLowerCase() === "ava@sitguru.com") && <PartnerSpotlightEditor spotlight={spotlight} />}
+    {canEditSpotlight && <PartnerSpotlightEditor spotlight={spotlight} draftPhotoUrl={draftPhotoUrl} />}
     <CommunityStudioBoard workspace={workspace} />
     <CommunityWorkLinks mode="manager" />
   </div>;
