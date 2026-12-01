@@ -1,5 +1,7 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { notifyHqPartnerApplication } from "@/lib/admin/customers/signup-alerts";
@@ -101,9 +103,12 @@ export async function submitPartnerApplication(
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data, error } = await supabase
+  // Anonymous applicants can insert a row, but RLS denies reading it back.
+  const applicationId = randomUUID();
+  const { error } = await supabase
     .from("partner_applications")
     .insert({
+      id: applicationId,
       applicant_user_id: user?.id ?? null,
       applicant_type: applicantType,
       business_name: businessName || null,
@@ -118,9 +123,7 @@ export async function submitPartnerApplication(
       zip_code: zipCode || null,
       message: message || null,
       status: "pending",
-    })
-    .select("id")
-    .maybeSingle();
+    });
 
   if (error) {
     console.error("Partner application submit error:", error);
@@ -132,15 +135,19 @@ export async function submitPartnerApplication(
     };
   }
 
-  void notifyHqPartnerApplication({
-    id: typeof data?.id === "string" ? data.id : undefined,
-    applicantType,
-    name: contactName,
-    businessName,
-    email,
-    phone,
-  }).catch((notifyError) => {
-    console.warn("Partner application HQ bell skipped:", notifyError);
+  after(async () => {
+    try {
+      await notifyHqPartnerApplication({
+        id: applicationId,
+        applicantType,
+        name: contactName,
+        businessName,
+        email,
+        phone,
+      });
+    } catch (notifyError) {
+      console.warn("Partner application HQ bell skipped:", notifyError);
+    }
   });
 
   revalidatePath("/partners");
