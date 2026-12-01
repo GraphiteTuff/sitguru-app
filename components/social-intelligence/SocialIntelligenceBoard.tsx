@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft, ArrowUpRight, BarChart3, CalendarDays, CheckCircle2,
@@ -88,13 +88,18 @@ function StatCard({
   );
 }
 function PostDetail({ post, onBack, contentHref, overviewHref }: { post: SocialPost; onBack: () => void; contentHref: string; overviewHref: string }) {
-  const actions = [
-    ["Views", fmt(post.metrics.views)], ["Reach", fmt(post.metrics.reach)],
-    ["Likes", fmt(post.metrics.likes)], ["Comments", fmt(post.metrics.comments)],
-    ["Shares", fmt(post.metrics.shares)], ["Saves", fmt(post.metrics.saves)],
-    ["Follows", fmt(post.metrics.follows)], ["Hook rate", fmt(post.metrics.hookRate, "%")],
-    ["Average watch", fmt(post.metrics.averageWatchSeconds, " sec")],
+  const actions: Array<{ label: string; value: number | null; suffix?: string }> = [
+    { label: "Views", value: post.metrics.views },
+    { label: "Reach", value: post.metrics.reach },
+    { label: "Likes", value: post.metrics.likes },
+    { label: "Comments", value: post.metrics.comments },
+    { label: "Shares", value: post.metrics.shares },
+    { label: "Saves", value: post.metrics.saves },
+    { label: "Follows", value: post.metrics.follows },
+    { label: "Hook rate", value: post.metrics.hookRate, suffix: "%" },
+    { label: "Average watch", value: post.metrics.averageWatchSeconds, suffix: " sec" },
   ];
+  const available = actions.filter((metric) => metric.value !== null).length;
   return (
     <section className="space-y-4">
       <button type="button" onClick={onBack} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-[#0F2744]">
@@ -108,12 +113,23 @@ function PostDetail({ post, onBack, contentHref, overviewHref }: { post: SocialP
           <a href={post.publishedUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-blue-700">View original post <ExternalLink size={14}/></a>
         ) : null}
       </div>
+      <div role="status" className="rounded-xl border border-emerald-200 bg-[#F0FDF4] p-3">
+        <p className="text-sm font-black text-[#0F2744]">
+          {available ? available + " verified platform " + (available === 1 ? "metric" : "metrics") + " available" : "Provider insights not available yet"}
+        </p>
+        <p className="mt-1 text-xs text-slate-600">
+          {post.metrics.capturedAt ? "Captured: " + new Date(post.metrics.capturedAt).toLocaleString("en-US") : "Awaiting a verified provider snapshot."}
+          {" "}Unavailable values are not zeros. Facebook views represent provider media views, not unique reach.
+        </p>
+      </div>
       <h3 className="text-lg font-black text-[#0F2744]">Native platform insights</h3>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-        {actions.map(([label, value]) => (
-          <article key={label} className="rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] p-3">
-            <p className="text-xs font-bold text-slate-500">{label}</p>
-            <p className="mt-1 text-xl font-black text-[#0F2744]">{value}</p>
+        {actions.map((metric) => (
+          <article key={metric.label} className="rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] p-3">
+            <p className="text-xs font-bold text-slate-500">{metric.label}</p>
+            <p className="mt-1 text-xl font-black text-[#0F2744]">
+              {metric.value === null ? "Unavailable" : fmt(metric.value, metric.suffix || "")}
+            </p>
           </article>
         ))}
       </div>
@@ -223,7 +239,16 @@ export default function SocialIntelligenceBoard({
     return values.every((value) => value == null) ? null : values.reduce<number>((sum, value) => sum + (value || 0), 0);
   };
   const [loading, transition] = useTransition();
-  const selected = useMemo(() => snapshot.posts.find((post) => post.id === searchParams.get("post")), [snapshot.posts, searchParams]);
+  const requestedPostId = searchParams.get("post");
+  const selected = useMemo(() => snapshot.posts.find((post) => post.id === requestedPostId), [snapshot.posts, requestedPostId]);
+
+  // The report previously appeared below the filter toolbar; navigation could
+  // look like nothing happened. Bring the verified report into view.
+  useEffect(() => {
+    if (selected?.id) {
+      document.getElementById("sitguru-selected-post-report")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }, [selected?.id]);
 
   function setFilter(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -304,7 +329,34 @@ export default function SocialIntelligenceBoard({
       </div>
       <p className="text-xs font-semibold text-slate-500">{snapshot.rangeLabel} · Latest SitGuru snapshot: {new Date(snapshot.capturedAt).toLocaleString()} · Social metrics are provider snapshots; site metrics are first-party activity.</p>
 
-      {selected ? <PostDetail post={selected} contentHref={contentHref} overviewHref={overviewHref} onBack={() => setFilter("post","")}/> : (
+      {selected ? (
+        <div id="sitguru-selected-post-report" className="scroll-mt-4">
+          <PostDetail post={selected} contentHref={contentHref} overviewHref={overviewHref} onBack={() => setFilter("post","")}/>
+        </div>
+      ) : requestedPostId ? (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5" role="status">
+          <h2 className="text-lg font-black text-[#0F2744]">This post is outside the current filters</h2>
+          <p className="mt-2 text-sm text-slate-700">
+            The report link is valid, but this post is not included in the selected date, platform or campaign range.
+            Expand the range to find it instead of showing an empty page.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={() => {
+              const params = new URLSearchParams(searchParams.toString());
+              params.set("view", "social-intelligence");
+              params.set("preset", "last_90");
+              params.delete("start"); params.delete("end"); params.delete("platform"); params.delete("campaign");
+              transition(() => router.push(pathname + "?" + params.toString()));
+            }} className="min-h-11 rounded-xl bg-[#0D5C3A] px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">
+              Find post in last 90 days
+            </button>
+            <button type="button" onClick={() => setFilter("post", "")}
+              className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-[#0F2744]">
+              Back to all posts
+            </button>
+          </div>
+        </section>
+      ) : (
         <>
           <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
             <StatCard label="Post views" value={fmt(snapshot.postViews)} detail={snapshot.postMetricsAt ? "Last synced " + new Date(snapshot.postMetricsAt).toLocaleDateString() : "Provider insights not synced"} icon={Video} tone="violet"/>
