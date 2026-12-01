@@ -168,9 +168,8 @@ export default function SocialIntelligenceBoard({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [selectedMetric, setSelectedMetric] = useState<SeriesMetric>("pageViews");
-  const [metaRefreshing, setMetaRefreshing] = useState(false);
-  const [metaFeedback, setMetaFeedback] = useState<string | null>(null);
-  const [linkedInRefreshing, setLinkedInRefreshing] = useState(false);
+  const [socialRefreshing, setSocialRefreshing] = useState(false);
+  const [socialFeedback, setSocialFeedback] = useState<string | null>(null);
   const linkedinResult = searchParams.get("linkedin");
   const linkedinMessages: Record<string, string> = {
     connected: "SitGuru's LinkedIn Company Page was authorized. Select Sync LinkedIn to import its official posts.",
@@ -187,45 +186,30 @@ export default function SocialIntelligenceBoard({
   };
   const linkedinFeedback = linkedinResult ? linkedinMessages[linkedinResult] || null : null;
 
-  async function refreshMetaPosts() {
-    if (metaRefreshing) return;
-    setMetaRefreshing(true);
-    setMetaFeedback(null);
+  async function refreshAllSocials() {
+    if (socialRefreshing) return;
+    setSocialRefreshing(true);
+    setSocialFeedback(null);
     try {
-      const response = await fetch("/api/social-intelligence/sync-meta", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-      });
-      const data = await response.json() as { error?: string; results?: Array<{ platform: string; posts: number; note: string }> };
-      if (!response.ok) throw new Error(data.error || "Meta post import unavailable.");
-      setMetaFeedback(data.results?.map((r) =>
-        r.platform + ": " + r.note + " (" + r.posts + " posts)"
-      ).join(" · ") || "Meta import checked.");
-      router.refresh();
-    } catch (error) {
-      setMetaFeedback(error instanceof Error ? error.message : "Meta sync could not complete.");
-    } finally {
-      setMetaRefreshing(false);
-    }
-  }
-  async function refreshLinkedInPosts() {
-    if (linkedInRefreshing) return;
-    setLinkedInRefreshing(true);
-    setMetaFeedback(null);
-    try {
-      const response = await fetch("/api/social-intelligence/sync-linkedin", {
+      const response = await fetch("/api/social-intelligence/sync-all", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
       });
-      const data = await response.json() as { error?: string; result?: { posts: number; note: string } };
-      if (!response.ok) throw new Error(data.error || "LinkedIn import unavailable.");
-      setMetaFeedback("LinkedIn: " + (data.result?.note || "Import checked.") + " (" + (data.result?.posts || 0) + " posts)");
+      const data = await response.json() as {
+        error?: string;
+        results?: Array<{ platform: string; status: string; posts: number | null; note: string }>;
+      };
+      if (!response.ok) throw new Error(data.error || "Unified social sync is unavailable.");
+      setSocialFeedback(data.results?.map((row) =>
+        row.platform + ": " + row.status.replaceAll("_", " ") +
+        (row.posts == null ? "" : " (" + row.posts + " posts)") +
+        " — " + row.note
+      ).join(" · ") || "All six social network connections were checked.");
       router.refresh();
     } catch (error) {
-      setMetaFeedback(error instanceof Error ? error.message : "LinkedIn sync could not complete.");
+      setSocialFeedback(error instanceof Error ? error.message : "Social auto-sync could not complete.");
     } finally {
-      setLinkedInRefreshing(false);
+      setSocialRefreshing(false);
     }
   }
   type LeaderboardKey = "views" | "clicks" | "shares" | "saves" | "engagement" | "follows" | "visits" | "signups" | "bookings";
@@ -420,12 +404,12 @@ export default function SocialIntelligenceBoard({
             </div>
           ) : null}
           <MetaPublishedContentPanel posts={snapshot.posts} sync={snapshot.metaSync}
-            connections={snapshot.connections} publishedChannelCounts={snapshot.publishedChannelCounts}
+            connections={snapshot.connections} autoSync={snapshot.autoSync}
+            publishedChannelCounts={snapshot.publishedChannelCounts}
             selectedPlatform={snapshot.platform} onSelectPlatform={(channel) => setFilter("platform", channel)}
             canRefresh={role !== "intern"} canManageLinkedIn={role === "admin"}
-            refreshing={metaRefreshing} feedback={metaFeedback}
-            onRefresh={refreshMetaPosts} onLinkedInRefresh={refreshLinkedInPosts}
-            linkedInRefreshing={linkedInRefreshing} onOpen={(id) => setFilter("post", id)} />
+            refreshing={socialRefreshing} feedback={socialFeedback}
+            onRefresh={refreshAllSocials} onOpen={(id) => setFilter("post", id)} />
           <section className={DESK_SECTION}>
             <h2 className="flex items-center gap-2 text-lg font-black text-[#0F2744]"><Activity size={19} className="text-[#2563EB]" /> Connected channels</h2>
             <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
