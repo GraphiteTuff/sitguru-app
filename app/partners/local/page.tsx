@@ -4,6 +4,7 @@ import {
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { RelatedPartnerPrograms } from "@/components/partners/PartnerProgramLinks";
 import PartnerApplicationForm from "@/components/partners/PartnerApplicationForm";
 import { getHomepagePartnerSpotlight } from "@/lib/partners/homepage-spotlight";
 import { getSpotlightHeadshot } from "@/lib/partners/spotlight-images";
@@ -209,6 +210,7 @@ export default async function LocalPartnersPage({
           <Link href="/contact" className={`mt-5 inline-flex min-h-11 items-center ${textLink}`}>Contact SitGuru about partnering</Link>
         </section>
       </div>
+      <RelatedPartnerPrograms current="/partners/local" />
     </main>
   );
 }

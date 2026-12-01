@@ -14,6 +14,7 @@ export type PartnershipPayload = {
   partnerType: PartnershipPartnerType;
   fullName: string;
   email: string;
+  phone?: string;
   zipCode?: string;
   message: string;
   ambassadorCode?: string;
@@ -91,18 +92,14 @@ export async function submitPartnershipInquiry(
   payload: PartnershipPayload,
 ): Promise<PartnershipSubmitResult> {
   const topic = partnerToTopic(payload.partnerType);
-  const displayName =
-    payload.partnerType === "investor" || payload.partnerType === "partner"
-      ? payload.organization?.trim() || payload.fullName.trim()
-      : payload.fullName.trim();
-
   const response = await fetch("/api/contact", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      fullName: displayName,
+      fullName: payload.fullName.trim() || payload.organization?.trim(),
+      organization: payload.organization?.trim() || undefined,
       email: payload.email.trim(),
-      phone: payload.zipCode?.trim() || undefined,
+      phone: payload.phone?.trim() || payload.zipCode?.trim() || undefined,
       topic,
       programInterest:
         payload.partnerType === "ambassador"
@@ -121,12 +118,12 @@ export async function submitPartnershipInquiry(
   });
 
   const body = await response.json().catch(() => null);
-  if (!response.ok) {
+  if (!response.ok || body?.ok !== true) {
     return {
       success: false,
       error:
         (body && typeof body.error === "string" && body.error) ||
-        `Unable to submit right now (${response.status}).`,
+        "Unable to submit right now. Please try again.",
     };
   }
 

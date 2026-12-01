@@ -194,10 +194,10 @@ export default function AffiliateProgramPage() {
 
           <div className="mt-8 grid w-full max-w-sm gap-3 sm:flex sm:max-w-none">
             <Link
-              href="/signup"
+              href="/partners/affiliates#apply"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-7 py-4 text-base font-black text-white shadow-lg transition hover:bg-emerald-700"
             >
-              Join SitGuru
+              Apply as an affiliate
               <ArrowRight className="h-5 w-5" />
             </Link>
 
@@ -404,10 +404,10 @@ export default function AffiliateProgramPage() {
 
             <div className="grid gap-3">
               <Link
-                href="/signup"
+                href="/partners/affiliates#apply"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-8 py-4 text-center text-base font-black text-white shadow-lg transition hover:bg-emerald-400"
               >
-                Join SitGuru
+                Apply as an affiliate
                 <ArrowRight className="h-5 w-5" />
               </Link>
 

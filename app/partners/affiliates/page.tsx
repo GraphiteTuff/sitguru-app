@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RelatedPartnerPrograms } from "@/components/partners/PartnerProgramLinks";
 import PartnerApplicationForm from "@/components/partners/PartnerApplicationForm";
 
 const audienceSegments = [
@@ -288,7 +289,7 @@ export default function GrowthAffiliatesPage() {
 
       <section
         id="commission-plans"
-        className="border-y border-green-100 bg-white"
+        className="scroll-mt-28 border-y border-green-100 bg-white"
       >
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
           <div className="text-center">
@@ -564,7 +565,7 @@ export default function GrowthAffiliatesPage() {
         </div>
       </section>
 
-      <section id="apply" className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
+      <section id="apply" className="scroll-mt-28 mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
         <PartnerApplicationForm
           applicantType="affiliate"
           title="Join as a growth affiliate"
@@ -586,6 +587,7 @@ export default function GrowthAffiliatesPage() {
           submitLabel="Apply as Affiliate"
         />
       </section>
+      <RelatedPartnerPrograms current="/partners/affiliates" />
     </main>
   );
 }

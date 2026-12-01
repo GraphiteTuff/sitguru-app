@@ -7,6 +7,7 @@ export const runtime = "nodejs";
 
 type ContactPayload = {
   fullName?: string;
+  organization?: string;
   email?: string;
   phone?: string;
   topic?: string;
@@ -363,6 +364,7 @@ export async function POST(request: Request) {
   }
 
   const fullName = truncate(cleanText(payload.fullName), 120);
+  const organization = truncate(cleanText(payload.organization), 160);
   const email = truncate(cleanText(payload.email).toLowerCase(), 180);
   const phone = truncate(cleanText(payload.phone), 40);
   const topic = normalizeTopic(cleanText(payload.topic));
@@ -392,6 +394,7 @@ export async function POST(request: Request) {
 
   const normalizedPayload: NormalizedContactPayload = {
     fullName,
+    organization,
     email,
     phone,
     topic,
@@ -414,13 +417,23 @@ export async function POST(request: Request) {
   const contactInsert = await tryInsert("contact_submissions", row);
   insertResults.push(contactInsert);
 
+  const isNetworkInquiry = topic === "partners" || topic === "ambassadors" || topic === "investors";
   if (!contactInsert.ok) {
-    const fallbackInsert = await tryInsert("network_partner_leads", {
-      ...row,
-      lead_type: row.inquiry_type,
-      company_name: null,
-      contact_name: fullName || null,
-    });
+    const fallbackInsert = await tryInsert("network_partner_leads", isNetworkInquiry
+      ? {
+          business_name: organization || fullName,
+          contact_name: fullName,
+          contact_email: email,
+          contact_phone: phone || null,
+          category: programInterest || row.inquiry_type,
+          notes: `${message}\n\nSource: ${source}`,
+        }
+      : {
+          ...row,
+          lead_type: row.inquiry_type,
+          company_name: null,
+          contact_name: fullName || null,
+        });
     insertResults.push(fallbackInsert);
   }
 
@@ -433,6 +446,11 @@ export async function POST(request: Request) {
       body: message,
       message_type: row.inquiry_type,
       topic: row.subject,
+      ...(isNetworkInquiry ? {
+        sender_name_snapshot: fullName,
+        sender_email_snapshot: email,
+        sender_phone_snapshot: phone || null,
+      } : {}),
       status: "new",
       is_read: false,
       created_at: new Date().toISOString(),

@@ -4,7 +4,7 @@ import PartnersLandingPage from "@/components/partners/PartnersLandingPage";
 export const metadata: Metadata = {
   title: "Partner with SitGuru | SitGuru Partner Network",
   description:
-    "Partner with SitGuru as a local pet business, wellness pro, community group, brand, or investor. Local stores, groomers, daycares, and more are welcome — not only pet wellness.",
+    "Explore SitGuru’s local, national, affiliate, and ambassador programs, or send an inquiry about working together.",
   alternates: {
     canonical: "/partners",
   },
