@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Camera, ExternalLink, MessageSquareText, Music2, RefreshCw, Video } from "lucide-react";
 import type { SocialConnectorStatus } from "@/lib/growth-center-v2/types";
 import type { MetaPublishedSync, SocialChannel, SocialPost } from "@/lib/social-intelligence/types";
@@ -89,6 +90,7 @@ export default function MetaPublishedContentPanel({
   onSelectPlatform: (platform: SocialChannel | "all") => void;
   onOpen: (id: string) => void;
 }) {
+  const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const latest = [...posts]
     .sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""))
     .slice(0, 9);
@@ -193,9 +195,12 @@ export default function MetaPublishedContentPanel({
                     <span>{compact(post.metrics.comments)} comments</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => onOpen(post.id)}
-                      className="inline-flex min-h-10 items-center rounded-xl border border-[#D1EADD] bg-[#F0FDF4] px-3 py-2 text-xs font-black text-[#0D5C3A] hover:bg-[#DCFCE7]">
-                      View insights
+                    <button type="button"
+                      onClick={() => setExpandedPostId((current) => current === post.id ? null : post.id)}
+                      aria-expanded={expandedPostId === post.id}
+                      aria-controls={"sitguru-post-insights-" + post.id}
+                      className="inline-flex min-h-10 items-center rounded-xl border border-[#D1EADD] bg-[#F0FDF4] px-3 py-2 text-xs font-black text-[#0D5C3A] hover:bg-[#DCFCE7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D5C3A]">
+                      {expandedPostId === post.id ? "Hide insights" : "View insights"}
                     </button>
                     {post.publishedUrl.startsWith("https://") ? (
                       <a href={post.publishedUrl} target="_blank" rel="noopener noreferrer"
@@ -204,6 +209,46 @@ export default function MetaPublishedContentPanel({
                       </a>
                     ) : null}
                   </div>
+                  {expandedPostId === post.id ? (
+                    <section id={"sitguru-post-insights-" + post.id}
+                      aria-label={platform.label + " post insights"}
+                      className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+                      <div>
+                        <p className="text-xs font-black text-[#0F2744]">Verified post insights</p>
+                        <p className="mt-1 text-[11px] leading-4 text-slate-600">
+                          {post.metrics.capturedAt
+                            ? "Provider snapshot: " + new Date(post.metrics.capturedAt).toLocaleString("en-US")
+                            : "No provider metrics have been captured for this post yet."}
+                        </p>
+                      </div>
+                      <dl className="grid grid-cols-2 gap-2">
+                        {([
+                          ["Views", post.metrics.views],
+                          ["Reach", post.metrics.reach],
+                          ["Likes", post.metrics.likes],
+                          ["Comments", post.metrics.comments],
+                          ["Shares", post.metrics.shares],
+                          ["Saves", post.metrics.saves],
+                          ["Follows", post.metrics.follows],
+                        ] as const).map(([label, value]) => (
+                          <div key={label} className="rounded-lg border border-emerald-100 bg-white px-2.5 py-2">
+                            <dt className="text-[11px] font-semibold text-slate-600">{label}</dt>
+                            <dd className="text-sm font-black tabular-nums text-[#0F2744]">
+                              {value === null ? "Unavailable" : value.toLocaleString("en-US")}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <p className="text-[11px] leading-4 text-slate-600">
+                        Unavailable means the connected provider did not supply a verified value. It does not mean zero.
+                        Views and reach are different metrics, and platform numbers are not SitGuru bookings.
+                      </p>
+                      <button type="button" onClick={() => onOpen(post.id)}
+                        className="inline-flex min-h-10 items-center rounded-lg border border-[#CFE5D7] bg-white px-3 py-2 text-xs font-black text-[#0D5C3A] hover:bg-[#DCFCE7]">
+                        Open detailed report <ExternalLink size={13} className="ml-1" aria-hidden="true" />
+                      </button>
+                    </section>
+                  ) : null}
                 </div>
               </article>
             );
