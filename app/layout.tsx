@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
+import { SITGURU_OFFICIAL_SOCIAL_LINKS } from "@/lib/chat/sitguru-social";
 
 import "./globals.css";
 import CrispWidget from "@/components/CrispWidget";
@@ -103,6 +104,7 @@ const organizationSchema = {
   alternateName: ["Sit Guru", "SitGuru Pet Care"],
   url: "https://www.sitguru.com",
   logo: "https://www.sitguru.com/apple-touch-icon.png",
+  sameAs: SITGURU_OFFICIAL_SOCIAL_LINKS.map((social) => social.href),
   description:
     "SitGuru helps Pet Parents find trusted local Gurus for walks, sitting, boarding, training, and more.",
 };
