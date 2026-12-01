@@ -51,7 +51,7 @@ function postStatus(
     text: "Connection needs review", tone: "warning",
     detail: "Connection data is unavailable or stale. Post importing is not verified.",
   };
-  if (channel === "linkedin" && connector?.status !== "connected") return {
+  if (channel === "linkedin") return {
     text: "Connect LinkedIn", tone: "neutral",
     detail: "LinkedIn Company Page authorization and approved Community Management API access are required for official imports.",
   };
