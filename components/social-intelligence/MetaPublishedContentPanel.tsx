@@ -150,7 +150,7 @@ export default function MetaPublishedContentPanel({
       </div>
       {!linkedInConnected && canManageLinkedIn ? (
         <div className="border-b border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs font-semibold leading-5 text-[#0F2744] sm:px-5">
-          <strong>LinkedIn API authorization pending:</strong> SitGuru's Company Page and OAuth redirect are configured.
+          <strong>LinkedIn API authorization pending:</strong> SitGuru&apos;s Company Page and OAuth redirect are configured.
           The submitted Community Management API application must be approved and the organization-read scope granted before
           you select Connect LinkedIn. Automatic checks will mark LinkedIn as awaiting approval instead of inventing metrics.
           <a href="https://www.linkedin.com/developers/apps" target="_blank" rel="noopener noreferrer"
