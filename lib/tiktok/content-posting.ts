@@ -4,7 +4,7 @@
  * All calls are initiated by a superuser-approved Content Studio action.
  */
 const TIKTOK_INBOX_VIDEO_INIT = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/";
-export const TIKTOK_DRAFT_VIDEO_LIMIT = 25 * 1024 * 1024;
+export const TIKTOK_DRAFT_VIDEO_LIMIT = 50 * 1024 * 1024;
 
 type TikTokInboxResponse = {
   data?: { publish_id?: unknown; upload_url?: unknown };
@@ -55,7 +55,7 @@ export async function uploadApprovedVideoToTikTokDraft(input: {
     throw new Error("TikTok drafts require a supported video file.");
   }
   if (bytes.byteLength < 12 || bytes.byteLength > TIKTOK_DRAFT_VIDEO_LIMIT) {
-    throw new Error("TikTok draft videos must be no larger than 25 MB.");
+    throw new Error("TikTok draft videos must be no larger than 50 MB.");
   }
 
   const start = await fetch(TIKTOK_INBOX_VIDEO_INIT, {
@@ -84,7 +84,7 @@ export async function uploadApprovedVideoToTikTokDraft(input: {
   }
   const uploadUrl = tiktokDraftUploadDestination(response.data.upload_url);
 
-  // The existing private Content Studio bucket caps creative files at 25 MB.
+  // The private Content Studio staging bucket supports draft creative files up to 50 MB.
   // A single final chunk is permitted below TikTok's 64 MB chunk ceiling.
   const body = new Uint8Array(bytes.byteLength);
   body.set(bytes);
