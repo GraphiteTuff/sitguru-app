@@ -81,7 +81,7 @@ export function ContentCreativeField({ initial }: { initial?: CreativeValue | nu
         }}
       >
         <span className="text-sm font-black text-slate-800">{busy ? "Uploading…" : "Drop a graphic or video, or browse"}</span>
-        <span className="mt-1 text-xs font-semibold text-slate-500">PNG, JPG, WEBP, GIF, MP4, WEBM, or MOV. Up to 25MB. Private to your team.</span>
+        <span className="mt-1 text-xs font-semibold text-slate-500">PNG, JPG, WEBP, GIF, MP4, WEBM, or MOV. Up to 50MB. Private to your team.</span>
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
