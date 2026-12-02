@@ -106,7 +106,7 @@ export async function sendApprovedTikTokVideoDraft(formData: FormData) {
     returnToStudio("error", "The approved video could not be retrieved.", contentId);
   }
   if (downloaded.data.size < 12 || downloaded.data.size > TIKTOK_DRAFT_VIDEO_LIMIT) {
-    returnToStudio("error", "The approved video must be 25 MB or smaller.", contentId);
+    returnToStudio("error", "The approved video must be 50 MB or smaller.", contentId);
   }
   const videoBytes = new Uint8Array(await downloaded.data.arrayBuffer());
   const mime = String(row.creative_mime);
