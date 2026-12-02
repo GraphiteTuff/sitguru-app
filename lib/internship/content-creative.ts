@@ -1,5 +1,5 @@
 export const CONTENT_DRAFT_BUCKET = "sitguru-content-drafts";
-export const CONTENT_CREATIVE_LIMIT = 25 * 1024 * 1024;
+export const CONTENT_CREATIVE_LIMIT = 50 * 1024 * 1024;
 export const CONTENT_CREATIVE_DIRECT_LIMIT = 4 * 1024 * 1024;
 
 const EXT_MIME: Record<string, string> = {
@@ -16,7 +16,7 @@ const EXT_MIME: Record<string, string> = {
 export function assessContentCreative(file: { name?: string | null; type?: string | null; size?: number | null }) {
   const size = Number(file.size || 0);
   if (size <= 0) return { ok: false as const, error: "Choose a graphic or video." };
-  if (size > CONTENT_CREATIVE_LIMIT) return { ok: false as const, error: "Files must be 25MB or smaller." };
+  if (size > CONTENT_CREATIVE_LIMIT) return { ok: false as const, error: "Files must be 50MB or smaller." };
   const ext = String(file.name || "").split(".").pop()?.toLowerCase() || "";
   const mime = EXT_MIME[ext];
   if (!mime) return { ok: false as const, error: "Use a PNG, JPG, WEBP, GIF, MP4, WEBM, or MOV file." };
