@@ -80,9 +80,16 @@ export default async function AffiliateIntakeWorkspace({ portal, searchParams }:
     </section>
   ) : null;
 
+  const workspaceHeading = (
+    <section aria-labelledby="affiliate-workspace-heading" data-brand-green className="rounded-3xl bg-[#083b2e] p-6 text-white sm:p-9">
+      <h1 id="affiliate-workspace-heading" className="text-3xl font-black !text-white sm:text-4xl">Affiliate &amp; Publisher Program</h1>
+      <p className="mt-2 text-emerald-50">Research prospects and review applications.</p>
+    </section>
+  );
+
   if (!controls.internal_visibility) {
     return <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 text-slate-950">
-      <h1 className="text-3xl font-black">Affiliate &amp; Publisher Program</h1>
+      {workspaceHeading}
       {result && <p role="status">{result}</p>}
       {programControls}
     </div>;
@@ -119,10 +126,7 @@ export default async function AffiliateIntakeWorkspace({ portal, searchParams }:
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 text-slate-950 sm:px-6">
-      <header className="rounded-3xl bg-emerald-950 p-6 text-white sm:p-9">
-        <h1 className="text-3xl font-black !text-white sm:text-4xl">Affiliate &amp; Publisher Program</h1>
-        <p className="mt-2 text-emerald-50">Research prospects and review applications.</p>
-      </header>
+      {workspaceHeading}
       {result && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-emerald-950">{result}</p>}
       <div className="grid grid-cols-2 gap-3">
         <div className={panelClass}><p>Prospective affiliates</p><p className="text-3xl font-black">{prospects.count}</p></div>
