@@ -37,6 +37,15 @@ export function previewEnvironmentError(env) {
 // Vercel builds the production source branch as both Production and Preview.
 // Feature branches always require the isolated Preview configuration.
 export function deploymentEnvironmentError(env) {
+  // Staging-only TikTok QA pilot. This permits a pinned feature branch to
+  // build as Production inside the dedicated staging project, never sitguru_main.
+  if (
+    env.VERCEL_GIT_COMMIT_REF === "feature/tiktok-staging-50mb-drafts-20261201" &&
+    env.VERCEL_ENV === "production" &&
+    env.VERCEL_PROJECT_ID === "prj_4qjP5ZSpmdYpDq0vcwlitl5h8VWW" &&
+    env.SITGURU_ISOLATED_STAGING === "true" &&
+    env.NEXT_PUBLIC_SUPABASE_URL === "https://ehdvngkqddttcwhjubwu.supabase.co"
+  ) return null;
   if (env.VERCEL_GIT_COMMIT_REF === "sitguru-main" && (env.VERCEL_ENV === "production" || env.VERCEL_ENV === "preview")) return null;
   if (stagingBranches.includes(env.VERCEL_GIT_COMMIT_REF)) return previewEnvironmentError(env);
   return "Only the production source branch or an isolated feature Preview can build.";
