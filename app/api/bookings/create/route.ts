@@ -693,8 +693,8 @@ export async function POST(req: NextRequest) {
         `Guru: ${resolvedGuruName}`,
         resolvedGuruAvatarUrl ? `Guru avatar URL: ${resolvedGuruAvatarUrl}` : "",
         resolvedPetPhotoUrl ? `Pet photo URL: ${resolvedPetPhotoUrl}` : "",
-        `SitGuru marketplace fee estimate: ${marketplaceFeePercent}%`,
-        `SitGuru marketplace fee amount: $${marketplaceFee.toFixed(2)}`,
+        `Marketplace Support estimate: ${marketplaceFeePercent}%`,
+        `Marketplace Support amount: $${marketplaceFee.toFixed(2)}`,
         tipAmount > 0
           ? `Guru tip selected: $${tipAmount.toFixed(2)}. 100% of the tip goes directly to the Guru.`
           : "",

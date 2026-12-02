@@ -310,7 +310,7 @@ export const ROGUE_PUBLIC_MARKETING_FAQS: readonly MarketingFaqEntry[] = [
       "are tips taxed",
     ],
     answer:
-      "Card checkout may add sales tax on the service and SitGuru fee based on the care address. Optional tips are not taxed. [[cta:parent]]",
+      "Card checkout may add sales tax on the service and Marketplace Support based on the care address. Optional tips are not taxed. [[cta:parent]]",
   },
   {
     question: "What is PawReport Live?",

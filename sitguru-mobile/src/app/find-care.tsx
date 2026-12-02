@@ -2511,7 +2511,7 @@ function FiltersSheet({
           </View>
           <Text style={styles.sheetGroupNote}>
             Compared against the total you pay, including the{" "}
-            {feeDisclosureLabel} SitGuru fee. Gurus without a published rate are
+            {feeDisclosureLabel} Marketplace Support. Gurus without a published rate are
             hidden while a price cap is set.
           </Text>
         </View>
@@ -4225,7 +4225,7 @@ function getGuruPriceDisplay(
     baseHourly,
     detailLabel: `${formatMoneyAmount(baseHourly)}/hr rate + ${formatFeePercent(
       feePercent,
-    )}% SitGuru fee`,
+    )}% Marketplace Support`,
     feePercent,
     headline: `${formatMoneyAmount(allInHourly)}/hr`,
     isAllIn: true,

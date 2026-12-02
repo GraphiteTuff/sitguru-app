@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { mergeOwnedRoles } from "@/lib/dashboard/role-switch";
 import { shouldProvisionRolesOnCallback } from "@/lib/auth/signup-identity";
+import { claimPublisherSignup } from "@/lib/affiliates/signup-attribution";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -18,6 +19,7 @@ type ProvisionResponse = {
   referralCode?: string | null;
   workspaceReady?: boolean;
   requiresEmailVerification?: boolean;
+  appliedReferral?: { status?: string };
 };
 
 type TrackingContext = {
@@ -743,7 +745,7 @@ export async function GET(request: Request) {
         zipCode,
       });
 
-      await callProvisioningRoute({
+      const provisioning = await callProvisioningRoute({
         requestUrl,
         accessToken,
         userId: user.id,
@@ -756,6 +758,10 @@ export async function GET(request: Request) {
         ambassadorReferralCode,
         source: tracking.source,
       });
+
+      if ((explicitIntent === "pet_parent" || explicitIntent === "both") && provisioning.appliedReferral?.status === "none") {
+        await claimPublisherSignup(user.id);
+      }
 
       await enrichCanonicalReferralEvent({
         userId: user.id,
@@ -793,6 +799,9 @@ export async function GET(request: Request) {
   }
 
   const refreshedDatabaseRedirect = await getDatabaseRedirectPath(user.id);
+  if (refreshedDatabaseRedirect === fallbackRoutes.customerProfile && !getIncomingAmbassadorCode(requestUrl, metadata)) {
+    await claimPublisherSignup(user.id);
+  }
 
   return NextResponse.redirect(
     new URL(

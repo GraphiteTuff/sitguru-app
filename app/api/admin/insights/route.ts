@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminUser } from "@/lib/supabase/admin";
+import { requireAdminUser } from "@/lib/admin/request-access";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

@@ -873,7 +873,7 @@ export default function GuruQuickBookingForm({
             </div>
 
             <div className="flex items-center justify-between gap-4 !text-slate-700">
-              <span>SitGuru platform fee</span>
+              <span>Marketplace Support</span>
               <span className="!text-slate-950">{money(PLATFORM_FEE)}</span>
             </div>
 

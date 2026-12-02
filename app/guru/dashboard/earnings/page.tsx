@@ -1850,7 +1850,7 @@ export default async function GuruDashboardEarningsPage({
             description="Only confirmed payout records" icon={<PiggyBank className="h-5 w-5" />} tone="sky" />
           <StatCard title="Completed care" value={String(completedBookings)}
             description="Eligible booking records" icon={<CheckCircle2 className="h-5 w-5" />} tone="emerald" />
-          <StatCard title="Marketplace support" value={currency(marketplaceSupportTotal)}
+          <StatCard title="Marketplace Support" value={currency(marketplaceSupportTotal)}
             description="Fees recorded on bookings" icon={<BadgeDollarSign className="h-5 w-5" />} tone="slate" />
         </section>
 

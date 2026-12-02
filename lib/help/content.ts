@@ -165,7 +165,7 @@ export const billingFaqs: HelpFaqItem[] = [
   {
     question: "Does SitGuru collect sales tax?",
     answer:
-      "Yes on card checkout. SitGuru collects sales tax on the service and SitGuru fee in states that tax pet-care marketplace bookings, including Minnesota. Gurus list rates without tax and do not file that sales tax. Optional tips are not taxed. Gurus still handle their own income taxes.",
+      "Yes on card checkout. SitGuru collects sales tax on the service and Marketplace Support in states that tax pet-care marketplace bookings, including Minnesota. Gurus list rates without tax and do not file that sales tax. Optional tips are not taxed. Gurus still handle their own income taxes.",
   },
   {
     question: "How do credits, promo codes, and gift cards work?",
@@ -196,7 +196,7 @@ export const paymentFlows: HelpStepBlock[] = [
     steps: [
       "Choose a Guru from SitGuru search or a Guru profile.",
       "Select the service, dates, pet, care location, notes, and any available pricing options.",
-      "Review the SitGuru checkout summary before payment, including service subtotal, SitGuru fees when applicable, sales tax when it applies, credits, promo codes, gift cards, and optional Guru tip.",
+      "Review the SitGuru checkout summary before payment, including service subtotal, Marketplace Support when applicable, sales tax when it applies, credits, promo codes, gift cards, and optional Guru tip.",
       "Pay through SitGuru checkout only using Stripe, PayPal, Apple Pay, Google Pay, Venmo, Plaid, or other methods SitGuru shows — plus credits or promo codes when available.",
       "Return to your Pet Parent dashboard for booking status, receipts, messages, live PawReport tracking, instant potty push alerts, and the automated email report when the walk ends.",
     ],

@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizePublisherCode } from "@/lib/affiliates/links";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export type PublicReferral = {
@@ -25,7 +26,7 @@ type CodeRow = {
 
 export async function resolvePublicReferral(raw: string): Promise<PublicReferral | null> {
   const value = String(raw || "").trim();
-  if (!safeCode(value)) return null;
+  if (!safeCode(value) || normalizePublisherCode(value)) return null;
 
   const columns = "id, code, slug, owner_type, partner_id, ambassador_id, owner_name, status";
   const { data: codeMatch } = await supabaseAdmin

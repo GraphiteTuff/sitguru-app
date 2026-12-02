@@ -1,11 +1,16 @@
 import Link from "next/link";
 
-export const partnerPrograms = [
+const partnerPrograms = [
   { href: "/partners/local", title: "Local Partner Program", description: "For pet businesses, wellness providers, rescues, and neighborhood organizations." },
   { href: "/partners/national", title: "National & Brand Partners", description: "For brands and multi-location organizations exploring larger campaigns or sponsorships." },
-  { href: "/partners/affiliates", title: "Affiliate Program", description: "For creators, publishers, and promotional partners with an audience." },
   { href: "/partners/ambassadors", title: "Ambassador Program", description: "For Gurus, students, and community advocates who want to represent SitGuru." },
 ] as const;
+
+const affiliateProgram = { href: "/affiliates", title: "Affiliate & Publisher Program", description: "For pet directories, publishers, creators, and businesses with a relevant audience." };
+
+export function getPartnerPrograms(showAffiliateEnrollment: boolean) {
+  return showAffiliateEnrollment ? [...partnerPrograms, affiliateProgram] : partnerPrograms;
+}
 
 export function RelatedPartnerPrograms({ current }: { current: string }) {
   return (

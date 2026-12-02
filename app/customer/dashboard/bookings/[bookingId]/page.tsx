@@ -1124,7 +1124,7 @@ export default async function CustomerBookingDetailsPage({ params }: PageProps) 
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-3">
-                    <span className="text-sm font-semibold text-slate-500">Marketplace fee</span>
+                    <span className="text-sm font-semibold text-slate-500">Marketplace Support</span>
                     <span className="text-sm font-black text-slate-950">
                       {formatMoneyOrPending(fee, "Pending")}
                     </span>
@@ -1160,8 +1160,7 @@ export default async function CustomerBookingDetailsPage({ params }: PageProps) 
                   <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
                     <p className="text-sm font-black text-amber-900">Payment amount not attached yet</p>
                     <p className="mt-1 text-sm leading-6 text-amber-800">
-                      This booking needs the checkout flow or Stripe webhook to save the customer total,
-                      marketplace fee, tip, and Guru payout back to the booking row.
+                      Your payment breakdown will appear here once checkout confirms your total, Marketplace Support, and tip.
                     </p>
                   </div>
                 ) : null}

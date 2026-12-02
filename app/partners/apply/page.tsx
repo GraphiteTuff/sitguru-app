@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import PartnerInquiryPage from "@/components/partners/PartnerInquiryPage";
+import { getAffiliatePublisherControls } from "@/lib/affiliates/program";
 
 export const metadata: Metadata = {
   title: "Partnership Inquiry | SitGuru",
-  description: "Tell SitGuru about your organization and your partnership, affiliate, or ambassador goals.",
+  description: "Tell SitGuru about your organization and how you’d like to work together.",
 };
 
 export default async function PartnerApplyPage({
@@ -11,9 +12,10 @@ export default async function PartnerApplyPage({
 }: {
   searchParams: Promise<{ intent?: string | string[]; source?: string | string[] }>;
 }) {
-  const { intent, source } = await searchParams;
+  const [{ intent, source }, controls] = await Promise.all([searchParams, getAffiliatePublisherControls()]);
   return (
     <PartnerInquiryPage
+      showAffiliateEnrollment={controls.public_visibility && controls.public_enrollment}
       intent={typeof intent === "string" ? intent : undefined}
       source={typeof source === "string" && /^[a-z0-9_]{1,60}$/.test(source) ? source : undefined}
     />

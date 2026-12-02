@@ -304,7 +304,7 @@ export const INTERN_SITGURU_FEATURES: InternGlossaryTerm[] = [
   {
     label: "Bookings stay on SitGuru",
     meaning:
-      "Pet Parents request and pay on SitGuru. Stripe processes the payment. SitGuru applies the marketplace fee. Gurus receive payouts in Earnings after they complete Stripe. Interns never take payment off-platform and never collect card numbers.",
+      "Pet Parents request and pay on SitGuru. Stripe processes the payment. Marketplace Support helps keep SitGuru running. Gurus receive payouts in Earnings after they complete Stripe. Interns never take payment off-platform and never collect card numbers.",
   },
 ];
 

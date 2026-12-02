@@ -1,18 +1,20 @@
 // Pure policy shared by Vercel's ignored-build step and its pre-build guard.
 // Vercel: exit 0 skips a build; exit 1 allows it. Never reuse for production.
 const internshipBranch = "feature/growth-playbook-workspace";
+const affiliateBranch = "feature/affiliate-publisher-program";
 const communityBranch = "feature/sitguru3-manager-community";
-const internshipStagingRef = "ehdvngkqddttcwhjubwu";
+const stagingRef = "ehdvngkqddttcwhjubwu";
+const stagingBranches = [internshipBranch, affiliateBranch];
 
 export function previewEnvironmentError(env) {
   if (env.VERCEL_ENV !== "preview") return "This configuration only supports Preview deployments.";
-  if (![communityBranch, internshipBranch].includes(env.VERCEL_GIT_COMMIT_REF)) return "Preview is restricted to an approved SitGuru feature branch.";
+  if (![communityBranch, ...stagingBranches].includes(env.VERCEL_GIT_COMMIT_REF)) return "Preview is restricted to an approved SitGuru feature branch.";
   if (env.SITGURU_ENABLE_SAFE_PREVIEW !== "true") return "Safe Preview has not been explicitly enabled.";
   if (env.SITGURU_ISOLATED_BACKEND !== "true") return "An isolated backend is required.";
   let url;
   try { url = new URL(env.NEXT_PUBLIC_SUPABASE_URL || ""); } catch { return "An isolated Supabase URL is required."; }
   const ref = env.SITGURU_PREVIEW_SUPABASE_REF || "";
-  if (env.VERCEL_GIT_COMMIT_REF === internshipBranch && (ref !== internshipStagingRef ||
+  if (stagingBranches.includes(env.VERCEL_GIT_COMMIT_REF) && (ref !== stagingRef ||
     !env.SITGURU_PREVIEW_RELEASE_SHA || env.SITGURU_PREVIEW_RELEASE_SHA !== env.VERCEL_GIT_COMMIT_SHA)) {
     return "Preview requires SitGuru Staging and an explicitly approved release SHA.";
   }
@@ -32,12 +34,10 @@ export function previewEnvironmentError(env) {
   return null;
 }
 
-// sitguru-main is the production source branch. Vercel currently starts that
-// branch with VERCEL_ENV=preview as well as production; both must build so
-// www.sitguru.com can be updated. Every other branch still has to pass the
-// isolated Preview policy.
+// Vercel builds the production source branch as both Production and Preview.
+// Feature branches always require the isolated Preview configuration.
 export function deploymentEnvironmentError(env) {
   if (env.VERCEL_GIT_COMMIT_REF === "sitguru-main" && (env.VERCEL_ENV === "production" || env.VERCEL_ENV === "preview")) return null;
-  if (env.VERCEL_GIT_COMMIT_REF === internshipBranch) return previewEnvironmentError(env);
+  if (stagingBranches.includes(env.VERCEL_GIT_COMMIT_REF)) return previewEnvironmentError(env);
   return "Only the production source branch or an isolated feature Preview can build.";
 }

@@ -1667,9 +1667,9 @@ export async function POST(req: NextRequest) {
           unit_amount: sitguruFeeCents,
           tax_behavior: "exclusive",
           product_data: {
-            name: "SitGuru Service Fee",
+            name: "Marketplace Support",
             description:
-              "Marketplace support, secure payments, care tools, customer support, and safety-focused platform features.",
+              "Supports secure payments, booking tools, and help when you need it.",
             tax_code: SITGURU_STRIPE_TAX_CODE,
           },
         },
@@ -1776,7 +1776,7 @@ export async function POST(req: NextRequest) {
         ? "booking_care_address"
         : "checkout_collected",
       customer_fee_message:
-        "SitGuru keeps marketplace fees lower than many major care platforms.",
+        "Marketplace Support helps keep SitGuru running so you can find and book care.",
       tip_message: "100% of your tip goes directly to your Guru.",
     };
 
@@ -1905,7 +1905,7 @@ export async function POST(req: NextRequest) {
           careState: bookingCareState,
           careLocalityName: bookingCareLocalityName,
           customerFeeMessage:
-            "SitGuru keeps marketplace fees lower than many major care platforms.",
+            "Marketplace Support helps keep SitGuru running so you can find and book care.",
           tipMessage: "100% of your tip goes directly to your Guru.",
         },
       });
@@ -2031,7 +2031,7 @@ export async function POST(req: NextRequest) {
         careState: bookingCareState,
         careLocalityName: bookingCareLocalityName,
         customerFeeMessage:
-          "SitGuru keeps marketplace fees lower than many major care platforms.",
+          "Marketplace Support helps keep SitGuru running so you can find and book care.",
         tipMessage: "100% of your tip goes directly to your Guru.",
       },
     });

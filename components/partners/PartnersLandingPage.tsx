@@ -26,7 +26,7 @@ import {
 import { AIScoutCompanion } from "@/components/officers/AIScoutCompanion";
 import type { CompanionLayoutMode } from "@/lib/companions/bot-config";
 import { submitPartnershipInquiry } from "@/lib/contact/partner-api";
-import { partnerPrograms } from "./PartnerProgramLinks";
+import { getPartnerPrograms } from "./PartnerProgramLinks";
 
 const BRAND = "#0D5C3A";
 
@@ -134,7 +134,7 @@ function fieldClass(hasError: boolean) {
   ].join(" ");
 }
 
-export default function PartnersLandingPage() {
+export default function PartnersLandingPage({ showAffiliateEnrollment }: { showAffiliateEnrollment: boolean }) {
   const [track, setTrack] = useState<PartnerTrack>("local");
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -251,7 +251,7 @@ export default function PartnersLandingPage() {
             <p className="text-sm font-extrabold tracking-[0.16em] text-[#d3f4a9] uppercase">SitGuru Partner Network</p>
             <h1 className="mt-4! text-4xl! leading-[1.06]! tracking-[-0.045em]! text-balance text-white! sm:text-5xl! xl:text-6xl!">Grow with SitGuru</h1>
             <p className="mt-5! max-w-xl text-lg leading-8 text-emerald-50">
-              Help more pet families find trusted care through local referrals, brand campaigns, affiliate content, or community outreach.
+              Help more pet families find trusted care through local referrals, brand campaigns, and community outreach.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="#partner-programs" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#d3f4a9] px-5 py-3 text-base font-bold text-[#113c28] hover:bg-[#e1fac5]">Explore programs</Link>
@@ -269,7 +269,7 @@ export default function PartnersLandingPage() {
         <section id="partner-programs" aria-labelledby="partner-programs-title" className="scroll-mt-28">
           <h2 id="partner-programs-title" className="text-3xl! font-black! tracking-tight! text-[#092e24]! sm:text-4xl!">Find the right program</h2>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-            {partnerPrograms.map(program => (
+            {getPartnerPrograms(showAffiliateEnrollment).map(program => (
               <li key={program.href} className="rounded-2xl border border-[#d5e7dc] bg-white p-5 sm:p-6">
                 <h3 className="text-xl! font-extrabold! text-[#092e24]!">
                   <Link href={program.href} className="underline! decoration-[#86b39b] underline-offset-4 hover:text-[#0D5C3A]">{program.title}</Link>

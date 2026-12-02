@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 
-import { requireAdminUser } from "@/lib/supabase/admin";
+import { requireAdminUser } from "@/lib/admin/request-access";
 import { mergeAdminBcc } from "@/lib/email/admin-bcc";
 
 export const dynamic = "force-dynamic";

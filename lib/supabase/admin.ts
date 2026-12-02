@@ -8,7 +8,6 @@
  */
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { isHardcodedSuperUserEmail } from "@/lib/admin/super-users";
 
 export function createSupabaseAdminClient(): SupabaseClient {
   if (typeof window !== "undefined") {
@@ -67,50 +66,6 @@ export function getBearerToken(request: Request) {
   }
 
   return authHeader.replace("Bearer ", "").trim();
-}
-
-export async function requireAdminUser(request: Request) {
-  const accessToken = getBearerToken(request);
-
-  if (!accessToken) {
-    throw new Error("Missing authorization token.");
-  }
-
-  const supabaseAdminClient = createSupabaseAdminClient();
-
-  const {
-    data: { user },
-    error: userError,
-  } = await supabaseAdminClient.auth.getUser(accessToken);
-
-  if (userError || !user) {
-    throw new Error("Unable to verify your account.");
-  }
-
-  const { data: profile, error: profileError } = await supabaseAdminClient
-    .from("profiles")
-    .select("id, role, account_status")
-    .eq("id", user.id)
-    .single();
-
-  if (profileError || !profile) {
-    throw new Error("Unable to verify admin profile.");
-  }
-
-  const role = String(profile.role || "").trim().toLowerCase();
-  if (role !== "admin" && role !== "super_admin" && !isHardcodedSuperUserEmail(user.email)) {
-    throw new Error("Admin access required.");
-  }
-
-  if (profile.account_status && profile.account_status !== "active") {
-    throw new Error("Admin account is not active.");
-  }
-
-  return {
-    supabaseAdmin: supabaseAdminClient,
-    adminUser: user,
-    adminProfile: profile,
-  };
 }
 
 export async function requireAuthenticatedUser(request: Request) {

@@ -10,7 +10,6 @@ import {
   GraduationCap,
   Handshake,
   HeartHandshake,
-  Megaphone,
   PawPrint,
   Send,
   ShieldCheck,
@@ -24,7 +23,6 @@ import { submitPartnershipInquiry } from "@/lib/contact/partner-api";
 
 const interestTypes = [
   "Partner Network",
-  "Affiliate Program",
   "Ambassador Program",
   "Veterinary / Pet Care Partner",
   "Pet Store / Pet Retail",
@@ -51,7 +49,6 @@ const organizationTypes = [
   "Military / veteran organization",
   "Brand / business",
   "Creator / influencer / blogger",
-  "Affiliate / promotional partner",
   "Individual ambassador",
   "Other",
 ];
@@ -77,12 +74,6 @@ const partnerPathways = [
     description:
       "For organizations, pet care businesses, schools, nonprofits, local businesses, national brands, and community groups.",
     icon: <Handshake size={24} />,
-  },
-  {
-    title: "Affiliate Program",
-    description:
-      "For creators, influencers, bloggers, promotional partners, newsletters, podcasts, and social media channels.",
-    icon: <Megaphone size={24} />,
   },
   {
     title: "Ambassador Program",
@@ -124,7 +115,7 @@ const fitCards = [
     icon: <ShieldCheck size={22} />,
   },
   {
-    title: "Creators & affiliates",
+    title: "Creators & community publishers",
     description:
       "Promote SitGuru through content, campaigns, referrals, promo opportunities, and audience reach.",
     icon: <UsersRound size={22} />,
@@ -248,7 +239,7 @@ function TextArea({
   );
 }
 
-export default function PartnerInquiryPage({ intent, source }: { intent?: string; source?: string }) {
+export default function PartnerInquiryPage({ intent, source, showAffiliateEnrollment }: { intent?: string; source?: string; showAffiliateEnrollment: boolean }) {
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -343,7 +334,7 @@ export default function PartnerInquiryPage({ intent, source }: { intent?: string
 
             <div className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-emerald-800">
               <Sparkles size={15} />
-              Partner, Affiliate & Ambassador Interest
+              Partner and Ambassador Inquiries
             </div>
 
             <h1 className="mt-6 text-4xl font-black tracking-tight text-slate-950 sm:text-6xl">
@@ -354,13 +345,16 @@ export default function PartnerInquiryPage({ intent, source }: { intent?: string
             <p className="mt-6 max-w-3xl text-lg font-semibold leading-8 text-slate-600">
               Tell us how you want to connect with SitGuru. This inquiry flow is
               for organizations, veterinarians, pet stores, schools, nonprofits,
-              workforce groups, local and national brands, affiliates, creators,
+              workforce groups, local and national brands, creators,
               and ambassadors.
             </p>
 
             <Link href="#inquiry-form" className="mt-7 inline-flex min-h-12 w-fit items-center rounded-xl bg-[#0D5C3A] px-5 py-3 text-base font-bold text-white hover:bg-[#09482d]">
               Start your inquiry
             </Link>
+            {showAffiliateEnrollment && (
+              <Link href="/affiliates/apply" className="mt-2 inline-flex min-h-11 w-fit items-center font-bold text-emerald-900 underline underline-offset-4">Apply to the Affiliate &amp; Publisher Program</Link>
+            )}
           </div>
 
           <div className="relative">
@@ -397,7 +391,7 @@ export default function PartnerInquiryPage({ intent, source }: { intent?: string
                 <div className="grid gap-3 p-5 sm:grid-cols-2">
                   {[
                     ["Organizations", "Partner through community or business reach"],
-                    ["Affiliates", "Promote through content and campaigns"],
+                    ["Creators", "Explore content and community collaborations"],
                     ["Ambassadors", "Represent SitGuru through trusted circles"],
                     ["Pet care", "Connect pet parents with trusted resources"],
                   ].map(([title, description]) => (
@@ -438,7 +432,7 @@ export default function PartnerInquiryPage({ intent, source }: { intent?: string
 
               <p className="mt-3 text-sm font-semibold leading-6 text-slate-600">
                 SitGuru will review your inquiry and route it toward the right
-                relationship type: partner, affiliate, ambassador, hiring
+                relationship type: partner, ambassador, hiring
                 program, or a combined opportunity.
               </p>
 
@@ -478,7 +472,7 @@ export default function PartnerInquiryPage({ intent, source }: { intent?: string
               <div className="mt-5 space-y-3">
                 {[
                   "SitGuru reviews your interest type and audience.",
-                  "We look at local, national, affiliate, ambassador, or partner fit.",
+                  "We consider which local, national, or ambassador pathway fits your inquiry.",
                   "We follow up with next steps if there is a strong fit.",
                 ].map((item) => (
                   <div key={item} className="flex gap-3">
@@ -649,7 +643,7 @@ export default function PartnerInquiryPage({ intent, source }: { intent?: string
                     <TextArea
                       name="partnershipIdea"
                       value={form.partnershipIdea}
-                      placeholder="Share any ideas for referrals, co-marketing, events, student outreach, pet store campaigns, affiliate content, military/community pathways, or partner growth."
+                      placeholder="Share ideas for referrals, co-marketing, events, student outreach, pet store campaigns, or community initiatives."
                       onChange={(value) => update("partnershipIdea", value)}
                     />
                   </div>
@@ -705,7 +699,7 @@ export default function PartnerInquiryPage({ intent, source }: { intent?: string
             </h2>
             <p className="mt-4 text-base font-semibold leading-7 text-slate-600">
               This inquiry page is intentionally broad so we can support
-              partners, affiliates, ambassadors, and future growth channels
+              partners, ambassadors, and other community initiatives
               without forcing every relationship into the same box.
             </p>
           </div>
@@ -734,15 +728,13 @@ export default function PartnerInquiryPage({ intent, source }: { intent?: string
                   Program clarity
                 </p>
                 <h2 className="mt-3 text-3xl font-black tracking-tight">
-                  Partners collaborate. Affiliates promote. Ambassadors
-                  represent.
+                  Partners collaborate. Ambassadors represent SitGuru.
                 </h2>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 {[
                   ["Partners", "Organizations and businesses"],
-                  ["Affiliates", "Creators and promotional channels"],
                   ["Ambassadors", "People with trusted community reach"],
                 ].map(([title, description]) => (
                   <div
