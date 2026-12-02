@@ -36,6 +36,16 @@ export function isUsablePublicPhotoUrl(url: string | null | undefined) {
   return !PLACEHOLDER_PATTERNS.some((pattern) => lower.includes(pattern));
 }
 
+export function getPublicGuruPhotoUrl(guru: {
+  profile_photo_url?: string | null;
+  photo_url?: string | null;
+  avatar_url?: string | null;
+  image_url?: string | null;
+}) {
+  const candidates = [guru.profile_photo_url, guru.photo_url, guru.avatar_url, guru.image_url];
+  return candidates.find(isUsablePublicPhotoUrl)?.trim() || "";
+}
+
 /** Accepts owner rows or public API items (status may be omitted when already approved). */
 export type GalleryPhotoLike = {
   id: string;

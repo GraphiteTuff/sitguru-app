@@ -4,14 +4,7 @@
  */
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
-
-function firstText(...values: unknown[]) {
-  for (const value of values) {
-    const text = String(value || "").trim();
-    if (text) return text;
-  }
-  return "";
-}
+import { isUsablePublicPhotoUrl } from "@/lib/guru-gallery/universal";
 
 /** Prefer a larger Google profile image when the OAuth URL is a tiny thumb. */
 export function upgradeProviderAvatarUrl(url: string) {
@@ -39,11 +32,13 @@ export async function findAuthMetadataAvatarUrl(userId: string | null | undefine
     if (error || !data?.user) return null;
 
     const metadata = (data.user.user_metadata || {}) as Record<string, unknown>;
-    const raw = firstText(
+    const raw = [
       metadata.avatar_url,
       metadata.picture,
       metadata.profile_photo_url,
       metadata.photo_url,
+    ].find(
+      (value): value is string => typeof value === "string" && isUsablePublicPhotoUrl(value),
     );
 
     if (!raw) return null;

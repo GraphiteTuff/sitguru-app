@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import GuruUniversalGalleryCard from "@/components/guru/GuruUniversalGalleryCard";
 
 const carousel = readFileSync(
   new URL("../../components/guru/GuruPhotoCarousel.tsx", import.meta.url),
@@ -24,6 +27,21 @@ test("Find Care photo carousel stays inside the card and booking links stay outs
   assert.match(search, /GuruUniversalGalleryCard/);
   assert.match(search, /booking_url/);
   assert.doesNotMatch(search, /GuruUniversalGalleryCard[\s\S]{0,400}booking_url/);
+});
+
+test("Find Care shows profile photos or a generic avatar without showing a logo", () => {
+  const renderCard = (primaryUrl?: string) =>
+    renderToStaticMarkup(createElement(GuruUniversalGalleryCard, { altName: "Alex Rivera", primaryUrl }));
+
+  for (const primaryUrl of [undefined, "/images/sitguru-logo-mark.png"]) {
+    const markup = renderCard(primaryUrl);
+    assert.match(markup, /lucide-user-round/);
+    assert.doesNotMatch(markup, /<img\b/);
+  }
+
+  const markup = renderCard("/images/alex.jpg");
+  assert.match(markup, /src="\/images\/alex\.jpg"/);
+  assert.doesNotMatch(markup, /sitguru-logo-mark\.png/);
 });
 
 test("swipe captures the photo button and keeps the other buttons keyboard operable", () => {

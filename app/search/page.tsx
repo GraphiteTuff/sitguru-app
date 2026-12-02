@@ -23,6 +23,7 @@ import { trackEvent } from "@/lib/analytics/track";
 import { SEARCH_SERVICE_OPTIONS } from "@/lib/search/service-options";
 import { supabase } from "@/lib/supabase";
 import { isRemovedGuruAccount } from "@/lib/gurus/removed-account";
+import { getPublicGuruPhotoUrl as getGuruPhotoUrl } from "@/lib/guru-gallery/universal";
 import { useGuruSearchLivePatches } from "@/hooks/useGuruSearchLivePatches";
 
 type GuruRow = {
@@ -764,16 +765,6 @@ function isDisplayOnlySearchGuru(guru: GuruRow) {
     !isBookableSearchGuru(guru) ||
     isPlaceholderSearchGuru(guru) ||
     isDemoSearchGuru(guru)
-  );
-}
-
-function getGuruPhotoUrl(guru: GuruRow) {
-  return (
-    guru.profile_photo_url ||
-    guru.photo_url ||
-    guru.avatar_url ||
-    guru.image_url ||
-    ""
   );
 }
 

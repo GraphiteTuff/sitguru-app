@@ -5,7 +5,6 @@ import GuruPhotoCarousel from "@/components/guru/GuruPhotoCarousel";
 import type { PublicGalleryItem } from "@/lib/guru-gallery/types";
 import {
   buildUniversalPhotoSlides,
-  isUsablePublicPhotoUrl,
   type UniversalPhotoSlide,
 } from "@/lib/guru-gallery/universal";
 
@@ -67,12 +66,19 @@ export default function GuruUniversalGalleryCard({
     };
   }, [guruId, slug, seed.length]);
 
-  const slides =
-    serverSlides ||
-    buildUniversalPhotoSlides({
-      primaryUrl: isUsablePublicPhotoUrl(primaryUrl) ? primaryUrl : null,
-      galleryItems: items,
-    });
+  const serverPrimary = serverSlides?.find((slide) => slide.id === "primary");
+  const slides = buildUniversalPhotoSlides({
+    primaryUrl: serverPrimary?.url || primaryUrl,
+    galleryItems: serverSlides
+      ? serverSlides.filter((slide) => slide.id !== "primary").map((slide, sortOrder) => ({
+          id: slide.id,
+          mediaKind: "photo" as const,
+          playbackUrl: slide.url,
+          caption: slide.caption,
+          sortOrder,
+        }))
+      : items,
+  });
 
   return (
     <GuruPhotoCarousel
@@ -80,6 +86,7 @@ export default function GuruUniversalGalleryCard({
       altName={altName}
       className={className}
       compact={compact}
+      fallbackStyle="avatar"
       desktopCard
       aspectClassName="h-full min-h-[inherit] w-full"
     />
