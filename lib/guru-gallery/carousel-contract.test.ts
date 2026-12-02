@@ -44,6 +44,17 @@ test("Find Care shows profile photos or a generic avatar without showing a logo"
   assert.doesNotMatch(markup, /sitguru-logo-mark\.png/);
 });
 
+test("Find Care shows the matching demo portrait only for demo listings", () => {
+  const renderCard = (slug: string, isDemo: boolean) =>
+    renderToStaticMarkup(createElement(GuruUniversalGalleryCard, { altName: "Suzy Q", slug, isDemo }));
+
+  const demo = renderCard("suzyq", true);
+  assert.match(demo, /src="\/images\/demo\/suzy-q\.png"/);
+  assert.match(demo, /AI-generated demo portrait/);
+  assert.doesNotMatch(renderCard("suzyq", false), /\/images\/demo\//);
+  assert.match(renderCard("unknown", true), /lucide-user-round/);
+});
+
 test("swipe captures the photo button and keeps the other buttons keyboard operable", () => {
   assert.match(carousel, /ref=\{triggerRef\}[\s\S]*?onPointerDown=\{onPointerDown\}/);
   assert.doesNotMatch(carousel, /tabIndex=\{0\}[^>]*onPointerDown/);

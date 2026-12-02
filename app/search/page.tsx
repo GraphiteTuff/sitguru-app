@@ -1265,11 +1265,13 @@ function GuruResultPhoto({
   guruName,
   guruId,
   slug,
+  isDemo,
 }: {
   photoUrl: string;
   guruName: string;
   guruId?: string | number | null;
   slug?: string | null;
+  isDemo: boolean;
 }) {
   return (
     <div className="relative isolate h-[clamp(140px,30dvh,250px)] w-full shrink-0 overflow-hidden border-b border-emerald-100 sm:h-[300px] md:h-auto md:min-h-[360px] md:w-[210px] md:self-stretch md:border-b-0 md:border-r lg:h-auto lg:min-h-0 lg:w-auto lg:self-start lg:border-r-0 lg:py-4 lg:pl-4">
@@ -1277,6 +1279,7 @@ function GuruResultPhoto({
         guruId={guruId != null ? String(guruId) : null}
         slug={slug}
         primaryUrl={photoUrl}
+        isDemo={isDemo}
         altName={guruName}
         compact
         className="h-full min-h-[inherit]"
@@ -2719,6 +2722,7 @@ function SearchPageContent() {
                 filteredGurus.map((guru, guruIndex) => {
                   const photoUrl = getGuruPhotoUrl(guru);
                   const guruName = getGuruName(guru);
+                  const isDemo = guru.is_placeholder === true;
                   const guruMapMarkerId = getGuruMapMarkerId(guru, guruIndex);
                   const guruFirstName =
                     guruName.trim().split(/\s+/)[0] || "Guru";
@@ -2767,16 +2771,18 @@ function SearchPageContent() {
                       .toLowerCase() === "listed_only";
 
                   const bookingDisabled =
+                    isDemo ||
                     guru.booking_button_disabled === true ||
                     isListedOnly ||
                     guru.can_book !== true ||
                     isDisplayOnlySearchGuru(guru);
 
-                  const bookingButtonLabel =
-                    String(guru.booking_button_label || "").trim() ||
-                    (bookingDisabled
-                      ? "Bookings opening soon"
-                      : `Book with ${guruFirstName}`);
+                  const bookingButtonLabel = isDemo
+                    ? "Booking unavailable"
+                    : String(guru.booking_button_label || "").trim() ||
+                      (bookingDisabled
+                        ? "Bookings opening soon"
+                        : `Book with ${guruFirstName}`);
                   const bookingHref = bookingDisabled ? null : buildExpressBookUrl(
                     getBookGuruHref(guru),
                     quickPetId,
@@ -2814,6 +2820,7 @@ function SearchPageContent() {
                           guruName={guruName}
                           guruId={guru.id}
                           slug={guru.slug}
+                          isDemo={isDemo}
                         />
 
                         <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-5 lg:p-6">
@@ -2824,6 +2831,12 @@ function SearchPageContent() {
                                   <h2 className="line-clamp-2 text-xl font-bold leading-tight text-slate-950 sm:text-3xl">
                                     {guruName}
                                   </h2>
+
+                                  {isDemo ? (
+                                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                                      AI-generated demo
+                                    </span>
+                                  ) : null}
 
                                   {isSelectedGuru ? (
                                     <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white">

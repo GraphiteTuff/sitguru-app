@@ -8,10 +8,24 @@ import {
   type UniversalPhotoSlide,
 } from "@/lib/guru-gallery/universal";
 
+const DEMO_PORTRAIT_SLUGS = new Set([
+  "avery-johnson",
+  "brad-norway",
+  "caleb-brooks",
+  "darius-miller",
+  "emma-walsh",
+  "maya-reynolds",
+  "nina-patel",
+  "olivia-chen",
+  "sofia-martinez",
+  "suzy-q",
+]);
+
 type GuruUniversalGalleryCardProps = {
   guruId?: string | null;
   slug?: string | null;
   primaryUrl?: string | null;
+  isDemo?: boolean;
   altName: string;
   className?: string;
   compact?: boolean;
@@ -28,6 +42,7 @@ export default function GuruUniversalGalleryCard({
   guruId,
   slug,
   primaryUrl,
+  isDemo = false,
   altName,
   className,
   compact = true,
@@ -41,7 +56,7 @@ export default function GuruUniversalGalleryCard({
   const items = fetched ?? seed;
 
   useEffect(() => {
-    if (seed.length) return;
+    if (isDemo || seed.length) return;
     const query = slug
       ? `slug=${encodeURIComponent(slug)}`
       : guruId
@@ -64,10 +79,14 @@ export default function GuruUniversalGalleryCard({
     return () => {
       cancelled = true;
     };
-  }, [guruId, slug, seed.length]);
+  }, [guruId, slug, isDemo, seed.length]);
 
+  const demoSlug = slug === "suzyq" ? "suzy-q" : slug;
   const serverPrimary = serverSlides?.find((slide) => slide.id === "primary");
-  const slides = buildUniversalPhotoSlides({
+  const demoSlides = demoSlug && DEMO_PORTRAIT_SLUGS.has(demoSlug)
+    ? [{ id: "demo-portrait", url: `/images/demo/${demoSlug}.png`, caption: "AI-generated demo portrait" }]
+    : [];
+  const slides = isDemo ? demoSlides : buildUniversalPhotoSlides({
     primaryUrl: serverPrimary?.url || primaryUrl,
     galleryItems: serverSlides
       ? serverSlides.filter((slide) => slide.id !== "primary").map((slide, sortOrder) => ({
