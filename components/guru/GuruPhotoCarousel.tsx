@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { UserRound } from "lucide-react";
 import type { UniversalPhotoSlide } from "@/lib/guru-gallery/universal";
 
 export type GuruPhotoCarouselProps = {
@@ -17,8 +18,7 @@ export type GuruPhotoCarouselProps = {
   className?: string;
   /** Aspect ratio frame — default 3/4 */
   aspectClassName?: string;
-  /** Soft initials fallback when empty/broken */
-  initials?: string;
+  fallbackStyle?: "logo" | "avatar";
   /** Compact mode for Find Care cards */
   compact?: boolean;
   desktopCard?: boolean;
@@ -27,21 +27,12 @@ export type GuruPhotoCarouselProps = {
 const BRAND = "#0D5C3A";
 const PLACEHOLDER_SRC = "/images/sitguru-logo-mark.png";
 
-function initialsFrom(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "SG";
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || "")
-    .join("");
-}
-
 export default function GuruPhotoCarousel({
   slides,
   altName,
   className = "",
   aspectClassName = "aspect-[3/4]",
-  initials,
+  fallbackStyle = "logo",
   compact = false,
   desktopCard = false,
 }: GuruPhotoCarouselProps) {
@@ -57,11 +48,10 @@ export default function GuruPhotoCarousel({
     suppressClick: false,
   });
 
-  const usable = slides.filter((slide) => slide.url && !failed[slide.id]);
+  const usable = slides.filter((slide) => slide.url && !failed[slide.url]);
   const safeIndex = usable.length ? Math.min(index, usable.length - 1) : 0;
   const active = usable[safeIndex] || null;
   const showNav = usable.length > 1;
-  const fallback = initials || initialsFrom(altName);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -119,8 +109,8 @@ export default function GuruPhotoCarousel({
     go(delta < 0 ? 1 : -1);
   }
 
-  function markFailed(id: string) {
-    setFailed((current) => ({ ...current, [id]: true }));
+  function markFailed(url: string) {
+    setFailed((current) => ({ ...current, [url]: true }));
   }
 
   return (
@@ -181,19 +171,28 @@ export default function GuruPhotoCarousel({
                   objectFit: "contain",
                   objectPosition: "center",
                 }}
-                onError={() => markFailed(active.id)}
+                onError={() => markFailed(active.url)}
               />
             </button>
           </>
         ) : (
           <div className="flex h-full min-h-full w-full items-center justify-center p-6">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={PLACEHOLDER_SRC}
-              alt=""
-              className="max-h-full max-w-[46%] object-contain"
-            />
-            <span className="sr-only">{fallback} photo unavailable</span>
+            {fallbackStyle === "avatar" ? (
+              <span
+                aria-hidden="true"
+                className="flex size-20 items-center justify-center rounded-full bg-white/80 text-[#0D5C3A] shadow-sm ring-1 ring-emerald-100 sm:size-24"
+              >
+                <UserRound size={36} strokeWidth={1.5} />
+              </span>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={PLACEHOLDER_SRC}
+                alt=""
+                className="max-h-full max-w-[46%] object-contain"
+              />
+            )}
+            <span className="sr-only">Photo unavailable for {altName}</span>
           </div>
         )}
       </div>

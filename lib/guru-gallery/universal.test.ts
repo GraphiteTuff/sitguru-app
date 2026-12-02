@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   buildUniversalPhotoSlides,
   countUniversalPhotoSlots,
+  getPublicGuruPhotoUrl,
   isUsablePublicPhotoUrl,
   normalizePhotoIdentity,
 } from "@/lib/guru-gallery/universal";
@@ -17,6 +18,17 @@ test("normalizes photo identity by stripping query and hash", () => {
 test("rejects placeholder photo urls", () => {
   assert.equal(isUsablePublicPhotoUrl("https://www.sitguru.com/sitguru-logo.png"), false);
   assert.equal(isUsablePublicPhotoUrl("https://cdn.example.com/guru.jpg"), true);
+});
+
+test("search prefers the uploaded portrait and skips placeholders before using an account avatar", () => {
+  const avatar_url = "https://lh3.googleusercontent.com/account-photo";
+  const profile_photo_url = "/images/portrait.jpg";
+  assert.equal(getPublicGuruPhotoUrl({ profile_photo_url, avatar_url }), profile_photo_url);
+  assert.equal(
+    getPublicGuruPhotoUrl({ profile_photo_url: "/images/sitguru-logo-mark.png", photo_url: "invalid", avatar_url }),
+    avatar_url,
+  );
+  assert.equal(getPublicGuruPhotoUrl({ profile_photo_url: "/images/sitguru-logo-mark.png" }), "");
 });
 
 test("universal slides put primary first and dedupe gallery matches", () => {

@@ -1,9 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { unstable_cache } from "next/cache";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 import { isRemovedGuruAccount } from "@/lib/gurus/removed-account";
+import { findAuthMetadataAvatarUrl } from "@/lib/gurus/enrich-avatar-from-auth";
+import { isUuid } from "@/lib/guru-gallery/policy";
+import { getPublicGuruPhotoUrl as getGuruPhotoUrl, isUsablePublicPhotoUrl } from "@/lib/guru-gallery/universal";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+const loadAccountAvatar = unstable_cache(
+  findAuthMetadataAvatarUrl,
+  ["public-guru-search-account-avatar"],
+  { revalidate: 300 },
+);
 
 type GuruRow = {
   [key: string]: unknown;
@@ -544,12 +554,6 @@ function getGuruZip(guru: GuruRow) {
   );
 }
 
-function getGuruPhotoUrl(guru: GuruRow) {
-  return cleanString(
-    guru.profile_photo_url || guru.photo_url || guru.avatar_url || guru.image_url,
-  );
-}
-
 function getGuruIdentityValues(guru: GuruRow) {
   return [
     guru.id,
@@ -766,6 +770,7 @@ function mergeDuplicateGuruRows(current: GuruRow, incoming: GuruRow): GuruRow {
     ...primary,
     id: chooseTextValue(primary.id, secondary.id) as string | number,
     user_id: chooseTextValue(primary.user_id, secondary.user_id) as string | null,
+    profile_id: chooseTextValue(primary.profile_id, secondary.profile_id) as string | null,
     email: chooseTextValue(primary.email, secondary.email) as string | null,
     slug: chooseTextValue(primary.slug, secondary.slug) as string | null,
     display_name: chooseTextValue(primary.display_name, secondary.display_name) as string | null,
@@ -1200,6 +1205,7 @@ function normalizeGuruForPublicSearch(guru: GuruRow) {
   const publicSlug = getGuruPublicSlug(guru);
   const profileUrl = getGuruProfileUrl(guru);
   const bookingUrl = getGuruBookingUrl(guru, canBook);
+  const profilePhotoUrl = getGuruPhotoUrl(guru) || null;
 
   return {
     id: guru.id,
@@ -1306,11 +1312,10 @@ function normalizeGuruForPublicSearch(guru: GuruRow) {
     rating_avg: guru.rating_avg || guru.rating || null,
     rating: guru.rating || guru.rating_avg || null,
     review_count: guru.review_count || 0,
-    profile_photo_url:
-      guru.profile_photo_url || guru.photo_url || guru.avatar_url || guru.image_url || null,
-    photo_url: guru.photo_url || guru.profile_photo_url || guru.avatar_url || guru.image_url || null,
-    avatar_url: guru.avatar_url || guru.profile_photo_url || guru.photo_url || null,
-    image_url: guru.image_url || guru.profile_photo_url || guru.photo_url || null,
+    profile_photo_url: profilePhotoUrl,
+    photo_url: isUsablePublicPhotoUrl(guru.photo_url) ? guru.photo_url : profilePhotoUrl,
+    avatar_url: isUsablePublicPhotoUrl(guru.avatar_url) ? guru.avatar_url : profilePhotoUrl,
+    image_url: isUsablePublicPhotoUrl(guru.image_url) ? guru.image_url : profilePhotoUrl,
     services: Array.isArray(guru.services) && guru.services.length > 0
       ? guru.services
       : ["Dog Walking", "Pet Sitting", "Drop-In Visits"],
@@ -1350,6 +1355,11 @@ async function loadGuruRowsFromTable(
   const loadedRows = ((data || []) as GuruRow[])
     .filter((guru) => sourceRowLooksLikeGuru(tableName, guru))
     .filter((guru) => !isRemovedGuruAccount(guru))
+    .map((guru) =>
+      tableName === "profiles" && !guru.profile_id && typeof guru.id === "string"
+        ? { ...guru, profile_id: guru.id }
+        : guru,
+    )
     .map((guru) => applyOverrideToGuru(guru, overrideMap));
   const displayRows = loadedRows.filter(shouldDisplaySearchGuru);
 
@@ -1361,6 +1371,19 @@ async function loadGuruRowsFromTable(
       displayed: displayRows.length,
     },
   };
+}
+
+async function withAccountAvatar(guru: GuruRow): Promise<GuruRow> {
+  if (isPlaceholderSearchGuru(guru) || getGuruPhotoUrl(guru)) {
+    return guru;
+  }
+  const userId = [guru.user_id, guru.profile_id].find(
+    (id): id is string => Boolean(id && isUuid(id)),
+  );
+  if (!userId) return guru;
+
+  const avatar = await loadAccountAvatar(userId).catch(() => null);
+  return avatar && isUsablePublicPhotoUrl(avatar) ? { ...guru, avatar_url: avatar } : guru;
 }
 
 export async function GET(request: NextRequest) {
@@ -1386,8 +1409,10 @@ export async function GET(request: NextRequest) {
 
     guruRows = [...guruRows, ...standaloneOverrideRows];
 
-    const normalizedGurus = dedupeGuruRows(guruRows)
-      .filter((guru) => !isRemovedGuruAccount(guru))
+    const visibleGurus = dedupeGuruRows(guruRows)
+      .filter((guru) => !isRemovedGuruAccount(guru));
+    const gurusWithPhotos = await Promise.all(visibleGurus.map(withAccountAvatar));
+    const normalizedGurus = gurusWithPhotos
       .map(normalizeGuruForPublicSearch)
       .sort((a, b) => {
         const rank = (guru: {
