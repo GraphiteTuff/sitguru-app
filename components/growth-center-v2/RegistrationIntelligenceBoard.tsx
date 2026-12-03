@@ -32,8 +32,10 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snaps
   const [qualityFilter,setQualityFilter]=useState<"all"|"untracked"|"location"|"resolved">("all");
   const [level,setLevel]=useState<"city"|"zip"|"state">("city");
   const current=useMemo(()=>filterRegistrations(snapshot.current,type,market,source,campaign),[snapshot.current,type,market,source,campaign]);
-  const prior=filterRegistrations(snapshot.prior,type,market,source,campaign);
-  const counts=countRegistrations(current), previous=countRegistrations(prior);
+  const counts=countRegistrations(current);
+  // Role selection scopes the map and feed, not the other KPI cards.
+  const cardCounts=countRegistrations(filterRegistrations(snapshot.current,"all",market,source,campaign));
+  const cardPrevious=countRegistrations(filterRegistrations(snapshot.prior,"all",market,source,campaign));
   const markets=registrationMarkets(current,level);
   const points=useMemo(()=>registrationMapPoints(current),[current]);
   const selectPoint=useCallback((point:RegistrationMapPoint)=>setMarket(point.zip||[point.city,point.state].filter(Boolean).join(", ")),[]);
@@ -51,6 +53,7 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snaps
   const feed=current.filter(r=>(!nameSearch.trim()||(r.memberName||"").toLowerCase().includes(nameSearch.trim().toLowerCase()))&&(qualityFilter==="all"||qualityFilter==="untracked"&&r.source==="Unknown / untracked"||qualityFilter==="resolved"&&r.locationQuality==="resolved"||qualityFilter==="location"&&["missing","state_conflict","city_review","zip_unverified"].includes(r.locationQuality||"")));
   const partial=snapshot.issues.length>0;
   const unavailable=(table:string)=>snapshot.issues.includes(table+" unavailable");
+  const periodUnavailable=(t:Registration["type"])=>unavailable(tables[t])||(t==="pet_parent"&&unavailable("user_roles"));
   const tables={guru:"gurus",pet_parent:"profiles",ambassador:"ambassadors",partner:"partners"};
   const viewQuality=(filter:typeof qualityFilter)=>{setQualityFilter(filter);setNameSearch("");document.getElementById("recent-registration-feed")?.scrollIntoView({behavior:"smooth",block:"start"});};
   return <section className="space-y-4 rounded-3xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
@@ -69,9 +72,21 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snaps
     </div>
     <button type="button" className="text-sm font-bold text-emerald-800 underline" onClick={()=>{setType("all");setMarket("");setSource("all");setCampaign("all");setNameSearch("");setQualityFilter("all");}}>Clear filters</button>
     {partial&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Partial data: {snapshot.issues.join("; ")}. Counts are not complete.</p>}
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{REGISTRATION_TYPES.map(t=>{const s=REGISTRATION_STYLE[t], Icon=icons[t], delta=counts[t]-previous[t];return <article key={t} className="rounded-2xl p-4" style={{background:s.tint,color:s.text}}><Icon size={24}/><p className="mt-2 text-3xl font-black tabular-nums">{unavailable(tables[t])?"—":counts[t]}</p><p className="text-sm font-bold">{s.label}</p><p className="mt-1 text-xs">{unavailable(tables[t])?"Source unavailable":partial?"Coverage may be incomplete":allTime?"All recorded registrations":(delta>=0?"+":"")+delta+" vs prior comparable days"}</p></article>})}</div>
+    <p className="text-xs font-semibold text-slate-600">Cards show new registrations or verified role enrollments for the selected dates and matching city/source filters. Overall membership is current and unfiltered. Select a card to explore its members.</p>
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{REGISTRATION_TYPES.map(t=>{
+      const s=REGISTRATION_STYLE[t],Icon=icons[t],delta=cardCounts[t]-cardPrevious[t];
+      const selected=type===t,total=snapshot.totalMembership[t];
+      return <button key={t} type="button" aria-pressed={selected} onClick={()=>setType(selected?"all":t)} className={"rounded-2xl p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 "+(selected?"ring-2 ring-offset-2":"hover:shadow-md")} style={{background:s.tint,color:s.text,"--tw-ring-color":s.color} as React.CSSProperties}>
+        <Icon size={24}/><p className="mt-1 text-sm font-black">{s.label}</p>
+        <p className="mt-2 text-3xl font-black tabular-nums">{periodUnavailable(t)?"—":cardCounts[t]}</p>
+        <p className="text-xs font-semibold">{allTime?"All-time recorded enrollments":"New in selected period"}</p>
+        <p className="mt-1 text-[11px]">{periodUnavailable(t)?"Source unavailable":partial?"Coverage may be incomplete":allTime?"No prior-period comparison":(delta>=0?"+":"")+delta+" vs prior comparable days"}</p>
+        <div className="mt-3 border-t border-current/20 pt-2"><p className="text-2xl font-black tabular-nums">{total??"—"}</p><p className="text-xs font-bold">Total eligible members</p>{t==="partner"&&snapshot.activePartnerCount!==null&&<p className="mt-1 text-[11px]">{snapshot.activePartnerCount} active partners</p>}</div>
+      </button>;
+    })}</div>
+    {!current.length&&<div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700"><p className="font-bold">No matching new registrations in this period.</p><p>Existing members may have joined before the selected date range. {allTime?"Try clearing the other filters.":"Choose All time to see earlier registrations on the map and in the feed."}</p>{!allTime&&<Link href={basePath+"?registrationPeriod=all"} className="mt-2 inline-flex min-h-10 items-center font-bold text-emerald-800 underline">Show all-time registrations →</Link>}</div>}
     <div className="grid gap-3 sm:grid-cols-2">
-      <div className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-slate-600">Total new member registrations</p><p className="text-3xl font-black text-[#17634B]">{current.length}</p><div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100">{REGISTRATION_TYPES.map(t=><div key={t} style={{width:(current.length?counts[t]/current.length*100:0)+"%",background:REGISTRATION_STYLE[t].color}}/>)}</div></div>
+      <div className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-slate-600">Matching registration / enrollment records</p><p className="text-3xl font-black text-[#17634B]">{current.length}</p><div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100">{REGISTRATION_TYPES.map(t=><div key={t} style={{width:(current.length?counts[t]/current.length*100:0)+"%",background:REGISTRATION_STYLE[t].color}}/>)}</div></div>
       <div className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-slate-600">City/state coverage</p><p className="text-3xl font-black text-[#17634B]">{current.length?Math.round((current.length-missing)/current.length*100)+"%":"—"}</p><p className="text-xs text-slate-600">{missing} missing city or state · retained in totals</p></div>
     </div>
     <section className="rounded-2xl border border-amber-200 bg-[#FCF3DF] p-4"><p className="text-sm font-bold text-[#79510F]">Partner pipeline · new applications</p><p className="mt-1 text-2xl font-black text-[#79510F]">{unavailable("partner_applications")?"—":leads.length}</p><p className="text-xs text-[#79510F]">Separate from partner registrations; do not add these milestones together.</p></section>
@@ -99,13 +114,13 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snaps
               <RegistrationAvatar record={r}/>
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-black">{r.memberName||s.singular+" · name not provided"}</p>
-                <p className="text-xs font-bold">{s.singular} · {area}</p>
+                <p className="text-xs font-bold">{s.singular}{r.enrollmentBasis==="verified_role"?" · verified role enrollment":""} · {area}</p>
                 <p className="text-xs">{r.source==="Unknown / untracked"?"Not attributed":r.source+(r.sourceEvidence==="self_reported"?" · self-reported":"")}{needsReview?" · Location review":""}</p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1"><time className="text-xs font-semibold" dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleDateString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric"})}</time><span className="text-xs font-bold group-open:rotate-90" aria-hidden="true">›</span></div>
             </summary>
             <div className="space-y-2 border-t border-white/70 p-3 text-xs">
-              <p><b>Registration:</b> {new Date(r.createdAt).toLocaleString("en-US",{timeZone:"America/New_York"})} ET</p>
+              <p><b>{r.enrollmentBasis==="verified_role"?"Role enrolled":"Registered"}:</b> {new Date(r.createdAt).toLocaleString("en-US",{timeZone:"America/New_York"})} ET</p>
               <p><b>Source:</b> {r.source==="Unknown / untracked"?"Not attributed":r.source}{r.sourceEvidence?" · "+evidenceLabels[r.sourceEvidence]:""}</p>
               {r.campaign&&<p className="break-words"><b>Linked campaign:</b> {r.campaign}</p>}
               {r.locationNote&&<p className="rounded-lg bg-white/75 p-2 font-semibold">{r.locationNote}</p>}
