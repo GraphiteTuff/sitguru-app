@@ -59,12 +59,12 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath,chartEx
   const tables={guru:"gurus",pet_parent:"profiles",ambassador:"ambassadors",partner:"partners"};
   const viewQuality=(filter:typeof qualityFilter)=>{setQualityFilter(filter);setNameSearch("");document.getElementById("recent-registration-feed")?.scrollIntoView({behavior:"smooth",block:"start"});};
   return <section className="space-y-4 rounded-3xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
-    <header className="rounded-2xl bg-[#17634B] p-5 !text-white">
+    <section aria-labelledby="growth-intelligence-heading" data-brand-green className="on-dark-surface sitguru-growth-intelligence-hero rounded-2xl bg-[#17634B] p-5 !text-white">
       <p className="text-xs font-bold tracking-widest !text-emerald-100">SITGURU · COMMUNITY GROWTH</p>
-      <h1 className="mt-2 flex items-center gap-2 text-2xl font-black !text-white"><MapPinned size={24}/> Growth Intelligence</h1>
+      <h1 id="growth-intelligence-heading" className="mt-2 flex flex-wrap items-center gap-2 text-2xl font-black !text-white sm:text-3xl"><MapPinned size={24} aria-hidden="true"/> Growth Intelligence</h1>
       <p className="mt-1 text-sm !text-emerald-50">See where new members join and focus your local outreach.</p>
       <p className="mt-2 text-xs !text-emerald-100">Updated {new Date(snapshot.capturedAt).toLocaleString("en-US",{timeZone:"America/New_York"})} ET · Current profile or service locations</p>
-    </header>
+    </section>
     <nav aria-label="Registration period" className="flex flex-wrap gap-2">{REGISTRATION_PERIODS.map(p=><Link key={p.value} href={basePath+"?registrationPeriod="+p.value} aria-current={snapshot.window.period===p.value?"page":undefined} className={"min-h-11 rounded-xl px-3 py-3 text-sm font-bold "+(snapshot.window.period===p.value?"bg-[#17634B] !text-white":"bg-slate-100 !text-slate-800")}>{p.label}</Link>)}</nav>
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       <label className="text-xs font-bold text-slate-700">Member type<select className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white p-2 text-sm" value={type} onChange={e=>setType(e.target.value)}><option value="all">All members</option>{REGISTRATION_TYPES.map(t=><option key={t} value={t}>{REGISTRATION_STYLE[t].label}</option>)}</select></label>
