@@ -117,6 +117,7 @@ export async function startWorkTimer(formData: FormData) {
 export async function stopWorkTimer(formData: FormData) {
   const who = await actor();
   const back = field(formData, "returnTo") || "/intern/time";
+  if (!who.userId) bounce(back, "error", "Sign in to stop the timer.");
   const { data: row } = await supabaseAdmin
     .from("timekeeper_entries")
     .select("id,started_at,status")
@@ -126,18 +127,22 @@ export async function stopWorkTimer(formData: FormData) {
   if (!row?.id || !row.started_at) bounce(back, "error", "No timer is running.");
   const ended = new Date().toISOString();
   const duration = durationFromRange(String(row.started_at), ended);
-  const hours = duration.ok ? { ok: true as const, hours: duration.hours } : validateManualHours(field(formData, "hours"));
-  if (!hours.ok) bounce(back, "error", "This timer is over 14 hours. Enter the hours to keep, up to 14, and add another entry for the rest.");
-  await supabaseAdmin.from("timekeeper_entries").update({
+  const manual = field(formData, "hours");
+  const discarded = manual === "0";
+  const hours = discarded ? { ok: true as const, hours: 0 } : manual ? validateManualHours(manual) : duration;
+  if (!hours.ok) bounce(back, "error", "Enter the actual hours worked (0 to discard an accidental timer, up to 14).");
+  if (duration.ok && hours.hours > duration.hours) bounce(back, "error", "Enter no more than the elapsed time. Log other work separately.");
+  const { data: stopped, error: stopError } = await supabaseAdmin.from("timekeeper_entries").update({
     ended_at: ended,
     duration_hours: hours.hours,
     timer_active: false,
     status: "draft",
     updated_at: ended,
-  }).eq("id", row.id);
-  await audit({ targetId: String(row.id), actorId: who.userId, role: who.kind, previous: "running", next: "draft" });
+  }).eq("id", row.id).eq("owner_user_id",who.userId).eq("timer_active",true).select("id").maybeSingle();
+  if (stopError || !stopped) bounce(back,"error","Timer could not be stopped. Refresh and retry.");
+  await audit({ targetId: String(row.id), actorId: who.userId, role: who.kind, previous: "running", next: "draft", note: manual ? "Worker corrected timer to "+hours.hours+" hours" : "" });
   refresh();
-  bounce(back, "ok", "Timer stopped. The time is a draft.");
+  bounce(back, "ok", discarded ? "Accidental timer stopped with zero hours." : "Timer stopped. The time is a draft.");
 }
 
 export async function saveManualTime(formData: FormData) {
