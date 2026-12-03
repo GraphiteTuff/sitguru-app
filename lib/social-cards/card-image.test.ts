@@ -77,13 +77,19 @@ test("poster version is shared by preview, download and delivery routes",async()
 });
 
 
-test("customer-facing Guru profiles exclude internal promotional and distribution controls",async()=>{
+test("customer-facing Guru pages retain the poster and QR, without promotional distribution controls",async()=>{
  const {readFile}=await import("node:fs/promises");
  const profile=await readFile("app/guru/[slug]/_profile-page.tsx","utf8");
  const intro=await readFile("app/s/g/[code]/page.tsx","utf8");
  const promote=await readFile("app/guru/dashboard/promote/page.tsx","utf8");
  assert.doesNotMatch(profile,/<GuruProfileShare\b|#share-guru-profile|<SocialCardActions\b/);
  assert.doesNotMatch(intro,/<SocialCardActions\b|<CardDeliveryActions\b/);
+ const poster=await readFile("components/guru/GuruPublicPoster.tsx","utf8");
+ assert.match(profile,/<GuruPublicPoster\b/);
+ assert.match(intro,/<GuruPublicPoster\b/);
+ assert.match(poster,/<img src=\{cardHref\}/);
+ assert.match(poster,/<img src=\{qrHref\}/);
+ assert.doesNotMatch(poster,/<button\b|<SocialCardActions\b|<CardDeliveryActions\b|navigator\.share|navigator\.clipboard|\bdownload=/);
  assert.match(profile,/<PublicPlanCare\b/);
  assert.match(profile,/Reviews from Pet Parents/);
  assert.match(profile,/export async function getGuruSocialCardData/);

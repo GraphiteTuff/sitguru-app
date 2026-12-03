@@ -1,5 +1,6 @@
+import GuruPublicPoster from "@/components/guru/GuruPublicPoster";
 import {isDeliveryChannel,deliveryEventSource} from "@/lib/social-cards/delivery";
-import { publicSocialMetadata } from "@/lib/social-cards/metadata";
+import { publicSocialMetadata, socialCardPath } from "@/lib/social-cards/metadata";
 import { getGuruMatchSocialCard } from "@/lib/social-cards/guru-match";
 import Link from "next/link";
 import {headers} from "next/headers";
@@ -86,21 +87,14 @@ export default async function SharedGuruLanding({
             className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D1EADD] bg-[#F0FDF4] px-4 py-3 font-black text-[#0D5C3A] hover:bg-[#DCFCE7]">
             <HeartHandshake size={18}/> Explore booking with {firstName}
           </Link>}
-          <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border border-[#D1EADD] bg-[#F0FDF4] p-4 text-center sm:p-5">
-            <p className="text-sm font-black text-[#0F2744]">
-              {community?"Scan to explore local pet care":`Scan to Meet ${firstName} Today!`}
-            </p>
-            <div className="rounded-2xl border border-[#D1EADD] bg-white p-3 shadow-sm">
-              <img
-                src={`/api/guru-match/qr/${encodeURIComponent(share.code)}`}
-                width={224} height={224}
-                alt={community?"Scannable QR code to explore SitGuru pet care":`Scannable QR code to meet ${firstName} on SitGuru`}
-                className="block h-56 w-56 max-w-full rounded-lg"
-                loading="eager"
-              />
-            </div>
-            <p className="text-xs font-semibold text-[#326B58]">Share this QR code or scan it from another device.</p>
-          </div>
+          <GuruPublicPoster
+            name={community?"SitGuru Pet Care":share.guru.name}
+            location={[share.city,share.state].filter(Boolean).join(", ")}
+            photo={community?null:share.guru.photoUrl}
+            cardHref={socialCardPath("guru-match",share.code,"portrait")}
+            qrHref={"/api/guru-match/qr/"+encodeURIComponent(share.code)}
+            community={community}
+          />
           <p className="text-center text-sm font-bold text-[#0D5C3A]">Trusted Pet Care. Simplified.</p>
         </div>
       </div>

@@ -1,5 +1,6 @@
+import GuruPublicPoster from "@/components/guru/GuruPublicPoster";
 import { cache } from "react";
-import { SOCIAL_SITE, safeSocialSlug, guruMeetCta, type PublicSocialCard } from "@/lib/social-cards/metadata";
+import { SOCIAL_SITE, safeSocialSlug, guruMeetCta, socialCardPath, type PublicSocialCard } from "@/lib/social-cards/metadata";
 import { isUsablePublicPhotoUrl } from "@/lib/guru-gallery/universal";
 import LifeWithPetsGallery from "@/components/guru/LifeWithPetsGallery";
 import PublicGuruHeroCarousel from "@/components/guru/PublicGuruHeroCarousel";
@@ -3606,6 +3607,9 @@ function PublicGuruProfilePage({
   const experienceYears = getExperienceYears(guruProfile);
   const serviceRadius = getGuruRadius(guruProfile);
   const backgroundClear = hasClearedBackgroundCheck(guruProfile);
+  const posterSlug = String(guruProfile.slug || identifier).trim();
+  const posterHref = socialCardPath("guru", posterSlug, "portrait");
+  const posterQrHref = safeSocialSlug(posterSlug) ? `/api/guru/profile-qr?slug=${encodeURIComponent(posterSlug)}` : undefined;
   const bookHref = getBookHref(guruProfile, identifier);
   const messageHref = getMessageHref(guruProfile, identifier);
   const bookable = isBookable(guruProfile);
@@ -3810,7 +3814,14 @@ function PublicGuruProfilePage({
           )}
         </section>
 
-
+        <GuruPublicPoster
+          name={name}
+          location={location}
+          photo={imageUrl}
+          services={[...new Set(careOptions.map(option=>option.label))]}
+          cardHref={posterHref}
+          qrHref={posterQrHref}
+        />
       </section>
     </main>
   );
