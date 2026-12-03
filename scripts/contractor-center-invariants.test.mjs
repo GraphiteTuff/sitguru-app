@@ -25,7 +25,7 @@ test("Finance contractor pages redirect to canonical HR workspace", () => {
 
 test("Only one canonical link appears in Finance navigation", () => {
   const page = source("lib/admin/hq-nav.ts");
-  assert.match(page, /Contractor Hours & Payments/);
+  assert.match(page, /Team Hours & Payments/);
   assert.doesNotMatch(page, /href: "\/admin\/financials\/contractor-(hours|payments)"/);
 });
 
