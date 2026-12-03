@@ -5,7 +5,8 @@ const affiliateBranch = "feature/affiliate-publisher-program";
 const communityBranch = "feature/sitguru3-manager-community";
 const stagingRef = "ehdvngkqddttcwhjubwu";
 const growthIntelligenceBranch = "feature/growth-intelligence-registrations-20261202";
-const stagingBranches = [internshipBranch, affiliateBranch, growthIntelligenceBranch];
+const paidInternBranch = "feature/paid-intern-payment-bridge";
+const stagingBranches = [internshipBranch, affiliateBranch, growthIntelligenceBranch, paidInternBranch];
 
 export function previewEnvironmentError(env) {
   if (env.VERCEL_ENV !== "preview") return "This configuration only supports Preview deployments.";
