@@ -3,6 +3,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { canUseGrowthPortal } from "@/lib/admin/growth/access";
 import type { AdminIdentity } from "@/lib/admin/access";
+import { loadGrowthCharts } from "@/lib/growth-center-v2/load-growth-charts";
 import { loadRegistrationIntelligence } from "@/lib/growth-center-v2/load-registration-intelligence";
 import { buildGrowthAdvisorContext } from "@/lib/growth-center-v2/growth-advisor-context";
 
@@ -12,7 +13,7 @@ export function buildRogueGrowthIntelligenceTool(actor:AdminIdentity){
     parameters:z.object({period:z.enum(["week","last_week","today","last_7","last_30","last_90","all"]).describe("The requested reporting window; all means all available eligible history.")}),
     execute:async ({period})=>{
       if(!canUseGrowthPortal(actor))return {error:"Growth Intelligence access required."};
-      try{return buildGrowthAdvisorContext(await loadRegistrationIntelligence(period));}
+      try{const snapshot=await loadRegistrationIntelligence(period);const charts=await loadGrowthCharts(actor,snapshot.window).catch(()=>null);return buildGrowthAdvisorContext(snapshot,charts);}
       catch{return {error:"Growth Intelligence is unavailable. Do not interpret as zero."};}
     },
   });
