@@ -60,7 +60,7 @@ export default function AdminPaymentQueue({
       <div id="approvals" className="scroll-mt-28" />
       {showHours ? (
       <GrowthCard>
-        <h2 className="text-lg font-black text-slate-950">Contractor Hours Approvals</h2>
+        <h2 className="text-lg font-black text-slate-950">Team Hours Approvals</h2>
         <p className="mt-1 text-sm font-semibold text-slate-600">
           Submitted contractor and eligible paid-intern periods appear here. Review entries, approve, or request corrections.
         </p>
@@ -133,7 +133,7 @@ export default function AdminPaymentQueue({
       <div id="payment-queue" className="scroll-mt-28" />
       {showPayments ? (
       <GrowthCard>
-        <h2 className="text-lg font-black text-slate-950">Contractor Payments</h2>
+        <h2 className="text-lg font-black text-slate-950">Approved Payments · Ready to Pay</h2>
         <p className="mt-1 text-sm font-semibold text-slate-600">
           SitGuru calculates the amount. Record Business ACH only after the bank transfer is confirmed. A bank confirmation/reference is required. Approving hours does not send money.
         </p>
@@ -254,8 +254,12 @@ export default function AdminPaymentQueue({
           <h2 className="text-lg font-black text-slate-950">Needs Correction</h2>
           <ul className="mt-3 space-y-2 text-sm font-semibold text-slate-700">
             {corrections.map((item) => (
-              <li key={item.period.id}>
-                {item.engagement.displayName} · {item.period.correctionNote}
+              <li id={`period-${item.period.id}`} key={item.period.id} className="scroll-mt-32 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <p className="font-black">{item.engagement.displayName} · {formatPeriodLabel({start:item.period.periodStart,end:item.period.periodEnd})}</p>
+                <p className="text-xs">{formatHours(item.period.totalHours)} hrs · {formatUsdFromCents(item.period.amountCents)} · Needs correction</p>
+                <p className="mt-1">{item.period.correctionNote}</p>
+                {item.entries?.length ? <details className="mt-2"><summary className="cursor-pointer text-xs font-bold">Review returned time entries</summary><ul className="mt-2 space-y-1">{item.entries.map(entry=><li key={entry.id} className="text-xs">{entry.workedOn} · {formatHours(entry.hours)} hrs · {entry.description}</li>)}</ul></details> : null}
+                <p className="mt-2 text-xs text-amber-900">Awaiting corrected worker submission. No payment can be recorded.</p>
               </li>
             ))}
           </ul>
