@@ -30,7 +30,7 @@ export async function ensureGuruQrReferral(identity:Identity){
   const result=await supabaseAdmin.from("referral_codes").insert({
    code,normalized_code:code,owner_user_id:userId,owner_type:"guru",
    owner_name:identity.name,issued_to_user_id:userId,issued_to_type:"guru",
-   issued_to_name:identity.name,program_type:"guru_referral",campaign_type:"customer_referral",
+   issued_to_name:identity.name,program_type:"profile_referral",campaign_type:"customer_referral",
    status:"active",source:GURU_QR_SOURCE,campaign:GURU_QR_CAMPAIGN,
    landing_path:"/guru/"+encodeURIComponent(identity.slug),payout_eligible:false,payout_status:"not_eligible",
   }).select(registryCols).single();
@@ -39,8 +39,21 @@ export async function ensureGuruQrReferral(identity:Identity){
   if(!registry){const retry=await readRegistry();if(retry.error)throw new Error("QR referral lookup failed");registry=retry.data as Registry|null;}
  }
  if(!registry||!owned(registry,userId))return null;
- const synced=await readCanonical();
+ let synced=await readCanonical();
  if(synced.error)throw new Error("Canonical QR referral lookup failed");
+ // Production has a synchronization trigger. Older isolated environments
+ // do not necessarily have it; insert only if missing, never alter ownership.
+ if(!synced.data){
+  const created=await supabaseAdmin.from("pawperks_account_referral_codes").upsert({
+   code,normalized_code:code,user_id:userId,owner_type:"guru",primary_role:"guru",
+   owner_display_name:identity.name,legacy_referral_code_id:registry.id,
+   legacy_source_table:"referral_codes",legacy_source_id:registry.id,
+   program_type:"profile_referral",campaign_type:"customer_referral",status:"active",is_default:false,
+  },{onConflict:"normalized_code",ignoreDuplicates:true});
+  if(created.error)throw new Error("Canonical QR referral provisioning failed");
+  synced=await readCanonical();
+  if(synced.error)throw new Error("Canonical QR referral lookup failed");
+ }
  const canonical=synced.data as Canonical|null;
  if(!canonical||canonical.user_id!==userId||canonical.owner_type!=="guru"||canonical.status!=="active"||canonical.legacy_referral_code_id!==registry.id)return null;
  // Complete the canonical profile mapping only for the exact verified owner.
