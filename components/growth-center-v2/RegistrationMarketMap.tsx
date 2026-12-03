@@ -8,16 +8,17 @@ import { REGISTRATION_TYPES, REGISTRATION_STYLE, type RegistrationMapPoint } fro
 export default function RegistrationMarketMap({points,onSelect}:{points:RegistrationMapPoint[];onSelect:(point:RegistrationMapPoint)=>void}){
   const host=useRef<HTMLDivElement>(null);
   const mapRef=useRef<L.Map|null>(null);
+  const previousBounds=useRef("");
   useEffect(()=>{
     if(!host.current) return;
-    const map=L.map(host.current,{center:[39,-98],zoom:4,minZoom:3,maxZoom:12,scrollWheelZoom:false});
+    const map=L.map(host.current,{center:[39,-98],zoom:4,minZoom:3,maxZoom:14,scrollWheelZoom:true,touchZoom:true,dragging:true,doubleClickZoom:true,boxZoom:true,keyboard:true,zoomControl:true});
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19,
     }).addTo(map);
     mapRef.current=map;
     const observer=new ResizeObserver(()=>map.invalidateSize({animate:false}));
     observer.observe(host.current);
-    return ()=>{observer.disconnect();map.remove();mapRef.current=null;};
+    return ()=>{observer.disconnect();map.remove();mapRef.current=null;previousBounds.current="";};
   },[]);
   useEffect(()=>{
     const map=mapRef.current;
@@ -47,9 +48,14 @@ export default function RegistrationMarketMap({points,onSelect}:{points:Registra
       button.addEventListener("click",()=>onSelect(p));popup.append(button);
       marker.bindPopup(popup).addTo(layer);
     }
-    if(points.length) map.fitBounds(L.latLngBounds(points.map(p=>[p.latitude,p.longitude] as [number,number])).pad(.15),{maxZoom:10});
-    else map.setView([39,-98],4);
+    // Refresh counts without resetting the user's selected viewport every 90 seconds.
+    const boundsKey=points.map(p=>p.latitude+","+p.longitude).sort().join("|");
+    if(previousBounds.current!==boundsKey){
+      previousBounds.current=boundsKey;
+      if(points.length) map.fitBounds(L.latLngBounds(points.map(p=>[p.latitude,p.longitude] as [number,number])).pad(.15),{maxZoom:10});
+      else map.setView([39,-98],4);
+    }
     return ()=>{layer.remove();};
   },[points,onSelect]);
-  return <div ref={host} role="region" aria-label="Map of registrations grouped at public city or ZIP centers. Market counts are also available in the table." className="relative z-0 h-[340px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:h-[420px]"/>;
+  return <div className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-600">Scroll or pinch to zoom · drag to move · + / − controls</p><button type="button" className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-emerald-800" onClick={()=>{const map=mapRef.current;if(!map)return;if(points.length)map.fitBounds(L.latLngBounds(points.map(p=>[p.latitude,p.longitude] as [number,number])).pad(.15),{maxZoom:10});else map.setView([39,-98],4);}}>Reset map view</button></div><div ref={host} role="region" aria-label="Map of registrations grouped at public city or ZIP centers. Market counts are also available in the table." className="relative z-0 h-[340px] w-full touch-none overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:h-[420px]"/></div>;
 }

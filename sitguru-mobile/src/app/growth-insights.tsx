@@ -11,6 +11,7 @@ import {
 import RoleGate from '@/components/RoleGate';
 import { useAuth } from '@/hooks/useAuth';
 import MobileScreen from '@/components/mobile/MobileScreen';
+import GrowthRegistrations from '@/components/mobile/GrowthRegistrations';
 import { SitGuruColors } from '@/constants/colors';
 import { TOUCH_MIN } from '@/constants/mobile-layout';
 import { sitguruApiFetch } from '@/lib/data/api';
@@ -56,7 +57,7 @@ function formatValue(value: number | null, unit: string, availability: string) {
   return value.toLocaleString('en-US');
 }
 
-function GrowthInsightsBody() {
+function GrowthInsightsBody({showRegistrationDetails}:{showRegistrationDetails:boolean}) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -105,6 +106,8 @@ function GrowthInsightsBody() {
         <Pressable accessibilityRole="button" onPress={() => router.push('/manager-help')} style={styles.helpButton}>
           <Text style={styles.helpButtonText}>Manager Help · How-tos, FAQs & troubleshooting →</Text>
         </Pressable>
+
+        {showRegistrationDetails && <GrowthRegistrations/>}
 
         {loading ? (
           <View style={styles.center}>
@@ -198,7 +201,7 @@ export default function GrowthInsightsScreen() {
 
   return (
     <RoleGate requiredRole={requiredRole} title="Growth Insights">
-      <GrowthInsightsBody />
+      <GrowthInsightsBody showRegistrationDetails={requiredRole === "admin" || requiredRole === "manager"} />
     </RoleGate>
   );
 }

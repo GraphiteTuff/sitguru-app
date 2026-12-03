@@ -539,6 +539,7 @@ function SignupPageContent() {
   const [signupTracking, setSignupTracking] =
     useState<SignupTracking>(trackingFromUrl);
 
+  const [heardFrom,setHeardFrom]=useState("");
   const [intent, setIntent] = useState<AccountIntent>(startingIntent);
   const [mode, setMode] = useState<SignupMode>(startingMode);
   const [fullName, setFullName] = useState("");
@@ -694,8 +695,12 @@ function SignupPageContent() {
     : selectedAccount.panelCopy;
   const needsServiceArea =
     intent === "guru" || intent === "both" || intent === "ambassador";
-  const emailSignupSource = signupTracking.source || "sitguru_signup_page";
-  const phoneSignupSource = signupTracking.source || "sitguru_phone_signup";
+  // Link/UTM evidence takes priority; optional answers are labeled self-reported.
+  const reportedSource=heardFrom?"self_reported_"+heardFrom:"";
+  const acquisitionSource=signupTracking.source||signupTracking.utmSource||reportedSource;
+  const effectiveTracking={...signupTracking,source:acquisitionSource};
+  const emailSignupSource=acquisitionSource||"sitguru_signup_page";
+  const phoneSignupSource=acquisitionSource||"sitguru_phone_signup";
   const loginHref = communitySignup
     ? `/login?role=${
         intent === "guru"
@@ -855,7 +860,7 @@ function SignupPageContent() {
               nextPath: redirectPath,
               intent,
               referralCode: normalizeReferralCode(referralCode),
-              tracking: signupTracking,
+              tracking: effectiveTracking,
               zipCode: basics.cleanZipCode,
               fullName: basics.cleanName,
             }),
@@ -876,7 +881,7 @@ function SignupPageContent() {
             referralCode: normalizeReferralCode(
               referralCode,
             ),
-            tracking: signupTracking,
+            tracking: effectiveTracking,
             zipCode: basics.cleanZipCode,
             fullName: basics.cleanName,
           }),
@@ -966,7 +971,7 @@ function SignupPageContent() {
             nextPath: redirectPath,
             intent,
             referralCode: cleanReferralCode,
-            tracking: signupTracking,
+            tracking: effectiveTracking,
             zipCode: cleanZipCode,
             fullName: cleanName,
           }),
@@ -1004,7 +1009,7 @@ function SignupPageContent() {
               : null,
             ambassador_program: signupTracking.program || null,
             referral_program: signupTracking.program || null,
-            referral_source: signupTracking.source || null,
+            referral_source: acquisitionSource || null,
             referral_platform: signupTracking.platform || null,
             referral_medium: signupTracking.medium || null,
             referral_campaign: signupTracking.campaign || null,
@@ -1031,7 +1036,7 @@ function SignupPageContent() {
           zipCode: cleanZipCode,
           serviceArea: serviceArea.trim() || cleanZipCode,
           referralCode: cleanReferralCode || undefined,
-          referralSource: signupTracking.source || undefined,
+          referralSource: acquisitionSource || undefined,
           referralPlatform: signupTracking.platform || undefined,
           referralMedium:
             signupTracking.medium || signupTracking.utmMedium || undefined,
@@ -1172,7 +1177,7 @@ function SignupPageContent() {
               : null,
             ambassador_program: signupTracking.program || null,
             referral_program: signupTracking.program || null,
-            referral_source: signupTracking.source || null,
+            referral_source: acquisitionSource || null,
             referral_platform: signupTracking.platform || null,
             referral_medium: signupTracking.medium || null,
             referral_campaign: signupTracking.campaign || null,
@@ -1284,7 +1289,7 @@ function SignupPageContent() {
             : null,
           ambassador_program: signupTracking.program || null,
           referral_program: signupTracking.program || null,
-          referral_source: signupTracking.source || null,
+          referral_source: acquisitionSource || null,
           referral_platform: signupTracking.platform || null,
           referral_medium: signupTracking.medium || null,
           referral_campaign: signupTracking.campaign || null,
@@ -1308,7 +1313,7 @@ function SignupPageContent() {
           zipCode: cleanZipCode,
           serviceArea: serviceArea.trim() || cleanZipCode,
           referralCode: cleanReferralCode || undefined,
-          referralSource: signupTracking.source || undefined,
+          referralSource: acquisitionSource || undefined,
           referralPlatform: signupTracking.platform || undefined,
           referralMedium:
             signupTracking.medium || signupTracking.utmMedium || undefined,
@@ -1369,7 +1374,7 @@ function SignupPageContent() {
         nextPath: redirectPath,
         intent,
         referralCode: normalizeReferralCode(referralCode),
-        tracking: signupTracking,
+        tracking: effectiveTracking,
         zipCode: basics.cleanZipCode,
         fullName: basics.cleanName,
       });
@@ -1649,6 +1654,17 @@ function SignupPageContent() {
               </div>
             </label>
 
+            <label className="block space-y-2">
+              <span className="block text-sm font-black text-slate-900">How did you hear about SitGuru? <span className="font-semibold text-slate-500">(optional)</span></span>
+              <select className={fieldClassName} value={heardFrom} onChange={event=>setHeardFrom(event.target.value)} disabled={phoneCodeSent}>
+                <option value="">Select an option</option>
+                {[
+                  ["facebook","Facebook"],["instagram","Instagram"],["tiktok","TikTok"],["linkedin","LinkedIn"],["youtube","YouTube"],["x","X"],
+                  ["google","Google / online search"],["friend_family","Friend or family"],["referral","Referral"],["campus","College / campus"],["local_event","Local event"],
+                  ["partner","Local business / partner"],["qr_code","QR code"],["other","Other"]
+                ].map(([value,label])=><option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
             <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold leading-6 text-slate-700">
               <input
                 type="checkbox"

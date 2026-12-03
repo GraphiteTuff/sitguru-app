@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { registrationWindow, registrationEligible, registrationLocation, normalizeRegistrationSource, registrationMarkets, countRegistrations, filterRegistrations, registrationTrend, registrationMapPoints, registrationOpportunities, applySignupAttribution, type Registration } from "./registration-intelligence";
+import { registrationWindow, registrationEligible, registrationLocation, normalizeRegistrationSource, registrationMarkets, countRegistrations, filterRegistrations, registrationTrend, registrationMonthlyTrend, registrationMemberDetails, registrationLocationDisplay, registrationAttribution, registrationQualityCounts, applyLockedReferralAttribution, registrationMapPoints, registrationOpportunities, applySignupAttribution, type Registration } from "./registration-intelligence";
 const row: Registration={type:"guru",createdAt:"2026-12-02T16:00:00Z",city:"Bethlehem",state:"PA",zip:"18018",source:"Facebook"};
 test("calendar week is Eastern Monday through current day",()=>{
  const w=registrationWindow("week",new Date("2026-12-02T20:00:00Z"));
@@ -70,4 +70,40 @@ test("generic signup with a promoted Guru ID is not a Guru registration",()=>{
 test("campaign filters distinguish known and unlinked registrations",()=>{
  assert.equal(filterRegistrations([{...row,campaign:"winter"},row],"all","","all","winter").length,1);
  assert.equal(filterRegistrations([{...row,campaign:"winter"},row],"all","","all","__untracked__").length,1);
+});
+
+test("all time spans stored history and has no prior window",()=>{
+ const w=registrationWindow("all",new Date("2026-12-02T20:00:00Z"));
+ assert.equal(w.start,"1970-01-01T00:00:00.000Z");
+ assert.equal(w.end,"2026-12-03T05:00:00.000Z");
+ assert.equal(w.priorStart,w.priorEnd);
+ const trend=registrationMonthlyTrend([{...row,createdAt:"2026-08-08T12:00:00Z"},row],w.end);
+ assert.equal(trend.length,5);assert.equal(trend[0].day,"2026-08");assert.equal(trend[4].counts.guru,1);
+ assert.equal(trend.reduce((n,d)=>n+d.counts.guru,0),2);
+});
+test("profile names and approved photos; no personal contact fields",()=>{
+ const info=registrationMemberDetails({display_name:"Taylor Sample",profile_photo_url:"https://example.com/photo.jpg",slug:"taylor-sample",is_public:true,email:"private@example.com"} ,undefined,"guru");
+ assert.equal(info.memberName,"Taylor Sample");assert.equal(info.photoUrl,"https://example.com/photo.jpg");assert.equal(info.profileHref,"/guru/taylor-sample");assert.equal("email" in info,false);
+ const ambassador=registrationMemberDetails({display_name:"Jamie Sample",ambassador_photo_url:"https://example.com/unapproved.jpg",photo_approved:false},undefined,"ambassador");
+ assert.equal(ambassador.photoUrl,null);
+ assert.equal(registrationMemberDetails({full_name:"Alex Sample",avatar_url:"javascript:alert(1)"},undefined,"pet_parent").photoUrl,null);
+});
+test("state and ZIP conflicts use verified area for display, not profile mutation",()=>{
+ const input={city:"Manasquan",state:"NE",zip:"08736"};
+ const out=registrationLocationDisplay(input,{city:"Manasquan",state:"NJ"});
+ assert.equal(out.state,"NJ");assert.equal(out.locationQuality,"state_conflict");assert.equal(input.state,"NE");
+ const resolved=registrationLocationDisplay({city:"",state:"",zip:"17543"},{city:"Lititz",state:"PA"});
+ assert.equal(resolved.city,"Lititz");assert.equal(resolved.locationQuality,"resolved");
+});
+test("self reported acquisition stays distinct and tracked source takes precedence",()=>{
+ assert.deepEqual(registrationAttribution({signup_source:"self_reported_facebook"},undefined,row.createdAt),{source:"Facebook",sourceEvidence:"self_reported"});
+ assert.deepEqual(registrationAttribution({signup_source:"sitguru_phone_signup"},{created_at:row.createdAt,auth_metadata_snapshot:{utm_source:"instagram"}},row.createdAt),{source:"Instagram",sourceEvidence:"signup_link"});
+ assert.equal(registrationAttribution({},{created_at:"2025-01-01",auth_metadata_snapshot:{utm_source:"instagram"}},row.createdAt).source,"Unknown / untracked");
+ const r:Registration={...row,source:"Unknown / untracked"};
+ applyLockedReferralAttribution([{row:r,recordId:"g",identity:["u"]}],[{referred_user_id:"u",referred_role:"guru",created_at:row.createdAt,attribution_locked:true}]);
+ assert.equal(r.sourceEvidence,"verified_referral");
+});
+test("quality counts do not label shared ZIP groups duplicates",()=>{
+ const rows:Registration[]=[{...row,source:"Unknown / untracked",locationQuality:"state_conflict"},{...row,locationQuality:"resolved"}];
+ assert.deepEqual(registrationQualityCounts(rows),{untracked:1,missing:0,resolved:1,conflicts:1,review:0,sharedAreaGroups:1});
 });
