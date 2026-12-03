@@ -2,7 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { mapEngagement, mapPeriod } from "@/lib/staff-time/mappers";
 import { listCompensationRates } from "@/lib/staff-time/engagement";
 import { rateForWorkDate, currentRate } from "@/lib/staff-time/rates";
-import { paymentPeriodContaining, isoToday } from "@/lib/staff-time/periods";
+import { paymentPeriodContaining } from "@/lib/staff-time/periods";
 
 const completedStatuses = new Set(["draft", "returned", "submitted", "manager_recommended", "founder_approved", "locked"]);
 
@@ -18,14 +18,14 @@ export async function loadPaidInternPayroll(userId: string, internId: string) {
       .eq("owner_user_id", userId).eq("intern_id", internId).eq("subject_kind", "intern"),
     supabaseAdmin.from("staff_payment_periods").select("*").eq("engagement_id", engagement.id),
     listCompensationRates(engagement.id),
-    supabaseAdmin.from("staff_time_entries").select("id,payment_period_id").eq("engagement_id", engagement.id),
+    supabaseAdmin.from("staff_time_entries").select("id,payment_period_id,hours,worked_on").eq("engagement_id", engagement.id),
   ]);
   if (sourceError || periodError || copyError) throw new Error("Could not load paid intern hours");
-  const today = isoToday();
+  const today = new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const current = currentRate(rates, today);
   const mapped = (periods || []).map((item) => mapPeriod(item as Record<string, unknown>));
   const byStart = new Map(mapped.map((p) => [p.periodStart, p]));
-  const copied = new Set((copies || []).map((item) => String(item.id)));
+  const copied = new Map((copies || []).map((item) => [String(item.id),item]));
   type Group = { start: string; end: string; hours: number; running: boolean; missingRate: boolean; outsideDates: boolean; uncopied: number; rateGroups: Map<string, { hours: number; cents: number }> };
   const groups = new Map<string, Group>();
   const groupFor = (start: string, end: string): Group => {
@@ -45,7 +45,8 @@ export async function loadPaidInternPayroll(userId: string, internId: string) {
     const hours = Math.round(Number(item.duration_hours) * 100);
     if (hours <= 0 || !completedStatuses.has(String(item.status))) continue;
     group.hours += hours;
-    if (!copied.has(String(item.id))) group.uncopied += 1;
+    const snapshot = copied.get(String(item.id));
+    if (!snapshot || Number(snapshot.hours) !== Number(item.duration_hours) || String(snapshot.worked_on) !== workedOn) group.uncopied += 1;
     if ((engagement.startOn && workedOn < engagement.startOn) || (engagement.endOn && workedOn > engagement.endOn)) group.outsideDates = true;
     const rate = rateForWorkDate(rates, workedOn);
     if (!rate || rate.hourlyRateCents <= 0) { group.missingRate = true; continue; }
