@@ -3,8 +3,10 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useState, useMemo, useCallback, type CSSProperties } from "react";
 import ScoutGrowthAdvisor from "./ScoutGrowthAdvisor";
-import { PawPrint, Heart, Megaphone, Handshake, MapPinned, TrendingUp, Target, CalendarDays, Users, BarChart3 } from "lucide-react";
-import { REGISTRATION_TYPES, REGISTRATION_STYLE, REGISTRATION_PERIODS, countRegistrations, filterRegistrations, registrationMarkets, registrationTrend, registrationMonthlyTrend, registrationMapPoints, registrationOpportunities, registrationQualityCounts, type Registration, type RegistrationMapPoint } from "@/lib/growth-center-v2/registration-intelligence";
+import GrowthIntelligenceCharts from "./GrowthIntelligenceCharts";
+import type { GrowthChartExtras } from "@/lib/growth-center-v2/growth-chart-data";
+import { PawPrint, Heart, Megaphone, Handshake, MapPinned, Target, CalendarDays, Users, BarChart3 } from "lucide-react";
+import { REGISTRATION_TYPES, REGISTRATION_STYLE, REGISTRATION_PERIODS, countRegistrations, filterRegistrations, registrationMarkets, registrationMapPoints, registrationOpportunities, registrationQualityCounts, type Registration, type RegistrationMapPoint } from "@/lib/growth-center-v2/registration-intelligence";
 import type { RegistrationIntelligenceSnapshot } from "@/lib/growth-center-v2/load-registration-intelligence";
 
 const RegistrationMarketMap=dynamic(()=>import("./RegistrationMarketMap"),{ssr:false,loading:()=> <div className="grid h-[340px] place-items-center rounded-2xl bg-slate-100 text-sm text-slate-600">Loading registration map…</div>});
@@ -24,7 +26,7 @@ function RegistrationAvatar({record}:{record:Registration}){
 }
 const evidenceLabels:Record<NonNullable<Registration["sourceEvidence"]>,string>={recorded:"Recorded source",signup_link:"Signup link",self_reported:"Self-reported",linked_event:"Linked signup event",verified_referral:"Verified referral"};
 
-export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snapshot:RegistrationIntelligenceSnapshot;basePath:string}){
+export default function RegistrationIntelligenceBoard({snapshot,basePath,chartExtras}:{snapshot:RegistrationIntelligenceSnapshot;basePath:string;chartExtras:GrowthChartExtras}){
   const [type,setType]=useState("all");
   const [market,setMarket]=useState("");
   const [source,setSource]=useState("all");
@@ -46,8 +48,7 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snaps
   const linkedCampaigns=current.filter(r=>Boolean(r.campaign)).length;
   const unmapped=current.length-points.reduce((sum,p)=>sum+p.total,0);
   const allTime=snapshot.window.period==="all";
-  const trend=allTime?registrationMonthlyTrend(current,snapshot.window.end):registrationTrend(current,snapshot.window.start,snapshot.window.end);
-  const max=Math.max(1,...trend.map(d=>Object.values(d.counts).reduce((a,b)=>a+b,0)));
+
   const sourceCounts=Object.entries(current.reduce<Record<string,number>>((acc,r)=>{acc[r.source]=(acc[r.source]||0)+1;return acc},{})).sort((a,b)=>b[1]-a[1]);
   const missing=current.filter(r=>!r.city||!r.state).length;
   const quality=registrationQualityCounts(current);
@@ -86,6 +87,7 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snaps
       </button>;
     })}</div>
     {!current.length&&<div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700"><p className="font-bold">No matching new registrations in this period.</p><p>Existing members may have joined before the selected date range. {allTime?"Try clearing the other filters.":"Choose All time to see earlier registrations on the map and in the feed."}</p>{!allTime&&<Link href={basePath+"?registrationPeriod=all"} className="mt-2 inline-flex min-h-10 items-center font-bold text-emerald-800 underline">Show all-time registrations →</Link>}</div>}
+    <GrowthIntelligenceCharts snapshot={snapshot} rows={current} extras={chartExtras} admin={basePath.startsWith("/admin/")}/>
     <ScoutGrowthAdvisor key={snapshot.window.period} period={snapshot.window.period}/>
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-slate-600">Matching registration / enrollment records</p><p className="text-3xl font-black text-[#17634B]">{current.length}</p><div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100">{REGISTRATION_TYPES.map(t=><div key={t} style={{width:(current.length?counts[t]/current.length*100:0)+"%",background:REGISTRATION_STYLE[t].color}}/>)}</div></div>
@@ -93,9 +95,6 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snaps
     </div>
     <section className="rounded-2xl border border-amber-200 bg-[#FCF3DF] p-4"><p className="text-sm font-bold text-[#79510F]">Partner pipeline · new applications</p><p className="mt-1 text-2xl font-black text-[#79510F]">{unavailable("partner_applications")?"—":leads.length}</p><p className="text-xs text-[#79510F]">Separate from partner registrations; do not add these milestones together.</p></section>
     <section className="rounded-2xl border border-slate-200 p-4"><h2 className="flex items-center gap-2 text-lg font-black text-slate-900"><MapPinned size={20}/> Live registration map</h2><p className="mt-1 text-sm text-slate-600">Select a marker to see its member mix and filter that market. Markers use public ZIP or city centers, not home addresses.</p><div className="my-3 flex flex-wrap gap-3">{REGISTRATION_TYPES.map(t=><span key={t} className="flex items-center gap-1 text-xs font-semibold text-slate-700"><span className="h-3 w-3 rounded-full" style={{background:REGISTRATION_STYLE[t].color}}/>{REGISTRATION_STYLE[t].label}</span>)}</div>{points.length?<RegistrationMarketMap points={points} onSelect={selectPoint}/>:<p className="rounded-xl bg-slate-100 p-5 text-sm text-slate-600">No geocoded markets for these filters. Registration totals and market cards remain available.</p>}<p className="mt-2 text-xs text-slate-600">{unmapped} registrations could not be mapped; they are still included in the counts.</p></section>
-    <section className="rounded-2xl border border-slate-200 p-4"><h2 className="flex items-center gap-2 text-lg font-black text-slate-900"><TrendingUp size={20}/> {allTime?"Monthly registration trends":"Daily registration trends"}</h2><div className="mt-2 flex flex-wrap gap-3">{REGISTRATION_TYPES.map(t=><span key={t} className="flex items-center gap-1 text-xs text-slate-700"><i className="h-3 w-3 rounded-sm" style={{background:REGISTRATION_STYLE[t].color}}/>{REGISTRATION_STYLE[t].label}</span>)}</div>
-      <div className="mt-4 overflow-x-auto"><div className="flex h-44 items-end gap-1" style={{minWidth:Math.max(250,trend.length*(allTime?62:28))}}>{trend.map(d=><div key={d.day} className="flex h-full flex-1 flex-col justify-end text-center" title={d.day+": "+REGISTRATION_TYPES.map(t=>REGISTRATION_STYLE[t].label+" "+d.counts[t]).join(", ")}><div className="flex h-32 flex-col-reverse justify-start">{REGISTRATION_TYPES.map(t=><div key={t} style={{height:d.counts[t]/max*100+"%",background:REGISTRATION_STYLE[t].color}}/>)}</div><span className="mt-1 text-[10px] text-slate-600">{allTime?d.day:d.day.slice(5)}</span></div>)}</div></div>
-    </section>
     <section className="rounded-2xl border border-slate-200 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-black text-slate-900">New registrations by market</h2><label className="text-xs text-slate-700">Group by <select className="rounded-lg border border-slate-300 p-2" value={level} onChange={e=>setLevel(e.target.value as typeof level)}><option value="city">City</option><option value="zip">ZIP</option><option value="state">State</option></select></label></div>
       {!markets.length&&<p className="mt-3 text-sm text-slate-600">No matching registrations for this period.</p>}
       <div className="mt-3 grid gap-3 lg:grid-cols-2">{markets.map(m=><article key={m.key} className="rounded-xl border border-slate-200 p-3"><div className="flex items-center justify-between"><p className="font-bold text-slate-900">{m.label}</p><span className="font-black text-[#17634B]">{m.total}</span></div><div className="mt-2 flex h-3 overflow-hidden rounded-full bg-slate-100">{REGISTRATION_TYPES.map(t=><div key={t} style={{width:m.counts[t]/Math.max(1,m.total)*100+"%",background:REGISTRATION_STYLE[t].color}}/>)}</div><div className="mt-2 grid grid-cols-2 gap-1">{REGISTRATION_TYPES.map(t=><p key={t} className="text-xs font-semibold" style={{color:REGISTRATION_STYLE[t].text}}>{REGISTRATION_STYLE[t].label}: {m.counts[t]}</p>)}</div><button type="button" className="mt-2 min-h-10 text-xs font-bold text-emerald-800 underline" disabled={level==="zip"?!m.zip:level==="state"?!m.state:!m.city||!m.state} onClick={()=>setMarket(level==="zip"?m.zip:level==="state"?m.state:[m.city,m.state].filter(Boolean).join(", "))}>Filter this market</button></article>)}</div>
