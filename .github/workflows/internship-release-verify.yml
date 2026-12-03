@@ -10,6 +10,7 @@ on:
       - "app/api/growth-center/v2/**"
       - "app/api/admin/rogue-ai/**"
       - "app/admin/growth/**"
+      - "app/admin/market-growth/**"
       - "components/growth-center-v2/**"
       - "components/portal/GrowthWorkstreamSwitcher.tsx"
       - "lib/growth-center-v2/**"
