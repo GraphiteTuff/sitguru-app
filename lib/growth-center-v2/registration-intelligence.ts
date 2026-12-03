@@ -1,4 +1,20 @@
-import { zonedLocalToUtc, zonedParts } from "./date-range";
+import { zonedParts } from "./date-range";
+
+// Registration reporting uses local calendar midnight, including DST boundaries.
+// Recalculate the offset against the original wall-clock target, not the
+// already-adjusted instant (which would apply the offset twice).
+function registrationMidnightUtc(year:number,month:number,day:number,timeZone:string) {
+  const target=Date.UTC(year,month-1,day);
+  let instant=target;
+  for(let i=0;i<4;i++) {
+    const p=zonedParts(new Date(instant),timeZone);
+    const observed=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+    const adjusted=instant+(target-observed);
+    if(adjusted===instant) break;
+    instant=adjusted;
+  }
+  return new Date(instant);
+}
 
 export const REGISTRATION_TYPES = ["guru", "pet_parent", "ambassador", "partner"] as const;
 export type RegistrationType = typeof REGISTRATION_TYPES[number];
@@ -85,7 +101,7 @@ export function registrationWindow(raw: string, now = new Date()) {
   const iso = (n: number) => {
     const d = new Date(day.getTime());
     d.setUTCDate(d.getUTCDate()+n);
-    return zonedLocalToUtc(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate(), 0, 0, 0, TZ).toISOString();
+    return registrationMidnightUtc(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate(), TZ).toISOString();
   };
   const width = endOffset-offset;
   return { period, start: iso(offset), end: iso(endOffset), priorStart: iso(period==="week"?offset-7:offset-width), priorEnd: iso(period==="week"?endOffset-7:offset) };
