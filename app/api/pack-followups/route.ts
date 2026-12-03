@@ -8,7 +8,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control":"private, no-store" };
 const taskInput=z.object({
- member_type:z.enum(["guru","pet_parent","other"]),
+ member_type:z.enum(["guru","pet_parent","partner","other"]),
  member_user_id:z.string().uuid().nullish(),
  member_name:z.string().trim().min(1).max(180),
  member_email:z.union([z.string().email().max(254),z.literal("")]).optional(),
@@ -38,6 +38,8 @@ type StaffOption={id:string;name:string;role:"admin"|"manager"|"intern"};
 async function staffOptions(me:Staff):Promise<StaffOption[]>{
  const db=createSupabaseAdminClient();
  const map=new Map<string,StaffOption>([[me.id,{id:me.id,name:"Me",role:me.role}]]);
+ const {data:leaders}=await db.from("admin_user_access").select("user_id,email,role_key").eq("is_active",true).in("role_key",["social_community_manager","admin","founder"]).limit(100);
+ for(const leader of leaders??[]){if(!leader.user_id)continue;map.set(leader.user_id,{id:leader.user_id,name:leader.email?.toLowerCase()==="ava@sitguru.com"?"Ava Venezia":leader.email||"Admin",role:leader.role_key==="social_community_manager"?"manager":"admin"});}
  const {data:interns}=await db.from("internship_interns").select("user_id,full_name,status,manager_user_id").not("user_id","is",null).in("status",["active","approved","onboarded"]).limit(150);
  for(const item of interns??[]){
    if(item.user_id)map.set(item.user_id,{id:item.user_id,name:item.full_name||"Team Intern",role:"intern"});

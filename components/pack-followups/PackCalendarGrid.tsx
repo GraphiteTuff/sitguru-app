@@ -3,7 +3,7 @@ import { useMemo,useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { easternDayKey, weekWindow, dayShift, taskDayKey } from "@/lib/pack-followups/week";
 type TaskDate={id:string;due_at:string;status:string;member_type?:string;escalation_status?:string};
-type DayCount={total:number,guru:number,parent:number,escalated:number,done:number};
+type DayCount={total:number,guru:number,parent:number,partner:number,escalated:number,done:number};
 function monthLabel(year:number,month:number){return new Date(Date.UTC(year,month-1,1)).toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"});}
 export default function PackCalendarGrid({tasks,selected,onChoose}:{tasks:TaskDate[];selected:string;onChoose:(day:string)=>void}){
  const today=easternDayKey();
@@ -22,8 +22,8 @@ export default function PackCalendarGrid({tasks,selected,onChoose}:{tasks:TaskDa
   const map=new Map<string,DayCount>();
   for(const task of tasks){
    if(task.status==="cancelled")continue;
-   const day=taskDayKey(task.due_at),n=map.get(day)||{total:0,guru:0,parent:0,escalated:0,done:0};
-   n.total++;if(task.member_type==="guru")n.guru++;if(task.member_type==="pet_parent")n.parent++;
+   const day=taskDayKey(task.due_at),n=map.get(day)||{total:0,guru:0,parent:0,partner:0,escalated:0,done:0};
+   n.total++;if(task.member_type==="guru")n.guru++;if(task.member_type==="pet_parent")n.parent++;if(task.member_type==="partner")n.partner++;
    if(task.escalation_status==="open")n.escalated++;if(task.status==="done")n.done++;
    map.set(day,n);
   }
@@ -62,7 +62,7 @@ export default function PackCalendarGrid({tasks,selected,onChoose}:{tasks:TaskDa
    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-slate-50 p-3 text-xs font-bold text-slate-800">
     <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-emerald-500"/> Guru</span>
     <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-sky-500"/> Pet Parent</span>
-    <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-orange-500"/> Other</span>
+    <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-violet-500"/> Partner</span><span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-orange-500"/> Other</span>
     <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-rose-500"/> Escalation</span>
     <span className="ml-auto flex items-center gap-2"><Sparkles size={14} className="text-violet-700"/> Click a day to filter tasks</span>
    </div>
@@ -75,7 +75,7 @@ export default function PackCalendarGrid({tasks,selected,onChoose}:{tasks:TaskDa
      const inWeek=highlightWeek&&cell.date>=activeWeek.start&&cell.date<=activeWeek.end;
      return <button type="button" key={cell.date} onClick={()=>{onChoose(selectedDay?"":cell.date);setHighlightWeek(false);}} aria-pressed={selectedDay} aria-label={`${cell.date}, ${n?.total||0} follow-ups`} className={`relative flex min-h-[64px] flex-col items-center gap-1 rounded-xl border-2 px-1 py-2 text-xs font-bold transition sm:min-h-[86px] ${selectedDay?"border-violet-700 bg-violet-700 !text-white shadow-md":currentDay?"border-emerald-600 bg-emerald-50 text-emerald-950":inWeek?"border-violet-200 bg-violet-50 text-slate-950":cell.current?"border-slate-100 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50":"border-transparent bg-slate-50 text-slate-400"}`}>
        <span className={`text-sm font-black ${selectedDay?"text-white":""}`}>{cell.day}</span>
-       {n&&<><span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${selectedDay?"bg-white/20 text-white":"bg-slate-200 text-slate-900"}`}>{n.total}</span><span className="flex max-w-full items-center justify-center gap-0.5">{n.guru>0&&<i className="h-2 w-2 rounded-full bg-emerald-500"/>}{n.parent>0&&<i className="h-2 w-2 rounded-full bg-sky-500"/>}{n.total>n.guru+n.parent&&<i className="h-2 w-2 rounded-full bg-orange-500"/>}{n.escalated>0&&<i className="h-2 w-2 rounded-full bg-rose-500"/>}</span></>}
+       {n&&<><span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${selectedDay?"bg-white/20 text-white":"bg-slate-200 text-slate-900"}`}>{n.total}</span><span className="flex max-w-full items-center justify-center gap-0.5">{n.guru>0&&<i className="h-2 w-2 rounded-full bg-emerald-500"/>}{n.parent>0&&<i className="h-2 w-2 rounded-full bg-sky-500"/>}{n.partner>0&&<i className="h-2 w-2 rounded-full bg-violet-500"/>}{n.total>n.guru+n.parent+n.partner&&<i className="h-2 w-2 rounded-full bg-orange-500"/>}{n.escalated>0&&<i className="h-2 w-2 rounded-full bg-rose-500"/>}</span></>}
       </button>;
     })}
    </div>
