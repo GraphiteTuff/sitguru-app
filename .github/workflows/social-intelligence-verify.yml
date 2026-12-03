@@ -59,7 +59,7 @@ jobs:
       - name: Test strict Guru matching
         run: npx tsx --test lib/guru-match/matching.test.ts
       - name: Test full social cards and all public services
-        run: npx tsx --test lib/social-cards/card-image.test.ts lib/guru-match/card-image.test.ts
+        run: npx tsx --test lib/social-cards/card-image.test.ts lib/social-cards/delivery.test.ts lib/guru-match/card-image.test.ts
       - name: Build web in isolated mode
         run: npm run build:isolated
 

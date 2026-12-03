@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import GuruCardPreview from "./GuruCardPreview";
+import CardDeliveryActions from "@/components/social/CardDeliveryActions";
 import {ArrowUpRight,BarChart3,CheckCircle2,ClipboardCopy,
   HeartHandshake,MapPin,PawPrint,QrCode,Search,ShieldCheck,Users,RefreshCw,ChevronDown,ChevronUp,Share2} from "lucide-react";
 import {GURU_MATCH_SERVICES,type GuruMatch,type GuruDirectoryEntry,type MatchFilters} from "@/lib/guru-match/matching";
@@ -202,14 +203,6 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
       setNotice("Manual social share recorded for this Guru and channel.");
       await load(searched);
     }catch(e){setError(e instanceof Error?e.message:"Unable to log the share.");}
-  };
-  const nativeMiniShare=async()=>{
-    if(!preparedMini)return;
-    const share=preparedMini.share;
-    try{
-      if(navigator.share)await navigator.share({title:"Meet a SitGuru Guru",text:share.replyText,url:share.shareUrl});
-      else await copyMini();
-    }catch{/* Sharing can be canceled by staff. */}
   };
   const changeMiniChannel=(g:GuruDirectoryEntry,nextChannel:ShareChannel)=>{
     setMiniChannel(nextChannel);void prepareMini(g,nextChannel,miniService);
@@ -493,19 +486,13 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
                     <div className="flex flex-wrap gap-2">
                       {selectedGroup&&<a className={primary} href={selectedGroup.group_url}
                         target="_blank" rel="noopener noreferrer">Open local group</a>}
-                      <a className={secondary}
-                        href={"https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(ready.shareUrl)}
-                        target="_blank" rel="noopener noreferrer">Facebook</a>
-                      <a className={secondary}
-                        href={"https://twitter.com/intent/tweet?text="+encodeURIComponent(ready.replyText)}
-                        target="_blank" rel="noopener noreferrer">X</a>
-                      <button type="button" className={secondary} onClick={()=>void nativeMiniShare()}><Share2 size={16}/> Share</button>
                       <button type="button" className={secondary} onClick={()=>void copyMini()}><ClipboardCopy size={16}/> Copy reply</button>
                     </div>
-                    <p className="text-xs leading-5 text-slate-500">
-                      For Instagram and TikTok, download the PNG and use their native posting tools.
-                      Copy the tracked link into the caption or permitted reply. Posting is not automatic.
-                    </p>
+                    <CardDeliveryActions imageHref={ready.cardUrl} url={ready.shareUrl}
+                      title={g.canFeatureGuru?"Meet "+g.name+" on SitGuru":"Explore local pet care with SitGuru"}
+                      location={[g.city,g.state].filter(Boolean).join(", ")}
+                      services={g.canFeatureGuru?g.serviceKeys.map(key=>GURU_MATCH_SERVICES.find(v=>v.key===key)?.label||key):[]}
+                      showSocial />
                     <div className="break-all rounded-lg bg-[#EFF6FF] p-3 text-xs font-semibold text-[#1D4ED8]">{ready.shareUrl}</div>
                     <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-3 text-sm text-[#0F2744]">
                       {ready.replyText}
@@ -670,6 +657,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
                 </button>
                 <button type="button" className={primary} disabled={busy} onClick={()=>void act(c,"shared")}>Mark shared</button>
               </div>
+              <CardDeliveryActions imageHref={c.cardUrl} url={c.shareUrl} title={"Explore SitGuru pet care in "+c.city+", "+c.state} location={[c.city,c.state].filter(Boolean).join(", ")} showSocial />
               <p className="break-all rounded-lg bg-[#EFF6FF] p-2 text-xs text-blue-700">{c.shareUrl}</p>
             </>:<p className="text-sm text-amber-900">
               {c.status==="pending_review"?"This custom outreach card requires Manager approval before sharing.":"This card is not currently approved for sharing."}

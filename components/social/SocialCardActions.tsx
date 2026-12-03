@@ -1,6 +1,7 @@
 "use client";
 import { useRef,useState } from "react";
-export default function SocialCardActions({imageHref,url,title,includeLink=false}:{imageHref:string;url:string;title:string;includeLink?:boolean}){
+import CardDeliveryActions from "./CardDeliveryActions";
+export default function SocialCardActions({imageHref,url,title,includeLink=false,location,services,experienceYears}:{imageHref:string;url:string;title:string;includeLink?:boolean;location?:string;services?:string[];experienceYears?:number|null}){
   const [note,setNote]=useState("");
   const fileRef=useRef<{href:string;file:File}|null>(null);
   const pending=useRef<Promise<File|null>|null>(null);
@@ -35,5 +36,5 @@ export default function SocialCardActions({imageHref,url,title,includeLink=false
     <a href={imageHref} download="sitguru-social-card.png" className={button}>Download full card</a>
     {includeLink?<button type="button" onClick={()=>void shareLink()} className={button}>Share link</button>:null}
     </div><p className="text-xs font-medium text-slate-600">Share the full branded image with its QR code, or attach the downloaded card to a social post.</p>
-    {note?<p role="status" className="text-sm font-semibold text-emerald-800">{note}</p>:null}</div>;
+    {note?<p role="status" className="text-sm font-semibold text-emerald-800">{note}</p>:null}<CardDeliveryActions imageHref={imageHref} url={url} title={title} location={location} services={services} experienceYears={experienceYears} showSocial /></div>;
 }

@@ -69,7 +69,7 @@ export default function GuruProfileShare({
             {location ? <p className="mt-1 font-semibold !text-emerald-50">{location}</p> : null}
             {services.length ? (
               <ul className="mt-3 flex flex-wrap gap-2">
-                {services.slice(0, 3).map((service) => (
+                {services.map((service) => (
                   <li key={service} className="rounded-full bg-lime-100 px-3 py-1 text-sm font-bold !text-[#103743]">{service}</li>
                 ))}
               </ul>
@@ -91,10 +91,9 @@ export default function GuruProfileShare({
         <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button type="button" onClick={() => void share()} className="min-h-12 rounded-xl bg-[#0D5C3A] px-4 text-sm font-black !text-white">Share profile link</button>
           <button type="button" onClick={() => void copyLink()} className={button}>Copy link</button>
-          <a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} className={button}>Email link</a>
           {qrHref ? <a href={qrHref} download="sitguru-profile-qr.png" className={button}>Download QR</a> : null}
         </div>
-        <SocialCardActions imageHref={guruCardPathFromUrl(url)} title={title} url={url} />
+        <SocialCardActions imageHref={guruCardPathFromUrl(url)} title={title} url={url} location={location} services={services} />
         <p className="mt-3 break-all text-sm text-slate-600">{url}</p>
         <p role="status" className="text-sm font-semibold text-emerald-800">{message}</p>
       </div>
