@@ -68,7 +68,7 @@ export default function TeamHoursTracking({team,items,person}: {team:PaidTeamTra
               {p.running?<p className="mt-2 text-xs font-bold text-amber-900">Unfinished timer — worker must correct actual hours.</p>:null}
               {p.missingRate||p.outsideDates?<p className="mt-2 text-xs font-bold text-amber-900">Rate or employment dates require review.</p>:null}
               <ul className="mt-2 divide-y divide-slate-100">{p.entries.map(entry=><li key={entry.id} className="py-2 text-xs text-slate-700"><strong>{entry.workedOn} · {formatHours(entry.hours)} hrs · {staffCategoryLabel(entry.categorySlug)}</strong><p>{entry.description} · {entry.status.replaceAll("_"," ")}</p></li>)}</ul>
-              <p className="mt-2 text-xs font-medium text-slate-500">Awaiting the worker's submission. No approval or payment has been recorded.</p>
+              <p className="mt-2 text-xs font-medium text-slate-500">Awaiting the worker&apos;s submission. No approval or payment has been recorded.</p>
             </details>)}</div>
             {member.latePeriods.map(p=><p key={p.start} className="mt-2 rounded-xl bg-amber-50 p-2 text-xs font-semibold text-amber-950">Hours changed after submission: {formatPeriodLabel({start:p.start,end:p.end})}. Reconcile before additional payment.</p>)}
             <div className="mt-3 flex flex-wrap gap-3 text-sm font-bold text-blue-700"><Link href={"/admin/growth/preview/"+encodeURIComponent(e.userId)}>View full workspace →</Link>{!person?<Link href={desk+"?person="+encodeURIComponent(e.userId)}>Filter to this member →</Link>:null}{submitted.length?<Link href={"#period-"+submitted[0].period.id}>Review submission ↓</Link>:null}{ready.length?<Link href={"#period-"+ready[0].period.id}>Record payment ↓</Link>:null}</div>
