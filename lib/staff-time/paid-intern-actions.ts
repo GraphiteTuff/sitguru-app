@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAdminIdentity } from "@/lib/admin/access";
+import { mapEngagement } from "@/lib/staff-time/mappers";
+import { formatHours, formatUsdFromCents } from "@/lib/staff-time/money";
+import { publishStaffTimeEvent, publishManagerTimesheetReceipt, SITGURU_DOMAIN_EVENTS } from "@/lib/realtime/publish-staff-time";
 
 function bounce(path: string, kind: "ok" | "error", message: string): never {
   const [base, search] = path.split("?");
@@ -28,6 +31,25 @@ export async function submitPaidInternPeriod(formData: FormData) {
   if (error || data !== true) {
     console.warn("[paid-intern] payroll submission rejected", error?.code);
     bounce("/intern/time","error","Payment submission could not be confirmed. Check classification, rates, unfinished timers and existing payment status, or contact HR.");
+  }
+  // The transaction has already committed. A notification outage cannot undo or
+  // falsely report the successful submission; the authoritative queue remains available.
+  try {
+    const { data: engagementRow, error: engagementError } = await supabaseAdmin.from("staff_engagements")
+      .select("*").eq("user_id",user.id).maybeSingle();
+    if (engagementError || !engagementRow) throw new Error("Engagement receipt missing");
+    const engagement = mapEngagement(engagementRow as Record<string, unknown>);
+    const { data: period, error: periodError } = await supabaseAdmin.from("staff_payment_periods")
+      .select("id,period_start,period_end,total_hours,amount_cents,submitted_at")
+      .eq("engagement_id",engagement.id).eq("period_start",periodStart).maybeSingle();
+    if (periodError || !period) throw new Error("Payment receipt missing");
+    const hoursLabel = formatHours(Number(period.total_hours));
+    const amountLabel = formatUsdFromCents(Number(period.amount_cents));
+    const submittedAt = String(period.submitted_at);
+    await publishStaffTimeEvent({engagement,eventType:SITGURU_DOMAIN_EVENTS.TIME_PERIOD_SUBMITTED,resourceType:"staff_payment_periods",resourceId:String(period.id),scope:"payments",actorUserId:user.id,notify:true,notifyTitle:"Review "+engagement.displayName+"'s submitted hours",notifyBody:hoursLabel+" hours · "+amountLabel+" · "+period.period_start+" through "+period.period_end,notifyHref:"/admin/hr/people/payments?person="+encodeURIComponent(user.id)+"#period-"+period.id,resourceVersion:submittedAt});
+    await publishManagerTimesheetReceipt({engagement,periodId:String(period.id),periodStart:String(period.period_start),periodEnd:String(period.period_end),hoursLabel,amountLabel,submittedAt,href:"/intern/time#period-"+period.id});
+  } catch {
+    console.warn("[paid-intern] submission saved; receipt notification failed");
   }
   revalidatePath("/intern/time");
   revalidatePath("/admin/hr/people/payments");
