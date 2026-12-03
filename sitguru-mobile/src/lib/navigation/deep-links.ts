@@ -165,6 +165,10 @@ export function routeFromSitGuruUrl(rawUrl: string): RouteTarget | null {
     return { pathname: '/intern-portal' };
   }
 
+  if (path === 'manager/growth-intelligence' || path === 'growth-insights') {
+    return { pathname: '/growth-insights' };
+  }
+
   if (path === 'account' || path === 'settings') {
     return { pathname: '/account' };
   }
