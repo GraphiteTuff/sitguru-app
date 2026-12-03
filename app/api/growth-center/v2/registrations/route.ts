@@ -23,8 +23,9 @@ export async function GET(req:NextRequest){
       period:snapshot.window.period,
       counts:countRegistrations(snapshot.current),
       total:snapshot.current.length,
+      totalMembership:snapshot.totalMembership,activePartnerCount:snapshot.activePartnerCount,
       points:registrationMapPoints(snapshot.current),
-      recent:snapshot.current.slice(0,30).map(r=>({type:r.type,memberName:r.memberName,photoUrl:r.photoUrl,createdAt:r.createdAt,city:r.city,state:r.state,zip:r.zip,source:r.source,sourceEvidence:r.sourceEvidence,locationNote:r.locationNote})),
+      recent:snapshot.current.slice(0,30).map(r=>({type:r.type,memberName:r.memberName,photoUrl:r.photoUrl,createdAt:r.createdAt,city:r.city,state:r.state,zip:r.zip,source:r.source,sourceEvidence:r.sourceEvidence,locationNote:r.locationNote,enrollmentBasis:r.enrollmentBasis})),
       quality:registrationQualityCounts(snapshot.current),
       issues:snapshot.issues,capturedAt:snapshot.capturedAt,
     });

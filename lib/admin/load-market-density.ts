@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { resolvePetParentMemberships } from "@/lib/admin/customers/pet-parent-membership";
 import { cleanZipCode, lookupZipLocation } from "@/lib/location/zip-lookup";
 import {
   buildMarketDensityMarket,
@@ -24,16 +25,6 @@ type MarketBucket = {
   longitude: number | null;
 };
 
-const PET_PARENT_ROLES = [
-  "customer",
-  "pet_parent",
-  "pet-parent",
-  "pet parent",
-  "parent",
-  "client",
-  "pet_owner",
-];
-
 function text(row: AnyRow, keys: string[]) {
   for (const key of keys) {
     const value = row[key];
@@ -58,14 +49,6 @@ function normalizeRole(value: unknown) {
   return String(value || "")
     .trim()
     .toLowerCase();
-}
-
-function isPetParentRow(row: AnyRow) {
-  const role = normalizeRole(row.role);
-  const accountType = normalizeRole(row.account_type);
-  return (
-    PET_PARENT_ROLES.includes(role) || PET_PARENT_ROLES.includes(accountType)
-  );
 }
 
 function isActiveAmbassador(row: AnyRow) {
@@ -206,8 +189,9 @@ export async function loadMarketDensity(): Promise<MarketDensityPayload> {
     ),
     safeSelect(
       "profiles",
-      "id, role, account_type, city, state, zip_code, service_city, service_state, service_zip, service_zip_code",
+      "id,user_id,role,account_type,signup_role,city,state,zip_code,created_at,admin_status,is_demo,is_test_account,is_archived,archived_at,deleted_at",
     ),
+    safeSelect("user_roles","id,user_id,role,created_at"),
     safeSelect(
       "ambassadors",
       "id, status, city, state, zip_code, base_zip_code",
@@ -217,7 +201,7 @@ export async function loadMarketDensity(): Promise<MarketDensityPayload> {
       "id, city, state, care_zip_code, care_city, care_state, care_latitude, care_longitude, sit_latitude_at_booking, sit_longitude_at_booking",
     ),
   ]);
-  const [gurus, profiles, ambassadors, bookings] = sources.map((source) => source.rows);
+  const [gurus, profiles, roleRows, ambassadors, bookings] = sources.map((source) => source.rows);
 
   const buckets = new Map<string, MarketBucket>();
 
@@ -228,8 +212,7 @@ export async function loadMarketDensity(): Promise<MarketDensityPayload> {
     if (isTrue(guru.is_bookable)) bucket.bookableCount += 1;
   }
 
-  for (const profile of profiles) {
-    if (!isPetParentRow(profile)) continue;
+  for (const profile of resolvePetParentMemberships(profiles,roleRows)) {
     const bucket = getOrCreateBucket(buckets, readLocation(profile));
     if (!bucket) continue;
     bucket.petParentCount += 1;

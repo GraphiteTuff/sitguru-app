@@ -1,3 +1,6 @@
+import { registrationSourceSeries, growthTrendSeries, marketBalanceSeries, summarizeOutreachEvents, savedGoalProgress } from "./growth-chart-data";
+import { resolvePetParentMemberships } from "../admin/customers/pet-parent-membership";
+import { buildGrowthAdvisorContext, resolveAdvisorPeriod } from "./growth-advisor-context";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { registrationWindow, registrationEligible, registrationLocation, normalizeRegistrationSource, registrationMarkets, countRegistrations, filterRegistrations, registrationTrend, registrationMonthlyTrend, registrationMemberDetails, registrationLocationDisplay, registrationAttribution, registrationQualityCounts, applyLockedReferralAttribution, registrationMapPoints, registrationOpportunities, applySignupAttribution, type Registration } from "./registration-intelligence";
@@ -106,4 +109,96 @@ test("self reported acquisition stays distinct and tracked source takes preceden
 test("quality counts do not label shared ZIP groups duplicates",()=>{
  const rows:Registration[]=[{...row,source:"Unknown / untracked",locationQuality:"state_conflict"},{...row,locationQuality:"resolved"}];
  assert.deepEqual(registrationQualityCounts(rows),{untracked:1,missing:0,resolved:1,conflicts:1,review:0,sharedAreaGroups:1});
+});
+
+
+test("verified secondary Pet Parent grants count once at the enrollment date",()=>{
+ const profiles=[
+  {id:"p1",user_id:"u1",role:"guru",signup_role:"guru",created_at:"2026-09-01T12:00:00Z"},
+  {id:"p2",user_id:"u2",role:"customer",signup_role:"customer",created_at:"2026-06-01T12:00:00Z"},
+  {id:"p3",user_id:"u3",role:"guru",created_at:"2026-06-01T12:00:00Z"},
+  {id:"p4",user_id:"u4",role:"customer",is_demo:true,created_at:"2026-06-01T12:00:00Z"},
+  {id:"p5",user_id:"u5",role:"admin",created_at:"2026-06-01T12:00:00Z"},
+ ];
+ const grants=[
+  {user_id:"u1",role:"customer",created_at:"2026-11-10T12:00:00Z"},
+  {user_id:"u1",role:"pet_parent",created_at:"2026-11-12T12:00:00Z"},
+  {user_id:"u2",role:"customer",created_at:"2026-06-03T12:00:00Z"},
+  {user_id:"u4",role:"customer",created_at:"2026-11-15T12:00:00Z"},
+  {user_id:"u5",role:"customer",created_at:"2026-11-15T12:00:00Z"},
+ ];
+ const members=resolvePetParentMemberships(profiles,grants);
+ assert.equal(members.length,2);
+ assert.equal(members[0].created_at,"2026-11-10T12:00:00Z");
+ assert.equal(members[0].profile_created_at,"2026-09-01T12:00:00Z");
+ assert.equal(members[0].membership_basis,"verified_role");
+ assert.equal(members[1].created_at,"2026-06-01T12:00:00Z");
+ assert.equal(members[1].membership_basis,"primary_profile");
+});
+test("advisor context reports lifetime and period separately and excludes individual details",()=>{
+ const w=registrationWindow("week",new Date("2026-12-02T20:00:00Z"));
+ const context=buildGrowthAdvisorContext({
+  window:w,current:[{...row,type:"pet_parent",memberName:"Private Example",photoUrl:"https://example.com/private.jpg"}],prior:[],
+  totalMembership:{guru:10,pet_parent:44,ambassador:3,partner:2},activePartnerCount:2,partnerLeads:[],marketSupply:[],missingBaselineLocations:0,supplyReliable:true,issues:[],capturedAt:"2026-12-02T20:00:00Z",
+ });
+ assert.equal(context.periodEnrollments.pet_parent,1);
+ assert.equal(context.currentEligibleMembership.pet_parent,44);
+ assert.equal(context.activePartners,2);
+ assert.equal(context.periodEnrollments.partner,0);
+ assert.equal(JSON.stringify(context).includes("Private Example"),false);
+ assert.equal(JSON.stringify(context).includes("private.jpg"),false);
+ const unavailable=buildGrowthAdvisorContext({window:w,current:[],prior:[],totalMembership:{guru:0,pet_parent:null,ambassador:0,partner:0},activePartnerCount:0,partnerLeads:[],marketSupply:[],missingBaselineLocations:0,supplyReliable:false,issues:["user_roles unavailable"],capturedAt:"2026-12-02T20:00:00Z"});
+ assert.equal(unavailable.periodEnrollments.pet_parent,null);
+ assert.equal(unavailable.coverageComplete,false);
+});
+
+test("Scout respects explicit supported date ranges and the selected dashboard default",()=>{
+ assert.equal(resolveAdvisorPeriod("How many Pet Parents joined in the last 30 days?","week"),"last_30");
+ assert.equal(resolveAdvisorPeriod("What are our all-time memberships?","last_7"),"all");
+ assert.equal(resolveAdvisorPeriod("Where should the interns focus this week?","last_90"),"week");
+ assert.equal(resolveAdvisorPeriod("Which markets should we prioritize?","last_90"),"last_90");
+ assert.equal(resolveAdvisorPeriod("What are the totals?","invalid"),"week");
+});
+test("Scout only includes mapped public market labels, not address-like city values",()=>{
+ const w=registrationWindow("week",new Date("2026-12-02T20:00:00Z"));
+ const geo={latitude:40.62,longitude:-75.38};
+ const context=buildGrowthAdvisorContext({window:w,current:[{...row,geo},{...row,city:"Private 123 Street",geo},{...row,city:"Unmapped City"}],prior:[],totalMembership:{guru:3,pet_parent:0,ambassador:0,partner:0},activePartnerCount:0,partnerLeads:[],marketSupply:[],missingBaselineLocations:0,supplyReliable:true,issues:[],capturedAt:"2026-12-02T20:00:00Z"});
+ assert.equal(context.periodEnrollments.guru,3);
+ assert.equal(context.knownMarkets.length,1);
+ assert.equal(context.knownMarkets[0].market,"Bethlehem, PA");
+ assert.equal(context.unmappedEnrollments,2);
+ assert.ok(!JSON.stringify(context).includes("Private 123 Street"));
+});
+
+test("source chart preserves unknown records and groups referrals",()=>{
+ const series=registrationSourceSeries([row,{...row,source:"Unknown / untracked"},{...row,source:"Partner referral"},{...row,source:"Ambassador referral"},{...row,source:"Campus outreach"}]);
+ assert.equal(series.reduce((sum,s)=>sum+s.value,0),5);
+ assert.equal(series.find(s=>s.label==="Referrals")?.value,2);
+ assert.equal(series.find(s=>s.label==="Other / Unknown")?.value,1);
+});
+test("cumulative growth chart uses role counts without mutating input",()=>{
+ const buckets=[{day:"2026-12-01",counts:{guru:1,pet_parent:2,ambassador:0,partner:0}},{day:"2026-12-02",counts:{guru:3,pet_parent:0,ambassador:1,partner:0}}];
+ const trend=growthTrendSeries(buckets,true);
+ assert.deepEqual(trend[1].counts,{guru:4,pet_parent:2,ambassador:1,partner:0});
+ assert.equal(buckets[1].counts.guru,3);
+});
+test("market balance ranks current eligible supply and parent coverage",()=>{
+ const result=marketBalanceSeries([{city:"A",state:"PA",guruCount:10,bookableCount:1,parentCount:0},{city:"B",state:"NJ",guruCount:2,bookableCount:2,parentCount:5}]);
+ assert.equal(result[0].label,"B, NJ");
+});
+test("independent campaign event counts never imply a conversion rate",()=>{
+ const activity=summarizeOutreachEvents([{event_type:"page_view"},{event_type:"signup",user_id:"u"},{event_type:"booking"}],true);
+ assert.equal(activity.views,1);assert.equal(activity.linkedSignupEvents,1);
+ assert.equal(activity.linkedBookingEvents,0);
+ assert.equal(activity.visitorToSignupRate,null);assert.equal(activity.signupToBookingRate,null);
+ assert.equal(summarizeOutreachEvents([],false).views,null);
+});
+test("goal progress requires complete dates, correct metric, and company scope",()=>{
+ const w=registrationWindow("week",new Date("2026-12-02T20:00:00Z"));
+ const snapshot={window:w,current:[row],issues:[]};
+ const goal={id:"g",label:"New Gurus",metric:"guru_registrations",target:4,start:w.start,end:w.end,scope:"team",companyWide:true};
+ assert.deepEqual(savedGoalProgress(goal,snapshot),{actual:1,percent:25});
+ assert.equal(savedGoalProgress({...goal,start:"2026-11-09T05:00:00Z"},snapshot),null);
+ assert.equal(savedGoalProgress({...goal,companyWide:false},snapshot),null);
+ assert.equal(savedGoalProgress(goal,{...snapshot,issues:["gurus unavailable"]}),null);
 });
