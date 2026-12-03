@@ -8,6 +8,9 @@ on:
       - "lib/guru-match/**"
       - "lib/social-cards/**"
       - "components/social/**"
+      - "components/customer/**"
+      - "lib/customer/profile-text*"
+      - "app/customer/dashboard/profile/**"
       - "app/api/social-card/**"
       - "app/guru/**"
       - "app/p/**"
@@ -60,6 +63,8 @@ jobs:
         run: npx tsx --test lib/guru-match/matching.test.ts
       - name: Test full social cards and all public services
         run: npx tsx --test lib/social-cards/card-image.test.ts lib/social-cards/delivery.test.ts lib/guru-match/card-image.test.ts
+      - name: Test customer-facing profile readability and preserved care notes
+        run: npx tsx --test lib/customer/profile-text.test.ts
       - name: Render production-template poster review images
         run: npx tsx scripts/render-social-card-review.ts
       - name: Save poster review images

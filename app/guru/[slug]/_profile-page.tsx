@@ -1,7 +1,9 @@
+import ReadableProfileText from "@/components/customer/ReadableProfileText";
+import {profileTextPreview} from "@/lib/customer/profile-text";
+import GuruPublicPoster from "@/components/guru/GuruPublicPoster";
 import { cache } from "react";
-import { SOCIAL_SITE, safeSocialSlug, guruMeetCta, type PublicSocialCard } from "@/lib/social-cards/metadata";
+import { SOCIAL_SITE, safeSocialSlug, guruMeetCta, socialCardPath, type PublicSocialCard } from "@/lib/social-cards/metadata";
 import { isUsablePublicPhotoUrl } from "@/lib/guru-gallery/universal";
-import GuruProfileShare from "@/components/guru/GuruProfileShare";
 import LifeWithPetsGallery from "@/components/guru/LifeWithPetsGallery";
 import PublicGuruHeroCarousel from "@/components/guru/PublicGuruHeroCarousel";
 import { listApprovedGuruGallery } from "@/lib/guru-gallery/store";
@@ -3607,8 +3609,9 @@ function PublicGuruProfilePage({
   const experienceYears = getExperienceYears(guruProfile);
   const serviceRadius = getGuruRadius(guruProfile);
   const backgroundClear = hasClearedBackgroundCheck(guruProfile);
-  const publicSlug = String(guruProfile.slug || "").trim();
-  const profileUrl = `https://www.sitguru.com/guru/${identifier}`;
+  const posterSlug = String(guruProfile.slug || identifier).trim();
+  const posterHref = socialCardPath("guru", posterSlug, "portrait");
+  const posterQrHref = safeSocialSlug(posterSlug) ? `/api/guru/profile-qr?slug=${encodeURIComponent(posterSlug)}` : undefined;
   const bookHref = getBookHref(guruProfile, identifier);
   const messageHref = getMessageHref(guruProfile, identifier);
   const bookable = isBookable(guruProfile);
@@ -3620,6 +3623,7 @@ function PublicGuruProfilePage({
     (rate) => rate.is_enabled !== false,
   );
   const friendlyBio = getFriendlyPublicBio(guruProfile);
+  const bioPreview = profileTextPreview(friendlyBio);
   const careOptions = visibleServiceRates.length
     ? visibleServiceRates.map((rate) => {
         const formatted = formatServiceRate(rate);
@@ -3713,7 +3717,12 @@ function PublicGuruProfilePage({
                   {experienceYears > 0 ? ` · ${experienceYears}+ years` : ""}
                   {rating > 0 ? ` · ${rating.toFixed(1)} from ${reviewCount} ${reviewCount === 1 ? "review" : "reviews"}` : " · New on SitGuru"}
                 </p>
-                <p className="mt-4 whitespace-pre-line text-base font-semibold leading-7 text-slate-700">{friendlyBio}</p>
+                <div className="mt-4 min-w-0">
+                  <ReadableProfileText value={bioPreview.text} />
+                  {bioPreview.shortened ? (
+                    <a href="#guru-about" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-[#0D5C3A] underline decoration-emerald-300 underline-offset-4">Read more about {firstName}</a>
+                  ) : null}
+                </div>
                 <div className="mt-5 flex flex-wrap gap-2">
                   {disableMessaging ? (
                     <span className="inline-flex min-h-12 items-center rounded-full bg-slate-100 px-5 text-sm font-black text-slate-500">Messaging opens soon</span>
@@ -3722,7 +3731,6 @@ function PublicGuruProfilePage({
                   ) : (
                     <Link href={messageHref} className="inline-flex min-h-12 items-center rounded-full bg-[#0D5C3A] px-5 text-sm font-black !text-white">Message {firstName}</Link>
                   )}
-                  <a href="#share-guru-profile" className="inline-flex min-h-12 items-center rounded-full border border-emerald-200 px-5 text-sm font-black text-[#0D5C3A]">Share profile</a>
                 </div>
               </div>
             </div>
@@ -3735,8 +3743,8 @@ function PublicGuruProfilePage({
           />
         </section>
 
-        <section className="mt-6 grid items-start gap-4 lg:grid-cols-3">
-          <div className="rounded-[1.75rem] border border-emerald-100 bg-white p-5 shadow-sm lg:col-span-2">
+        <section className="mt-6 space-y-4">
+          <div className="min-w-0 rounded-[1.75rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex items-end justify-between gap-3">
               <h2 className="text-2xl font-black text-slate-950">Services & rates</h2>
               <p className="text-sm font-semibold text-slate-500">{firstName} confirms care before it starts.</p>
@@ -3747,7 +3755,7 @@ function PublicGuruProfilePage({
                   <article key={option.key} className="rounded-3xl border border-emerald-100 bg-[#F7FFFB] p-4">
                     <span className="text-2xl" aria-hidden="true">{serviceCareIcon(option.label)}</span>
                     <h3 className="mt-3 text-lg font-black text-slate-950">{option.label}</h3>
-                    {option.detail ? <p className="mt-1 text-sm font-semibold text-slate-500">{option.detail}</p> : null}
+                    {option.detail ? <div className="mt-2"><ReadableProfileText value={String(option.detail)} compact /></div> : null}
                     {option.price ? <p className="mt-3 text-base font-black text-[#0D5C3A]">{option.price}</p> : null}
                   </article>
                 ))}
@@ -3757,9 +3765,10 @@ function PublicGuruProfilePage({
             )}
           </div>
 
-          <div className="rounded-[1.75rem] border border-emerald-100 bg-white p-5 shadow-sm">
-            <h2 className="text-2xl font-black text-slate-950">About {firstName}</h2>
-            <p className="mt-3 whitespace-pre-line text-sm font-semibold leading-7 text-slate-700">{friendlyBio}</p>
+          <div id="guru-about" className="scroll-mt-28 min-w-0 rounded-[1.75rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-7">
+            <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#0D5C3A]">Get to know your Guru</p>
+            <h2 className="mt-2 text-2xl font-black text-slate-950">About {firstName}</h2>
+            <div className="mt-4"><ReadableProfileText value={friendlyBio} /></div>
             <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-bold leading-6 text-[#0D5C3A]">
               {firstName} confirms the care details on SitGuru before a visit begins.
             </p>
@@ -3803,7 +3812,7 @@ function PublicGuruProfilePage({
                 return (
                   <article key={String(review.id || review.booking_id || review.created_at)} className="rounded-3xl border border-emerald-100 bg-[#F7FFFB] p-4">
                     <p className="text-sm font-black text-amber-500" aria-label={`${reviewRating} out of 5`}>{"★".repeat(reviewRating)}</p>
-                    <p className="mt-3 text-sm font-semibold leading-6 text-slate-700">{review.review_text || "A Pet Parent shared a SitGuru visit."}</p>
+                    <div className="mt-3"><ReadableProfileText value={String(review.review_text || "A Pet Parent shared a SitGuru visit.")} compact /></div>
                     <p className="mt-3 text-xs font-bold text-slate-500">{formatReviewDate(review.created_at)}</p>
                   </article>
                 );
@@ -3814,14 +3823,13 @@ function PublicGuruProfilePage({
           )}
         </section>
 
-        <GuruProfileShare
+        <GuruPublicPoster
           name={name}
           location={location}
           photo={imageUrl}
-          services={[...new Set(careOptions.map((option) => option.label))]}
-          url={publicSlug ? `https://www.sitguru.com/guru/${encodeURIComponent(publicSlug)}` : profileUrl}
-          qrHref={publicSlug ? `/api/guru/profile-qr?slug=${encodeURIComponent(publicSlug)}` : undefined}
-          perksHref="/petperks"
+          services={[...new Set(careOptions.map(option=>option.label))]}
+          cardHref={posterHref}
+          qrHref={posterQrHref}
         />
       </section>
     </main>
