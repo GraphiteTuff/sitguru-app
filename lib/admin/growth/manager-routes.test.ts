@@ -11,6 +11,8 @@ describe("manager flat routes", () => {
     assert.equal(labels[labels.indexOf("Reads & Media") + 1], "Community Studio");
     assert.equal(labels[labels.indexOf("Campus Growth") + 1], "Market Density");
     assert.equal(MANAGER_ROUTES.insights, "/manager/insights");
+    assert.equal(MANAGER_ROUTES.growthIntelligence, "/manager/growth-intelligence");
+    assert.equal(labels[labels.indexOf("Insights") + 1], "Growth Intelligence");
     assert.equal(MANAGER_ROUTES.reads, "/manager/reads");
     assert.equal(MANAGER_ROUTES.communityStudio, "/manager/community-studio");
     assert.equal(MANAGER_ROUTES.marketDensity, "/manager/market-density");
