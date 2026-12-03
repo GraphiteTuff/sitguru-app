@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { isLivePetParentProfile } from "@/lib/admin/customers/pet-parents";
+import { resolvePetParentMemberships } from "@/lib/admin/customers/pet-parent-membership";
 import {
   campaignTrackingUrl,
   channelLabel,
@@ -285,6 +285,7 @@ export async function loadGrowthCenterSnapshot(input: {
 
   const [
     parentRows,
+    parentRoleRows,
     guruRows,
     ambassadorRows,
     referralRows,
@@ -302,13 +303,12 @@ export async function loadGrowthCenterSnapshot(input: {
       supabaseAdmin
         .from("profiles")
         .select(
-          "id,role,account_type,signup_role,admin_status,is_demo,is_test_account,is_archived,archived_at,deleted_at,created_at",
+          "id,user_id,role,account_type,signup_role,admin_status,is_demo,is_test_account,is_archived,archived_at,deleted_at,created_at",
         )
-        .gte("created_at", filters.priorStartIso)
-        .lt("created_at", filters.endIso)
         .limit(8000),
       "profiles",
     ),
+    safeRows<AnyRow>(supabaseAdmin.from("user_roles").select("id,user_id,role,created_at").limit(8000),"user_roles"),
     safeRows<AnyRow>(
       supabaseAdmin
         .from("gurus")
@@ -410,7 +410,7 @@ export async function loadGrowthCenterSnapshot(input: {
     ),
   ]);
 
-  const liveParents = parentRows.filter(isLivePetParentProfile);
+  const liveParents = resolvePetParentMemberships(parentRows,parentRoleRows);
   const petParents = countIn(liveParents, filters.startIso, filters.endIso);
   const priorPetParents = countIn(
     liveParents,
