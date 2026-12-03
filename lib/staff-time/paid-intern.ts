@@ -8,6 +8,16 @@ import { listPaymentHistory, annualPaidTotalCents } from "@/lib/staff-time/queri
 import type { MyTimeDashboard, StaffPaymentPeriod, StaffTimeEntry } from "@/lib/staff-time/types";
 import { isStaffTimeCategory } from "@/lib/staff-time/categories";
 
+async function readPages<T>(fetchPage:(from:number,to:number)=>PromiseLike<{data:T[]|null;error:unknown}>):Promise<T[]> {
+  const rows:T[]=[];
+  for(let offset=0;;offset+=200){
+    const result=await fetchPage(offset,offset+199);
+    if(result.error) throw new Error("Could not load complete paid intern hours");
+    rows.push(...(result.data||[]));
+    if((result.data||[]).length<200) return rows;
+  }
+}
+
 const completedStatuses = new Set(["draft", "returned", "submitted", "manager_recommended", "founder_approved", "locked"]);
 
 export async function loadPaidInternPayroll(userId: string, internId: string) {
@@ -17,14 +27,13 @@ export async function loadPaidInternPayroll(userId: string, internId: string) {
   if (error) throw new Error("Could not load paid engagement");
   if (!row) return null;
   const engagement = mapEngagement(row as Record<string, unknown>);
-  const [{ data: source, error: sourceError }, { data: periods, error: periodError }, rates, { data: copies, error: copyError }] = await Promise.all([
-    supabaseAdmin.from("timekeeper_entries").select("id,worked_on,duration_hours,status,timer_active,category_slug,description,started_at,ended_at,created_at,updated_at")
-      .eq("owner_user_id", userId).eq("intern_id", internId).eq("subject_kind", "intern"),
-    supabaseAdmin.from("staff_payment_periods").select("*").eq("engagement_id", engagement.id),
+  const [source, periods, rates, copies] = await Promise.all([
+    readPages((from,to)=>supabaseAdmin.from("timekeeper_entries").select("id,worked_on,duration_hours,status,timer_active,category_slug,description,started_at,ended_at,created_at,updated_at")
+      .eq("owner_user_id",userId).eq("intern_id",internId).eq("subject_kind","intern").order("id",{ascending:true}).range(from,to)),
+    readPages((from,to)=>supabaseAdmin.from("staff_payment_periods").select("*").eq("engagement_id",engagement.id).order("id",{ascending:true}).range(from,to)),
     listCompensationRates(engagement.id),
-    supabaseAdmin.from("staff_time_entries").select("*").eq("engagement_id", engagement.id),
+    readPages((from,to)=>supabaseAdmin.from("staff_time_entries").select("*").eq("engagement_id",engagement.id).order("id",{ascending:true}).range(from,to)),
   ]);
-  if (sourceError || periodError || copyError) throw new Error("Could not load paid intern hours");
   const today = new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const current = currentRate(rates, today);
   const mapped = (periods || []).map((item) => mapPeriod(item as Record<string, unknown>));
