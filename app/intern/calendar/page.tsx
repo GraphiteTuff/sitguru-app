@@ -1,3 +1,4 @@
+import { packFollowUpCalendarEvents } from "@/lib/pack-followups/calendar";
 import { redirect } from "next/navigation";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { getAdminIdentity } from "@/lib/admin/access";
@@ -30,5 +31,6 @@ export default async function InternCalendarPage() {
     internId: data.workspace.intern.id,
     tasks: data.workspace.tasks,
   });
-  return <DeskCalendar audience="intern" events={events} />;
+  const followUps=await packFollowUpCalendarEvents({actorId:access.actor.id,audience:"intern"});
+  return <DeskCalendar audience="intern" events={[...events,...followUps]} />;
 }
