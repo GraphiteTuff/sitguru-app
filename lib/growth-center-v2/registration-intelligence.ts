@@ -32,6 +32,7 @@ export const REGISTRATION_PERIODS = [
   { value: "last_7", label: "Last 7 days" },
   { value: "last_30", label: "Last 30 days" },
   { value: "last_90", label: "Last 90 days" },
+  { value: "all", label: "All time" },
 ] as const;
 type Period = typeof REGISTRATION_PERIODS[number]["value"];
 type Row = Record<string, unknown>;
@@ -111,6 +112,10 @@ export function registrationWindow(raw: string, now = new Date()) {
     d.setUTCDate(d.getUTCDate()+n);
     return registrationMidnightUtc(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate(), TZ).toISOString();
   };
+  if(period==="all"){
+    const start="1970-01-01T00:00:00.000Z";
+    return {period,start,end:iso(1),priorStart:start,priorEnd:start};
+  }
   const width = endOffset-offset;
   return { period, start: iso(offset), end: iso(endOffset), priorStart: iso(period==="week"?offset-7:offset-width), priorEnd: iso(period==="week"?endOffset-7:offset) };
 }
@@ -299,4 +304,18 @@ export function registrationQualityCounts(rows:Registration[]){
     conflicts:rows.filter(r=>r.locationQuality==="state_conflict").length,
     review:rows.filter(r=>r.locationQuality==="city_review"||r.locationQuality==="zip_unverified").length,
     sharedAreaGroups:[...areaCounts.values()].filter(n=>n>1).length};
+}
+
+export function registrationMonthlyTrend(rows:Registration[],end:string){
+  const months=new Map<string,RegistrationCounts>();
+  const last=registrationDay(new Date(Date.parse(end)-1).toISOString()).slice(0,7);
+  const observed=rows.map(r=>registrationDay(r.createdAt).slice(0,7)).sort();
+  const first=observed[0]||last;
+  let key=first;
+  while(key<=last){
+    months.set(key,emptyRegistrationCounts());
+    const next=new Date(key+"-01T12:00:00Z");next.setUTCMonth(next.getUTCMonth()+1);key=next.toISOString().slice(0,7);
+  }
+  for(const row of rows){const month=months.get(registrationDay(row.createdAt).slice(0,7));if(month)month[row.type]++;}
+  return [...months].map(([day,counts])=>({day,counts}));
 }
