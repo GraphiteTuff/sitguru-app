@@ -15,9 +15,10 @@ export default async function AdminMarketGrowthPage({searchParams}:{searchParams
   const params=searchParams?await searchParams:{};
   const requested=Array.isArray(params.registrationPeriod)?params.registrationPeriod[0]:params.registrationPeriod;
   const selected=requested||"week";
+  const now=new Date();
   const [snapshot,chartExtras,density]=await Promise.all([
-    loadRegistrationIntelligence(selected),
-    loadGrowthCharts(access.actor,registrationWindow(selected)),
+    loadRegistrationIntelligence(selected,now),
+    loadGrowthCharts(access.actor,registrationWindow(selected,now)),
     loadMarketDensity().catch(()=>null),
   ]);
   return <main className="min-h-screen bg-slate-50 px-2 py-4 sm:px-4 lg:px-6">
