@@ -1,3 +1,5 @@
+import {loadGuruQrBookingOutcomes} from "@/lib/referrals/guru-qr-outcomes";
+import {GURU_QR_CODE_PATTERN} from "@/lib/referrals/guru-qr-contract";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -23,11 +25,11 @@ export async function GET() {
 
     const [relationshipsResult, eventsResult] = await Promise.all([
       supabaseAdmin.from("pawperks_referral_relationships")
-        .select("id,referred_user_id,referred_email,signup_at,qualified_at,first_booking_at")
+        .select("id,referral_code,referred_user_id,referred_profile_id,referred_role,referred_email,signup_at,qualified_at,first_booking_at")
         .eq("referrer_user_id", user.id)
         .limit(2000),
       supabaseAdmin.from("pawperks_referral_events")
-        .select("id,referred_user_id,referred_email,event_type,occurred_at")
+        .select("id,referred_user_id,referred_email,submitted_code,event_type,occurred_at")
         .eq("referrer_user_id", user.id)
         .eq("event_type", "signup_capture")
         .gte("occurred_at", epoch.startedAt)
@@ -51,7 +53,11 @@ export async function GET() {
       if (isReferralActivitySince(row.qualified_at, epoch.startedAt)) qualified.add(key);
       if (isReferralActivitySince(row.first_booking_at, epoch.startedAt)) bookings.add(key);
     }
+    const qrBookings=await loadGuruQrBookingOutcomes(relationships);
+    if(qrBookings.warning)throw Error(qrBookings.warning);
+    for(const outcome of qrBookings.outcomes)if(isReferralActivitySince(outcome.date,epoch.startedAt))bookings.add(outcome.userId);
     for (const row of events) {
+      if(GURU_QR_CODE_PATTERN.test(String(row.submitted_code||"").toUpperCase()))continue;
       if (isReferralActivitySince(row.occurred_at, epoch.startedAt)) {
         const key = identity(row);
         if (key) signups.add(key);
