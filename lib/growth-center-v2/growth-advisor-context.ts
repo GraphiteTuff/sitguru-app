@@ -1,5 +1,7 @@
 import { countRegistrations, registrationOpportunities, registrationQualityCounts, registrationMarkets, type Registration, type MarketSupply, type RegistrationType } from "./registration-intelligence";
 
+import { savedGoalProgress, type GrowthChartExtras } from "./growth-chart-data";
+
 export type AdvisorSnapshot = {
   window:{period:string;start:string;end:string;priorStart:string;priorEnd:string};
   current:Registration[];
@@ -18,7 +20,7 @@ const cleanLabel=(value:string)=>value.replace(/[^\p{L} .,'-]/gu,"").slice(0,100
 
 /** Only allowlisted aggregate data goes to the model. Never pass member records,
  * IDs, names, photos, contact info, street addresses or raw attribution tokens. */
-export function buildGrowthAdvisorContext(snapshot:AdvisorSnapshot){
+export function buildGrowthAdvisorContext(snapshot:AdvisorSnapshot,charts?:GrowthChartExtras|null){
   const counts=countRegistrations(snapshot.current),prior=countRegistrations(snapshot.prior);
   const quality=registrationQualityCounts(snapshot.current);
   // Only mapped public geographic centers with clean place names enter AI context.
@@ -35,10 +37,13 @@ export function buildGrowthAdvisorContext(snapshot:AdvisorSnapshot){
     attribution:{unknown:quality.untracked,linkedCampaigns:snapshot.current.filter(r=>Boolean(r.campaign)).length},
     knownMarkets:registrationMarkets(mapped).filter(m=>m.city&&m.state).slice(0,12).map(m=>({market:cleanLabel(m.label),counts:m.counts,total:m.total})),
     opportunities:registrationOpportunities(mapped,snapshot.marketSupply,snapshot.supplyReliable).map(m=>({market:cleanLabel(m.label),newEnrollments:m.total,bookableGurus:m.baseline?.bookableCount??null,registeredPetParents:m.baseline?.parentCount??null,action:m.action,reason:m.reason})),
+    outreachActivity:charts?charts.activity:null,
+    campusActivity:charts?{visibleInterns:charts.campus.length,reportedResultsAvailable:charts.campusIssues.length===0,reportedPetParents:charts.campus.every(c=>c.reportedPetParents!==null)?charts.campus.reduce((n,c)=>n+(c.reportedPetParents??0),0):null,reportedGuruApplications:charts.campus.every(c=>c.reportedGuruApplications!==null)?charts.campus.reduce((n,c)=>n+(c.reportedGuruApplications??0),0):null,scope:"Authorized assigned campus records; lifetime, self-reported outcomes, not verified conversions"}:null,
+    savedCompanyGoals:charts?charts.goals.filter(g=>g.companyWide&&["guru_registrations","pet_parent_registrations","ambassador_registrations","partner_registrations","campaign_signups"].includes(g.metric)).map(g=>({metric:g.metric,target:g.target,start:g.start,end:g.end,progress:savedGoalProgress(g,snapshot)})):[],
     missingMarketplaceLocations:snapshot.missingBaselineLocations,
     unmappedEnrollments:snapshot.current.length-mapped.length,
     coverageComplete:snapshot.issues.length===0,
-    notes:["Counts are role records, not unique people across roles.","Pet Parent enrollments include verified secondary role grants, not necessarily new people.","Current eligible membership is not a cumulative historical signup count.","A registration is not a booking or proof of demand. Partner applications are not registered partners. Unknown attribution cannot be credited to outreach."],
+    notes:["Counts are role records, not unique people across roles.","Pet Parent enrollments include verified secondary role grants, not necessarily new people.","Current eligible membership is not a cumulative historical signup count.","A registration is not a booking or proof of demand. Partner applications are not registered partners. Unknown attribution cannot be credited to outreach.","Campaign activity counts are independent event records, not unique visitors or a conversion cohort. Conversion rates are unavailable. Campus results are self-reported and are not confirmed conversions."],
   };
 }
 
