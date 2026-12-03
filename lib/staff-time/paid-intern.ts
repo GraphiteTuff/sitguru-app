@@ -64,11 +64,11 @@ export async function loadPaidInternPayroll(userId: string, internId: string) {
       const status = period?.status || "draft";
       const editable = ["draft","needs_correction"].includes(status);
       return {
-        start: group.start, end: group.end, hours: editable ? group.hours / 100 : period?.totalHours || 0,
+        id: period?.id || null, start: group.start, end: group.end, hours: editable ? group.hours / 100 : period?.totalHours || 0,
         amountCents: editable ? [...group.rateGroups.values()].reduce((sum, r) => sum + Math.round(r.hours * r.cents / 100), 0) : period?.amountCents || 0,
         status, running: group.running, missingRate: group.missingRate, outsideDates: group.outsideDates,
         lateEntries: !editable && group.uncopied > 0,
-        correctionNote: period?.correctionNote || "",
+        correctionNote: period?.correctionNote || "", paidAt: period?.paidAt || null, approvedAt: period?.approvedAt || null, submittedAt: period?.submittedAt || null,
         canSubmit: eligible && editable && group.hours > 0 && !group.running && !group.missingRate && !group.outsideDates,
       };
     }),
