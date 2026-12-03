@@ -51,3 +51,15 @@ test("friendly template also renders Partner and community cards with long names
     assert.equal((await sharp(png).metadata()).format,"png");
   }
 });
+
+
+test("shared Guru Match hero is isolated from global portal header overrides",async()=>{
+  const {readFile}=await import("node:fs/promises");
+  const board=await readFile("components/guru-match/GuruMatchBoard.tsx","utf8");
+  const css=await readFile("app/globals.css","utf8");
+  assert.match(board,/<section data-guru-match-hero="true" aria-labelledby="guru-match-title"/);
+  assert.match(board,/<h1 id="guru-match-title"/);
+  assert.match(css,/\[data-guru-match-hero="true"\]\s*\{\s*background:\s*linear-gradient[^;]+!important/);
+  assert.match(css,/\[data-guru-match-hero="true"\] h1\s*\{\s*color: #ffffff !important/);
+  assert.match(css,/\[data-guru-match-hero="true"\] summary\s*\{\s*color: #e5f7f0 !important/);
+});
