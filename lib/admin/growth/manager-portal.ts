@@ -45,6 +45,7 @@ export const MANAGER_PORTAL_SIDEBAR = [
   { href: MANAGER_ROUTES.payments, label: "My Payments", match: "prefix" as const, group: "My Manager Portal" },
   { href: MANAGER_ROUTES.messages, label: "Messaging", match: "prefix" as const, group: "My Manager Portal" },
   { href: MANAGER_ROUTES.results, label: "Live Results", match: "prefix" as const, group: "My Manager Portal" },
+  { href: "/manager/pack-followups", label: "Pack Follow-Ups", match: "prefix" as const, group: "My Manager Portal" },
   { href: MANAGER_ROUTES.calendar, label: "Calendar", match: "prefix" as const, group: "My Manager Portal" },
   { href: MANAGER_ROUTES.metrics, label: "Metrics", match: "prefix" as const, group: "My Manager Portal" },
   { href: "/manager/metrics?view=social-intelligence", label: "Social Intelligence", match: "exact" as const, group: "My Manager Portal" },
