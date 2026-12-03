@@ -1,3 +1,5 @@
+import PaidInternPayrollPanel from "@/components/staff-time/PaidInternPayrollPanel";
+import { loadPaidInternPayroll } from "@/lib/staff-time/paid-intern";
 import { Clock3 } from "lucide-react";
 import { redirect } from "next/navigation";
 import InternHeroBanner from "@/components/internship/InternHeroBanner";
@@ -99,6 +101,7 @@ export default async function InternTimePage({
     }),
     today,
   });
+  const payroll = !preview && intern.userId === user.id ? await loadPaidInternPayroll(user.id, intern.id) : null;
   const timer = running.find((entry) => entry.timerActive) || record?.entries.find((entry) => entry.timerActive);
 
   return (
@@ -114,6 +117,7 @@ export default async function InternTimePage({
         </p>
       ) : null}
       {notice ? <p className={`rounded-2xl px-4 py-3 text-sm font-semibold ${error ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-900"}`}>{notice}</p> : null}
+      {payroll ? <PaidInternPayrollPanel data={payroll} /> : null}
       <InternHoursHome
         dashboard={dashboard}
         categories={categories}

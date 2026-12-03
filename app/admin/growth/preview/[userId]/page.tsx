@@ -1,3 +1,5 @@
+import PaidInternPayrollPanel from "@/components/staff-time/PaidInternPayrollPanel";
+import { loadPaidInternPayroll } from "@/lib/staff-time/paid-intern";
 import { notFound, redirect } from "next/navigation";
 import { getAdminIdentity } from "@/lib/admin/access";
 import { listActiveEngagements } from "@/lib/staff-time/engagement";
@@ -40,7 +42,10 @@ export default async function GrowthManagerPreviewPage({
 
   if (!engagement) notFound();
 
-  const [dash, initiatives] = await Promise.all([
+  const { data: intern, error: internError } = await supabaseAdmin.from("internship_interns").select("id").eq("user_id",userId).maybeSingle();
+  if (internError) throw new Error("Could not verify intern workspace");
+  const payroll = intern ? await loadPaidInternPayroll(userId,String(intern.id)) : null;
+  const [dash, initiatives] = payroll ? [null, []] as const : await Promise.all([
     loadMyTimeDashboard(engagement),
     listGrowthInitiatives(12),
   ]);
@@ -54,9 +59,10 @@ export default async function GrowthManagerPreviewPage({
       <GrowthPageFrame
         kicker="Admin Preview · Read-Only"
         title={`${engagement.displayName}'s Workspace`}
-        detail="Live authorized data. Mutations are disabled in preview — exit to act as Admin."
+        detail="Live authorized data. Preview is read-only; payment approvals open the separate authorized Admin workspace."
       >
-        <div className="pointer-events-none select-none opacity-95">
+        {payroll ? <PaidInternPayrollPanel data={payroll} adminView /> : null}
+        {dash ? <div className="pointer-events-none select-none opacity-95">
           <MyTimePanel
             data={dash}
             initiatives={initiatives.map((item) => ({
@@ -64,7 +70,7 @@ export default async function GrowthManagerPreviewPage({
               name: item.name,
             }))}
           />
-        </div>
+        </div> : null}
       </GrowthPageFrame>
     </>
   );

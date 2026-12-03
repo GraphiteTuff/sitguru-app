@@ -86,3 +86,15 @@ test("Growth Intelligence Preview requires an exact approved SHA and isolated Si
   assert.ok(deploymentEnvironmentError({...growth,RESEND_API_KEY:"synthetic-secret"}));
   assert.ok(deploymentEnvironmentError({...growth,VERCEL_ENV:"production"}));
 });
+
+
+test("Paid intern Preview requires explicit opt-in, exact SHA, isolated staging and no outbound credentials",()=>{
+  const paid={...affiliateStaging,VERCEL_GIT_COMMIT_REF:"feature/paid-intern-payment-bridge"};
+  assert.equal(deploymentEnvironmentError(paid),null);
+  for (const changes of [
+    {SITGURU_ENABLE_SAFE_PREVIEW:""}, {SITGURU_ISOLATED_BACKEND:""},
+    {SITGURU_PREVIEW_RELEASE_SHA:"b".repeat(40)}, {SUPABASE_SERVICE_ROLE_KEY:""},
+    {NEXT_PUBLIC_SUPABASE_URL:"https://mmtjhxnzuglbyumbsjhs.supabase.co"},
+    {RESEND_API_KEY:"synthetic-secret"}, {STRIPE_SECRET_KEY:"synthetic-secret"}, {VERCEL_ENV:"production"},
+  ]) assert.ok(deploymentEnvironmentError({...paid,...changes}));
+});

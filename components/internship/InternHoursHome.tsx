@@ -382,9 +382,9 @@ export default function InternHoursHome({
       </section>
 
       {timerActive && !preview ? (
-        <form action={stopWorkTimer} className={`${DESK_UI.card} flex items-center justify-between gap-3 p-4`}>
+        <form action={stopWorkTimer} className={`${DESK_UI.card} grid gap-3 p-4 sm:flex sm:items-end sm:justify-between`}>
           <input type="hidden" name="returnTo" value="/intern/time" />
-          <p className="text-sm font-bold text-[#0F2744]">A work timer is running.</p>
+          <div className="flex-1"><p className="text-sm font-bold text-[#0F2744]">A work timer is running.</p><label className="mt-2 block text-xs font-semibold text-slate-600">Actual hours worked (optional; required for a timer over 14 hours)<input name="hours" type="number" min="0" max="14" step="0.01" placeholder="Leave blank to use elapsed time" className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><p className="mt-1 text-xs text-slate-500">Enter 0 to discard an accidental timer. Enter only time actually worked.</p></div>
           <button className="rounded-full bg-[#0D5C3A] px-4 py-2 text-sm font-bold !text-white">Stop work</button>
         </form>
       ) : null}

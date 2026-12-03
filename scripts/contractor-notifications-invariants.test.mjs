@@ -61,10 +61,26 @@ test("reviewed-and-approved and Paid messages deep-link to the correct manager p
   const action = read("lib/staff-time/actions.ts");
   assert.match(action, /Your hours were reviewed and approved by Admin/);
   assert.match(action, /Your contractor payment was marked Paid/);
-  assert.equal((action.match(/notifyHref: `\/manager\/payments#period-\$\{periodId\}`/g) || []).length, 2);
+  const expected = 'notifyHref: (await isInternEngagement(engagement.userId)) ? `/intern/time#period-${periodId}` : `/manager/payments#period-${periodId}`,';
+  assert.equal(action.split(expected).length - 1, 2, "both approval and Paid must choose the intern or manager record by engagement owner");
   for (const filename of ["MyTimeDesk", "MyTimePanel", "PaymentsDesk"]) {
     const view = read(`components/staff-time/${filename}.tsx`);
     assert.match(view, /id=\{`period-\$\{period\.id\}\`\}/);
     assert.match(view, /id=\{`period-\$\{data\.period\.id\}\`\}/);
   }
+});
+
+test("paid intern submission receipt and review alerts link to the authoritative period", () => {
+  const action = read("lib/staff-time/paid-intern-actions.ts");
+  const panel = read("components/staff-time/PaidInternPayrollPanel.tsx");
+  const shared = read("lib/staff-time/actions.ts");
+  assert.match(action, /submit_paid_intern_period/);
+  assert.match(action, /p_actor_id: user.id/);
+  assert.match(action, /data !== true/);
+  assert.ok(action.indexOf('data !== true') < action.indexOf('await publishStaffTimeEvent'));
+  assert.ok(action.includes('notifyHref:"/admin/hr/people/payments?person="+encodeURIComponent(user.id)+"#period-"+period.id'));
+  assert.ok(action.includes('href:"/intern/time#period-"+period.id'));
+  assert.ok(shared.includes('.eq("user_id",userId).maybeSingle()'));
+  assert.ok(shared.includes('notifyHref: (await isInternEngagement(engagement.userId)) ? `/intern/time#period-${periodId}` : "/manager/my-time"'));
+  assert.ok(panel.includes('id={p.id ? "period-"+p.id : undefined}'));
 });

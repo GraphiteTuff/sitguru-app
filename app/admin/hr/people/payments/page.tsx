@@ -31,7 +31,9 @@ export default async function AdminPeoplePaymentsPage({
   if (!canAccessContractorFinance) redirect("/admin");
 
   const params = searchParams ? await searchParams : {};
-  const allItems = await listContractorPeriods();
+  const person = first(params.person);
+  const items = await listContractorPeriods();
+  const allItems = person ? items.filter(item => item.engagement.userId === person) : items;
 
   const count = (status: string) =>
     allItems.filter((item) => item.period.status === status).length;
@@ -58,6 +60,7 @@ export default async function AdminPeoplePaymentsPage({
             >
               Team Members
             </Link>
+            {person ? <Link href="/admin/hr/people/payments" className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-4 text-sm font-black">All team members</Link> : null}
             <GrowthPrimaryLink href="/admin/hr/people/payments/export">
               Export Paid
             </GrowthPrimaryLink>
@@ -83,7 +86,7 @@ export default async function AdminPeoplePaymentsPage({
           <section role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
             <h2 className="text-lg font-black">No contractor payment periods found</h2>
             <p className="mt-2 font-medium">
-              This is not confirmation that hours were never submitted. Only manager-submitted or reviewed periods appear here. Hours that have not been submitted remain in the manager portal.
+              This is not confirmation that hours were never submitted. Only submitted or reviewed periods appear here. Draft hours remain in the relevant staff or intern portal.
             </p>
           </section>
         ) : null}
