@@ -1542,6 +1542,7 @@ export default async function AdminCustomerDetailPage({
               <ArrowLeft className="h-4 w-4" />
               Back to Pet Parents
             </Link>
+            <Link href={`/admin/pack-followups?member=${encodeURIComponent(name)}&email=${encodeURIComponent(email)}&type=pet_parent`} className="inline-flex items-center gap-2 rounded-full bg-violet-700 px-4 py-2 text-sm font-black !text-white hover:bg-violet-800">Schedule Pack Follow-Up</Link>
           </div>
 
           <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">

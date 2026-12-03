@@ -63,6 +63,7 @@ export const HQ_NAV_SECTIONS: HqNavSection[] = [
       { label: "Action Center", href: "/admin/action-center", icon: "inbox" },
       { label: "Guru Approvals", href: "/admin/guru-approvals", icon: "clipboard" },
       { label: "Messages", href: "/admin/messages", icon: "messages" },
+      { label: "Pack Follow-Ups", href: "/admin/pack-followups", icon: "calendar" },
       { label: "Live Walks", href: "/admin/dashboard/live-walks", icon: "radio" },
       { label: "Audit Trail", href: "/admin/audit-trail", icon: "audit" },
     ],
