@@ -62,7 +62,7 @@ export default function AdminPaymentQueue({
       <GrowthCard>
         <h2 className="text-lg font-black text-slate-950">Contractor Hours Approvals</h2>
         <p className="mt-1 text-sm font-semibold text-slate-600">
-          Only hours submitted by a manager appear here. Review entries, approve, or request corrections.
+          Submitted contractor and eligible paid-intern periods appear here. Review entries, approve, or request corrections.
         </p>
         <div className="mt-4 space-y-3">
           {submitted.map((item) => (
