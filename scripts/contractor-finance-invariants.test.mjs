@@ -50,3 +50,19 @@ test("Manager views show submitted, Admin reviewed and Paid stages", () => {
     assert.match(code, /paidAt/);
   }
 });
+
+
+test("payment desk uses stored member avatars without altering the payment ledger", () => {
+  const page=source("app/admin/hr/people/payments/page.tsx");
+  const tracking=source("components/staff-time/TeamHoursTracking.tsx");
+  const queue=source("components/staff-time/AdminPaymentQueue.tsx");
+  const lookup=source("lib/staff-time/team-avatars.ts");
+  assert.ok(page.indexOf("if (!canAccessContractorFinance)") < page.indexOf("await loadTeamPaymentAvatars("));
+  assert.match(page, /avatars=\{avatars\}/);
+  assert.match(lookup, /\.from\("profiles"\)/);
+  assert.match(lookup, /\.in\("id",batch\)/);
+  assert.match(lookup, /\.in\("user_id",batch\)/);
+  assert.doesNotMatch(lookup, /\.insert\(|\.update\(|\.upsert\(|\.rpc\(/);
+  assert.match(tracking, /src=\{avatars\[e.userId\]\}/);
+  assert.equal(queue.split('src={avatars[item.engagement.userId]}').length-1,4);
+});
