@@ -28,7 +28,7 @@ for (const path of ["/intern/files", "/intern/final-project", "/intern/announcem
   console.log(JSON.stringify({ path, status: response.status, location }));
   if (response.status !== 307 || !/^\/(intern|admin)\/login\?next=/.test(location)) process.exitCode = 1;
 }
-for (const path of ["/manager/instructor", "/manager/speed-review"]) {
+for (const path of ["/manager/instructor", "/manager/speed-review", "/manager/growth-intelligence"]) {
   const response = await fetch(`${origin}${path}`, { redirect: "manual", signal: AbortSignal.timeout(60_000) });
   console.log(JSON.stringify({ path, status: response.status }));
   if (response.status !== 200 || !(await response.text()).includes("Growth portal access required.")) process.exitCode = 1;
