@@ -44,6 +44,7 @@ export type Registration = {
   zip: string;
   source: string;
   kind?: "application" | "partner_record";
+  enrollmentBasis?: "verified_role";
   campaign?: string;
   memberName?: string;
   photoUrl?: string | null;
