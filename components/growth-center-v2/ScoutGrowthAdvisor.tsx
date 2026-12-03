@@ -23,7 +23,7 @@ export default function ScoutGrowthAdvisor({period}:{period:string}){
     }catch(e){setError(e instanceof Error?e.message:"Scout is temporarily unavailable.");}
     finally{setBusy(false);}
   }
-  return <section className="rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5">
+  return <section id="scout-growth-advisor" className="scroll-mt-24 rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5">
     <div className="flex items-start gap-3">
       <Image src={SCOUT_AVATAR.src} width={48} height={48} alt="Scout" className="h-12 w-12 shrink-0 rounded-full bg-emerald-50 object-cover" style={{objectPosition:SCOUT_AVATAR.objectPosition}}/>
       <div><h2 className="text-lg font-black text-[#17634B]">Scout Growth Advisor</h2><p className="text-sm text-slate-600">Ask about company-wide membership, geographic growth and outreach priorities. The selected date range is the default; you can ask about another period. Scout uses aggregate reporting data. Do not enter private member details.</p></div>
