@@ -1,6 +1,6 @@
 import { countRegistrations, registrationOpportunities, registrationQualityCounts, registrationMarkets, type Registration, type MarketSupply, type RegistrationType } from "./registration-intelligence";
 
-type AdvisorSnapshot = {
+export type AdvisorSnapshot = {
   window:{period:string;start:string;end:string;priorStart:string;priorEnd:string};
   current:Registration[];
   prior:Registration[];
@@ -14,13 +14,15 @@ type AdvisorSnapshot = {
   capturedAt:string;
 };
 
-const cleanLabel=(value:string)=>value.replace(/[^\p{L}\p{N} .,'-]/gu,"").slice(0,100);
+const cleanLabel=(value:string)=>value.replace(/[^\p{L} .,'-]/gu,"").slice(0,100);
 
 /** Only allowlisted aggregate data goes to the model. Never pass member records,
  * IDs, names, photos, contact info, street addresses or raw attribution tokens. */
 export function buildGrowthAdvisorContext(snapshot:AdvisorSnapshot){
   const counts=countRegistrations(snapshot.current),prior=countRegistrations(snapshot.prior);
   const quality=registrationQualityCounts(snapshot.current);
+  // Only mapped public geographic centers with clean place names enter AI context.
+  const mapped=snapshot.current.filter(r=>r.geo&&/^[\\p{L} .\'-]{1,80}$/u.test(r.city)&&/^[A-Z]{2}$/.test(r.state));
   const unavailable=(table:string)=>snapshot.issues.some(issue=>issue.startsWith(table+" "));
   return {
     capturedAt:snapshot.capturedAt,
@@ -31,9 +33,10 @@ export function buildGrowthAdvisorContext(snapshot:AdvisorSnapshot){
     activePartners:snapshot.activePartnerCount,
     newPartnerApplications:unavailable("partner_applications")?null:snapshot.partnerLeads.length,
     attribution:{unknown:quality.untracked,linkedCampaigns:snapshot.current.filter(r=>Boolean(r.campaign)).length},
-    knownMarkets:registrationMarkets(snapshot.current).filter(m=>m.city&&m.state).slice(0,12).map(m=>({market:cleanLabel(m.label),counts:m.counts,total:m.total})),
-    opportunities:registrationOpportunities(snapshot.current,snapshot.marketSupply,snapshot.supplyReliable).map(m=>({market:cleanLabel(m.label),newEnrollments:m.total,bookableGurus:m.baseline?.bookableCount??null,registeredPetParents:m.baseline?.parentCount??null,action:m.action,reason:m.reason})),
+    knownMarkets:registrationMarkets(mapped).filter(m=>m.city&&m.state).slice(0,12).map(m=>({market:cleanLabel(m.label),counts:m.counts,total:m.total})),
+    opportunities:registrationOpportunities(mapped,snapshot.marketSupply,snapshot.supplyReliable).map(m=>({market:cleanLabel(m.label),newEnrollments:m.total,bookableGurus:m.baseline?.bookableCount??null,registeredPetParents:m.baseline?.parentCount??null,action:m.action,reason:m.reason})),
     missingMarketplaceLocations:snapshot.missingBaselineLocations,
+    unmappedEnrollments:snapshot.current.length-mapped.length,
     coverageComplete:snapshot.issues.length===0,
     notes:["Counts are role records, not unique people across roles.","Pet Parent enrollments include verified secondary role grants, not necessarily new people.","Current eligible membership is not a cumulative historical signup count.","A registration is not a booking or proof of demand. Partner applications are not registered partners. Unknown attribution cannot be credited to outreach."],
   };
@@ -43,9 +46,25 @@ export function growthAdvisorFallback(context:ReturnType<typeof buildGrowthAdvis
   const n=context.periodEnrollments,t=context.currentEligibleMembership;
   const number=(v:number|null)=>v===null?"unavailable":String(v);
   return [
+    "Reporting window (Eastern Time): "+new Date(context.start).toLocaleDateString("en-US",{timeZone:"America/New_York"})+" through "+new Date(Date.parse(context.end)-1).toLocaleDateString("en-US",{timeZone:"America/New_York"})+".",
     "Selected-period enrollments: "+number(n.guru)+" Gurus, "+number(n.pet_parent)+" Pet Parents, "+number(n.ambassador)+" Ambassadors, "+number(n.partner)+" Partners.",
     "Current eligible membership: "+number(t.guru)+" Gurus, "+number(t.pet_parent)+" Pet Parents, "+number(t.ambassador)+" Ambassadors, "+number(t.partner)+" Partners.",
+    "Acquisition coverage: "+context.attribution.unknown+" not attributed; "+context.attribution.linkedCampaigns+" linked to a campaign. Active partners: "+number(context.activePartners)+".",
     ...context.opportunities.slice(0,3).map(m=>m.market+": "+m.action+". "+m.reason),
     context.coverageComplete?"Confirm service availability and attribution before assigning work.":"Reporting coverage is incomplete; verify missing sources before setting targets.",
   ].join("\n\n");
+}
+
+
+/** Interpret explicit date requests without letting model-generated dates override reporting windows. */
+export function resolveAdvisorPeriod(question:string, selected:string="week"){
+  const q=question.toLowerCase();
+  if(/\b(all[ -]time|lifetime|since (sitguru )?(launched|began|started))\b/.test(q))return "all";
+  if(/\b(last|past|previous)\s+90\s+days?\b/.test(q))return "last_90";
+  if(/\b(last|past|previous)\s+30\s+days?\b/.test(q))return "last_30";
+  if(/\b(last|past|previous)\s+7\s+days?\b/.test(q))return "last_7";
+  if(/\b(last|previous)\s+week\b/.test(q))return "last_week";
+  if(/\b(this|current)\s+week\b/.test(q))return "week";
+  if(/\btoday\b/.test(q))return "today";
+  return ["week","last_week","today","last_7","last_30","last_90","all"].includes(selected)?selected:"week";
 }
