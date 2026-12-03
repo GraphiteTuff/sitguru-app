@@ -11,6 +11,7 @@ export default async function GrowthIntelligencePage({searchParams}:{searchParam
   const params = searchParams ? await searchParams : {};
   const period = Array.isArray(params.registrationPeriod) ? params.registrationPeriod[0] : params.registrationPeriod;
   const selected=period||"week";
-  const [snapshot,chartExtras]=await Promise.all([loadRegistrationIntelligence(selected),loadGrowthCharts(access.actor,registrationWindow(selected))]);
+  const now=new Date();
+  const [snapshot,chartExtras]=await Promise.all([loadRegistrationIntelligence(selected,now),loadGrowthCharts(access.actor,registrationWindow(selected,now))]);
   return <div className="space-y-4 pb-28 lg:pb-8"><LiveSocialAutoRefresh intervalMs={90_000}/><RegistrationIntelligenceBoard snapshot={snapshot} chartExtras={chartExtras} basePath="/manager/growth-intelligence"/></div>;
 }

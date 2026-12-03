@@ -3,8 +3,8 @@ import { zonedParts } from "./date-range";
 // Registration reporting uses local calendar midnight, including DST boundaries.
 // Recalculate the offset against the original wall-clock target, not the
 // already-adjusted instant (which would apply the offset twice).
-function registrationMidnightUtc(year:number,month:number,day:number,timeZone:string) {
-  const target=Date.UTC(year,month-1,day);
+function registrationMidnightUtc(year:number,month:number,day:number,timeZone:string,hour=0,minute=0,second=0) {
+  const target=Date.UTC(year,month-1,day,hour,minute,second);
   let instant=target;
   for(let i=0;i<4;i++) {
     const p=zonedParts(new Date(instant),timeZone);
@@ -33,8 +33,15 @@ export const REGISTRATION_PERIODS = [
   { value: "last_30", label: "Last 30 days" },
   { value: "last_90", label: "Last 90 days" },
   { value: "all", label: "All time" },
+  { value: "lwtd", label: "LWTD" },
+  { value: "lmtd", label: "LMTD" },
+  { value: "lytd", label: "LYTD" },
 ] as const;
 type Period = typeof REGISTRATION_PERIODS[number]["value"];
+export const REGISTRATION_COMPARISONS = {lwtd:{current:"Week to date",prior:"Last week to date",monthly:false},lmtd:{current:"Month to date",prior:"Last month to date",monthly:false},lytd:{current:"Year to date",prior:"Last year to date",monthly:true}} as const;
+export type RegistrationComparison=keyof typeof REGISTRATION_COMPARISONS;
+export function isRegistrationComparison(period:string):period is RegistrationComparison{return Object.hasOwn(REGISTRATION_COMPARISONS,period);}
+export type RegistrationWindow={period:Period;start:string;end:string;priorStart:string;priorEnd:string;comparisonClamped?:boolean};
 type Row = Record<string, unknown>;
 export type Registration = {
   type: RegistrationType;
@@ -100,7 +107,7 @@ export function normalizeRegistrationSource(value: unknown) {
   return Object.hasOwn(known,key) ? known[key] : "Unknown / untracked";
 }
 const TZ = "America/New_York";
-export function registrationWindow(raw: string, now = new Date()) {
+export function registrationWindow(raw: string, now = new Date()):RegistrationWindow {
   const period: Period = REGISTRATION_PERIODS.some(p => p.value === raw) ? raw as Period : "week";
   const local = zonedParts(now, TZ);
   const day = new Date(Date.UTC(local.year, local.month-1, local.day));
@@ -113,6 +120,23 @@ export function registrationWindow(raw: string, now = new Date()) {
     d.setUTCDate(d.getUTCDate()+n);
     return registrationMidnightUtc(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate(), TZ).toISOString();
   };
+  if(isRegistrationComparison(period)){
+    const localDate=(year:number,month:number,date:number,h=0,m=0,s=0)=>registrationMidnightUtc(year,month,date,TZ,h,m,s).toISOString();
+    const elapsed=(year:number,month:number,date:number)=>localDate(year,month,date,local.hour,local.minute,local.second);
+    if(period==="lwtd"){
+      const prevDay=new Date(day.getTime());prevDay.setUTCDate(prevDay.getUTCDate()-7);
+      return {period,start:iso(-monday),end:now.toISOString(),priorStart:iso(-monday-7),priorEnd:elapsed(prevDay.getUTCFullYear(),prevDay.getUTCMonth()+1,prevDay.getUTCDate())};
+    }
+    const priorBase=period==="lmtd"?new Date(Date.UTC(local.year,local.month-2,1)):new Date(Date.UTC(local.year-1,0,1));
+    const priorYear=priorBase.getUTCFullYear(),priorMonth=period==="lmtd"?priorBase.getUTCMonth()+1:local.month;
+    const priorLastDay=new Date(Date.UTC(priorYear,priorMonth,0)).getUTCDate();
+    // If the prior month has fewer days, compare both through the same available day/time.
+    const matchedDay=Math.min(local.day,priorLastDay);
+    const comparisonClamped=matchedDay!==local.day;
+    const start=localDate(local.year,period==="lytd"?1:local.month,1);
+    const priorStart=localDate(priorYear,period==="lytd"?1:priorMonth,1);
+    return {period,start,end:comparisonClamped?elapsed(local.year,local.month,matchedDay):now.toISOString(),priorStart,priorEnd:elapsed(priorYear,priorMonth,matchedDay),comparisonClamped};
+  }
   if(period==="all"){
     const start="1970-01-01T00:00:00.000Z";
     return {period,start,end:iso(1),priorStart:start,priorEnd:start};
@@ -307,11 +331,11 @@ export function registrationQualityCounts(rows:Registration[]){
     sharedAreaGroups:[...areaCounts.values()].filter(n=>n>1).length};
 }
 
-export function registrationMonthlyTrend(rows:Registration[],end:string){
+export function registrationMonthlyTrend(rows:Registration[],end:string,start?:string){
   const months=new Map<string,RegistrationCounts>();
   const last=registrationDay(new Date(Date.parse(end)-1).toISOString()).slice(0,7);
   const observed=rows.map(r=>registrationDay(r.createdAt).slice(0,7)).sort();
-  const first=observed[0]||last;
+  const first=start?registrationDay(start).slice(0,7):observed[0]||last;
   let key=first;
   while(key<=last){
     months.set(key,emptyRegistrationCounts());

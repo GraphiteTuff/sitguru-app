@@ -3,7 +3,7 @@ import { resolveRequestUser, mobileCorsHeaders, optionsWithMobileCors } from "@/
 import { resolveAdminIdentityForUser } from "@/lib/admin/access";
 import { canUseGrowthPortal } from "@/lib/admin/growth/access";
 import { loadRegistrationIntelligence } from "@/lib/growth-center-v2/load-registration-intelligence";
-import { countRegistrations, registrationMapPoints, registrationQualityCounts } from "@/lib/growth-center-v2/registration-intelligence";
+import { isRegistrationComparison,REGISTRATION_COMPARISONS,registrationTrend,registrationMonthlyTrend,countRegistrations, registrationMapPoints, registrationQualityCounts } from "@/lib/growth-center-v2/registration-intelligence";
 
 export const dynamic="force-dynamic";
 export function OPTIONS(req:NextRequest){return optionsWithMobileCors(req);}
@@ -19,8 +19,10 @@ export async function GET(req:NextRequest){
   if(!actor||!canUseGrowthPortal(actor))return json(req,{error:"Growth Manager or Super Admin access required."},403);
   try{
     const snapshot=await loadRegistrationIntelligence(req.nextUrl.searchParams.get("period")||"week");
+    const w=snapshot.window;
+    const comparison=isRegistrationComparison(w.period)?{...REGISTRATION_COMPARISONS[w.period],start:w.start,end:w.end,priorStart:w.priorStart,priorEnd:w.priorEnd,clamped:Boolean(w.comparisonClamped),complete:snapshot.issues.length===0,priorCounts:countRegistrations(snapshot.prior),currentTrend:w.period==="lytd"?registrationMonthlyTrend(snapshot.current,w.end,w.start):registrationTrend(snapshot.current,w.start,w.end),priorTrend:w.period==="lytd"?registrationMonthlyTrend(snapshot.prior,w.priorEnd,w.priorStart):registrationTrend(snapshot.prior,w.priorStart,w.priorEnd)}:null;
     return json(req,{
-      period:snapshot.window.period,
+      period:snapshot.window.period,comparison,
       counts:countRegistrations(snapshot.current),
       total:snapshot.current.length,
       totalMembership:snapshot.totalMembership,activePartnerCount:snapshot.activePartnerCount,

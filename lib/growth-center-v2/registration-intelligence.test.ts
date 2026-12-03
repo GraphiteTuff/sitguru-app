@@ -1,4 +1,4 @@
-import { registrationSourceSeries, growthTrendSeries, marketBalanceSeries, summarizeOutreachEvents, savedGoalProgress } from "./growth-chart-data";
+import { registrationSourceSeries, growthTrendSeries, marketBalanceSeries, summarizeOutreachEvents, savedGoalProgress, registrationGrowthChange } from "./growth-chart-data";
 import { resolvePetParentMemberships } from "../admin/customers/pet-parent-membership";
 import { buildGrowthAdvisorContext, resolveAdvisorPeriod } from "./growth-advisor-context";
 import assert from "node:assert/strict";
@@ -201,4 +201,52 @@ test("goal progress requires complete dates, correct metric, and company scope",
  assert.equal(savedGoalProgress({...goal,start:"2026-11-09T05:00:00Z"},snapshot),null);
  assert.equal(savedGoalProgress({...goal,companyWide:false},snapshot),null);
  assert.equal(savedGoalProgress(goal,{...snapshot,issues:["gurus unavailable"]}),null);
+});
+
+
+test("LWTD uses matching weekday and Eastern wall clock",()=>{
+ const w=registrationWindow("lwtd",new Date("2026-12-02T20:00:00Z"));
+ assert.equal(w.start,"2026-11-30T05:00:00.000Z");
+ assert.equal(w.end,"2026-12-02T20:00:00.000Z");
+ assert.equal(w.priorStart,"2026-11-23T05:00:00.000Z");
+ assert.equal(w.priorEnd,"2026-11-25T20:00:00.000Z");
+ const dst=registrationWindow("lwtd",new Date("2026-11-04T20:00:00Z"));
+ assert.equal(dst.priorEnd,"2026-10-28T19:00:00.000Z");
+});
+test("LMTD aligns a shorter previous month and handles January rollover",()=>{
+ const w=registrationWindow("lmtd",new Date("2026-03-31T19:00:00Z"));
+ assert.equal(w.start,"2026-03-01T05:00:00.000Z");
+ assert.equal(w.end,"2026-03-28T19:00:00.000Z");
+ assert.equal(w.priorStart,"2026-02-01T05:00:00.000Z");
+ assert.equal(w.priorEnd,"2026-02-28T20:00:00.000Z");
+ assert.equal(w.comparisonClamped,true);
+ const jan=registrationWindow("lmtd",new Date("2026-01-09T20:00:00Z"));
+ assert.equal(jan.priorStart,"2025-12-01T05:00:00.000Z");
+ assert.equal(jan.priorEnd,"2025-12-09T20:00:00.000Z");
+});
+test("LYTD preserves empty calendar months and aligns the prior year",()=>{
+ const w=registrationWindow("lytd",new Date("2026-12-02T20:00:00Z"));
+ assert.equal(w.start,"2026-01-01T05:00:00.000Z");
+ assert.equal(w.priorStart,"2025-01-01T05:00:00.000Z");
+ assert.equal(w.priorEnd,"2025-12-02T20:00:00.000Z");
+ const current=registrationMonthlyTrend([row],w.end,w.start);
+ const prior=registrationMonthlyTrend([],w.priorEnd,w.priorStart);
+ assert.equal(current.length,12);assert.equal(prior.length,12);
+ assert.equal(current[0].counts.guru,0);assert.equal(current[11].counts.guru,1);
+ const leap=registrationWindow("lytd",new Date("2028-02-29T20:00:00Z"));
+ assert.equal(leap.comparisonClamped,true);
+ assert.equal(leap.end,"2028-02-28T20:00:00.000Z");
+ assert.equal(leap.priorEnd,"2027-02-28T20:00:00.000Z");
+});
+test("growth percent requires complete data and a nonzero prior denominator",()=>{
+ assert.deepEqual(registrationGrowthChange(8,4),{delta:4,percent:100});
+ assert.deepEqual(registrationGrowthChange(2,4),{delta:-2,percent:-50});
+ assert.deepEqual(registrationGrowthChange(5,0),{delta:5,percent:null});
+ assert.deepEqual(registrationGrowthChange(5,4,false),{delta:null,percent:null});
+});
+test("Scout understands calendar comparison requests",()=>{
+ assert.equal(resolveAdvisorPeriod("Show me last week to date growth","all"),"lwtd");
+ assert.equal(resolveAdvisorPeriod("How is LMTD performing?","week"),"lmtd");
+ assert.equal(resolveAdvisorPeriod("Compare year-to-date","week"),"lytd");
+ assert.equal(resolveAdvisorPeriod("What is our growth?","lytd"),"lytd");
 });

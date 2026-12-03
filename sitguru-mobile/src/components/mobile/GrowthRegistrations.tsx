@@ -1,18 +1,21 @@
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Line, Polyline, Circle, Text as SvgText } from 'react-native-svg';
 import { getSitGuruApiBaseUrl, sitguruApiFetch } from '@/lib/data/api';
 
 type Role = 'guru' | 'pet_parent' | 'ambassador' | 'partner';
 const roles:Role[]=['guru','pet_parent','ambassador','partner'];
 const styleByRole={guru:{label:'Gurus',color:'#16845A',ink:'#12623F',tint:'#E6F4EB'},pet_parent:{label:'Pet Parents',color:'#3478CF',ink:'#205CA8',tint:'#EAF2FD'},ambassador:{label:'Ambassadors',color:'#9254CA',ink:'#713AA7',tint:'#F3EAFB'},partner:{label:'Partners',color:'#B47A20',ink:'#79510F',tint:'#FCF3DF'}};
 const singular={guru:'Guru',pet_parent:'Pet Parent',ambassador:'Ambassador',partner:'Partner'};
-const periods=[['week','This week'],['last_week','Last week'],['today','Today'],['last_7','Last 7 days'],['last_30','Last 30 days'],['last_90','Last 90 days'],['all','All time']] as const;
+const periods=[['week','This week'],['last_week','Last week'],['today','Today'],['last_7','Last 7 days'],['last_30','Last 30 days'],['last_90','Last 90 days'],['all','All time'],['lwtd','LWTD'],['lmtd','LMTD'],['lytd','LYTD']] as const;
 type Period=typeof periods[number][0];
 type Counts=Record<Role,number>;
 type Point={key:string;label:string;latitude:number;longitude:number;total:number;counts:Counts};
 type Registration={type:Role;memberName?:string;photoUrl?:string|null;createdAt:string;city:string;state:string;zip:string;source:string;sourceEvidence?:string;locationNote?:string};
-type Snapshot={period:Period;counts:Counts;total:number;totalMembership?:Record<Role,number|null>;activePartnerCount?:number|null;points:Point[];recent:Registration[];quality:{untracked:number;missing:number;resolved:number;conflicts:number;review:number;sharedAreaGroups:number};issues:string[];capturedAt:string};
+type TrendBucket={day:string;counts:Counts};
+type Comparison={current:string;prior:string;start:string;end:string;priorStart:string;priorEnd:string;clamped:boolean;complete:boolean;priorCounts:Counts;currentTrend:TrendBucket[];priorTrend:TrendBucket[]};
+type Snapshot={period:Period;comparison?:Comparison|null;counts:Counts;total:number;totalMembership?:Record<Role,number|null>;activePartnerCount?:number|null;points:Point[];recent:Registration[];quality:{untracked:number;missing:number;resolved:number;conflicts:number;review:number;sharedAreaGroups:number};issues:string[];capturedAt:string};
 // Match the existing Find Care platform guard: react-native-maps has no web implementation.
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- Native map package must not be loaded on web.
 const maps=Platform.OS==='web'?null:require('react-native-maps');
@@ -81,6 +84,50 @@ function NativeScoutAdvisor({period}:{period:Period}){
   </View>;
 }
 
+
+function NativeGrowthComparison({comparison,counts}:{comparison:Comparison;counts:Counts}){
+ const [overlay,setOverlay]=useState(true);
+ const [cumulative,setCumulative]=useState(false);
+ const [visible,setVisible]=useState<Role[]>(roles);
+ function trend(input:TrendBucket[]){
+  const running:Counts={guru:0,pet_parent:0,ambassador:0,partner:0};
+  return input.map(b=>{if(!cumulative)return b;for(const r of roles)running[r]+=b.counts[r];return {...b,counts:{...running}};});
+ }
+ const current=trend(comparison.currentTrend),prior=trend(comparison.priorTrend);
+ const length=Math.max(current.length,overlay?prior.length:0);
+ const max=Math.ceil(Math.max(4,...current.flatMap(b=>visible.map(r=>b.counts[r])),...(overlay?prior.flatMap(b=>visible.map(r=>b.counts[r])):[]))/4)*4;
+ const x=(i:number)=>30+(length===1?144:i/Math.max(1,length-1)*288);
+ const y=(n:number)=>12+(1-n/max)*148;
+ const total=roles.reduce((n,r)=>n+counts[r],0),priorTotal=roles.reduce((n,r)=>n+comparison.priorCounts[r],0);
+ const change=(a:number,b:number)=>!comparison.complete?'Comparison incomplete':b===0?(a-b>0?'+':'')+(a-b)+' · no prior baseline':((a-b)>0?'+':'')+((a-b)/b*100).toFixed(1)+'%';
+ const date=(s:string)=>new Date(s).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric'});
+ const range=(start:string,end:string)=>date(start)+' – '+date(new Date(Math.max(Date.parse(start),Date.parse(end)-1)).toISOString());
+ return <View style={styles.market}>
+  <Text style={styles.heading}>Growth comparison</Text>
+  <Text style={styles.muted}>{comparison.current}: {range(comparison.start,comparison.end)} · {total}</Text>
+  <Text style={styles.muted}>{comparison.prior}: {range(comparison.priorStart,comparison.priorEnd)} · {priorTotal}</Text>
+  <Text style={styles.number}>{change(total,priorTotal)}</Text>
+  {comparison.clamped&&<Text style={styles.muted}>Both periods stop on the latest matching calendar day and time.</Text>}
+  <View style={styles.wrap}><Pressable accessibilityRole="button" accessibilityState={{selected:overlay}} style={[styles.chip,overlay&&styles.selected]} onPress={()=>setOverlay(v=>!v)}><Text style={[styles.chipText,overlay&&styles.selectedText]}>{overlay?'Hide prior overlay':'Show prior overlay'}</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{selected:cumulative}} style={[styles.chip,cumulative&&styles.selected]} onPress={()=>setCumulative(v=>!v)}><Text style={[styles.chipText,cumulative&&styles.selectedText]}>{cumulative?'Cumulative':'Per period'}</Text></Pressable></View>
+  <Text style={styles.muted}>Solid: current · Dashed: prior</Text>
+  <Svg width="100%" height={180} viewBox="0 0 330 180" accessibilityLabel="Current and prior enrollment trend">
+   {[0,1,2,3,4].map(i=><ReactGridLine key={i} y={y(i*max/4)} value={i*max/4}/>)}
+   {visible.map(role=><ComparisonRoleLine key={role} role={role} current={current} prior={prior} overlay={overlay} x={x} y={y}/>)}
+   {current.map((b,i)=>i===0||i===current.length-1||(current.length>2&&i===Math.floor(current.length/2))?<SvgText key={b.day} x={x(i)} y={175} fontSize={9} fill="#475569" textAnchor={i===0?'start':i===current.length-1?'end':'middle'}>{b.day.slice(5)}</SvgText>:null)}
+  </Svg>
+  <View style={styles.wrap}>{roles.map(role=><Pressable key={role} accessibilityRole="button" accessibilityState={{selected:visible.includes(role)}} style={[styles.kpi,{backgroundColor:styleByRole[role].tint,opacity:visible.includes(role)?1:0.5}]} onPress={()=>setVisible(v=>v.includes(role)?v.length>1?v.filter(r=>r!==role):v:[...v,role])}><Text style={[styles.label,{color:styleByRole[role].ink}]}>{styleByRole[role].label}</Text><Text style={[styles.number,{color:styleByRole[role].ink}]}>{counts[role]} / {comparison.priorCounts[role]}</Text><Text style={styles.muted}>{change(counts[role],comparison.priorCounts[role])}</Text></Pressable>)}</View>
+  <Text style={styles.muted}>Counts are recorded enrollments, not historical total membership. Zero prior counts have no percentage baseline.</Text>
+ </View>;
+}
+function ReactGridLine({y,value}:{y:number;value:number}){
+ return <><Line x1={30} x2={318} y1={y} y2={y} stroke="#CBD5E1" strokeDasharray="3 4"/><SvgText x={24} y={y+3} fontSize={9} fill="#475569" textAnchor="end">{value}</SvgText></>;
+}
+function ComparisonRoleLine({role,current,prior,overlay,x,y}:{role:Role;current:TrendBucket[];prior:TrendBucket[];overlay:boolean;x:(i:number)=>number;y:(n:number)=>number}){
+ const color=styleByRole[role].color;
+ const points=(b:TrendBucket[])=>b.map((p,i)=>x(i)+','+y(p.counts[role])).join(' ');
+ return <>{overlay&&prior.length>0&&<><Polyline points={points(prior)} fill="none" stroke={color} strokeWidth={2} strokeDasharray="5 4"/>{prior.map((p,i)=><Circle key={p.day} cx={x(i)} cy={y(p.counts[role])} r={2.5} fill="#fff" stroke={color}/>)}</>}{current.length>0&&<><Polyline points={points(current)} fill="none" stroke={color} strokeWidth={2.5}/>{current.map((p,i)=><Circle key={p.day} cx={x(i)} cy={y(p.counts[role])} r={2.5} fill={color}/>)}</>}</>;
+}
+
 export default function GrowthRegistrations(){
   const [period,setPeriod]=useState<Period>('week');
   const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
@@ -112,6 +159,7 @@ export default function GrowthRegistrations(){
     {snapshot&&<>
       {!!snapshot.issues.length&&<Text style={styles.error}>Partial reporting coverage · {snapshot.issues.join('; ')}</Text>}
       <View style={styles.wrap}>{roles.map(role=><View key={role} style={[styles.kpi,{backgroundColor:styleByRole[role].tint}]}><Text style={[styles.number,{color:styleByRole[role].ink}]}>{snapshot.counts[role]}</Text><Text style={[styles.label,{color:styleByRole[role].ink}]}>{styleByRole[role].label} · {period==="all"?"all-time enrollments":"new"}</Text><Text style={[styles.label,{color:styleByRole[role].ink}]}>Total eligible: {snapshot.totalMembership?.[role]??"—"}</Text>{role==="partner"&&snapshot.activePartnerCount!=null&&<Text style={styles.muted}>{snapshot.activePartnerCount} active partners</Text>}</View>)}</View>
+      {snapshot.comparison&&<NativeGrowthComparison key={period} comparison={snapshot.comparison} counts={snapshot.counts}/>}
       <NativeScoutAdvisor key={period} period={period}/>
       <Text style={styles.heading}>Live registration map</Text>
       <Text style={styles.muted}>Markers show public city or ZIP centers. Tap one to explore its member mix.</Text>

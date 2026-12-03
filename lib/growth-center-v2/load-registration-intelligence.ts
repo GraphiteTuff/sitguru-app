@@ -49,8 +49,8 @@ async function boundedLookup(row:Pick<Registration,"city"|"state"|"zip">):Promis
   } catch {return null;} finally {if(timeout) clearTimeout(timeout);}
 }
 
-export async function loadRegistrationIntelligence(period:string) {
-  const window=registrationWindow(period);
+export async function loadRegistrationIntelligence(period:string,now=new Date()) {
+  const window=registrationWindow(period,now);
   const range={start:window.priorStart,end:window.end};
   const attributionRange={start:new Date(Date.parse(range.start)-86400000).toISOString(),end:new Date(Date.parse(range.end)+86400000).toISOString()};
   // All current Guru/profile records are used only to establish marketplace coverage and

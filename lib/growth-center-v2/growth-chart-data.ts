@@ -59,3 +59,8 @@ export function savedGoalProgress(goal:SavedGrowthGoal,snapshot:{window:{start:s
  const actual=role?records.filter(r=>r.type===role).length:records.filter(r=>Boolean(r.campaign)).length;
  return {actual,percent:goal.target>0?actual/goal.target*100:0};
 }
+
+
+export function registrationGrowthChange(current:number,prior:number,complete=true){
+ return {delta:complete?current-prior:null,percent:complete&&prior>0?(current-prior)/prior*100:null};
+}
