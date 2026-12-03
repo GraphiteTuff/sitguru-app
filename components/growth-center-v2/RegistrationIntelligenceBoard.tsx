@@ -6,7 +6,7 @@ import ScoutGrowthAdvisor from "./ScoutGrowthAdvisor";
 import GrowthIntelligenceCharts from "./GrowthIntelligenceCharts";
 import type { GrowthChartExtras } from "@/lib/growth-center-v2/growth-chart-data";
 import { PawPrint, Heart, Megaphone, Handshake, MapPinned, Target, CalendarDays, Users, BarChart3 } from "lucide-react";
-import { REGISTRATION_TYPES, REGISTRATION_STYLE, REGISTRATION_PERIODS, countRegistrations, filterRegistrations, registrationMarkets, registrationMapPoints, registrationOpportunities, registrationQualityCounts, type Registration, type RegistrationMapPoint } from "@/lib/growth-center-v2/registration-intelligence";
+import { REGISTRATION_TYPES, REGISTRATION_STYLE, REGISTRATION_PERIODS, REGISTRATION_COMPARISONS, isRegistrationComparison, countRegistrations, filterRegistrations, registrationMarkets, registrationMapPoints, registrationOpportunities, registrationQualityCounts, type Registration, type RegistrationMapPoint } from "@/lib/growth-center-v2/registration-intelligence";
 import type { RegistrationIntelligenceSnapshot } from "@/lib/growth-center-v2/load-registration-intelligence";
 
 const RegistrationMarketMap=dynamic(()=>import("./RegistrationMarketMap"),{ssr:false,loading:()=> <div className="grid h-[340px] place-items-center rounded-2xl bg-slate-100 text-sm text-slate-600">Loading registration map…</div>});
@@ -35,6 +35,8 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath,chartEx
   const [qualityFilter,setQualityFilter]=useState<"all"|"untracked"|"location"|"resolved">("all");
   const [level,setLevel]=useState<"city"|"zip"|"state">("city");
   const current=useMemo(()=>filterRegistrations(snapshot.current,type,market,source,campaign),[snapshot.current,type,market,source,campaign]);
+  const priorRows=useMemo(()=>filterRegistrations(snapshot.prior,type,market,source,campaign),[snapshot.prior,type,market,source,campaign]);
+  const comparison=isRegistrationComparison(snapshot.window.period)?REGISTRATION_COMPARISONS[snapshot.window.period]:null;
   const counts=countRegistrations(current);
   // Role selection scopes the map and feed, not the other KPI cards.
   const cardCounts=countRegistrations(filterRegistrations(snapshot.current,"all",market,source,campaign));
@@ -65,7 +67,8 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath,chartEx
       <p className="mt-1 text-sm !text-emerald-50">See where new members join and focus your local outreach.</p>
       <p className="mt-2 text-xs !text-emerald-100">Updated {new Date(snapshot.capturedAt).toLocaleString("en-US",{timeZone:"America/New_York"})} ET · Current profile or service locations</p>
     </section>
-    <nav aria-label="Registration period" className="flex flex-wrap gap-2">{REGISTRATION_PERIODS.map(p=><Link key={p.value} href={basePath+"?registrationPeriod="+p.value} aria-current={snapshot.window.period===p.value?"page":undefined} className={"min-h-11 rounded-xl px-3 py-3 text-sm font-bold "+(snapshot.window.period===p.value?"bg-[#17634B] !text-white":"bg-slate-100 !text-slate-800")}>{p.label}</Link>)}</nav>
+    <nav aria-label="Registration period" className="flex flex-wrap gap-2">{REGISTRATION_PERIODS.filter(p=>!isRegistrationComparison(p.value)).map(p=><Link key={p.value} href={basePath+"?registrationPeriod="+p.value} aria-current={snapshot.window.period===p.value?"page":undefined} className={"min-h-11 rounded-xl px-3 py-3 text-sm font-bold "+(snapshot.window.period===p.value?"bg-[#17634B] !text-white":"bg-slate-100 !text-slate-800")}>{p.label}</Link>)}</nav>
+    <div className="flex flex-wrap items-center gap-2" aria-label="Comparable growth periods"><span className="mr-1 text-xs font-black text-slate-700">Compare growth</span>{REGISTRATION_PERIODS.filter(p=>isRegistrationComparison(p.value)).map(p=><Link key={p.value} href={basePath+"?registrationPeriod="+p.value} title={isRegistrationComparison(p.value)?REGISTRATION_COMPARISONS[p.value].prior:""} aria-current={snapshot.window.period===p.value?"page":undefined} className={"min-h-11 rounded-xl border px-3 py-3 text-sm font-black "+(snapshot.window.period===p.value?"border-emerald-800 bg-[#17634B] !text-white":"border-emerald-200 bg-emerald-50 !text-emerald-900")}>{p.label}</Link>)}{comparison&&<span className="text-xs font-semibold text-slate-600">{comparison.current} vs {comparison.prior}</span>}</div>
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       <label className="text-xs font-bold text-slate-700">Member type<select className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white p-2 text-sm" value={type} onChange={e=>setType(e.target.value)}><option value="all">All members</option>{REGISTRATION_TYPES.map(t=><option key={t} value={t}>{REGISTRATION_STYLE[t].label}</option>)}</select></label>
       <label className="text-xs font-bold text-slate-700">City, state or ZIP<input className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white p-2 text-sm" value={market} onChange={e=>setMarket(e.target.value)} placeholder="e.g. Bethlehem or 18018"/></label>
@@ -77,17 +80,18 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath,chartEx
     <p className="text-xs font-semibold text-slate-600">Cards show new registrations or verified role enrollments for the selected dates and matching city/source filters. Overall membership is current and unfiltered. Select a card to explore its members.</p>
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{REGISTRATION_TYPES.map(t=>{
       const s=REGISTRATION_STYLE[t],Icon=icons[t],delta=cardCounts[t]-cardPrevious[t];
+      const growth=cardPrevious[t]>0?delta/cardPrevious[t]*100:null;
       const selected=type===t,total=snapshot.totalMembership[t];
       return <button key={t} type="button" aria-pressed={selected} onClick={()=>setType(selected?"all":t)} className={"rounded-2xl p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 "+(selected?"ring-2 ring-offset-2":"hover:shadow-md")} style={{background:s.tint,color:s.text,"--tw-ring-color":s.color} as CSSProperties}>
         <Icon size={24}/><p className="mt-1 text-sm font-black">{s.label}</p>
         <p className="mt-2 text-3xl font-black tabular-nums">{periodUnavailable(t)?"—":cardCounts[t]}</p>
         <p className="text-xs font-semibold">{allTime?"All-time recorded enrollments":"New in selected period"}</p>
-        <p className="mt-1 text-[11px]">{periodUnavailable(t)?"Source unavailable":partial?"Coverage may be incomplete":allTime?"No prior-period comparison":(delta>=0?"+":"")+delta+" vs prior comparable days"}</p>
+        <p className="mt-1 text-[11px]">{periodUnavailable(t)?"Source unavailable":partial?"Coverage may be incomplete":allTime?"No prior-period comparison":comparison?(delta>0?"+":"")+delta+" vs "+comparison.prior.toLowerCase()+(growth===null?" · no prior baseline":" · "+(growth>0?"+":"")+growth.toFixed(1)+"%"):(delta>=0?"+":"")+delta+" vs prior comparable days"}</p>
         <div className="mt-3 border-t border-current/20 pt-2"><p className="text-2xl font-black tabular-nums">{total??"—"}</p><p className="text-xs font-bold">Total eligible members</p>{t==="partner"&&snapshot.activePartnerCount!==null&&<p className="mt-1 text-[11px]">{snapshot.activePartnerCount} active partners</p>}</div>
       </button>;
     })}</div>
     {!current.length&&<div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700"><p className="font-bold">No matching new registrations in this period.</p><p>Existing members may have joined before the selected date range. {allTime?"Try clearing the other filters.":"Choose All time to see earlier registrations on the map and in the feed."}</p>{!allTime&&<Link href={basePath+"?registrationPeriod=all"} className="mt-2 inline-flex min-h-10 items-center font-bold text-emerald-800 underline">Show all-time registrations →</Link>}</div>}
-    <GrowthIntelligenceCharts snapshot={snapshot} rows={current} extras={chartExtras} admin={basePath.startsWith("/admin/")}/>
+    <GrowthIntelligenceCharts snapshot={snapshot} rows={current} priorRows={priorRows} extras={chartExtras} admin={basePath.startsWith("/admin/")}/>
     <ScoutGrowthAdvisor key={snapshot.window.period} period={snapshot.window.period}/>
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-slate-600">Matching registration / enrollment records</p><p className="text-3xl font-black text-[#17634B]">{current.length}</p><div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100">{REGISTRATION_TYPES.map(t=><div key={t} style={{width:(current.length?counts[t]/current.length*100:0)+"%",background:REGISTRATION_STYLE[t].color}}/>)}</div></div>
