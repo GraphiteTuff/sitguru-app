@@ -88,7 +88,7 @@ test("customer-facing Guru pages retain the poster and QR, without promotional d
  assert.match(profile,/<GuruPublicPoster\b/);
  assert.match(intro,/<GuruPublicPoster\b/);
  assert.match(poster,/<img src=\{cardHref\}/);
- assert.match(poster,/<img src=\{qrHref\}/);
+ assert.match(poster,/<GuruScanQr qrHref=\{qrHref\}/);
  assert.doesNotMatch(poster,/<button\b|<SocialCardActions\b|<CardDeliveryActions\b|navigator\.share|navigator\.clipboard|\bdownload=/);
  assert.match(profile,/<PublicPlanCare\b/);
  assert.match(profile,/Reviews from Pet Parents/);
@@ -101,4 +101,51 @@ test("customer-facing Guru pages retain the poster and QR, without promotional d
   assert.match(source,/<GuruMatchBoard\b/);
   assert.match(source,/requireGrowthWorkplace/);
  }
+});
+
+
+test("standalone in-person QR is rendered below the poster on public and owner pages",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const [poster,share,panel,route,tracked,mobile,profile,dashboard]=await Promise.all([
+  readFile("components/guru/GuruPublicPoster.tsx","utf8"),
+  readFile("components/guru/GuruProfileShare.tsx","utf8"),
+  readFile("components/guru/GuruScanQr.tsx","utf8"),
+  readFile("app/api/guru/profile-qr/route.ts","utf8"),
+  readFile("app/api/guru-match/qr/[code]/route.ts","utf8"),
+  readFile("sitguru-mobile/src/components/guru/GuruPresentationCard.tsx","utf8"),
+  readFile("sitguru-mobile/src/app/guru-profile.tsx","utf8"),
+  readFile("sitguru-mobile/src/app/guru-dashboard.tsx","utf8"),
+ ]);
+ for(const source of [poster,share]){
+  assert.ok(source.indexOf("<GuruScanQr")>source.indexOf("<img src={cardHref}"));
+  assert.match(source,/\{qrHref\?<GuruScanQr/);
+  assert.doesNotMatch(source,/qrHref && !showPoster/);
+ }
+ assert.match(panel,/<img src=\{qrHref\} width=\{640\} height=\{640\}/);
+ assert.match(panel,/Tap to enlarge QR code/);
+ assert.doesNotMatch(panel,/navigator\.share|navigator\.clipboard|download=/);
+ assert.match(route,/getGuruPublicQrUrl\(slug\)/);
+ assert.match(tracked,/findApprovedShare\(code\)/);
+ assert.match(mobile,/Show full-screen QR code/);
+ assert.match(mobile,/presentationStyle="fullScreen"/);
+ assert.match(profile,/<GuruPresentationCard/);
+ assert.match(dashboard,/My QR Code/);
+ assert.match(dashboard,/g\.user_id===accountId/);
+});
+
+test("high-resolution QR uses a white quiet zone and actual public-profile payload",async()=>{
+ const {renderGuruQrPng,GURU_QR_SIZE}=await import("../guru/profile-qr");
+ const QRCode=(await import("qrcode")).default;
+ const png=await renderGuruQrPng(card.pageUrl);
+ const raw=await sharp(png).removeAlpha().raw().toBuffer({resolveWithObject:true});
+ assert.equal(raw.info.width,GURU_QR_SIZE);
+ assert.equal(raw.info.height,GURU_QR_SIZE);
+ const matrix=QRCode.create(card.pageUrl,{errorCorrectionLevel:"H"}).modules;
+ const step=GURU_QR_SIZE/(matrix.size+8);
+ for(let y=0;y<matrix.size;y++)for(let x=0;x<matrix.size;x++){
+  const px=Math.floor((x+4.5)*step),py=Math.floor((y+4.5)*step);
+  const index=(py*GURU_QR_SIZE+px)*raw.info.channels;
+  assert.equal(raw.data[index]<128,Boolean(matrix.get(y,x)));
+ }
+ assert.ok(raw.data[0]>240&&raw.data[1]>240&&raw.data[2]>240);
 });

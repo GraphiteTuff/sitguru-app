@@ -36,6 +36,7 @@ import SitGuruButton from '@/components/SitGuruButton';
 import SitGuruIconButton from '@/components/SitGuruIconButton';
 import GuruPhotoCarousel from '@/components/guru/GuruPhotoCarousel';
 import LifeWithPetsSection from '@/components/guru/LifeWithPetsSection';
+import GuruPresentationCard from '@/components/guru/GuruPresentationCard';
 import SitGuruScreen from '@/components/SitGuruScreen';
 import SitGuruThemeToggle from '@/components/SitGuruThemeToggle';
 import MarketplaceTrustNote from '@/components/mobile/MarketplaceTrustNote';
@@ -78,9 +79,11 @@ export default function GuruProfileScreen() {
   const {
     guruId,
     slug,
+    showQr,
   } = useLocalSearchParams<{
     guruId?: string;
     slug?: string;
+    showQr?: string;
   }>();
 
   const { width } = useWindowDimensions();
@@ -824,6 +827,14 @@ export default function GuruProfileScreen() {
                   </Text>
 
                 </View>
+
+                <GuruPresentationCard
+                  key={String(selectedGuru.id)}
+                  slug={selectedGuru.slug?.trim() || String(selectedGuru.id)}
+                  name={guruName}
+                  initiallyExpanded={showQr === '1'}
+                  preview={preview}
+                />
                   </>
                 )}
               </ScrollView>

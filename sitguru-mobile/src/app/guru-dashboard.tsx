@@ -11,6 +11,7 @@ import {
   Images,
   MessageCircle,
   PawPrint,
+  QrCode,
   Search,
   Sparkles,
   UserRound,
@@ -25,6 +26,7 @@ import {
   useState,
 } from 'react';
 import {
+  Alert,
   Image,
   Platform,
   RefreshControl,
@@ -61,6 +63,7 @@ import { useThemeMode } from '@/hooks/use-theme';
 import { useAuth } from '@/hooks/useAuth';
 import { useFloatingTabBarScroll } from '@/hooks/useFloatingTabBarScroll';
 import { formatUsd } from '@/lib/data/money';
+import { loadPublicGuruCatalog } from '@/lib/gurus/public-catalog';
 import { resolveSupabaseStorageUrl } from '@/lib/storage';
 import {
   isSupabaseConfigured,
@@ -383,6 +386,19 @@ export default function GuruDashboardScreen() {
     );
 
   const accountId = user?.id;
+  const [qrOpening,setQrOpening]=useState(false);
+  async function openMyQr(){
+    if(!accountId||qrOpening)return;
+    setQrOpening(true);
+    try{
+      const catalog=await loadPublicGuruCatalog();
+      // Match only the signed-in account, never a similar name or the first Guru.
+      const own=catalog.find(g=>g.user_id===accountId||(!g.user_id&&String(g.id)===accountId));
+      if(!own){Alert.alert('Your QR code is not ready','Your public Guru profile must be available before you can present its QR code.');return;}
+      router.push({pathname:'/guru-profile',params:{guruId:String(own.id),slug:own.slug||'',showQr:'1'}});
+    }catch{Alert.alert('Could not open QR code','Please try again.');}
+    finally{setQrOpening(false);}
+  }
   const fetchRefreshDashboard = useCallback(
     async (showRefresh = false) => {
     if (!accountId ||
@@ -1576,6 +1592,13 @@ export default function GuruDashboardScreen() {
                       }
                       label="Grow"
                       onPress={() => router.push('/guru-referrals')}
+                      styles={styles}
+                    />
+
+                    <QuickAction
+                      icon={<QrCode color={palette.primary} size={22} strokeWidth={2.3} />}
+                      label={qrOpening ? "Opening QR…" : "My QR Code"}
+                      onPress={() => { void openMyQr(); }}
                       styles={styles}
                     />
 

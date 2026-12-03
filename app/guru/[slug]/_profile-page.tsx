@@ -4278,6 +4278,15 @@ async function GuruDashboardView({
 const loadPublicGuruProfile = cache(getPublicGuruProfile);
 
 /** Share images use exactly the same lookup and public visibility policy as profile pages. */
+/** QR delivery uses the same public-profile visibility and removal checks as the card. */
+export async function getGuruPublicQrUrl(raw: string): Promise<string | null> {
+  const slug=cleanIdentifier(raw);
+  if(!safeSocialSlug(slug)||isRemovedGuruProfileIdentifier(slug))return null;
+  const profile=await loadPublicGuruProfile(slug);
+  if(!profile||isRemovedGuruAccount(profile)||!isPubliclyVisibleGuruProfile(profile))return null;
+  return SOCIAL_SITE+"/guru/"+encodeURIComponent(slug);
+}
+
 export async function getGuruSocialCardData(raw: string): Promise<PublicSocialCard | null> {
   const slug = cleanIdentifier(raw);
   if (!safeSocialSlug(slug) || isRemovedGuruProfileIdentifier(slug)) return null;
