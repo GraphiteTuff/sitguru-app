@@ -62,6 +62,7 @@ export default function CreateAssignmentDialog({
   projects,
   focusIntern = false,
   initial,
+  initialMarket,
   onClose,
 }: {
   interns: AssignmentInternOption[];
@@ -69,11 +70,17 @@ export default function CreateAssignmentDialog({
   projects: AssignmentProjectOption[];
   focusIntern?: boolean;
   initial?: AssignmentFormValue | null;
+  initialMarket?: string;
   onClose: () => void;
 }) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const [startingForm] = useState<AssignmentFormValue>(() => initial || blank(crypto.randomUUID()));
+  const [startingForm] = useState<AssignmentFormValue>(() => {
+    if(initial) return initial;
+    const form=blank(crypto.randomUUID());
+    if(!initialMarket) return form;
+    return {...form,title:"Local outreach · "+initialMarket,category:"Community Outreach",finalSection:defaultFinalSectionForCategory("Community Outreach"),description:"Review SitGuru's recorded growth in "+initialMarket+". Confirm local Guru service availability and Pet Parent interest. Propose targeted, approved outreach and use tracked SitGuru links.",deliverables:["Identify local outreach opportunities and proposed audiences.","Submit approved outreach activity, tracked link results, and next-step recommendations."],notes:"Drafted from Growth Intelligence. Set an appropriate target, due date, and intern before publishing."};
+  });
   const [form, setForm] = useState(startingForm);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});

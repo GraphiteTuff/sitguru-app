@@ -12,7 +12,7 @@
     "build:isolated": "node scripts/safe-next.mjs build",
     "dev:fixture": "node scripts/safe-next.mjs dev",
     "test:local-smoke": "node scripts/local-smoke.mjs",
-    "test:sitguru3": "node --test scripts/preview-policy.test.mjs && tsx --test lib/community-studio/*.test.ts app/api/community-studio/route.test.ts app/api/stripe/checkout/route.test.ts lib/internship/activity-heatmap.test.ts lib/realtime/events.test.ts lib/admin/growth/manager-routes.test.ts lib/internship/intern-routes.test.ts lib/internship/content-studio.test.ts lib/internship/manager-assignment.test.ts lib/internship/intern-access.test.ts lib/admin/growth/teams-access.test.ts lib/admin/growth/onenote-notebook.test.ts lib/admin/growth/sharepoint-files.test.ts lib/microsoft/teams-notify.test.ts lib/microsoft/graph.test.ts",
+    "test:sitguru3": "node --test scripts/preview-policy.test.mjs && tsx --test lib/community-studio/*.test.ts app/api/community-studio/route.test.ts app/api/stripe/checkout/route.test.ts lib/internship/activity-heatmap.test.ts lib/realtime/events.test.ts lib/admin/growth/manager-routes.test.ts lib/internship/intern-routes.test.ts lib/internship/content-studio.test.ts lib/internship/manager-assignment.test.ts lib/internship/intern-access.test.ts lib/admin/growth/teams-access.test.ts lib/admin/growth/onenote-notebook.test.ts lib/admin/growth/sharepoint-files.test.ts lib/microsoft/teams-notify.test.ts lib/microsoft/graph.test.ts lib/growth-center-v2/registration-intelligence.test.ts",
     "test:email": "tsx --test lib/email/resend-webhook.test.ts lib/email/headers.test.ts lib/email/suppression.test.ts lib/email/email-updates-welcome.test.ts",
     "test:meta-social": "tsx --test lib/meta/social-analytics.test.ts lib/social-intelligence/facebook-insights.test.ts lib/social-intelligence/linkedin-posts.test.ts lib/social-intelligence/linkedin-oauth.test.ts lib/social-intelligence/linkedin-oauth-errors.test.ts",
     "simulate-walk": "tsx --env-file=.env.local scripts/simulateWalk.ts",
@@ -21,7 +21,8 @@
     "seed-social-baseline": "tsx scripts/seed-social-baseline.ts",
     "test:tiktok-social": "tsx --test lib/tiktok/social-analytics.test.ts lib/tiktok/content-posting.test.ts lib/tiktok/content-posting-status.test.ts",
     "test:x-social": "tsx --test lib/x/social-analytics.test.ts",
-    "test:social-sync": "tsx --test lib/social/unified-sync-policy.test.ts lib/social-intelligence/sync-all-policy.test.ts lib/chat/sitguru-social.test.ts"
+    "test:social-sync": "tsx --test lib/social/unified-sync-policy.test.ts lib/social-intelligence/sync-all-policy.test.ts lib/chat/sitguru-social.test.ts",
+    "test:growth-intelligence": "tsx --test lib/growth-center-v2/registration-intelligence.test.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^1.2.12",

@@ -29,6 +29,7 @@ export default async function ManagerMetricsPage({
     const socialSnapshot = await loadSocialIntelligenceSnapshot({ filters });
     return <>
       <nav aria-label="Manager metrics views" className="mb-4 flex flex-wrap gap-2">
+        <Link href="/manager/growth-intelligence" className="inline-flex min-h-11 items-center rounded-xl bg-[#17634B] px-4 py-2 text-sm font-black !text-white">Growth Intelligence</Link>
         <Link href="/manager/metrics" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-[#0F2744]"> <BarChart3 size={17}/> Growth Metrics</Link>
         <span aria-current="page" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0D5C3A] px-4 py-2 text-sm font-black text-white"><TrendingUp size={17}/> Social Intelligence</span>
         <Link href="/manager/community-studio/guru-match" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D1EADD] bg-[#F0FDF4] px-4 py-2 text-sm font-black text-[#0D5C3A]"><PawPrint size={17}/> Guru Match Tracking</Link>
@@ -59,7 +60,8 @@ export default async function ManagerMetricsPage({
         <p className="text-xs font-black uppercase tracking-wider text-[#0D5C3A]">SitGuru · Live Social & Community Growth</p>
         <h1 className="mt-1 text-xl font-black text-[#0F2744] sm:text-2xl">Metrics & Social Intelligence</h1>
         <p className="mt-1 text-sm font-semibold text-slate-600">Find official Facebook and Instagram posts, available insights, tracked clicks and signups, Guru promotions, and Content Studio updates. Reports show unavailable sources rather than invented numbers.</p>
-        <nav aria-label="Open social growth workspaces" className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-6">
+        <nav aria-label="Open social growth workspaces" className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <Link href="/manager/growth-intelligence" className="inline-flex min-h-12 items-center rounded-xl bg-[#17634B] px-4 py-3 text-sm font-black !text-white">Growth Intelligence</Link>
           <span aria-current="page" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#0F2744] px-4 py-3 text-sm font-black text-white"><BarChart3 size={18}/> Growth Metrics</span>
           <Link href="/manager/metrics?view=social-intelligence" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-3 text-sm font-black text-white shadow-sm hover:bg-[#1D4ED8]"><TrendingUp size={18}/> Open Social Intelligence</Link>
           <Link href="/manager/community-studio/guru-match" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#D1EADD] bg-white px-4 py-3 text-sm font-black text-[#0D5C3A] hover:bg-[#F0FDF4]"><PawPrint size={18}/> Guru Match Tracking</Link>

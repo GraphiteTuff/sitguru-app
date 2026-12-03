@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { parseFiltersFromSearch } from "@/lib/growth-center-v2/date-range";
 import { loadGrowthCenterSnapshot } from "@/lib/growth-center-v2/snapshot";
@@ -25,10 +26,10 @@ export default async function AdminGrowthInsightsPage({
   if (filters.campaignId) exportQuery.set("campaign", filters.campaignId);
 
   return (
-    <GrowthCenterInsightsBoard
+    <div className="space-y-4"><Link href="/manager/growth-intelligence" className="inline-flex min-h-12 items-center rounded-xl bg-[#17634B] px-4 text-sm font-bold !text-white">Open Growth Intelligence →</Link><GrowthCenterInsightsBoard
       snapshot={snapshot}
       userId={access.actor.id}
       exportHref={`/api/growth-center/v2/export?${exportQuery.toString()}`}
-    />
+    /></div>
   );
 }

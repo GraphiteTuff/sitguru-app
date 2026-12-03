@@ -76,3 +76,13 @@ test('Vercel command exit codes skip unsafe previews and reject forced builds', 
 test('a production backend hidden in an alternate environment URL is rejected',()=>{
   assert.ok(previewEnvironmentError({...safe,NEXT_PUBLIC_SUPABASE_PROJECT_URL:'https://mmtjhxnzuglbyumbsjhs.supabase.co'}));
 });
+
+test("Growth Intelligence Preview requires an exact approved SHA and isolated SitGuru Staging",()=>{
+  const growth={...affiliateStaging,VERCEL_GIT_COMMIT_REF:"feature/growth-intelligence-registrations-20261202"};
+  assert.equal(deploymentEnvironmentError(growth),null);
+  assert.ok(deploymentEnvironmentError({...growth,SITGURU_PREVIEW_RELEASE_SHA:"b".repeat(40)}));
+  assert.ok(deploymentEnvironmentError({...growth,SUPABASE_SERVICE_ROLE_KEY:""}));
+  assert.ok(deploymentEnvironmentError({...growth,NEXT_PUBLIC_SUPABASE_URL:"https://mmtjhxnzuglbyumbsjhs.supabase.co"}));
+  assert.ok(deploymentEnvironmentError({...growth,RESEND_API_KEY:"synthetic-secret"}));
+  assert.ok(deploymentEnvironmentError({...growth,VERCEL_ENV:"production"}));
+});
