@@ -2509,3 +2509,39 @@ div.homepage-chat-panel__header,
     max-width: min(94vw, 440px);
   }
 }
+
+
+/* Guru Match is shared by Admin, Manager and Intern. Keep the workspace hero
+   independent of the white global header/chrome rules in both portal themes. */
+[data-guru-match-hero="true"] {
+  background: linear-gradient(112deg, #0f2744 0%, #164b61 48%, #0d5c3a 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #124c43 !important;
+}
+[data-guru-match-hero="true"] h1,
+.admin-theme [data-guru-match-hero="true"] h1,
+.guru-theme [data-guru-match-hero="true"] h1 {
+  color: #ffffff !important;
+  font-family: var(--sitguru-font-sans) !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+}
+[data-guru-match-hero="true"] p,
+[data-guru-match-hero="true"] details,
+[data-guru-match-hero="true"] summary {
+  color: #e5f7f0 !important;
+  opacity: 1 !important;
+}
+[data-guru-match-hero="true"] nav a {
+  color: #ffffff !important;
+  background-color: rgba(255,255,255,.14) !important;
+  border-color: rgba(255,255,255,.4) !important;
+}
+[data-guru-match-hero="true"] nav a:hover {
+  background-color: rgba(255,255,255,.23) !important;
+}
+[data-guru-match-hero="true"] a:focus-visible,
+[data-guru-match-hero="true"] summary:focus-visible {
+  outline: 2px solid #d9f99d;
+  outline-offset: 3px;
+}

@@ -60,6 +60,14 @@ jobs:
         run: npx tsx --test lib/guru-match/matching.test.ts
       - name: Test full social cards and all public services
         run: npx tsx --test lib/social-cards/card-image.test.ts lib/social-cards/delivery.test.ts lib/guru-match/card-image.test.ts
+      - name: Render production-template poster review images
+        run: npx tsx scripts/render-social-card-review.ts
+      - name: Save poster review images
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: friendly-social-card-review
+          path: artifacts/social-card-review/
+          retention-days: 7
       - name: Build web in isolated mode
         run: npm run build:isolated
 

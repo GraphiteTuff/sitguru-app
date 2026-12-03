@@ -287,16 +287,15 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
 
   const currentStatus=active?.status;
   return <main className="mx-auto w-full max-w-7xl min-w-0 space-y-5 px-3 py-5 text-[#0F2744] sm:px-5 lg:px-7">
-    <header className="on-dark-surface overflow-hidden rounded-[1.25rem] p-4 shadow-[0_12px_30px_rgba(15,39,68,.14)] sm:p-5"
-      style={{background:"linear-gradient(112deg,#0F2744 0%,#164B61 48%,#0D5C3A 100%)",color:"#fff"}}>
+    <section data-guru-match-hero="true" aria-labelledby="guru-match-title" className="on-dark-surface overflow-hidden rounded-[1.25rem] p-5 shadow-[0_12px_30px_rgba(15,39,68,.14)] sm:p-7">
       <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] !text-emerald-100">
         <PawPrint size={17}/> SitGuru · Community Studio
       </p>
-      <h1 className="mt-1 text-2xl font-black tracking-tight !text-white sm:text-3xl">Guru Match &amp; Share</h1>
-      <p className="mt-1 max-w-3xl text-xs font-semibold leading-5 !text-emerald-50 sm:text-sm">
+      <h1 id="guru-match-title" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">Guru Match &amp; Share</h1>
+      <p className="mt-2 max-w-3xl text-sm font-medium leading-relaxed sm:text-base">
         Promote eligible local Gurus with branded QR cards and track every recorded link opening, scan and profile click.
       </p>
-      <details className="mt-2 text-xs font-black !text-emerald-100">
+      <details className="mt-3 text-sm font-bold">
         <summary className="cursor-pointer py-1">Other tools</summary>
       <nav className="mt-2 flex flex-wrap gap-2 text-xs font-black" aria-label="Community Studio workspaces">
         <Link href={role==="admin"?"/admin/sales-marketing/content":`/${role}/community-studio`}
@@ -307,7 +306,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
           className="rounded-xl border border-white/25 bg-white/15 px-3 py-2 !text-white">Content approvals</Link>}
       </nav>
       </details>
-    </header>
+    </section>
     {error&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-800">{error}</div>}
     {notice&&<div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-800">{notice}</div>}
     <section aria-label="Registered Guru directory" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">

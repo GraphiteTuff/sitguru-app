@@ -1,7 +1,7 @@
 import { getGuruSocialCardData } from "@/app/guru/[slug]/_profile-page";
 import { findApprovedShare, guruMatchQrUrl, isCode } from "@/lib/guru-match/service";
 import { GURU_MATCH_SERVICES } from "@/lib/guru-match/matching";
-import { SOCIAL_SITE, type PublicSocialCard } from "./metadata";
+import { SOCIAL_SITE, guruMeetCta, type PublicSocialCard } from "./metadata";
 
 export async function getGuruMatchSocialCard(code: string): Promise<PublicSocialCard | null> {
   if (!isCode(code)) return null;
@@ -19,7 +19,7 @@ export async function getGuruMatchSocialCard(code: string): Promise<PublicSocial
     eyebrow:community?"DISCOVER LOCAL PET CARE":"MEET YOUR LOCAL GURU",
     title:community?"Explore local pet care on SitGuru":"Meet "+name+" on SitGuru",
     description:community?"Explore pet care options in "+location+".":"See "+name+"'s SitGuru profile and care options.",
-    callToAction:community?"Scan to explore pet care":"Scan to view this Guru",
+    callToAction:community?"Scan to Explore Local Pet Care!":guruMeetCta(name),
     footer:community?"Compare local care providers.":"See profile and booking options.",
     pageUrl:url,qrUrl:guruMatchQrUrl(code),photos:community?[]:share.guru.photoUrls,
   };

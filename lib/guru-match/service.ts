@@ -1,3 +1,4 @@
+import { SOCIAL_CARD_VERSION } from "@/lib/social-cards/metadata";
 import { randomBytes } from "node:crypto";
 import { guruFirstName, guruPublicIntro } from "./public-intro";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -44,7 +45,7 @@ function photoUrl(v:unknown){const s=clean(v);return s.startsWith("https://")?s:
 export const guruMatchPublicUrl=(code:string,channel:ShareChannel="other")=>`${SITE}/s/g/${code}?via=${channel}`;
 export const guruMatchQrUrl=(code:string)=>`${SITE}/s/g/${code}?via=qr`;
 export const guruMatchQrImage=(code:string)=>`${SITE}/api/guru-match/qr/${code}`;
-export const guruMatchCardImage=(code:string)=>`${SITE}/api/guru-match/card/${code}`;
+export const guruMatchCardImage=(code:string)=>`${SITE}/api/guru-match/card/${code}?v=${SOCIAL_CARD_VERSION}`;
 export function isCode(code:string){return /^[A-Za-z0-9_-]{16,48}$/.test(code);}
 
 /** Cookie + bearer auth share the same existing Community Studio staff roles. */

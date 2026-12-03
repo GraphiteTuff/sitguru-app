@@ -4,7 +4,7 @@ import { ArrowUpRight, Download, RefreshCw } from "lucide-react";
 
 const action = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] px-4 py-2 text-sm font-black text-[#0F2744] hover:bg-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-50";
 
-/** The actual 1200 x 630 PNG must load before staff can download or share it. */
+/** The actual 1080 x 1350 PNG must load before staff can download or share it. */
 export default function GuruCardPreview({url,guruName,filename}:{
   url:string; guruName:string; filename:string;
 }){

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { SOCIAL_SITE, safeSocialSlug, type PublicSocialCard } from "@/lib/social-cards/metadata";
+import { SOCIAL_SITE, safeSocialSlug, guruMeetCta, type PublicSocialCard } from "@/lib/social-cards/metadata";
 import { isUsablePublicPhotoUrl } from "@/lib/guru-gallery/universal";
 import GuruProfileShare from "@/components/guru/GuruProfileShare";
 import LifeWithPetsGallery from "@/components/guru/LifeWithPetsGallery";
@@ -4288,7 +4288,7 @@ export async function getGuruSocialCardData(raw: string): Promise<PublicSocialCa
     eyebrow:demo?"SITGURU DEMO PROFILE":"MEET YOUR LOCAL GURU",
     title:"Meet "+name+" on SitGuru",
     description:demo?"Explore a SitGuru demonstration profile.":"Meet "+name+" in "+location+" and explore their pet care services on SitGuru.",
-    callToAction:"Scan to view this Guru",footer:demo?"Demo profile — not available for booking.":"See services and profile details.",
+    callToAction:guruMeetCta(name),footer:demo?"Demo profile — not available for booking.":"See services and profile details.",
     pageUrl:url,qrUrl:url,photos:demo?(demoPortraits.has(demoSlug)?["/images/demo/"+demoSlug+".png"]:[]):photos,
   };
 }

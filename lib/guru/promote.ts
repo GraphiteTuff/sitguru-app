@@ -21,7 +21,7 @@ export function guruPromoCaption(input: {
   const area = input.location.trim();
   const services = input.services.map((service) => service.trim()).filter(Boolean);
   const serviceLine = services.length
-    ? `I offer ${services.slice(0, 4).join(", ")}.`
+    ? `I offer ${services.join(", ")}.`
     : "I offer pet care through SitGuru.";
   const where = area ? ` serving ${area}` : "";
   return [

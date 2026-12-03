@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import {guruFirstName} from "@/lib/guru-match/public-intro";
 export const SOCIAL_SITE = "https://www.sitguru.com";
+export const SOCIAL_CARD_VERSION = "friendly-20261203-v2";
 export type SocialCardKind = "guru" | "partner" | "spotlight" | "partner-referral" | "guru-match";
 export type SocialCardFormat = "landscape" | "portrait";
 export type PublicSocialCard = {
@@ -7,9 +9,15 @@ export type PublicSocialCard = {
   detail: string; title: string; description: string; callToAction: string; footer: string;
   pageUrl: string; qrUrl: string; photos: string[]; spotlightImagePath?: string; services?: string[]; experienceYears?: number | null; isDemo?: boolean; community?: boolean;
 };
+/** Use the public-facing first name, never an internal or legal-name lookup. */
+export function guruMeetCta(name:string){
+  const first=guruFirstName(name);
+  if(first==="your Guru"||/^SitGuru Guru$/i.test(name.trim()))return "Scan to Meet Your Guru Today!";
+  return "Scan to Meet "+first+" Today!";
+}
 export function safeSocialSlug(slug: string) { return /^[A-Za-z0-9_-]{2,120}$/.test(slug); }
 export function socialCardPath(kind: SocialCardKind, slug: string, format: SocialCardFormat = "landscape") {
-  return safeSocialSlug(slug) ? "/api/social-card/" + kind + "/" + encodeURIComponent(slug) + "/" + format : "";
+  return safeSocialSlug(slug) ? "/api/social-card/" + kind + "/" + encodeURIComponent(slug) + "/" + format + "?v=" + SOCIAL_CARD_VERSION : "";
 }
 export function guruCardPathFromUrl(raw: string) {
   try {
