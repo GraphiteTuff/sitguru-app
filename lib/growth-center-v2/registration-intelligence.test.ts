@@ -1,5 +1,5 @@
 import { resolvePetParentMemberships } from "../admin/customers/pet-parent-membership";
-import { buildGrowthAdvisorContext } from "./growth-advisor-context";
+import { buildGrowthAdvisorContext, resolveAdvisorPeriod } from "./growth-advisor-context";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { registrationWindow, registrationEligible, registrationLocation, normalizeRegistrationSource, registrationMarkets, countRegistrations, filterRegistrations, registrationTrend, registrationMonthlyTrend, registrationMemberDetails, registrationLocationDisplay, registrationAttribution, registrationQualityCounts, applyLockedReferralAttribution, registrationMapPoints, registrationOpportunities, applySignupAttribution, type Registration } from "./registration-intelligence";
@@ -149,4 +149,22 @@ test("advisor context reports lifetime and period separately and excludes indivi
  const unavailable=buildGrowthAdvisorContext({window:w,current:[],prior:[],totalMembership:{guru:0,pet_parent:null,ambassador:0,partner:0},activePartnerCount:0,partnerLeads:[],marketSupply:[],missingBaselineLocations:0,supplyReliable:false,issues:["user_roles unavailable"],capturedAt:"2026-12-02T20:00:00Z"});
  assert.equal(unavailable.periodEnrollments.pet_parent,null);
  assert.equal(unavailable.coverageComplete,false);
+});
+
+test("Scout respects explicit supported date ranges and the selected dashboard default",()=>{
+ assert.equal(resolveAdvisorPeriod("How many Pet Parents joined in the last 30 days?","week"),"last_30");
+ assert.equal(resolveAdvisorPeriod("What are our all-time memberships?","last_7"),"all");
+ assert.equal(resolveAdvisorPeriod("Where should the interns focus this week?","last_90"),"week");
+ assert.equal(resolveAdvisorPeriod("Which markets should we prioritize?","last_90"),"last_90");
+ assert.equal(resolveAdvisorPeriod("What are the totals?","invalid"),"week");
+});
+test("Scout only includes mapped public market labels, not address-like city values",()=>{
+ const w=registrationWindow("week",new Date("2026-12-02T20:00:00Z"));
+ const geo={latitude:40.62,longitude:-75.38};
+ const context=buildGrowthAdvisorContext({window:w,current:[{...row,geo},{...row,city:"Private 123 Street",geo},{...row,city:"Unmapped City"}],prior:[],totalMembership:{guru:3,pet_parent:0,ambassador:0,partner:0},activePartnerCount:0,partnerLeads:[],marketSupply:[],missingBaselineLocations:0,supplyReliable:true,issues:[],capturedAt:"2026-12-02T20:00:00Z"});
+ assert.equal(context.periodEnrollments.guru,3);
+ assert.equal(context.knownMarkets.length,1);
+ assert.equal(context.knownMarkets[0].market,"Bethlehem, PA");
+ assert.equal(context.unmappedEnrollments,2);
+ assert.ok(!JSON.stringify(context).includes("Private 123 Street"));
 });
