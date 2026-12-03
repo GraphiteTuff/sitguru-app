@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingIncludes: {
     "/api/onboarding/file": ["./private/onboarding/**/*"],
+    "/api/social-card/**": ["./app/fonts/plus-jakarta-sans-latin.ttf.base64", "./public/images/sitguru-logo-cropped.png", "./public/images/partners/**/*", "./public/images/demo/**/*"],
   },
 
   turbopack: {

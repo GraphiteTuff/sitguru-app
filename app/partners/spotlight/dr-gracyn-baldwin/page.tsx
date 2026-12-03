@@ -1,15 +1,16 @@
+import SocialCardActions from "@/components/social/SocialCardActions";
+import { publicSocialMetadata, socialCardPath, SOCIAL_SITE } from "@/lib/social-cards/metadata";
+import { getSpotlightSocialCard } from "@/lib/social-cards/spotlight";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { getHomepagePartnerSpotlight } from "@/lib/partners/homepage-spotlight";
 import { ANNABELS_TOUCH_LOGO, ANNABELS_TOUCH_LOGO_ALT, getSpotlightHeadshot } from "@/lib/partners/spotlight-images";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Meet Dr. Gracyn Baldwin | SitGuru Partner Spotlight",
-  description: "Meet Dr. Gracyn Baldwin and Annabel's Touch Chiropractic, a SitGuru pet wellness partner offering mobile chiropractic care.",
-};
+export async function generateMetadata() {
+  return publicSocialMetadata(await getSpotlightSocialCard("dr-gracyn-baldwin"));
+}
 
 export default async function DrBaldwinSpotlightPage() {
   const item = await getHomepagePartnerSpotlight();
@@ -47,6 +48,7 @@ export default async function DrBaldwinSpotlightPage() {
                 <p className="mt-2! text-[clamp(0.75rem,3.7vw,1rem)] leading-tight font-semibold text-[#0D5C3A] sm:text-xl">{item.subtitle}</p>
               </div>
             </div>
+            <SocialCardActions title={item.title + " on SitGuru"} url={SOCIAL_SITE + "/partners/spotlight/dr-gracyn-baldwin"} imageHref={socialCardPath("spotlight","dr-gracyn-baldwin","portrait")} includeLink />
           </header>
 
           <div className="mt-7 grid items-start gap-7 sm:mt-9 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_21rem]">

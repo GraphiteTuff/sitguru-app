@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import SocialCardActions from "@/components/social/SocialCardActions";
+import { guruCardPathFromUrl } from "@/lib/social-cards/metadata";
 import { useState } from "react";
 
 export default function GuruProfileShare({
@@ -87,11 +89,12 @@ export default function GuruProfileShare({
           ) : null}
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <button type="button" onClick={() => void share()} className="min-h-12 rounded-xl bg-[#0D5C3A] px-4 text-sm font-black !text-white">Share profile</button>
+          <button type="button" onClick={() => void share()} className="min-h-12 rounded-xl bg-[#0D5C3A] px-4 text-sm font-black !text-white">Share profile link</button>
           <button type="button" onClick={() => void copyLink()} className={button}>Copy link</button>
           <a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} className={button}>Email link</a>
           {qrHref ? <a href={qrHref} download="sitguru-profile-qr.png" className={button}>Download QR</a> : null}
         </div>
+        <SocialCardActions imageHref={guruCardPathFromUrl(url)} title={title} url={url} />
         <p className="mt-3 break-all text-sm text-slate-600">{url}</p>
         <p role="status" className="text-sm font-semibold text-emerald-800">{message}</p>
       </div>

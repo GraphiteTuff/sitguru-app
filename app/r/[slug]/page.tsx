@@ -1,3 +1,6 @@
+import SocialCardActions from "@/components/social/SocialCardActions";
+import { publicSocialMetadata, socialCardPath, SOCIAL_SITE } from "@/lib/social-cards/metadata";
+import { getPartnerReferralSocialCard } from "@/lib/social-cards/referral";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, BadgeCheck, Handshake, PawPrint, QrCode, ShieldCheck, Users } from "lucide-react";
@@ -13,6 +16,10 @@ type PageProps = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({params}:Pick<PageProps,"params">) {
+  return publicSocialMetadata(await getPartnerReferralSocialCard((await params).slug));
+}
 
 function fromQuery(params: Record<string, string | string[] | undefined>, key: string): string {
   const value = params[key];
@@ -128,6 +135,7 @@ export default async function PublicReferralInvitation({ params, searchParams }:
                 <p className="mt-5 text-center text-sm font-black uppercase tracking-wider text-emerald-100">Scan to Connect</p>
               </div>
             )}
+            {isPartner ? <SocialCardActions title={"Meet " + identity + " on SitGuru"} url={SOCIAL_SITE + "/r/" + encodeURIComponent(referral.code)} imageHref={socialCardPath("partner-referral",referral.code,"portrait")} includeLink /> : null}
             <p className="flex items-center gap-2 text-center text-xs font-semibold text-slate-600"><QrCode size={17} className="text-emerald-700" aria-hidden="true" /> This QR opens this invitation—not SitGuru&apos;s generic homepage.</p>
           </div>
         </div>

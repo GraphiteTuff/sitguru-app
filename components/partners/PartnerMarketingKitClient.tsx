@@ -1,4 +1,6 @@
 "use client";
+import SocialCardActions from "@/components/social/SocialCardActions";
+import { socialCardPath } from "@/lib/social-cards/metadata";
 
 import { useMemo, useState } from "react";
 import { Check, Copy, ExternalLink, QrCode, Share2 } from "lucide-react";
@@ -52,6 +54,7 @@ export default function PartnerMarketingKitClient({ partnerName, referralCode, s
             <button onClick={() => void share()} type="button" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl border border-emerald-200 px-3 text-sm font-black text-emerald-950"><Share2 size={18} /> Share</button>
             <a href={link} target="_blank" rel="noopener noreferrer" className="col-span-2 inline-flex min-h-13 items-center justify-center gap-2 rounded-xl border border-emerald-200 px-3 text-sm font-black text-emerald-950 sm:col-span-1"><ExternalLink size={18}/> Preview</a>
           </div>
+          <SocialCardActions imageHref={socialCardPath("partner",slug,"portrait")} url={link} title={"Meet "+partnerName+" on SitGuru"} />
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-sm font-black text-slate-950">Website button code</p>
             <p className="mt-1 text-xs font-semibold text-slate-600">Paste into a website HTML block, or give the code to your web developer.</p>

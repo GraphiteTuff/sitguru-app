@@ -1,3 +1,6 @@
+import SocialCardActions from "@/components/social/SocialCardActions";
+import { publicSocialMetadata, socialCardPath, SOCIAL_SITE } from "@/lib/social-cards/metadata";
+import { getGuruMatchSocialCard } from "@/lib/social-cards/guru-match";
 import Link from "next/link";
 import {headers} from "next/headers";
 import { notFound } from "next/navigation";
@@ -6,6 +9,9 @@ import { findApprovedShare,logPublicShareEvent } from "@/lib/guru-match/service"
 import { GURU_MATCH_SERVICES } from "@/lib/guru-match/matching";
 
 export const dynamic="force-dynamic";
+export async function generateMetadata({params}:{params:Promise<{code:string}>}) {
+  return publicSocialMetadata(await getGuruMatchSocialCard((await params).code));
+}
 const channels=new Set(["facebook","instagram","tiktok","x","other","qr"]);
 export default async function SharedGuruLanding({
   params,searchParams,
@@ -96,6 +102,7 @@ export default async function SharedGuruLanding({
             </div>
             <p className="text-xs font-semibold text-[#326B58]">Share this QR code or scan it from another device.</p>
           </div>
+          <SocialCardActions title={community?"Find pet care with SitGuru":"Meet "+share.guru.name+" on SitGuru"} url={SOCIAL_SITE+"/s/g/"+encodeURIComponent(share.code)+"?via="+via} imageHref={socialCardPath("guru-match",share.code,"portrait")} includeLink />
           <p className="text-center text-sm font-bold text-[#0D5C3A]">Trusted Pet Care. Simplified.</p>
         </div>
       </div>
