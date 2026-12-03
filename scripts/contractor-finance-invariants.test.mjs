@@ -3,12 +3,16 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("Admin Finance has no draft counter, sections, or loading", () => {
+test("Admin Finance separates read-only drafts from the payable ledger", () => {
   const page = source("app/admin/hr/people/payments/page.tsx");
   const queue = source("components/staff-time/AdminPaymentQueue.tsx");
   const query = source("lib/staff-time/queries.ts");
   assert.doesNotMatch(page, /Saved drafts|count\("draft"\)|#drafts/);
   assert.doesNotMatch(queue, /Saved, Not Submitted|Draft — not submitted|id="drafts"/);
+  const tracking = source("lib/staff-time/team-tracking.ts");
+  assert.match(page, /TeamHoursTracking/);
+  assert.match(tracking, /p.status==="draft"/);
+  assert.doesNotMatch(tracking, /\.insert\(|\.update\(|\.rpc\(/);
   const financeStatuses = query.slice(query.indexOf("const CONTRACTOR_STATUSES"), query.indexOf("async function queryPaymentPeriodQueue"));
   assert.doesNotMatch(financeStatuses, /"draft"/);
   assert.match(query, /\.eq\("employment_classification", "contractor"\)/);
