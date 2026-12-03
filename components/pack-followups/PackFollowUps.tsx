@@ -14,7 +14,18 @@ export default function PackFollowUps({audience,actorId}:{audience:"admin"|"mana
  const [importing,setImporting]=useState(false),[importResult,setImportResult]=useState("");
  const [escalateId,setEscalateId]=useState<string|null>(null),[target,setTarget]=useState("manager"),[priority,setPriority]=useState("normal"),[reason,setReason]=useState("");
  const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/pack-followups",{cache:"no-store"});const j=await r.json();if(!r.ok)throw Error(j.error||"Could not load");setTasks(j.tasks||[]);setTeam(j.team||[]);setActivity(j.activity||[]);setError("");}catch(e){setError(e instanceof Error?e.message:"Could not load");}finally{setLoading(false);}},[]);
- useEffect(()=>{void refresh();const params=new URLSearchParams(window.location.search);const member=params.get("member");if(member){setName(member.slice(0,180));setEmail((params.get("email")||"").slice(0,254));const category=params.get("type");if(category==="guru"||category==="pet_parent")setMemberType(category);setCreating(true);}},[refresh]);
+ const [today,setToday]=useState<number|null>(null);
+ useEffect(()=>{
+  // Hydrate the browser-only query and clock after mount, and keep the overdue display fresh.
+  const initialize=window.setTimeout(()=>{
+   setToday(Date.now());
+   const params=new URLSearchParams(window.location.search);const member=params.get("member");
+   if(member){setName(member.slice(0,180));setEmail((params.get("email")||"").slice(0,254));const category=params.get("type");if(category==="guru"||category==="pet_parent")setMemberType(category);setCreating(true);}
+   void refresh();
+  },0);
+  const clock=window.setInterval(()=>setToday(Date.now()),60000);
+  return()=>{window.clearTimeout(initialize);window.clearInterval(clock);};
+ },[refresh]);
  async function send(payload:object,method:"POST"|"PATCH"){setBusy(true);try{const r=await fetch("/api/pack-followups",{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const j=await r.json();if(!r.ok)throw Error(j.error||"Could not save");setCreating(false);setEscalateId(null);setReason("");await refresh();}catch(e){setError(e instanceof Error?e.message:"Could not save");}finally{setBusy(false);}}
  async function importRecent(){
   if(importing)return;
@@ -28,7 +39,7 @@ export default function PackFollowUps({audience,actorId}:{audience:"admin"|"mana
   }catch(e){setError(e instanceof Error?e.message:"Import failed.");}
   finally{setImporting(false);}
  }
- const today=Date.now(),open=tasks.filter(t=>!["done","cancelled"].includes(t.status)),overdue=open.filter(t=>new Date(t.due_at).getTime()<today);
+ const open=tasks.filter(t=>!["done","cancelled"].includes(t.status)),overdue=open.filter(t=>today!==null&&new Date(t.due_at).getTime()<today);
  const shown=tasks.filter(t=>(!selectedDate||t.due_at.slice(0,10)===selectedDate)&&(filter==="all"||filter==="mine"&&t.assigned_user_id===actorId||filter==="overdue"&&overdue.includes(t)||filter==="escalated"&&t.escalation_status==="open"||filter==="completed"&&t.status==="done"));
  return <main className="mx-auto max-w-7xl space-y-5 pb-10">
   <div aria-label="Pack Follow-Ups heading" className="rounded-[1.75rem] border border-emerald-700 p-6 shadow-lg" style={{background:"linear-gradient(110deg,#065f46 0%,#0f766e 52%,#3730a3 100%)",color:"#ffffff"}}><div className="flex flex-wrap items-center justify-between gap-4"><div><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest !text-emerald-100" style={{color:"#d1fae5"}}><PawPrint size={17}/> SitGuru Team Success</p><h1 className="mt-2 text-3xl font-black !text-white" style={{color:"#ffffff",textShadow:"0 1px 3px rgba(0,0,0,.22)"}}>Pack Follow-Ups</h1><p className="mt-1 !text-emerald-50" style={{color:"#ecfdf5"}}>Bring new people into the pack, stay connected, and escalate concerns together.</p></div><button onClick={()=>setCreating(v=>!v)} className="flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 font-bold !text-emerald-900 shadow-sm" style={{color:"#064e3b"}}><Plus size={17}/> New Follow-Up</button></div></div>
