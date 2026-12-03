@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Clock3, Play, Square, Trash2 } from "lucide-react";
 import {
   deleteDraftTimeEntry,
@@ -22,20 +23,30 @@ export default function MyTimePanel({
   notice,
   initiatives,
   basePath = "/admin/growth",
+  readOnly = false,
+  quickActions,
+  periodExtras = {},
+  showAllPeriods = false,
 }: {
   data: MyTimeDashboard;
   notice?: { kind: "ok" | "error"; message: string } | null;
   initiatives: Array<{ id: string; name: string }>;
   /** Manager Portal (`/manager`) or Admin Growth (`/admin/growth`). */
   basePath?: string;
+  /** Never wire another person’s records to own-account time mutations. */
+  readOnly?: boolean;
+  quickActions?: ReactNode;
+  periodExtras?: Record<string, ReactNode>;
+  showAllPeriods?: boolean;
 }) {
   const running = data.entries.find((entry) => entry.timerStartedAt && !entry.timerStoppedAt);
   const editable =
-    data.period.status === "draft" || data.period.status === "needs_correction";
+    !readOnly && (data.period.status === "draft" || data.period.status === "needs_correction");
   const returnBase = basePath === "/manager" ? "/manager" : "/admin/growth";
-  const paymentsHref = `${returnBase}/payments`;
+  const paymentsHref = readOnly ? `/admin/hr/people/payments?person=${encodeURIComponent(data.engagement.userId)}` : `${returnBase}/payments`;
   const returnField = <input type="hidden" name="returnBase" value={returnBase} />;
-  const priorPeriods = (data.recentPeriods || []).filter((period) => period.id !== data.period.id && period.periodEnd < data.period.periodStart).slice(0, 8);
+  const previous = (data.recentPeriods || []).filter((period) => period.id !== data.period.id && period.periodEnd < data.period.periodStart);
+  const priorPeriods = showAllPeriods ? previous : previous.slice(0, 8);
 
   return (
     <div className="space-y-4">
@@ -52,8 +63,8 @@ export default function MyTimePanel({
       ) : null}
 
       <GrowthCard>
-        <h2 className="text-lg font-black text-slate-950">Previous Submitted Hours & Review Status</h2>
-        <p className="mt-1 text-sm font-semibold text-slate-600">A new pay period never removes a submitted timesheet. Admin HQ sees these same records.</p>
+        <h2 className="text-lg font-black text-slate-950">Previous Hours & Review Status</h2>
+        <p className="mt-1 text-sm font-semibold text-slate-600">Drafts, submissions, approvals and paid periods stay visible across weeks. Admin HQ sees the same submitted ledger records.</p>
         {priorPeriods.length ? <div className="mt-3 space-y-2">
           {priorPeriods.map((period) => (
             <div id={`period-${period.id}`} key={period.id} className="flex flex-wrap scroll-mt-28 items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
@@ -68,13 +79,14 @@ export default function MyTimePanel({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusChip status={period.status} label={paymentStatusLabel(period.status)} />
-                {["draft","needs_correction"].includes(period.status) && period.totalHours > 0 ? (
+                {!readOnly && ["draft","needs_correction"].includes(period.status) && period.totalHours > 0 ? (
                   <form action={submitPaymentPeriod}>{returnField}
                     <input type="hidden" name="periodId" value={period.id} />
                     <button type="submit" className="rounded-xl bg-[#0D5C3A] px-3 py-2 text-xs font-black text-white">Submit for review</button>
                   </form>
                 ) : null}
               </div>
+              {periodExtras[period.id] ? <div className="w-full">{periodExtras[period.id]}</div> : null}
             </div>
           ))}
         </div> : <p className="mt-2 text-sm text-slate-500">No prior periods recorded.</p>}
@@ -139,7 +151,9 @@ export default function MyTimePanel({
             Quick actions
           </p>
           <div className="mt-3 flex flex-col gap-2">
-            {running ? (
+            {quickActions ?? (readOnly ? (
+              <Link href={paymentsHref} className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#0D5C3A] px-4 text-sm font-black !text-white">Review &amp; Approve Hours</Link>
+            ) : running ? (
               <form action={stopTimer}>
                 {returnField}
                 <input type="hidden" name="id" value={running.id} />
@@ -173,13 +187,13 @@ export default function MyTimePanel({
                   <Play size={16} /> Start Timer
                 </button>
               </form>
-            )}
-            <Link
+            ))}
+            {!quickActions && !readOnly ? <Link
               href={paymentsHref}
               className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-emerald-200 px-4 text-sm font-black text-emerald-900"
             >
               My Payments
-            </Link>
+            </Link> : null}
           </div>
         </GrowthCard>
       </div>
@@ -280,6 +294,7 @@ export default function MyTimePanel({
           ) : null}
         </div>
 
+        {periodExtras[data.period.id] ? <div className="mt-3">{periodExtras[data.period.id]}</div> : null}
         <div className="mt-4 space-y-3 md:hidden">
           {data.entries.map((entry) => (
             <article
@@ -288,7 +303,7 @@ export default function MyTimePanel({
             >
               <p className="font-black text-slate-950">{entry.workedOn}</p>
               <p className="text-sm font-semibold text-slate-700">
-                {formatHours(entry.hours)} hrs · {staffCategoryLabel(entry.categorySlug)}
+                {formatHours(entry.hours)} hrs · {staffCategoryLabel(entry.categorySlug)} · {entry.status.replaceAll("_"," ")}
               </p>
               <p className="mt-1 text-sm text-slate-600">{entry.description}</p>
               {editable && entry.status === "draft" ? (
