@@ -47,7 +47,9 @@ async function staffOptions(me:Staff):Promise<StaffOption[]>{
 function originOk(request:Request){return request.headers.get("origin")===new URL(request.url).origin;}
 export async function GET(){
  const me=await staff();if(!me)return NextResponse.json({error:"Access denied"},{status:403,headers});
- const {data,error}=await createSupabaseAdminClient().from("pack_followups").select("*").order("due_at",{ascending:true}).limit(300);
+ let query=createSupabaseAdminClient().from("pack_followups").select("*").order("due_at",{ascending:true}).limit(300);
+ if(me.role==="intern")query=query.or(`assigned_user_id.eq.${me.id},created_by.eq.${me.id}`);
+ const {data,error}=await query;
  const team=await staffOptions(me);
  return NextResponse.json(error?{error:"Follow-ups unavailable. Apply the database migration first."}:{tasks:data??[],actor:me,team},{status:error?503:200,headers});
 }
