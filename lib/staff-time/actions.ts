@@ -52,6 +52,7 @@ function paymentsHome(formData?: FormData) {
 }
 
 function refreshStaffPaths() {
+  revalidatePath("/intern/time");
   revalidatePath("/admin/growth", "layout");
   revalidatePath("/admin/growth/my-time");
   revalidatePath("/admin/growth/payments");
@@ -66,6 +67,12 @@ function refreshStaffPaths() {
   revalidatePath("/admin/action-center");
   revalidatePath("/admin/managers");
   revalidatePath("/admin");
+}
+
+async function isInternEngagement(userId: string) {
+  const { data, error } = await supabaseAdmin.from("internship_interns").select("id").eq("user_id",userId).maybeSingle();
+  if (error) throw new Error("Could not verify engagement audience");
+  return Boolean(data);
 }
 
 async function requireActor() {
@@ -447,7 +454,7 @@ export async function approvePaymentPeriod(formData: FormData) {
     notify: true,
     notifyTitle: "Your hours were reviewed and approved by Admin",
     notifyBody: `${formatHours(totals.totalHours)} hours · ${formatUsdFromCents(totals.amountCents)} are ready for payment.`,
-    notifyHref: `/manager/payments#period-${periodId}`,
+    notifyHref: (await isInternEngagement(engagement.userId)) ? `/intern/time#period-${periodId}` : `/manager/payments#period-${periodId}`,
   });
   await publishStaffTimeEvent({
     engagement,
@@ -505,7 +512,7 @@ export async function returnPaymentPeriod(formData: FormData) {
     notify: true,
     notifyTitle: "Payment period needs correction",
     notifyBody: note,
-    notifyHref: "/manager/my-time",
+    notifyHref: (await isInternEngagement(engagement.userId)) ? `/intern/time#period-${periodId}` : "/manager/my-time",
   });
 
   refreshStaffPaths();
@@ -581,7 +588,7 @@ export async function recordStaffPaymentPaid(formData: FormData) {
     notify: true,
     notifyTitle: "Your contractor payment was marked Paid",
     notifyBody: `${formatUsdFromCents(amountCents)} · confirmed external ACH dated ${paidOn}.`,
-    notifyHref: `/manager/payments#period-${periodId}`,
+    notifyHref: (await isInternEngagement(engagement.userId)) ? `/intern/time#period-${periodId}` : `/manager/payments#period-${periodId}`,
   });
 
   refreshStaffPaths();
