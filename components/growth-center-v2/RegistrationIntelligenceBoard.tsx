@@ -1,0 +1,54 @@
+"use client";
+import Link from "next/link";
+import { useState, useMemo } from "react";
+import { PawPrint, Heart, Megaphone, Handshake, MapPinned, TrendingUp } from "lucide-react";
+import { REGISTRATION_TYPES, REGISTRATION_STYLE, REGISTRATION_PERIODS, countRegistrations, filterRegistrations, registrationMarkets, registrationTrend } from "@/lib/growth-center-v2/registration-intelligence";
+import type { RegistrationIntelligenceSnapshot } from "@/lib/growth-center-v2/load-registration-intelligence";
+
+const icons={guru:PawPrint,pet_parent:Heart,ambassador:Megaphone,partner:Handshake};
+export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snapshot:RegistrationIntelligenceSnapshot;basePath:string}){
+  const [type,setType]=useState("all");
+  const [market,setMarket]=useState("");
+  const [source,setSource]=useState("all");
+  const [level,setLevel]=useState<"city"|"zip"|"state">("city");
+  const current=useMemo(()=>filterRegistrations(snapshot.current,type,market,source),[snapshot.current,type,market,source]);
+  const prior=filterRegistrations(snapshot.prior,type,market,source);
+  const counts=countRegistrations(current), previous=countRegistrations(prior);
+  const markets=registrationMarkets(current,level);
+  const trend=registrationTrend(current,snapshot.window.start,snapshot.window.end);
+  const max=Math.max(1,...trend.map(d=>Object.values(d.counts).reduce((a,b)=>a+b,0)));
+  const sourceCounts=Object.entries(current.reduce<Record<string,number>>((acc,r)=>{acc[r.source]=(acc[r.source]||0)+1;return acc},{})).sort((a,b)=>b[1]-a[1]);
+  const missing=current.filter(r=>!r.city||!r.state).length;
+  const partial=snapshot.issues.length>0;
+  return <section className="space-y-4 rounded-3xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
+    <header className="rounded-2xl bg-[#17634B] p-5 !text-white">
+      <p className="text-xs font-bold tracking-widest !text-emerald-100">SITGURU · COMMUNITY GROWTH</p>
+      <h1 className="mt-2 flex items-center gap-2 text-2xl font-black !text-white"><MapPinned size={24}/> Growth Intelligence</h1>
+      <p className="mt-1 text-sm !text-emerald-50">See where new members join and focus your local outreach.</p>
+      <p className="mt-2 text-xs !text-emerald-100">Updated {new Date(snapshot.capturedAt).toLocaleString("en-US",{timeZone:"America/New_York"})} ET · Current profile or service locations</p>
+    </header>
+    <nav aria-label="Registration period" className="flex flex-wrap gap-2">{REGISTRATION_PERIODS.map(p=><Link key={p.value} href={basePath+"?registrationPeriod="+p.value} aria-current={snapshot.window.period===p.value?"page":undefined} className={"min-h-11 rounded-xl px-3 py-3 text-sm font-bold "+(snapshot.window.period===p.value?"bg-[#17634B] !text-white":"bg-slate-100 !text-slate-800")}>{p.label}</Link>)}</nav>
+    <div className="grid gap-2 sm:grid-cols-3">
+      <label className="text-xs font-bold text-slate-700">Member type<select className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white p-2 text-sm" value={type} onChange={e=>setType(e.target.value)}><option value="all">All members</option>{REGISTRATION_TYPES.map(t=><option key={t} value={t}>{REGISTRATION_STYLE[t].label}</option>)}</select></label>
+      <label className="text-xs font-bold text-slate-700">City, state or ZIP<input className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white p-2 text-sm" value={market} onChange={e=>setMarket(e.target.value)} placeholder="e.g. Bethlehem or 18018"/></label>
+      <label className="text-xs font-bold text-slate-700">Recorded source<select className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white p-2 text-sm" value={source} onChange={e=>setSource(e.target.value)}><option value="all">All sources</option>{[...new Set(snapshot.current.map(r=>r.source))].sort().map(s=><option key={s}>{s}</option>)}</select></label>
+    </div>
+    {partial&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Partial data: {snapshot.issues.join("; ")}. Counts are not complete.</p>}
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{REGISTRATION_TYPES.map(t=>{const s=REGISTRATION_STYLE[t], Icon=icons[t], delta=counts[t]-previous[t];return <article key={t} className="rounded-2xl p-4" style={{background:s.tint,color:s.text}}><Icon size={24}/><p className="mt-2 text-3xl font-black tabular-nums">{counts[t]}</p><p className="text-sm font-bold">{s.label}</p><p className="mt-1 text-xs">{partial?"Partial count":(delta>=0?"+":"")+delta+" vs prior comparable days"}</p></article>})}</div>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-slate-600">Total new registrations / partner leads</p><p className="text-3xl font-black text-[#17634B]">{current.length}</p><div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100">{REGISTRATION_TYPES.map(t=><div key={t} style={{width:(current.length?counts[t]/current.length*100:0)+"%",background:REGISTRATION_STYLE[t].color}}/>)}</div></div>
+      <div className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-slate-600">City/state coverage</p><p className="text-3xl font-black text-[#17634B]">{current.length?Math.round((current.length-missing)/current.length*100)+"%":"—"}</p><p className="text-xs text-slate-600">{missing} missing city or state · retained in totals</p></div>
+    </div>
+    <section className="rounded-2xl border border-slate-200 p-4"><h2 className="flex items-center gap-2 text-lg font-black text-slate-900"><TrendingUp size={20}/> Registration trends</h2><div className="mt-2 flex flex-wrap gap-3">{REGISTRATION_TYPES.map(t=><span key={t} className="flex items-center gap-1 text-xs text-slate-700"><i className="h-3 w-3 rounded-sm" style={{background:REGISTRATION_STYLE[t].color}}/>{REGISTRATION_STYLE[t].label}</span>)}</div>
+      <div className="mt-4 overflow-x-auto"><div className="flex h-44 items-end gap-1" style={{minWidth:Math.max(250,trend.length*28)}}>{trend.map(d=><div key={d.day} className="flex h-full flex-1 flex-col justify-end text-center" title={d.day+": "+REGISTRATION_TYPES.map(t=>REGISTRATION_STYLE[t].label+" "+d.counts[t]).join(", ")}><div className="flex h-32 flex-col-reverse justify-start">{REGISTRATION_TYPES.map(t=><div key={t} style={{height:d.counts[t]/max*100+"%",background:REGISTRATION_STYLE[t].color}}/>)}</div><span className="mt-1 text-[10px] text-slate-600">{d.day.slice(5)}</span></div>)}</div></div>
+    </section>
+    <section className="rounded-2xl border border-slate-200 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-black text-slate-900">New registrations by market</h2><label className="text-xs text-slate-700">Group by <select className="rounded-lg border border-slate-300 p-2" value={level} onChange={e=>setLevel(e.target.value as typeof level)}><option value="city">City</option><option value="zip">ZIP</option><option value="state">State</option></select></label></div>
+      {!markets.length&&<p className="mt-3 text-sm text-slate-600">No matching registrations for this period.</p>}
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">{markets.map(m=><article key={m.key} className="rounded-xl border border-slate-200 p-3"><div className="flex items-center justify-between"><p className="font-bold text-slate-900">{m.label}</p><span className="font-black text-[#17634B]">{m.total}</span></div><div className="mt-2 flex h-3 overflow-hidden rounded-full bg-slate-100">{REGISTRATION_TYPES.map(t=><div key={t} style={{width:m.counts[t]/Math.max(1,m.total)*100+"%",background:REGISTRATION_STYLE[t].color}}/>)}</div><div className="mt-2 grid grid-cols-2 gap-1">{REGISTRATION_TYPES.map(t=><p key={t} className="text-xs font-semibold" style={{color:REGISTRATION_STYLE[t].text}}>{REGISTRATION_STYLE[t].label}: {m.counts[t]}</p>)}</div><button type="button" className="mt-2 min-h-10 text-xs font-bold text-emerald-800 underline" onClick={()=>setMarket(level==="zip"?m.zip:level==="state"?m.state:[m.city,m.state].filter(Boolean).join(", "))}>Filter this market</button></article>)}</div>
+    </section>
+    <div className="grid gap-4 xl:grid-cols-2"><section className="rounded-2xl border border-slate-200 p-4"><h2 className="text-lg font-black text-slate-900">Recorded acquisition sources</h2><p className="text-xs text-slate-600">Not campaign-level attribution; unknown sources are not credited.</p>{sourceCounts.map(([s,n])=><div key={s} className="mt-3"><div className="flex justify-between text-sm"><span>{s}</span><b>{n}</b></div><div className="mt-1 h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-[#3478CF]" style={{width:n/Math.max(1,current.length)*100+"%"}}/></div></div>)}</section>
+    <section className="rounded-2xl border border-slate-200 p-4"><h2 className="text-lg font-black text-slate-900">Recent registrations</h2><p className="text-xs text-slate-600">Latest 30 matching records · no names or residential addresses</p><div className="mt-3 space-y-2">{current.slice(0,30).map((r,i)=>{const s=REGISTRATION_STYLE[r.type];return <div key={r.type+r.createdAt+i} className="flex items-center justify-between gap-2 rounded-xl p-3" style={{background:s.tint,color:s.text}}><div><p className="text-sm font-bold">{r.kind==="application"?"Partner application":s.singular}</p><p className="text-xs">{[r.city,r.state,r.zip].filter(Boolean).join(" · ")||"Location unknown"} · {r.source}</p></div><time className="shrink-0 text-xs" dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleDateString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric"})}</time></div>})}</div></section></div>
+    <section className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4"><h2 className="font-black text-emerald-950">Take action</h2><p className="text-sm text-emerald-950">New signup counts are not booking demand. Compare with bookable Gurus and actual bookings before assigning outreach.</p><div className="mt-3 grid gap-2 sm:grid-cols-2">{[["Market Density & heat map","/manager/market-density"],["Guru Match & Share","/manager/community-studio/guru-match"],["Social Intelligence","/manager/metrics?view=social-intelligence"],["Referral & Partner Results","/manager/referrals"],["Campus Growth","/manager/campus-growth"],["Team assignments","/manager/assignments"]].map(([label,href])=><Link key={href} href={href} className="rounded-xl border border-emerald-200 bg-white p-3 text-sm font-bold !text-emerald-900">{label} →</Link>)}</div></section>
+    <p className="text-xs text-slate-600">Counts are role records, not unique people across roles. Partner applications are leads, not necessarily approved partners. Locations reflect current recorded profiles, not historical signup GPS. Demo and test flags are excluded where available.</p>
+  </section>;
+}
