@@ -107,7 +107,7 @@ function Campus({extras,admin}:{extras:GrowthChartExtras;admin:boolean}){
   </article>})}</div>
   {!extras.campus.length&&<p className="text-sm !text-slate-300">No active or accepted assigned campus records available.</p>}
   <p className="mt-3 text-xs !text-slate-300">Campus outcomes are intern-reported. They are not verified registration conversions, credits, or pay.</p>
-  <Link href={admin?"/admin/growth/campus-growth":"/manager/campus-growth"} className="mt-3 inline-flex min-h-10 items-center font-bold !text-emerald-300 underline">Open Campus Growth →</Link>
+  <Link href={admin?"/admin/university-assignments":"/manager/campus-growth"} className="mt-3 inline-flex min-h-10 items-center font-bold !text-emerald-300 underline">Open campus workspace →</Link>
  </section>;
 }
 export default function GrowthIntelligenceCharts({snapshot,rows,extras,admin=false}:{snapshot:RegistrationIntelligenceSnapshot;rows:Registration[];extras:GrowthChartExtras;admin?:boolean}){
