@@ -104,7 +104,7 @@ export async function loadRegistrationIntelligence(period:string) {
   // Bounded lookups are deduplicated; unresolved markets remain in tables and totals.
   const all=[...records,...leads];
   const lookupRows=new Map<string,Registration>();
-  for(const r of all){const key=locationKey(r);if(key&&!lookupRows.has(key)&&lookupRows.size<60) lookupRows.set(key,r);}
+  for(const r of [...all].sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt))){const key=locationKey(r);if(key&&!lookupRows.has(key)&&lookupRows.size<100) lookupRows.set(key,r);}
   const locations=new Map<string,ZipLocation|null>();
   await Promise.all([...lookupRows].map(async ([key,row])=>{locations.set(key,await boundedLookup(row));}));
   function resolvedPlace(row:Pick<Registration,"city"|"state"|"zip">){
