@@ -1,3 +1,4 @@
+import { attachFollowUpAvatars } from "@/lib/pack-followups/member-avatars";
 import { dispatchPackNotification,packEscalationRecipients } from "@/lib/pack-followups/notifications";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -54,9 +55,10 @@ export async function GET(){
  if(me.role==="intern")query=query.or(`assigned_user_id.eq.${me.id},created_by.eq.${me.id}`);
  const {data,error}=await query;
  const team=await staffOptions(me);
+ const taskRows=error?[]:await attachFollowUpAvatars(data??[]);
  const ids=(data??[]).map(row=>row.id);
  const {data:activity}=ids.length?await createSupabaseAdminClient().from("pack_followup_activity").select("followup_id,actor_user_id,action,summary,created_at").in("followup_id",ids).order("created_at",{ascending:false}).limit(500):{data:[]};
- return NextResponse.json(error?{error:"Follow-ups unavailable. Apply the database migration first."}:{tasks:data??[],activity:activity??[],actor:me,team},{status:error?503:200,headers});
+ return NextResponse.json(error?{error:"Follow-ups unavailable. Apply the database migration first."}:{tasks:taskRows,activity:activity??[],actor:me,team},{status:error?503:200,headers});
 }
 export async function POST(request:Request){
  if(!originOk(request))return NextResponse.json({error:"Invalid origin"},{status:403,headers});
