@@ -31,7 +31,9 @@ export default async function AdminPeoplePaymentsPage({
   if (!canAccessContractorFinance) redirect("/admin");
 
   const params = searchParams ? await searchParams : {};
-  const allItems = await listContractorPeriods();
+  const person = first(params.person);
+  const items = await listContractorPeriods();
+  const allItems = person ? items.filter(item => item.engagement.userId === person) : items;
 
   const count = (status: string) =>
     allItems.filter((item) => item.period.status === status).length;
@@ -58,6 +60,7 @@ export default async function AdminPeoplePaymentsPage({
             >
               Team Members
             </Link>
+            {person ? <Link href="/admin/hr/people/payments" className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-4 text-sm font-black">All team members</Link> : null}
             <GrowthPrimaryLink href="/admin/hr/people/payments/export">
               Export Paid
             </GrowthPrimaryLink>
