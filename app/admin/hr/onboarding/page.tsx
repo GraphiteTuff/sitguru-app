@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { confirmPaidInternContractor } from "@/lib/staff-time/paid-intern-actions";
 import { redirect } from "next/navigation";
 import { GrowthCard, GrowthPageFrame } from "@/components/admin/growth/GrowthPageFrame";
 import { getAdminIdentity } from "@/lib/admin/access";
@@ -263,6 +264,11 @@ export default async function PeopleOnboardingPage({
                   Do not send an independent contractor agreement or W-9 as approved paperwork
                   before applicable worker-classification review.
                 </p>
+                {selectedPaidIntern.classification === "pending_review" && (actor.isSuperUser || ["founder","owner","hr_admin"].includes(actor.role)) ? <form action={confirmPaidInternContractor} className="mt-4 grid gap-2 rounded-xl border border-amber-200 p-3">
+                  <input type="hidden" name="userId" value={selectedPaidIntern.userId}/>
+                  <label className="flex gap-2 text-sm font-semibold"><input type="checkbox" name="confirmClassification" value="yes" required/>I completed the applicable worker-classification review and confirmed this engagement qualifies as an independent contractor.</label>
+                  <button className="min-h-11 rounded-xl bg-[#0D5C3A] px-4 text-sm font-black !text-white">Record contractor classification</button>
+                </form> : null}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Link href={`/admin/internship/interns/${encodeURIComponent(selectedPaidIntern.internId)}#onboarding`}
                     className="inline-flex min-h-11 items-center rounded-xl bg-[#0D5C3A] px-4 text-sm font-black !text-white">
