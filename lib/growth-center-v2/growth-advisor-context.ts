@@ -22,7 +22,7 @@ export function buildGrowthAdvisorContext(snapshot:AdvisorSnapshot){
   const counts=countRegistrations(snapshot.current),prior=countRegistrations(snapshot.prior);
   const quality=registrationQualityCounts(snapshot.current);
   // Only mapped public geographic centers with clean place names enter AI context.
-  const mapped=snapshot.current.filter(r=>r.geo&&/^[\\p{L} .\'-]{1,80}$/u.test(r.city)&&/^[A-Z]{2}$/.test(r.state));
+  const mapped=snapshot.current.filter(r=>r.geo&&/^[\p{L} .'-]{1,80}$/u.test(r.city)&&/^[A-Z]{2}$/.test(r.state));
   const unavailable=(table:string)=>snapshot.issues.some(issue=>issue.startsWith(table+" "));
   return {
     capturedAt:snapshot.capturedAt,
