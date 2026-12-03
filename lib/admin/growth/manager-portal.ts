@@ -38,6 +38,7 @@ export const MANAGER_PORTAL_SIDEBAR = [
   { href: MANAGER_ROUTES.home, label: "Overview", match: "exact" as const, group: "My Manager Portal" },
   { href: MANAGER_ROUTES.growth, label: "Growth Home", match: "growth-home" as const, group: "My Manager Portal" },
   { href: MANAGER_ROUTES.insights, label: "Insights", match: "prefix" as const, group: "My Manager Portal" },
+  { href: "/manager/growth-intelligence", label: "Growth Intelligence", match: "prefix" as const, group: "My Manager Portal" },
   { href: MANAGER_ROUTES.campusGrowth, label: "Campus Growth", match: "prefix" as const, group: "My Manager Portal" },
   { href: MANAGER_ROUTES.marketDensity, label: "Market Density", match: "prefix" as const, group: "My Manager Portal" },
   { href: MANAGER_ROUTES.myTime, label: "My Weekly Hours", match: "prefix" as const, group: "My Manager Portal" },
@@ -82,6 +83,7 @@ export const MANAGER_PORTAL_NAV = [
 export const MANAGER_GROWTH_PREFIXES = [
   "/manager/growth",
   "/manager/insights",
+  "/manager/growth-intelligence",
   "/manager/campaigns",
   "/manager/events",
   "/manager/analytics",
