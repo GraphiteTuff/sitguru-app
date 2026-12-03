@@ -1,3 +1,4 @@
+import { registrationSourceSeries, growthTrendSeries, marketBalanceSeries, summarizeOutreachEvents, savedGoalProgress } from "./growth-chart-data";
 import { resolvePetParentMemberships } from "../admin/customers/pet-parent-membership";
 import { buildGrowthAdvisorContext, resolveAdvisorPeriod } from "./growth-advisor-context";
 import assert from "node:assert/strict";
@@ -167,4 +168,37 @@ test("Scout only includes mapped public market labels, not address-like city val
  assert.equal(context.knownMarkets[0].market,"Bethlehem, PA");
  assert.equal(context.unmappedEnrollments,2);
  assert.ok(!JSON.stringify(context).includes("Private 123 Street"));
+});
+
+test("source chart preserves unknown records and groups referrals",()=>{
+ const series=registrationSourceSeries([row,{...row,source:"Unknown / untracked"},{...row,source:"Partner referral"},{...row,source:"Ambassador referral"},{...row,source:"Campus outreach"}]);
+ assert.equal(series.reduce((sum,s)=>sum+s.value,0),5);
+ assert.equal(series.find(s=>s.label==="Referrals")?.value,2);
+ assert.equal(series.find(s=>s.label==="Other / Unknown")?.value,1);
+});
+test("cumulative growth chart uses role counts without mutating input",()=>{
+ const buckets=[{day:"2026-12-01",counts:{guru:1,pet_parent:2,ambassador:0,partner:0}},{day:"2026-12-02",counts:{guru:3,pet_parent:0,ambassador:1,partner:0}}];
+ const trend=growthTrendSeries(buckets,true);
+ assert.deepEqual(trend[1].counts,{guru:4,pet_parent:2,ambassador:1,partner:0});
+ assert.equal(buckets[1].counts.guru,3);
+});
+test("market balance ranks current eligible supply and parent coverage",()=>{
+ const result=marketBalanceSeries([{city:"A",state:"PA",guruCount:10,bookableCount:1,parentCount:0},{city:"B",state:"NJ",guruCount:2,bookableCount:2,parentCount:5}]);
+ assert.equal(result[0].label,"B, NJ");
+});
+test("independent campaign event counts never imply a conversion rate",()=>{
+ const activity=summarizeOutreachEvents([{event_type:"page_view"},{event_type:"signup",user_id:"u"},{event_type:"booking"}],true);
+ assert.equal(activity.views,1);assert.equal(activity.linkedSignupEvents,1);
+ assert.equal(activity.linkedBookingEvents,0);
+ assert.equal(activity.visitorToSignupRate,null);assert.equal(activity.signupToBookingRate,null);
+ assert.equal(summarizeOutreachEvents([],false).views,null);
+});
+test("goal progress requires complete dates, correct metric, and company scope",()=>{
+ const w=registrationWindow("week",new Date("2026-12-02T20:00:00Z"));
+ const snapshot={window:w,current:[row],issues:[]};
+ const goal={id:"g",label:"New Gurus",metric:"guru_registrations",target:4,start:w.start,end:w.end,scope:"team",companyWide:true};
+ assert.deepEqual(savedGoalProgress(goal,snapshot),{actual:1,percent:25});
+ assert.equal(savedGoalProgress({...goal,start:"2026-11-09T05:00:00Z"},snapshot),null);
+ assert.equal(savedGoalProgress({...goal,companyWide:false},snapshot),null);
+ assert.equal(savedGoalProgress(goal,{...snapshot,issues:["gurus unavailable"]}),null);
 });
