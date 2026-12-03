@@ -22,7 +22,8 @@ const taskInput=z.object({
 const actionInput=z.discriminatedUnion("action",[
  z.object({action:z.literal("status"),id:z.string().uuid(),status:z.enum(["open","in_progress","done","cancelled"]),outcome:z.string().max(3000).optional()}),
  z.object({action:z.literal("escalate"),id:z.string().uuid(),target:z.enum(["manager","admin","both"]),priority:z.enum(["normal","urgent"]),reason:z.string().trim().min(5).max(2000)}),
- z.object({action:z.literal("resolve"),id:z.string().uuid(),resolution:z.string().trim().min(5).max(2000)})
+ z.object({action:z.literal("resolve"),id:z.string().uuid(),resolution:z.string().trim().min(5).max(2000)}),
+ z.object({action:z.literal("reassign"),id:z.string().uuid(),assigned_user_id:z.string().uuid()})
 ]);
 type Staff={id:string;role:"admin"|"manager"|"intern"};
 async function staff():Promise<Staff|null>{
@@ -51,7 +52,9 @@ export async function GET(){
  if(me.role==="intern")query=query.or(`assigned_user_id.eq.${me.id},created_by.eq.${me.id}`);
  const {data,error}=await query;
  const team=await staffOptions(me);
- return NextResponse.json(error?{error:"Follow-ups unavailable. Apply the database migration first."}:{tasks:data??[],actor:me,team},{status:error?503:200,headers});
+ const ids=(data??[]).map(row=>row.id);
+ const {data:activity}=ids.length?await createSupabaseAdminClient().from("pack_followup_activity").select("followup_id,actor_user_id,action,summary,created_at").in("followup_id",ids).order("created_at",{ascending:false}).limit(500):{data:[]};
+ return NextResponse.json(error?{error:"Follow-ups unavailable. Apply the database migration first."}:{tasks:data??[],activity:activity??[],actor:me,team},{status:error?503:200,headers});
 }
 export async function POST(request:Request){
  if(!originOk(request))return NextResponse.json({error:"Invalid origin"},{status:403,headers});
@@ -61,7 +64,9 @@ export async function POST(request:Request){
  const team=await staffOptions(me);
  if(!team.some(item=>item.id===parsed.data.assigned_user_id))return NextResponse.json({error:"Select a verified staff member."},{status:400,headers});
  if(me.role==="intern"&&parsed.data.assigned_user_id!==me.id)return NextResponse.json({error:"Interns can create their own follow-ups; ask Ava to reassign tasks."},{status:403,headers});
- const {data,error}=await createSupabaseAdminClient().from("pack_followups").insert({...parsed.data,created_by:me.id}).select("*").single();
+ const db=createSupabaseAdminClient();
+ const {data,error}=await db.from("pack_followups").insert({...parsed.data,created_by:me.id}).select("*").single();
+ if(data)await db.from("pack_followup_activity").insert({followup_id:data.id,actor_user_id:me.id,action:"created",summary:"Follow-up created"});
  return NextResponse.json(error?{error:"Could not save follow-up"}:{task:data},{status:error?500:201,headers});
 }
 export async function PATCH(request:Request){
@@ -74,7 +79,7 @@ export async function PATCH(request:Request){
  if(readError||!existing)return NextResponse.json({error:"Task not found"},{status:404,headers});
  if(me.role==="intern"&&existing.assigned_user_id!==me.id&&existing.created_by!==me.id)return NextResponse.json({error:"Only the owner or creator can update this task"},{status:403,headers});
  const action=parsed.data;
- if(action.action==="resolve"&&me.role==="intern")return NextResponse.json({error:"A manager or Admin must resolve escalations"},{status:403,headers});
+ if(["resolve","reassign"].includes(action.action)&&me.role==="intern")return NextResponse.json({error:"A manager or Admin must resolve escalations"},{status:403,headers});
  const changes:Record<string,unknown>={updated_at:new Date().toISOString()};
  if(action.action==="status"){
    if(existing.escalation_status==="open"&&action.status==="done")return NextResponse.json({error:"Resolve the escalation before completing this follow-up"},{status:409,headers});
@@ -82,11 +87,18 @@ export async function PATCH(request:Request){
  }else if(action.action==="escalate"){
    changes.escalation_status="open";changes.escalation_target=action.target;changes.escalation_priority=action.priority;changes.escalation_reason=action.reason;
    changes.escalated_by=me.id;changes.escalated_at=new Date().toISOString();changes.resolution=null;
+ }else if(action.action==="reassign"){
+   const team=await staffOptions(me);
+   if(!team.some(item=>item.id===action.assigned_user_id))return NextResponse.json({error:"Select a verified staff member."},{status:400,headers});
+   changes.assigned_user_id=action.assigned_user_id;
  }else{
    if(existing.escalation_status!=="open")return NextResponse.json({error:"There is no open escalation"},{status:409,headers});
    changes.escalation_status="resolved";changes.resolution=action.resolution;changes.resolved_by=me.id;changes.resolved_at=new Date().toISOString();
  }
  const {data,error}=await db.from("pack_followups").update(changes).eq("id",action.id).select("*").single();
+ if(!error&&data){
+   await db.from("pack_followup_activity").insert({followup_id:action.id,actor_user_id:me.id,action:action.action==="escalate"?"escalated":action.action==="resolve"?"resolved":action.action==="reassign"?"reassigned":"status",summary:action.action==="status"?action.status:action.action==="escalate"?`${action.target}: ${action.reason}`:action.action==="resolve"?action.resolution:"Task reassigned"});
+ }
  if(!error&&data&&action.action==="escalate"){
    try{
     const recipients=await packEscalationRecipients(action.target);
