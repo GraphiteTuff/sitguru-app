@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, type CSSProperties } from "react";
+import ScoutGrowthAdvisor from "./ScoutGrowthAdvisor";
 import { PawPrint, Heart, Megaphone, Handshake, MapPinned, TrendingUp, Target, CalendarDays, Users, BarChart3 } from "lucide-react";
 import { REGISTRATION_TYPES, REGISTRATION_STYLE, REGISTRATION_PERIODS, countRegistrations, filterRegistrations, registrationMarkets, registrationTrend, registrationMonthlyTrend, registrationMapPoints, registrationOpportunities, registrationQualityCounts, type Registration, type RegistrationMapPoint } from "@/lib/growth-center-v2/registration-intelligence";
 import type { RegistrationIntelligenceSnapshot } from "@/lib/growth-center-v2/load-registration-intelligence";
@@ -76,7 +77,7 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snaps
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{REGISTRATION_TYPES.map(t=>{
       const s=REGISTRATION_STYLE[t],Icon=icons[t],delta=cardCounts[t]-cardPrevious[t];
       const selected=type===t,total=snapshot.totalMembership[t];
-      return <button key={t} type="button" aria-pressed={selected} onClick={()=>setType(selected?"all":t)} className={"rounded-2xl p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 "+(selected?"ring-2 ring-offset-2":"hover:shadow-md")} style={{background:s.tint,color:s.text,"--tw-ring-color":s.color} as React.CSSProperties}>
+      return <button key={t} type="button" aria-pressed={selected} onClick={()=>setType(selected?"all":t)} className={"rounded-2xl p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 "+(selected?"ring-2 ring-offset-2":"hover:shadow-md")} style={{background:s.tint,color:s.text,"--tw-ring-color":s.color} as CSSProperties}>
         <Icon size={24}/><p className="mt-1 text-sm font-black">{s.label}</p>
         <p className="mt-2 text-3xl font-black tabular-nums">{periodUnavailable(t)?"—":cardCounts[t]}</p>
         <p className="text-xs font-semibold">{allTime?"All-time recorded enrollments":"New in selected period"}</p>
@@ -85,6 +86,7 @@ export default function RegistrationIntelligenceBoard({snapshot,basePath}:{snaps
       </button>;
     })}</div>
     {!current.length&&<div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700"><p className="font-bold">No matching new registrations in this period.</p><p>Existing members may have joined before the selected date range. {allTime?"Try clearing the other filters.":"Choose All time to see earlier registrations on the map and in the feed."}</p>{!allTime&&<Link href={basePath+"?registrationPeriod=all"} className="mt-2 inline-flex min-h-10 items-center font-bold text-emerald-800 underline">Show all-time registrations →</Link>}</div>}
+    <ScoutGrowthAdvisor key={snapshot.window.period} period={snapshot.window.period}/>
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-slate-600">Matching registration / enrollment records</p><p className="text-3xl font-black text-[#17634B]">{current.length}</p><div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100">{REGISTRATION_TYPES.map(t=><div key={t} style={{width:(current.length?counts[t]/current.length*100:0)+"%",background:REGISTRATION_STYLE[t].color}}/>)}</div></div>
       <div className="rounded-2xl border border-slate-200 p-4"><p className="text-xs font-bold text-slate-600">City/state coverage</p><p className="text-3xl font-black text-[#17634B]">{current.length?Math.round((current.length-missing)/current.length*100)+"%":"—"}</p><p className="text-xs text-slate-600">{missing} missing city or state · retained in totals</p></div>
