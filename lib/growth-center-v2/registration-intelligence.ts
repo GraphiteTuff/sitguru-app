@@ -44,6 +44,13 @@ export type Registration = {
   source: string;
   kind?: "application" | "partner_record";
   campaign?: string;
+  memberName?: string;
+  photoUrl?: string | null;
+  profileHref?: string;
+  services?: string[];
+  locationQuality?: "provided" | "resolved" | "missing" | "zip_unverified" | "state_conflict" | "city_review";
+  locationNote?: string;
+  sourceEvidence?: "recorded" | "signup_link" | "self_reported" | "linked_event" | "verified_referral";
   geo?: { latitude: number; longitude: number };
 };
 export type RegistrationMarket = {
@@ -82,11 +89,12 @@ export function normalizeRegistrationSource(value: unknown) {
   const known: Record<string, string> = {
     facebook: "Facebook", facebook_group: "Facebook", instagram: "Instagram", tiktok: "TikTok",
     linkedin: "LinkedIn", youtube: "YouTube", x: "X", twitter: "X",
-    google: "Google", email: "Email", direct: "Direct",
+    google: "Google", email: "Email", direct: "Direct", friend_family: "Friend / family", local_event: "Local event", other: "Other",
     referral: "Referral", ambassador: "Ambassador referral", partner: "Partner referral",
     campus: "Campus outreach", campus_outreach: "Campus outreach",
     organic: "Organic", qr: "QR code", qr_code: "QR code", sitguru: "SitGuru",
   };
+  if (key.startsWith("self_reported_")) { const value=key.slice("self_reported_".length); return Object.hasOwn(known,value)?known[value]:"Unknown / untracked"; }
   return Object.hasOwn(known,key) ? known[key] : "Unknown / untracked";
 }
 const TZ = "America/New_York";
@@ -210,7 +218,83 @@ export function applySignupAttribution(candidates:RegistrationIdentity[], events
   for(const [row,eventsForRow] of matches){
     const sources=[...new Set(eventsForRow.map(e=>normalizeRegistrationSource(e.source)).filter(s=>s!=="Unknown / untracked"))];
     const campaigns=[...new Set(eventsForRow.map(e=>text(e.campaign_slug)).filter(s=>/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(s)))];
-    if(row.source==="Unknown / untracked"&&sources.length===1) row.source=sources[0];
+    if((row.source==="Unknown / untracked"||row.sourceEvidence==="self_reported")&&sources.length===1) { row.source=sources[0]; row.sourceEvidence="linked_event"; }
     if(campaigns.length===1) row.campaign=campaigns[0];
   }
+}
+
+function safePhoto(values:unknown[]):string|null {
+  for(const value of values){
+    const s=text(value);
+    if(!s)continue;
+    if(/^\/(?!\/)[^\s\\]*$/.test(s))return s;
+    try{const url=new URL(s);if(url.protocol==="https:"&&!url.username&&!url.password)return url.toString();}catch{/* try next candidate */}
+  }
+  return null;
+}
+function profilePhoto(row:Row){return [row.profile_photo_url,row.avatar_url,row.photo_url,row.image_url];}
+function safeName(value:unknown){const name=text(value).replace(/\s+/g," ");return name.length<=160&&!/[@<>]/.test(name)?name:"";}
+function nameFromProfile(row:Row){return safeName(row.full_name)||safeName([text(row.first_name),text(row.last_name)].filter(Boolean).join(" "));}
+export function registrationMemberDetails(row:Row,profile:Row|undefined,type:RegistrationType){
+  const linked=profile||{};
+  const ownName=type==="partner"?safeName(row.business_name):safeName(row.display_name)||nameFromProfile(row)||safeName(row.name);
+  const memberName=ownName||nameFromProfile(linked)||REGISTRATION_STYLE[type].singular+" · name not provided";
+  const photos=type==="ambassador"?(row.photo_approved===true?[row.ambassador_photo_url,...profilePhoto(linked)]:profilePhoto(linked)):type==="partner"?profilePhoto(linked):[...profilePhoto(row),...profilePhoto(linked)];
+  const slug=text(row.slug);
+  const profileHref=type==="guru"&&row.is_public===true&&row.is_public_visible!==false&&row.is_active!==false&&/^[a-z0-9][a-z0-9-]{0,120}$/i.test(slug)?"/guru/"+encodeURIComponent(slug):undefined;
+  const services=type==="guru"&&Array.isArray(row.services)?row.services.map(v=>typeof v==="string"?v:typeof v==="object"&&v?text((v as Row).name)||text((v as Row).label):"").map(s=>s.replace(/_/g," ").trim()).filter(s=>s&&s.length<=80&&!/[@<>]/.test(s)).slice(0,12):undefined;
+  return {memberName,photoUrl:safePhoto(photos),profileHref,services};
+}
+export function registrationAttribution(row:Row,profile:Row|undefined,createdAt:string):Pick<Registration,"source"|"sourceEvidence">{
+  const sameSignup=profile&&Number.isFinite(Date.parse(text(profile.created_at)))&&Math.abs(Date.parse(createdAt)-Date.parse(text(profile.created_at)))<=86400000;
+  const metadata=sameSignup&&profile?.auth_metadata_snapshot&&typeof profile.auth_metadata_snapshot==="object"&&!Array.isArray(profile.auth_metadata_snapshot)?profile.auth_metadata_snapshot as Row:{};
+  const direct=[row.signup_source,row.source,...(sameSignup?[profile?.signup_source]:[])];
+  for(const raw of [metadata.utm_source,metadata.referral_platform,metadata.referral_source,...direct]){
+    const source=normalizeRegistrationSource(raw);
+    if(source==="Unknown / untracked")continue;
+    const self=text(raw).toLowerCase().startsWith("self_reported_");
+    return {source,sourceEvidence:self?"self_reported":raw===metadata.utm_source||raw===metadata.referral_platform||raw===metadata.referral_source?"signup_link":"recorded"};
+  }
+  return {source:"Unknown / untracked"};
+}
+export function applyLockedReferralAttribution(candidates:RegistrationIdentity[],relationships:Row[]){
+  for(const relationship of relationships){
+    if(relationship.attribution_locked!==true)continue;
+    const created=Date.parse(text(relationship.created_at));
+    const role=text(relationship.referred_role).toLowerCase();
+    const type=role==="customer"||role==="pet_parent"?"pet_parent":role;
+    const ids=[relationship.referred_profile_id,relationship.referred_user_id].map(text).filter(Boolean);
+    const matches=candidates.filter(c=>c.row.type===type&&ids.some(id=>c.identity.includes(id))&&Math.abs(created-Date.parse(c.row.createdAt))<=86400000);
+    if(matches.length!==1)continue;
+    const r=matches[0].row;
+    if(r.source==="Unknown / untracked"||r.sourceEvidence==="self_reported"){
+      const source=normalizeRegistrationSource(relationship.utm_source||relationship.source);
+      r.source=source==="Unknown / untracked"?"Referral":source;
+      r.sourceEvidence="verified_referral";
+    }
+  }
+}
+export function registrationLocationDisplay(row:Pick<Registration,"city"|"state"|"zip">,lookup:{city:string;state:string}|null|undefined):Pick<Registration,"city"|"state"|"zip"|"locationQuality"|"locationNote">{
+  const locatedState=normalizeRegistrationState(lookup?.state);
+  if(lookup&&locatedState&&row.zip){
+    if(row.state&&row.state!==locatedState){
+      return {...row,city:lookup.city||row.city,state:locatedState,locationQuality:"state_conflict",locationNote:"Recorded state "+row.state+" conflicts with ZIP "+row.zip+". Showing ZIP-derived location; verify the profile."};
+    }
+    if(!row.city||!row.state)return {...row,city:row.city||lookup.city,state:row.state||locatedState,locationQuality:"resolved",locationNote:"Missing city/state filled from the ZIP lookup."};
+    if(lookup.city&&row.city.trim().toLowerCase()!==lookup.city.trim().toLowerCase())return {...row,locationQuality:"city_review",locationNote:"ZIP lookup primary city is "+lookup.city+". Alternate local city names may be valid; review if needed."};
+    return {...row,locationQuality:"provided"};
+  }
+  if(!row.city||!row.state)return {...row,locationQuality:row.zip?"zip_unverified":"missing",locationNote:row.zip?"ZIP lookup unavailable; complete city/state.":"City or state missing."};
+  if(row.zip&&!lookup)return {...row,locationQuality:"zip_unverified",locationNote:"ZIP could not be verified."};
+  return {...row,locationQuality:"provided"};
+}
+export function registrationQualityCounts(rows:Registration[]){
+  const areaCounts=new Map<string,number>();
+  for(const row of rows){if(!row.zip||!row.city||!row.state)continue;const key=[row.type,row.city.toLowerCase(),row.state,row.zip].join("|");areaCounts.set(key,(areaCounts.get(key)||0)+1);}
+  return {untracked:rows.filter(r=>r.source==="Unknown / untracked").length,
+    missing:rows.filter(r=>r.locationQuality==="missing"||(!r.city&&!r.state&&!r.zip)).length,
+    resolved:rows.filter(r=>r.locationQuality==="resolved").length,
+    conflicts:rows.filter(r=>r.locationQuality==="state_conflict").length,
+    review:rows.filter(r=>r.locationQuality==="city_review"||r.locationQuality==="zip_unverified").length,
+    sharedAreaGroups:[...areaCounts.values()].filter(n=>n>1).length};
 }
