@@ -5,6 +5,7 @@ import { listContractorPeriods } from "@/lib/staff-time/queries";
 import AdminPaymentQueue from "@/components/staff-time/AdminPaymentQueue";
 import TeamHoursTracking from "@/components/staff-time/TeamHoursTracking";
 import { loadPaidTeamTracking } from "@/lib/staff-time/team-tracking";
+import { loadTeamPaymentAvatars } from "@/lib/staff-time/team-avatars";
 import { GrowthPageFrame, GrowthPrimaryLink } from "@/components/admin/growth/GrowthPageFrame";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,8 @@ export default async function AdminPeoplePaymentsPage({
   const params = searchParams ? await searchParams : {};
   const person = first(params.person);
   const [allItems,team] = await Promise.all([listContractorPeriods(person || undefined),loadPaidTeamTracking()]);
+
+  const avatars = await loadTeamPaymentAvatars([...team.map(p=>p.engagement.userId), ...allItems.map(p=>p.engagement.userId)]);
 
   const count = (status: string) =>
     allItems.filter((item) => item.period.status === status).length;
@@ -68,7 +71,7 @@ export default async function AdminPeoplePaymentsPage({
           </div>
         }
       >
-        <TeamHoursTracking team={team} items={allItems} person={person} />
+        <TeamHoursTracking team={team} items={allItems} person={person} avatars={avatars} />
         <section aria-label="Payment status summary" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "Submitted for review", value: submitted, href: "#approvals", tone: "bg-amber-50 border-amber-200 text-amber-950" },
@@ -96,6 +99,7 @@ export default async function AdminPeoplePaymentsPage({
         <AdminPaymentQueue
           mode="all"
           items={allItems}
+          avatars={avatars}
           canAct={actor.isSuperUser || [
             "founder", "owner", "super_admin", "hr_admin", "operations_admin", "billing_admin", "finance_admin",
           ].includes(actor.role)}
