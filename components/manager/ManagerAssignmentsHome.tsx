@@ -34,6 +34,7 @@ export default function ManagerAssignmentsHome({
   notice,
   today,
   initialOpen = false,
+  initialMarket,
   links = {},
 }: {
   rows: ManagerAssignmentRow[];
@@ -43,11 +44,13 @@ export default function ManagerAssignmentsHome({
   notice?: { kind: "ok" | "error"; message: string } | null;
   today: string;
   initialOpen?: boolean;
+  initialMarket?: string;
   links?: Record<string, { planner: string; files: string; teams: string; plannerUrl: string; filesUrl: string; teamsUrl: string }>;
 }) {
   const [open, setOpen] = useState(initialOpen);
   const [focusIntern, setFocusIntern] = useState(false);
   const [editing, setEditing] = useState<AssignmentFormValue | null>(null);
+  const [marketDraft,setMarketDraft]=useState(initialMarket);
   const active = rows.filter((row) => row.statusLabel !== "Draft").length;
   const closed = new Set(["Approved", "Excused", "Draft", "not accepted"]);
   const upcoming = rows.filter((row) => row.dueOn >= today && !closed.has(row.statusLabel)).slice(0, 4);
@@ -59,6 +62,7 @@ export default function ManagerAssignmentsHome({
 
   function openCreate(focus: boolean) {
     setEditing(null);
+    setMarketDraft(undefined);
     setFocusIntern(focus);
     setOpen(true);
   }
@@ -236,6 +240,7 @@ export default function ManagerAssignmentsHome({
         projects={projects}
         focusIntern={focusIntern}
         initial={editing}
+        initialMarket={editing?undefined:marketDraft}
         onClose={() => setOpen(false)}
       /> : null}
     </ManagerSectionScaffold>
