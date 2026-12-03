@@ -22,6 +22,10 @@
     {
       "path": "/api/cron/social-intelligence-sync",
       "schedule": "20 * * * *"
+    },
+    {
+      "path": "/api/cron/pack-followups",
+      "schedule": "0 13 * * *"
     }
   ]
 }
