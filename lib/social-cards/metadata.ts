@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import {guruFirstName} from "@/lib/guru-match/public-intro";
 export const SOCIAL_SITE = "https://www.sitguru.com";
-export const SOCIAL_CARD_VERSION = "friendly-20261203-v2";
+export const SOCIAL_CARD_VERSION = "friendly-20261203-v3-qr";
 export type SocialCardKind = "guru" | "partner" | "spotlight" | "partner-referral" | "guru-match";
 export type SocialCardFormat = "landscape" | "portrait";
 export type PublicSocialCard = {

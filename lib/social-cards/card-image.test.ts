@@ -8,11 +8,11 @@ test("large branded preview replaces icon and uses safe public URLs",()=>{
  const meta=publicSocialMetadata(card),image=Array.isArray(meta.openGraph?.images)?meta.openGraph.images[0]:null;
  assert.ok(image&&typeof image==="object"&&"width" in image);
  assert.equal(image.width,1200);assert.equal(image.height,630);
- assert.equal(String(image.url),"https://www.sitguru.com/api/social-card/guru/alex-rivera-12345678/landscape?v=friendly-20261203-v2");
+ assert.equal(String(image.url),"https://www.sitguru.com/api/social-card/guru/alex-rivera-12345678/landscape?v=friendly-20261203-v3-qr");
  assert.equal(meta.twitter?.card,"summary_large_image");
  assert.deepEqual(publicSocialMetadata(null),{});
  assert.equal(socialCardPath("guru","../private"),"");
- assert.equal(guruCardPathFromUrl(card.pageUrl),"/api/social-card/guru/alex-rivera-12345678/portrait?v=friendly-20261203-v2");
+ assert.equal(guruCardPathFromUrl(card.pageUrl),"/api/social-card/guru/alex-rivera-12345678/portrait?v=friendly-20261203-v3-qr");
 });
 test("both complete card formats render with and without a photo",async()=>{
  const photo=await sharp({create:{width:120,height:240,channels:3,background:"#B96545"}}).png().toBuffer();
@@ -130,7 +130,7 @@ test("standalone in-person QR is rendered below the poster on public and owner p
  assert.match(mobile,/presentationStyle="fullScreen"/);
  assert.match(profile,/<GuruPresentationCard/);
  assert.match(dashboard,/My QR Code/);
- assert.match(dashboard,/g\.user_id===accountId/);
+ assert.match(dashboard,/guru-my-qr/);
 });
 
 test("high-resolution QR uses a white quiet zone and actual public-profile payload",async()=>{
@@ -148,4 +148,51 @@ test("high-resolution QR uses a white quiet zone and actual public-profile paylo
   assert.equal(raw.data[index]<128,Boolean(matrix.get(y,x)));
  }
  assert.ok(raw.data[0]>240&&raw.data[1]>240&&raw.data[2]>240);
+});
+
+
+test("personal QR referrals use a stable verified-owner code and a separate scan route",async()=>{
+ const {guruQrReferralCode,guruQrScanUrl,guruQrCookieValues,skipGuruQrTraffic}=await import("../referrals/guru-qr-contract");
+ const id="c0000000-0000-4000-8000-000000000001";
+ const code=guruQrReferralCode(id);
+ assert.match(code,/^SGQR-[A-F0-9]{32}$/);
+ assert.equal(guruQrReferralCode(id.toUpperCase()),code);
+ assert.notEqual(guruQrReferralCode("c0000000-0000-4000-8000-000000000002"),code);
+ assert.throws(()=>guruQrReferralCode("invalid"));
+ assert.equal(guruQrScanUrl("nyaisha-cabrera-8f471b8b",true),"https://www.sitguru.com/go/guru-qr/nyaisha-cabrera-8f471b8b");
+ assert.equal(guruQrScanUrl("demo",false),"https://www.sitguru.com/guru/demo");
+ assert.equal(guruQrScanUrl("../private",true),"");
+ assert.equal(guruQrCookieValues(code).sitguru_referral_code,code);
+ assert.equal(guruQrCookieValues(code).sitguru_referral_medium,"qr");
+ assert.equal(skipGuruQrTraffic(new Headers({"user-agent":"Mozilla/5.0"})),false);
+ assert.equal(skipGuruQrTraffic(new Headers({"user-agent":"Googlebot"})),true);
+ assert.equal(skipGuruQrTraffic(new Headers({"user-agent":"Mozilla/5.0","purpose":"prefetch"})),true);
+});
+test("QR referral routing and reports use the existing registry, owner scope, and canonical signup relationships",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const [route,registry,profile,signup,report,me,mobile,bookings]=await Promise.all([
+  readFile("app/go/guru-qr/[slug]/route.ts","utf8"),
+  readFile("lib/referrals/guru-qr.ts","utf8"),
+  readFile("app/guru/[slug]/_profile-page.tsx","utf8"),
+  readFile("app/signup/page.tsx","utf8"),
+  readFile("lib/referrals/growth-report.ts","utf8"),
+  readFile("app/api/referrals/guru-qr/me/route.ts","utf8"),
+  readFile("sitguru-mobile/src/app/guru-my-qr.tsx","utf8"),
+  readFile("lib/referrals/guru-qr-outcomes.ts","utf8"),
+ ]);
+ assert.match(route,/skipGuruQrTraffic/);
+ assert.match(route,/viewer\?\.user.id===identity.ownerUserId/);
+ assert.match(route,/publisherClaimCookie/);
+ assert.match(route,/sitguru_ambassador_code/);
+ assert.match(registry,/payout_eligible:false/);
+ assert.match(registry,/canonical.legacy_referral_code_id!==registry.id/);
+ assert.match(registry,/event_type:"qr_scan"/);
+ assert.match(profile,/qrUrl:guruQrScanUrl/);
+ assert.match(signup,/readCookie\("sitguru_referral_code"\)/);
+ assert.match(report,/loadGuruQrBookingOutcomes\(relationships\)/);
+ assert.match(me,/identity.ownerUserId!==actor.user.id/);
+ assert.match(me,/\.eq\("referrer_user_id",actor.user.id\)/);
+ assert.match(mobile,/\/api\/referrals\/guru-qr\/me/);
+ assert.match(bookings,/\.eq\("status","completed"\)/);
+ assert.doesNotMatch(bookings,/\.insert\(|\.update\(/);
 });

@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import {loadGuruQrBookingOutcomes} from "./guru-qr-outcomes";
 import { getReferralReportingEpoch, resolveReferralPeriod, isReferralActivitySince, type ReferralReportingPeriod } from "@/lib/referrals/reporting-epoch";
 
 type Row = Record<string, unknown>;
@@ -66,7 +67,7 @@ export async function loadReferralGrowthReport(period: ReferralReportingPeriod =
     rows("referral_codes", "id,code,owner_type,owner_name,partner_id,ambassador_id,status", 4000),
     rows("referral_clicks", "id,referral_code_id,utm_medium,utm_source,created_at", 20000, "created_at", isoStart),
     rows("pawperks_referral_events", "id,submitted_code,referred_user_id,referred_email,event_type,occurred_at,source,medium", 20000, "occurred_at", isoStart),
-    rows("pawperks_referral_relationships", "id,referral_code,referred_user_id,referred_email,signup_at,first_booking_at,created_at", 6000),
+    rows("pawperks_referral_relationships", "id,referral_code,referred_user_id,referred_profile_id,referred_role,referred_email,signup_at,first_booking_at,created_at", 6000),
     rows("partner_tracking_events", "id,partner_id,referral_code,event_type,event_source,event_medium,created_at", 10000, "created_at", isoStart),
     rows("partners", "id,business_name,referral_code,status", 1000),
     rows("partner_campaigns", "id,partner_id,status", 1000),
@@ -171,6 +172,9 @@ export async function loadReferralGrowthReport(period: ReferralReportingPeriod =
     countOutcome(row.referral_code, row.referred_user_id || row.referred_email, "signup", row.signup_at);
     countOutcome(row.referral_code, row.referred_user_id || row.referred_email, "booking", row.first_booking_at);
   });
+  const qrBookings=await loadGuruQrBookingOutcomes(relationships);
+  if(qrBookings.warning)warnings.push(qrBookings.warning);
+  for(const outcome of qrBookings.outcomes)countOutcome(outcome.code,outcome.userId,"booking",outcome.date);
   growth.forEach(row => {
     const code = row.referral_code || row.partner_code || row.ambassador_code;
     const type = str(row.event_type);

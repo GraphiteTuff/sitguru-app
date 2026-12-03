@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import GuruLinkShareCard from "@/components/guru/GuruLinkShareCard";
+import GuruQrReferralStats from "@/components/guru/GuruQrReferralStats";
 import { ThemeStatCard, type ThemeTone } from "@/components/sitguru/ThemeStatCard";
 import { supabase } from "@/lib/supabase";
 
@@ -657,6 +658,8 @@ export default function GuruDashboardReferralsPage() {
             : "Baseline pending activation"}.
           Existing referral codes and lifetime payout obligations are preserved.
         </section>
+
+        <GuruQrReferralStats />
 
         {pageNotice ? (
           <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-900">

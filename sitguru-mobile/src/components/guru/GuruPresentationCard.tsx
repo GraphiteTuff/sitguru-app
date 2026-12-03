@@ -39,7 +39,7 @@ export default function GuruPresentationCard({slug,name,initiallyExpanded=false,
       <View style={styles.qrPanel}>
         <Text style={styles.eyebrow}>{preview?'PROFILE PREVIEW':'MEET YOUR LOCAL GURU'}</Text>
         <Text style={styles.title}>{cta}</Text>
-        <Text style={styles.copy}>{preview?'Scan to explore this preview profile.':'Scan to see services and booking options.'}</Text>
+        <Text style={styles.copy}>{preview?'Scan to explore this preview profile.':'Scan to see services and booking options. Your visit supports this Guru’s referral activity.'}</Text>
         {code(inlineSize)}
         <SitGuruButton label="Show full-screen QR code" onPress={()=>setExpanded(true)} variant="secondary"/>
       </View>

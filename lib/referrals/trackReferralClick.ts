@@ -27,7 +27,7 @@ export async function trackReferralClick({
   utmSource,
   utmMedium,
   utmCampaign,
-}: TrackReferralClickInput): Promise<{ recorded: boolean; reason: string }> {
+}: TrackReferralClickInput): Promise<{ recorded: boolean; reason: string; clickId?:string }> {
   try {
     const requestHeaders = await headers();
     if (
@@ -63,7 +63,7 @@ export async function trackReferralClick({
       if (!lookupError && existing?.length) return { recorded: false, reason: "deduped" };
     }
 
-    const { error } = await supabaseAdmin.from("referral_clicks").insert({
+    const { data: inserted, error } = await supabaseAdmin.from("referral_clicks").insert({
       referral_code_id: referralCodeId,
       landing_page: landingPage.slice(0, 512),
       utm_source: channel,
@@ -72,12 +72,12 @@ export async function trackReferralClick({
       ip_hash: ipHash,
       user_agent: userAgent,
       referrer,
-    });
+    }).select("id").single();
     if (error) {
       console.warn("[referrals] Click insert failed:", error.message);
       return { recorded: false, reason: "write_failed" };
     }
-    return { recorded: true, reason: "recorded" };
+    return { recorded: true, reason: "recorded", clickId: inserted?.id };
   } catch (error) {
     console.warn("[referrals] Click tracking unavailable:", error);
     return { recorded: false, reason: "unavailable" };

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import {
     ChevronLeft,
     ChevronRight,
@@ -595,10 +595,7 @@ export default function GuruReferralsScreen() {
                         }
                         label="QR code"
                         onPress={() =>
-                          Alert.alert(
-                            'Referral QR code',
-                            `Use this referral link to create or display your QR code:\n\n${referralLink}`,
-                          )
+                          router.push('/guru-my-qr' as Href)
                         }
                         styles={styles}
                       />
