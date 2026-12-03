@@ -1,4 +1,5 @@
 import GuruProfileShare from "@/components/guru/GuruProfileShare";
+import GuruQrReferralStats from "@/components/guru/GuruQrReferralStats";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loadGuruProfileForUser } from "@/lib/gurus/load-guru-profile-for-user";
@@ -60,6 +61,7 @@ export default async function GuruPromotePage() {
           qrHref={qrHref}
           perksHref="/guru/dashboard/petperks"
         />
+        <GuruQrReferralStats />
         <GuruPromoteActions url={url} caption={caption} qrHref={qrHref} />
         <AskScoutButton label="Ask Scout for a caption" />
       </div>

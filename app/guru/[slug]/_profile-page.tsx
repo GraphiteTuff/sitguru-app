@@ -1,3 +1,4 @@
+import {guruQrScanUrl,isGuruQrOwnerId} from "@/lib/referrals/guru-qr-contract";
 import { guruExperienceCopy } from "@/lib/customer/guru-experience-copy";
 import ReadableProfileText from "@/components/customer/ReadableProfileText";
 import {profileTextPreview} from "@/lib/customer/profile-text";
@@ -4278,6 +4279,21 @@ async function GuruDashboardView({
 const loadPublicGuruProfile = cache(getPublicGuruProfile);
 
 /** Share images use exactly the same lookup and public visibility policy as profile pages. */
+/** Never issue a referral for a hidden/removed profile, demo, or unlinked identity. */
+export async function getGuruPublicQrIdentity(raw:string){
+  const slug=cleanIdentifier(raw);
+  if(!safeSocialSlug(slug)||isRemovedGuruProfileIdentifier(slug))return null;
+  const profile=await loadPublicGuruProfile(slug);
+  if(!profile||isRemovedGuruAccount(profile)||!isPubliclyVisibleGuruProfile(profile))return null;
+  const demo=isPlaceholderGuruProfile(profile)||profile.is_demo===true||profile.is_test_account===true;
+  const ownerUserId=!demo&&isGuruQrOwnerId(profile.user_id)?profile.user_id:null;
+  return {slug,name:String(getGuruName(profile)).trim()||"SitGuru Guru",ownerUserId,demo};
+}
+export async function getGuruPublicQrUrl(raw: string): Promise<string | null> {
+  const identity=await getGuruPublicQrIdentity(raw);
+  return identity?guruQrScanUrl(identity.slug,Boolean(identity.ownerUserId)):null;
+}
+
 export async function getGuruSocialCardData(raw: string): Promise<PublicSocialCard | null> {
   const slug = cleanIdentifier(raw);
   if (!safeSocialSlug(slug) || isRemovedGuruProfileIdentifier(slug)) return null;
@@ -4300,7 +4316,7 @@ export async function getGuruSocialCardData(raw: string): Promise<PublicSocialCa
     title:"Meet "+name+" on SitGuru",
     description:demo?"Explore a SitGuru demonstration profile.":"Meet "+name+" in "+location+" and explore their pet care services on SitGuru.",
     callToAction:guruMeetCta(name),footer:demo?"Demo profile — not available for booking.":"See services and profile details.",
-    pageUrl:url,qrUrl:url,photos:demo?(demoPortraits.has(demoSlug)?["/images/demo/"+demoSlug+".png"]:[]):photos,
+    pageUrl:url,qrUrl:guruQrScanUrl(slug,!demo&&isGuruQrOwnerId(profile.user_id)),photos:demo?(demoPortraits.has(demoSlug)?["/images/demo/"+demoSlug+".png"]:[]):photos,
   };
 }
 

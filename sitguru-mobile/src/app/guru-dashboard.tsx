@@ -11,6 +11,7 @@ import {
   Images,
   MessageCircle,
   PawPrint,
+  QrCode,
   Search,
   Sparkles,
   UserRound,
@@ -1576,6 +1577,13 @@ export default function GuruDashboardScreen() {
                       }
                       label="Grow"
                       onPress={() => router.push('/guru-referrals')}
+                      styles={styles}
+                    />
+
+                    <QuickAction
+                      icon={<QrCode color={palette.primary} size={22} strokeWidth={2.3} />}
+                      label="My QR Code"
+                      onPress={() => router.push("/guru-my-qr" as Href)}
                       styles={styles}
                     />
 

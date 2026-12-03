@@ -4,6 +4,7 @@ import Link from "next/link";
 import SocialCardActions from "@/components/social/SocialCardActions";
 import { guruCardPathFromUrl, guruMeetCta } from "@/lib/social-cards/metadata";
 import { useState } from "react";
+import GuruScanQr from "./GuruScanQr";
 
 export default function GuruProfileShare({
   name,
@@ -72,15 +73,10 @@ export default function GuruProfileShare({
         </div>
       )}
       <div className="border-t-4 border-lime-400 p-5 sm:p-6">
-        <div className={qrHref && !showPoster ? "grid items-center gap-5 sm:grid-cols-[1fr_minmax(0,17rem)]" : ""}>
-          <div className="min-w-0">
-            <h3 className="text-xl font-black text-slate-950">{qrHref ? guruMeetCta(name) : "Share this Guru"}</h3>
-            <p className="mt-1 font-medium text-slate-600">See services and booking options.</p>
-          </div>
-          {qrHref && !showPoster ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={qrHref} width={640} height={640} loading="lazy" alt={`QR code for ${name}'s SitGuru profile`} className="mx-auto h-auto w-full max-w-[17rem] rounded-2xl border-[3px] border-lime-500 bg-white" />
-          ) : null}
+        {qrHref?<GuruScanQr qrHref={qrHref} cta={guruMeetCta(name)}/>:null}
+        <div className="mt-5">
+          <h3 className="text-xl font-black text-slate-950">Share your profile</h3>
+          <p className="mt-1 font-medium text-slate-600">Help Pet Parents find your services and booking options.</p>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button type="button" onClick={() => void share()} className="min-h-12 rounded-xl bg-[#0D5C3A] px-4 text-sm font-black !text-white">Share profile link</button>
