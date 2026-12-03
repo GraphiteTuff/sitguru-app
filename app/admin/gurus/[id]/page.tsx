@@ -1970,6 +1970,12 @@ export default async function AdminGuruDetailPage({
               >
                 Admin Home
               </Link>
+              <Link
+                href={`/admin/pack-followups?member=${encodeURIComponent(name)}&email=${encodeURIComponent(email)}&type=guru`}
+                className="inline-flex rounded-full bg-violet-700 px-4 py-2 text-sm font-black !text-white shadow-sm hover:bg-violet-800"
+              >
+                Schedule Pack Follow-Up
+              </Link>
             </div>
 
             <div className="mt-6">
