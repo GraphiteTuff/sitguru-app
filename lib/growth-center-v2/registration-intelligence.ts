@@ -7,7 +7,7 @@ export const REGISTRATION_STYLE = {
   guru: { label: "Gurus", singular: "Guru", color: "#16845A", tint: "#E6F4EB", text: "#12623F" },
   pet_parent: { label: "Pet Parents", singular: "Pet Parent", color: "#3478CF", tint: "#EAF2FD", text: "#205CA8" },
   ambassador: { label: "Ambassadors", singular: "Ambassador", color: "#9254CA", tint: "#F3EAFB", text: "#713AA7" },
-  partner: { label: "Partners & leads", singular: "Partner", color: "#B47A20", tint: "#FCF3DF", text: "#79510F" },
+  partner: { label: "Partners", singular: "Partner", color: "#B47A20", tint: "#FCF3DF", text: "#79510F" },
 } as const;
 export const REGISTRATION_PERIODS = [
   { value: "week", label: "This week" },
@@ -27,6 +27,8 @@ export type Registration = {
   zip: string;
   source: string;
   kind?: "application" | "partner_record";
+  campaign?: string;
+  geo?: { latitude: number; longitude: number };
 };
 export type RegistrationMarket = {
   key: string; label: string; city: string; state: string; zip: string;
@@ -45,25 +47,31 @@ export function registrationEligible(row: Row) {
     ![row.admin_status, row.status].some(value =>
       /^(archived|deleted|spam|likely_spam|test|test_account|demo)$/i.test(text(value)));
 }
+const STATES = "AL:ALABAMA,AK:ALASKA,AZ:ARIZONA,AR:ARKANSAS,CA:CALIFORNIA,CO:COLORADO,CT:CONNECTICUT,DE:DELAWARE,DC:DISTRICT OF COLUMBIA,FL:FLORIDA,GA:GEORGIA,HI:HAWAII,ID:IDAHO,IL:ILLINOIS,IN:INDIANA,IA:IOWA,KS:KANSAS,KY:KENTUCKY,LA:LOUISIANA,ME:MAINE,MD:MARYLAND,MA:MASSACHUSETTS,MI:MICHIGAN,MN:MINNESOTA,MS:MISSISSIPPI,MO:MISSOURI,MT:MONTANA,NE:NEBRASKA,NV:NEVADA,NH:NEW HAMPSHIRE,NJ:NEW JERSEY,NM:NEW MEXICO,NY:NEW YORK,NC:NORTH CAROLINA,ND:NORTH DAKOTA,OH:OHIO,OK:OKLAHOMA,OR:OREGON,PA:PENNSYLVANIA,RI:RHODE ISLAND,SC:SOUTH CAROLINA,SD:SOUTH DAKOTA,TN:TENNESSEE,TX:TEXAS,UT:UTAH,VT:VERMONT,VA:VIRGINIA,WA:WASHINGTON,WV:WEST VIRGINIA,WI:WISCONSIN,WY:WYOMING".split(",").map(s=>s.split(":"));
+export function normalizeRegistrationState(value: unknown) {
+  const state = text(value).toUpperCase();
+  return STATES.find(([code,name])=>state===code||state===name)?.[0] || state;
+}
 export function registrationLocation(row: Row) {
   // Use service location when provided; never select an address or precise coordinates.
-  const city = text(row.service_city) || text(row.city);
-  const state = (text(row.service_state) || text(row.state)).toUpperCase();
-  const raw = text(row.service_zip) || text(row.service_zip_code) || text(row.zip_code) || text(row.base_zip_code);
+  const service = Boolean(text(row.service_city) || text(row.service_state) || text(row.service_zip) || text(row.service_zip_code));
+  const city = service ? text(row.service_city) : text(row.city);
+  const state = normalizeRegistrationState(service ? row.service_state : row.state);
+  const raw = service ? text(row.service_zip) || text(row.service_zip_code) : text(row.zip_code) || text(row.base_zip_code);
   const zip = /^\d{5}(?:-\d{4})?$/.test(raw) ? raw.slice(0,5) : "";
   return { city, state, zip };
 }
 export function normalizeRegistrationSource(value: unknown) {
   const key = text(value).toLowerCase().replace(/[\s-]+/g, "_");
   const known: Record<string, string> = {
-    facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok",
+    facebook: "Facebook", facebook_group: "Facebook", instagram: "Instagram", tiktok: "TikTok",
     linkedin: "LinkedIn", youtube: "YouTube", x: "X", twitter: "X",
     google: "Google", email: "Email", direct: "Direct",
     referral: "Referral", ambassador: "Ambassador referral", partner: "Partner referral",
     campus: "Campus outreach", campus_outreach: "Campus outreach",
     organic: "Organic", qr: "QR code", qr_code: "QR code", sitguru: "SitGuru",
   };
-  return known[key] || "Unknown / untracked";
+  return Object.hasOwn(known,key) ? known[key] : "Unknown / untracked";
 }
 const TZ = "America/New_York";
 export function registrationWindow(raw: string, now = new Date()) {
@@ -80,7 +88,7 @@ export function registrationWindow(raw: string, now = new Date()) {
     return zonedLocalToUtc(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate(), 0, 0, 0, TZ).toISOString();
   };
   const width = endOffset-offset;
-  return { period, start: iso(offset), end: iso(endOffset), priorStart: iso(offset-width), priorEnd: iso(offset) };
+  return { period, start: iso(offset), end: iso(endOffset), priorStart: iso(period==="week"?offset-7:offset-width), priorEnd: iso(period==="week"?endOffset-7:offset) };
 }
 export function registrationDay(iso: string) {
   const d = new Date(iso);
@@ -122,4 +130,68 @@ export function registrationTrend(rows: Registration[], start: string, end: stri
     if (day) day[row.type]++;
   }
   return [...days.entries()].map(([day, counts])=>({day, counts}));
+}
+
+export type RegistrationMapPoint = RegistrationMarket & {latitude:number;longitude:number};
+export function registrationMapPoints(rows: Registration[]): RegistrationMapPoint[] {
+  const groups = new Map<string, RegistrationMapPoint>();
+  for(const row of rows) {
+    const geo=row.geo;
+    if(!geo||!Number.isFinite(geo.latitude)||!Number.isFinite(geo.longitude)||Math.abs(geo.latitude)>90||Math.abs(geo.longitude)>180) continue;
+    const key=row.zip ? "zip:"+row.zip : "city:"+(row.city+", "+row.state).toLowerCase();
+    const label=[row.city,row.state,row.zip].filter(Boolean).join(" · ");
+    const point=groups.get(key)||{key,label,city:row.city,state:row.state,zip:row.zip,counts:emptyRegistrationCounts(),total:0,...geo};
+    point.total++;
+    point.counts[row.type]++;
+    groups.set(key,point);
+  }
+  return [...groups.values()].sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label));
+}
+export type MarketSupply = {city:string;state:string;guruCount:number;bookableCount:number;parentCount:number};
+export function marketSupplyKey(city:string,state:string) {
+  return city&&state ? city.trim().toLowerCase()+"|"+normalizeRegistrationState(state) : "";
+}
+export function registrationOpportunities(rows:Registration[], supply:MarketSupply[], reliable:boolean) {
+  const baseline=new Map(supply.map(m=>[marketSupplyKey(m.city,m.state),m]));
+  return registrationMarkets(rows).filter(m=>m.city&&m.state).slice(0,8).map(m=>{
+    const b=baseline.get(marketSupplyKey(m.city,m.state));
+    const hasCoverage=reliable&&Boolean(b);
+    let action="Review local demand and available care";
+    let reason="Registration activity is a signal, not confirmed booking demand.";
+    if(hasCoverage&&b){
+      if(b.bookableCount>=2&&b.parentCount<5){action="Prioritize Pet Parent outreach";reason="At least two bookable Gurus and fewer than five registered Pet Parents.";}
+      else if(b.parentCount>=5&&b.bookableCount<2){action="Review Guru recruitment";reason="At least five registered Pet Parents and fewer than two bookable Gurus.";}
+      else if(b.bookableCount>=2&&b.parentCount>=5){action="Promote local matches and first bookings";reason="Both member groups have a local presence; confirm availability and service fit.";}
+      else {action="Build local awareness";reason="Both sides of the recorded marketplace are still small.";}
+    }
+    return {...m,baseline:hasCoverage?b:null,action,reason};
+  });
+}
+export type RegistrationIdentity = {row:Registration;identity:string[];recordId:string};
+export type SignupEvent = Record<string,unknown>;
+// Join explicit IDs only. Ambiguous events and unrelated registration times are not attributed.
+export function applySignupAttribution(candidates:RegistrationIdentity[], events:SignupEvent[]) {
+  const matches=new Map<Registration,SignupEvent[]>();
+  for(const event of events){
+    const when=Date.parse(text(event.created_at));
+    if(!Number.isFinite(when)||!/^signup(?:_|$)/i.test(text(event.event_type))) continue;
+    const directGuru=text(event.guru_id), directApplication=text(event.program_application_id);
+    const ids=[event.user_id,event.profile_id,event.customer_id].map(text).filter(Boolean);
+    const eligible=candidates.filter(c=>{
+      if(Math.abs(when-Date.parse(c.row.createdAt))>24*60*60*1000) return false;
+      if(directGuru) return c.row.type==="guru"&&c.recordId===directGuru;
+      if(directApplication) return c.row.kind==="application"&&c.recordId===directApplication;
+      return ids.some(id=>c.identity.includes(id));
+    });
+    if(eligible.length!==1) continue;
+    const record=eligible[0].row;
+    const bucket=matches.get(record)||[];
+    bucket.push(event); matches.set(record,bucket);
+  }
+  for(const [row,eventsForRow] of matches){
+    const sources=[...new Set(eventsForRow.map(e=>normalizeRegistrationSource(e.source)).filter(s=>s!=="Unknown / untracked"))];
+    const campaigns=[...new Set(eventsForRow.map(e=>text(e.campaign_slug)).filter(s=>/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(s)))];
+    if(row.source==="Unknown / untracked"&&sources.length===1) row.source=sources[0];
+    if(campaigns.length===1) row.campaign=campaigns[0];
+  }
 }
