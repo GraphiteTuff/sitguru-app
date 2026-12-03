@@ -6,6 +6,13 @@ on:
     paths:
       - "lib/social-intelligence/**"
       - "lib/guru-match/**"
+      - "lib/social-cards/**"
+      - "components/social/**"
+      - "app/api/social-card/**"
+      - "app/guru/**"
+      - "app/p/**"
+      - "app/r/**"
+      - "app/partners/spotlight/**"
       - "components/guru-match/**"
       - "app/api/guru-match/**"
       - "app/api/content-studio/snapshot/**"
@@ -51,6 +58,8 @@ jobs:
         run: npm run typecheck
       - name: Test strict Guru matching
         run: npx tsx --test lib/guru-match/matching.test.ts
+      - name: Test full social cards and all public services
+        run: npx tsx --test lib/social-cards/card-image.test.ts lib/guru-match/card-image.test.ts
       - name: Build web in isolated mode
         run: npm run build:isolated
 

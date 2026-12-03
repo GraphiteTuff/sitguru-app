@@ -56,7 +56,7 @@ export default function GuruPromoteActions({
         <button type="button" onClick={() => void copy(draft, "Caption")} className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-700">Copy caption</button>
         <a href={qrHref} download className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-700">Download QR</a>
       </div>
-      <p className="text-xs font-semibold text-slate-500">Instagram does not accept a web post from SitGuru. Download the QR and paste your caption in the Instagram app. Nothing is published until you post it yourself.</p>
+      <p className="text-xs font-semibold text-slate-500">Instagram does not accept a web post from SitGuru. Download the full promotional card above and paste your caption in the Instagram app. Nothing is published until you post it yourself.</p>
       {note ? <p className="text-sm font-bold text-[#0D5C3A]">{note}</p> : null}
     </div>
   );
