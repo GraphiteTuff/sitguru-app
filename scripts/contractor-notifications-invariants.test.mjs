@@ -82,5 +82,24 @@ test("paid intern submission receipt and review alerts link to the authoritative
   assert.ok(action.includes('href:"/intern/time#period-"+period.id'));
   assert.ok(shared.includes('.eq("user_id",userId).maybeSingle()'));
   assert.ok(shared.includes('notifyHref: (await isInternEngagement(engagement.userId)) ? `/intern/time#period-${periodId}` : "/manager/my-time"'));
-  assert.ok(panel.includes('id={p.id ? "period-"+p.id : undefined}'));
+  assert.ok(panel.includes('p.id || "unsubmitted-"+p.start'));
+  assert.match(panel, /<MyTimePanel data=\{data.dashboard\} initiatives=\{\[\]\} readOnly/);
+  const view = read("components/staff-time/MyTimePanel.tsx");
+  assert.match(view, /id=\{\x60period-\$\{period.id\}\x60\}/);
+  assert.match(view, /!readOnly && \["draft","needs_correction"\]/);
+});
+
+
+test("paid staff and interns use one authoritative Admin payment desk", () => {
+  const desk=read("app/admin/hr/people/payments/page.tsx");
+  const tracking=read("lib/staff-time/team-tracking.ts");
+  const view=read("components/staff-time/TeamHoursTracking.tsx");
+  assert.match(desk,/listContractorPeriods\(person \|\| undefined\)/);
+  assert.match(desk,/<TeamHoursTracking team=\{team\} items=\{allItems\}/);
+  assert.match(desk,/<AdminPaymentQueue/);
+  assert.match(tracking,/loadPaidInternPayroll\(engagement.userId/);
+  assert.match(tracking,/p.status==="draft"/);
+  assert.doesNotMatch(tracking,/\.insert\(|\.update\(|\.upsert\(|\.rpc\(/);
+  assert.match(view,/Awaiting the worker/);
+  assert.match(view,/payment\?\.status==="paid"/);
 });
