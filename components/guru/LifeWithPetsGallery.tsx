@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { PublicGalleryItem } from "@/lib/guru-gallery/types";
+import { guruExperienceCopy } from "@/lib/customer/guru-experience-copy";
 
 type LifeWithPetsGalleryProps = {
   name: string;
@@ -50,6 +51,7 @@ function GalleryVideo({ item, name, index }: { item: PublicGalleryItem; name: st
 
 export default function LifeWithPetsGallery({ name, items }: LifeWithPetsGalleryProps) {
   const titleId = useId();
+  const experienceCopy = guruExperienceCopy(name);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const active = activeIndex != null ? items[activeIndex] : null;
@@ -96,9 +98,9 @@ export default function LifeWithPetsGallery({ name, items }: LifeWithPetsGallery
 
   return (
     <section aria-labelledby={titleId} className="rounded-[2rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
-      <h2 id={titleId} className="text-2xl font-black text-slate-950">Life with Pets</h2>
-      <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-        Get to know your Guru and their love for animals.
+      <h2 id={titleId} className="text-2xl font-black text-slate-950">{experienceCopy.galleryTitle}</h2>
+      <p className="mt-2 text-[15px] font-normal leading-7 text-slate-700">
+        {experienceCopy.galleryDescription}
       </p>
       {items.length ? (
         <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
@@ -135,8 +137,8 @@ export default function LifeWithPetsGallery({ name, items }: LifeWithPetsGallery
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-sm font-semibold leading-6 text-slate-600">
-          Photos and videos will show here after {name} adds them and SitGuru approves them.
+        <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold leading-6 text-[#0D5C3A]">
+          {experienceCopy.galleryEmpty}
         </p>
       )}
 
