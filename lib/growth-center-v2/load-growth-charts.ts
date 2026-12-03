@@ -27,7 +27,7 @@ export async function loadGrowthCharts(actor:Actor,window:Window):Promise<Growth
  let campus:CampusChartCard[]=[];
  const campusIssues=campusData?campusData.sourceIssues:["Campus growth records unavailable"];
  if(campusData){
-  const eligibleIds=new Set(campusData.interns.filter(i=>["accepted","active","approved"].includes(i.status)&&i.portalEnabled!==false).map(i=>i.id));
+  const eligibleIds=new Set(campusData.interns.filter(i=>!i.isTest&&["accepted","active","approved"].includes(i.status)&&i.portalEnabled!==false).map(i=>i.id));
   campus=campusData.cards.filter(card=>eligibleIds.has(card.internId)).map(card=>{
    const results=campusData.results.filter(r=>r.internId===card.internId);
    const progress=campusQuestProgress({card,opportunities:campusData.opportunities.filter(r=>r.internId===card.internId),leads:campusData.leads.filter(r=>r.internId===card.internId),links:campusData.links.filter(r=>r.internId===card.internId),missions:campusData.missions.filter(r=>r.internId===card.internId),results,sourceHealth:campusData.sourceHealth});
