@@ -261,13 +261,14 @@ const CONTRACTOR_STATUSES = [
  */
 async function queryPaymentPeriodQueue(
   statuses: readonly string[],
-  limit = 100,
+  limit: number | null = 100,
+  person?: string,
 ): Promise<StaffPaymentQueueItem[]> {
   // Query contractors FIRST: a global 200-period limit could silently hide
   // Ava's submitted period behind unrelated draft records.
-  const { data: engagementRows, error: engagementError } = await supabaseAdmin
-    .from("staff_engagements").select("*")
-    .eq("employment_classification", "contractor");
+  const engagementQuery = supabaseAdmin.from("staff_engagements").select("*").eq("employment_classification", "contractor");
+  if (person) engagementQuery.eq("user_id",person);
+  const { data: engagementRows, error: engagementError } = await engagementQuery;
   if (engagementError) {
     console.error("[staff-time] contractor engagement lookup", engagementError.message);
     throw new Error("Contractor identities could not be loaded.");
@@ -281,18 +282,19 @@ async function queryPaymentPeriodQueue(
   const ids = [...engagementById.keys()];
   if (!ids.length) return [];
 
-  const { data: rows, error } = await supabaseAdmin
-    .from("staff_payment_periods")
-    .select("*")
-    .in("engagement_id", ids)
-    .in("status", [...statuses])
-    .order("period_end", { ascending: false })
-    .limit(limit);
-  if (error) {
-    console.error("[staff-time] contractor period queue", error.message);
-    throw new Error("Contractor periods could not be loaded. Check the database connection.");
+  const periods: StaffPaymentPeriod[] = [];
+  // The central desk has no historical-period cap. Stable pagination avoids the
+  // hosted API row ceiling; other attention views may still request a small limit.
+  const pageSize = 200;
+  for (let offset = 0; limit === null || offset < limit; offset += pageSize) {
+    const size = limit === null ? pageSize : Math.min(pageSize,limit-offset);
+    const {data: rows,error} = await supabaseAdmin.from("staff_payment_periods")
+      .select("*").in("engagement_id",ids).in("status",[...statuses])
+      .order("period_end",{ascending:false}).order("id",{ascending:true}).range(offset,offset+size-1);
+    if (error) throw new Error("Contractor periods could not be loaded. Check the database connection.");
+    for (const row of rows || []) periods.push(mapPeriod(row as Record<string,unknown>));
+    if ((rows || []).length < size) break;
   }
-  const periods = (rows || []).map((row) => mapPeriod(row as Record<string, unknown>));
   if (!periods.length) return [];
 
   const reviewIds = periods
@@ -300,53 +302,40 @@ async function queryPaymentPeriodQueue(
     .map((period) => period.id);
   const entriesByPeriod = new Map<string, StaffTimeEntry[]>();
   if (reviewIds.length) {
-    const { data: entryRows, error: entriesError } = await supabaseAdmin
-      .from("staff_time_entries")
-      .select("*")
-      .in("payment_period_id", reviewIds)
-      .order("worked_on", { ascending: true })
-      .limit(2500);
-    if (entriesError) {
-      console.error("[staff-time] contractor entry lookup", entriesError.message);
-      throw new Error("Contractor time-entry details could not be loaded.");
-    }
-    for (const row of entryRows || []) {
-      const entry = mapTimeEntry(row as Record<string, unknown>);
-      if (!entry.paymentPeriodId) continue;
-      const group = entriesByPeriod.get(entry.paymentPeriodId) || [];
-      group.push(entry);
-      entriesByPeriod.set(entry.paymentPeriodId, group);
+    for (let n=0;n<reviewIds.length;n+=50) {
+      for (let offset=0;;offset+=200) {
+        const {data:entryRows,error:entriesError}=await supabaseAdmin.from("staff_time_entries").select("*")
+          .in("payment_period_id",reviewIds.slice(n,n+50)).order("worked_on",{ascending:true}).order("id",{ascending:true}).range(offset,offset+199);
+        if(entriesError) throw new Error("Contractor time-entry details could not be loaded.");
+        for(const row of entryRows || []) {
+          const entry=mapTimeEntry(row as Record<string,unknown>);
+          if(!entry.paymentPeriodId) continue;
+          const group=entriesByPeriod.get(entry.paymentPeriodId)||[];
+          group.push(entry);entriesByPeriod.set(entry.paymentPeriodId,group);
+        }
+        if((entryRows||[]).length<200) break;
+      }
     }
   }
 
   const paidPeriodIds = periods.filter((period) => period.status === "paid").map((period) => period.id);
   const paymentByPeriod = new Map<string, StaffPaymentRecord>();
   if (paidPeriodIds.length) {
-    const { data: paymentRows, error: paymentError } = await supabaseAdmin
-      .from("staff_payment_records").select("*")
-      .in("payment_period_id", paidPeriodIds);
-    if (paymentError) {
-      console.error("[staff-time] contractor bank records", paymentError.message);
-      throw new Error("Contractor payment receipts could not be loaded.");
-    }
-    for (const row of paymentRows || []) {
-      const payment = mapPaymentRecord(row as Record<string, unknown>);
-      paymentByPeriod.set(payment.paymentPeriodId, payment);
+    for(let n=0;n<paidPeriodIds.length;n+=50){
+      const {data:paymentRows,error:paymentError}=await supabaseAdmin.from("staff_payment_records").select("*").in("payment_period_id",paidPeriodIds.slice(n,n+50));
+      if(paymentError) throw new Error("Contractor payment receipts could not be loaded.");
+      for(const row of paymentRows||[]){const payment=mapPaymentRecord(row as Record<string,unknown>);paymentByPeriod.set(payment.paymentPeriodId,payment);}
     }
   }
 
   const submittedIds = periods.filter((period) => period.status === "submitted").map((period) => period.id);
   const recoveredPeriodIds = new Set<string>();
   if (submittedIds.length) {
-    const { data: recoveryRows, error: recoveryError } = await supabaseAdmin
-      .from("staff_period_audit_events")
-      .select("period_id").eq("action", "admin_recovered_receipt")
-      .in("period_id", submittedIds);
-    if (recoveryError) {
-      console.error("[staff-time] receipt recovery events", recoveryError.message);
-      throw new Error("Contractor receipt audit trail could not be loaded.");
+    for(let n=0;n<submittedIds.length;n+=50){
+      const {data:recoveryRows,error:recoveryError}=await supabaseAdmin.from("staff_period_audit_events").select("period_id").eq("action","admin_recovered_receipt").in("period_id",submittedIds.slice(n,n+50));
+      if(recoveryError) throw new Error("Contractor receipt audit trail could not be loaded.");
+      for(const row of recoveryRows||[]) recoveredPeriodIds.add(String(row.period_id));
     }
-    for (const row of recoveryRows || []) recoveredPeriodIds.add(String(row.period_id));
   }
 
   return periods.map((period) => {
@@ -371,8 +360,8 @@ export async function listPeriodsNeedingAttention(): Promise<StaffPaymentQueueIt
 }
 
 /** Finance screens also show saved drafts and completed periods for reconciliation. */
-export async function listContractorPeriods(): Promise<StaffPaymentQueueItem[]> {
-  return queryPaymentPeriodQueue(CONTRACTOR_STATUSES, 200);
+export async function listContractorPeriods(person?: string): Promise<StaffPaymentQueueItem[]> {
+  return queryPaymentPeriodQueue(CONTRACTOR_STATUSES, null, person);
 }
 
 export async function listReadyForPaymentQueue() {
