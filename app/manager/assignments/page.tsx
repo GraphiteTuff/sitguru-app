@@ -176,6 +176,7 @@ export default async function ManagerAssignmentsPage({
       milestones={milestones}
       projects={projects}
       initialOpen={first(params.create) === "true"}
+      initialMarket={first(params.create)==="true"&&/^[\p{L} .,-]{1,100}$/u.test(first(params.market))?first(params.market):undefined}
       links={links}
       notice={ok ? { kind: "ok", message: ok } : error ? { kind: "error", message: error } : null}
     /></div>
