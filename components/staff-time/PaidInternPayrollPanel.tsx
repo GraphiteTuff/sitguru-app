@@ -34,7 +34,7 @@ export default function PaidInternPayrollPanel({ data, adminView = false }: { da
       </div>
       {p.running ? <p className="mt-2 text-sm font-semibold text-amber-900">An unfinished timer needs correction before this period can be submitted.</p> : null}
       {p.outsideDates ? <p className="mt-2 text-sm text-amber-900">Some work dates are outside the HR engagement dates. Contact HR.</p> : null}
-      {p.lateEntries ? <p className="mt-2 text-sm text-amber-900">Additional hours were logged after submission. Contact HR for reconciliation; do not submit twice.</p> : null}
+      {p.lateEntries ? <p className="mt-2 text-sm text-amber-900">Hours were added or changed after submission. Contact HR for reconciliation; do not submit twice.</p> : null}
       {p.correctionNote ? <p className="mt-2 text-sm text-amber-900">Correction requested: {p.correctionNote}</p> : null}
       {!adminView && p.canSubmit ? <form action={submitPaidInternPeriod} className="mt-3 grid gap-2">
         <input type="hidden" name="periodStart" value={p.start}/>
