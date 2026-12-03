@@ -12,7 +12,7 @@ type Period=typeof periods[number][0];
 type Counts=Record<Role,number>;
 type Point={key:string;label:string;latitude:number;longitude:number;total:number;counts:Counts};
 type Registration={type:Role;memberName?:string;photoUrl?:string|null;createdAt:string;city:string;state:string;zip:string;source:string;sourceEvidence?:string;locationNote?:string};
-type Snapshot={period:Period;counts:Counts;total:number;points:Point[];recent:Registration[];quality:{untracked:number;missing:number;resolved:number;conflicts:number;review:number;sharedAreaGroups:number};issues:string[];capturedAt:string};
+type Snapshot={period:Period;counts:Counts;total:number;totalMembership?:Record<Role,number|null>;activePartnerCount?:number|null;points:Point[];recent:Registration[];quality:{untracked:number;missing:number;resolved:number;conflicts:number;review:number;sharedAreaGroups:number};issues:string[];capturedAt:string};
 // Match the existing Find Care platform guard: react-native-maps has no web implementation.
 const maps=Platform.OS==='web'?null:require('react-native-maps');
 const MapView=maps?.default??maps?.MapView;
@@ -78,7 +78,7 @@ export default function GrowthRegistrations(){
     {!!error&&<><Text style={styles.error}>{error}</Text><Pressable style={styles.action} onPress={()=>{setLoading(true);setRefresh(n=>n+1);}}><Text style={styles.actionText}>Retry</Text></Pressable></>}
     {snapshot&&<>
       {!!snapshot.issues.length&&<Text style={styles.error}>Partial reporting coverage · {snapshot.issues.join('; ')}</Text>}
-      <View style={styles.wrap}>{roles.map(role=><View key={role} style={[styles.kpi,{backgroundColor:styleByRole[role].tint}]}><Text style={[styles.number,{color:styleByRole[role].ink}]}>{snapshot.counts[role]}</Text><Text style={[styles.label,{color:styleByRole[role].ink}]}>{styleByRole[role].label}</Text></View>)}</View>
+      <View style={styles.wrap}>{roles.map(role=><View key={role} style={[styles.kpi,{backgroundColor:styleByRole[role].tint}]}><Text style={[styles.number,{color:styleByRole[role].ink}]}>{snapshot.counts[role]}</Text><Text style={[styles.label,{color:styleByRole[role].ink}]}>{styleByRole[role].label} · {period==="all"?"all-time enrollments":"new"}</Text><Text style={[styles.label,{color:styleByRole[role].ink}]}>Total eligible: {snapshot.totalMembership?.[role]??"—"}</Text>{role==="partner"&&snapshot.activePartnerCount!=null&&<Text style={styles.muted}>{snapshot.activePartnerCount} active partners</Text>}</View>)}</View>
       <Text style={styles.heading}>Live registration map</Text>
       <Text style={styles.muted}>Markers show public city or ZIP centers. Tap one to explore its member mix.</Text>
       <NativeRegistrationMap points={snapshot.points} onSelect={setMarket}/>
