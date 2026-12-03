@@ -1990,7 +1990,15 @@ export async function POST(request: NextRequest) {
 
     const existingPublisherAttribution = verifiedUserId === userId && Boolean(submittedReferralCode)
       && await hasPublisherSignupAttribution(userId);
-    const referralResolution = await resolveReferralCode(existingPublisherAttribution ? null : submittedReferralCode);
+    // Personal QR referrals are acquisition-only; an existing account cannot
+    // introduce a fresh referral by editing its signup metadata.
+    let blockGuruQr=false;
+    if(GURU_QR_CODE_PATTERN.test(normalizeReferralCode(submittedReferralCode))){
+      const locked=await supabaseAdmin.from("pawperks_referral_relationships")
+        .select("referral_code").eq("referred_user_id",userId).maybeSingle();
+      blockGuruQr=Boolean(locked.error)||Boolean(locked.data&&normalizeReferralCode(locked.data.referral_code)!==normalizeReferralCode(submittedReferralCode))||(!locked.data&&!isRecentAuthUser(authUser.created_at));
+    }
+    const referralResolution = await resolveReferralCode(existingPublisherAttribution||blockGuruQr ? null : submittedReferralCode);
 
     const resolvedAmbassadorReferralCode =
       referralResolution.status === "resolved" &&
