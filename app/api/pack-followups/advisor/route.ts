@@ -6,7 +6,7 @@ import { getAdminIdentity } from "@/lib/admin/access";
 import { requireGrowthActor } from "@/lib/admin/growth/workplace";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSitGuruAiModel,isSitGuruAiConfigured } from "@/lib/messaging/ai-model";
-import { easternDayKey,weekWindow,weekPreference,dayShift,taskDayKey } from "@/lib/pack-followups/week";
+import { easternDayKey,weekWindow,weekPreference,taskDayKey } from "@/lib/pack-followups/week";
 
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
