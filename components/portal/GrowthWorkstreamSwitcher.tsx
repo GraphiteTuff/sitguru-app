@@ -3,7 +3,7 @@ import { useBrowserSnapshot } from "@/hooks/useBrowserSnapshot";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, BarChart3, CalendarDays, LayoutGrid, Megaphone, PawPrint } from "lucide-react";
+import { ArrowLeft, BarChart3, CalendarDays, LayoutGrid, Megaphone, PawPrint, TrendingUp } from "lucide-react";
 
 type Role = "admin" | "manager" | "intern";
 
@@ -14,6 +14,7 @@ const NAV = {
     ["Event Match", "/manager/community-studio/event-match", CalendarDays],
     ["Content Studio", "/manager/campaigns-content", Megaphone],
     ["Social Intelligence", "/manager/metrics?view=social-intelligence", BarChart3],
+    ["Growth Intelligence", "/manager/growth-intelligence", TrendingUp],
   ],
   intern: [
     ["Community Studio", "/intern/community-studio", LayoutGrid],
@@ -28,6 +29,7 @@ const NAV = {
     ["Event Match", "/admin/growth/event-match", CalendarDays],
     ["Content Studio", "/admin/growth/content", Megaphone],
     ["Social Intelligence", "/admin/growth/social-intelligence", BarChart3],
+    ["Growth Intelligence", "/admin/growth/registration-intelligence", TrendingUp],
   ],
 } as const;
 
@@ -37,12 +39,14 @@ function inWorkstream(path: string, role: Role): boolean {
       path === "/admin/sales-marketing/content";
   if (role === "manager")
     return path.startsWith("/manager/community-studio") ||
-      path === "/manager/campaigns-content" || path === "/manager/metrics";
+      path === "/manager/campaigns-content" || path === "/manager/metrics" ||
+      path === "/manager/growth-intelligence";
   return path.startsWith("/intern/community-studio") ||
     ["/intern/content", "/intern/metrics", "/intern/social-intelligence"].includes(path);
 }
 
 function selected(path: string): number {
+  if (path === "/manager/growth-intelligence" || path === "/admin/growth/registration-intelligence") return 5;
   if (path.endsWith("/guru-match")) return 1;
   if (path.endsWith("/event-match")) return 2;
   if (path.includes("/campaigns-content") || path.endsWith("/content")) return 3;
@@ -75,7 +79,7 @@ export default function GrowthWorkstreamSwitcher({role}:{role:Role}) {
   const tabs=NAV[role];
   const active=selected(path);
   const base="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:px-3";
-  return <nav aria-label="SitGuru workspaces: switch between events, Gurus, content and reporting"
+  return <nav aria-label="SitGuru workspaces: switch between events, Gurus, content, social and growth intelligence"
     className="relative mb-3 flex w-full min-w-0 max-w-full items-center gap-2 overflow-hidden rounded-xl border border-emerald-100 bg-white px-2 py-2 shadow-sm sm:px-3">
     <span className="hidden shrink-0 text-[10px] font-black uppercase tracking-wide text-emerald-800 lg:inline">
       Quick Switch
