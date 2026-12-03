@@ -1,3 +1,4 @@
+import { packFollowUpCalendarEvents } from "@/lib/pack-followups/calendar";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import DeskCalendar from "@/components/portal/DeskCalendar";
 import { internshipActorKind } from "@/lib/internship/manager-access";
@@ -16,5 +17,6 @@ export default async function ManagerCalendarPage() {
     actorKind: kind === "supervisor" ? "supervisor" : "manager",
   });
 
-  return <DeskCalendar audience="manager" events={desk.schedule} />;
+  const followUps=await packFollowUpCalendarEvents({actorId:access.actor.id,audience:"manager"});
+  return <DeskCalendar audience="manager" events={[...desk.schedule,...followUps]} />;
 }
