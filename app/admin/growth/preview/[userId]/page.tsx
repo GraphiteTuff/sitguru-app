@@ -62,9 +62,10 @@ export default async function GrowthManagerPreviewPage({
         detail="Live authorized data. Preview is read-only; payment approvals open the separate authorized Admin workspace."
       >
         {payroll ? <PaidInternPayrollPanel data={payroll} adminView /> : null}
-        {dash ? <div className="pointer-events-none select-none opacity-95">
+        {dash ? <div>
           <MyTimePanel
-            data={dash}
+            data={{...dash,engagement:{...dash.engagement,notes:""},payments:dash.payments.map(p=>({...p,notes:"",externalReference:""}))}}
+            readOnly
             initiatives={initiatives.map((item) => ({
               id: item.id,
               name: item.name,
