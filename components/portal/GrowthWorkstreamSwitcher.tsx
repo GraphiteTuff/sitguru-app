@@ -29,14 +29,14 @@ const NAV = {
     ["Event Match", "/admin/growth/event-match", CalendarDays],
     ["Content Studio", "/admin/growth/content", Megaphone],
     ["Social Intelligence", "/admin/growth/social-intelligence", BarChart3],
-    ["Growth Intelligence", "/admin/growth/registration-intelligence", TrendingUp],
+    ["Growth Intelligence", "/admin/market-growth", TrendingUp],
   ],
 } as const;
 
 function inWorkstream(path: string, role: Role): boolean {
   if (role === "admin")
     return path === "/admin/growth" || path.startsWith("/admin/growth/") ||
-      path === "/admin/sales-marketing/content";
+      path === "/admin/sales-marketing/content" || path === "/admin/market-growth";
   if (role === "manager")
     return path.startsWith("/manager/community-studio") ||
       path === "/manager/campaigns-content" || path === "/manager/metrics" ||
@@ -46,7 +46,7 @@ function inWorkstream(path: string, role: Role): boolean {
 }
 
 function selected(path: string): number {
-  if (path === "/manager/growth-intelligence" || path === "/admin/growth/registration-intelligence") return 5;
+  if (path === "/manager/growth-intelligence" || path === "/admin/growth/registration-intelligence" || path === "/admin/market-growth") return 5;
   if (path.endsWith("/guru-match")) return 1;
   if (path.endsWith("/event-match")) return 2;
   if (path.includes("/campaigns-content") || path.endsWith("/content")) return 3;
