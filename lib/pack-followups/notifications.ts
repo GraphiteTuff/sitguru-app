@@ -35,7 +35,7 @@ export async function dispatchPackReminderBatch(){
  const now=new Date();
  const {data,error}=await db.from("pack_followups")
  .select("id,title,member_name,due_at,reminder_at,assigned_user_id,status")
- .in("status",["open","in_progress"]).lte("reminder_at",now.toISOString())
+ .in("status",["open","in_progress"]).gte("due_at",now.toISOString()).lte("reminder_at",now.toISOString())
  .order("reminder_at",{ascending:true}).limit(150);
  if(error)throw new Error("Unable to read Pack reminder queue.");
  let delivered=0,failed=0;
