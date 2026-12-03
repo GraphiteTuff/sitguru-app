@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PersonFace, { InternName } from "@/components/portal/PersonFace";
 import { Clock3, Wallet, Users, CalendarDays } from "lucide-react";
 import { GrowthCard } from "@/components/admin/growth/GrowthPageFrame";
 import { formatHours, formatUsdFromCents } from "@/lib/staff-time/money";
@@ -9,7 +10,7 @@ import type { StaffPaymentQueueItem } from "@/lib/staff-time/queries";
 
 const desk = "/admin/hr/people/payments";
 const readyStatuses = new Set(["approved","ready_for_payment","processing"]);
-export default function TeamHoursTracking({team,items,person}: {team:PaidTeamTracking;items:StaffPaymentQueueItem[];person:string}) {
+export default function TeamHoursTracking({team,items,person,avatars = {}}: {team:PaidTeamTracking;items:StaffPaymentQueueItem[];person:string;avatars?:Record<string,string>}) {
   const names = new Map(team.map(p=>[p.engagement.userId,p.engagement.displayName]));
   for(const item of items) names.set(item.engagement.userId,item.engagement.displayName);
   const visible = team.filter(p=>!person||p.engagement.userId===person);
@@ -53,7 +54,7 @@ export default function TeamHoursTracking({team,items,person}: {team:PaidTeamTra
           const paid=ledger.filter(item=>item.period.status==="paid"&&item.payment?.status==="paid");
           return <article key={e.id} className="rounded-2xl border border-slate-200 p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div><p className="text-lg font-black text-[#0F2744]">{e.displayName}</p><p className="text-xs font-semibold text-slate-600">{e.title} · {member.isIntern?"Paid internship":"Staff engagement"} · {member.rateCents==null?"Rate not set":formatUsdFromCents(member.rateCents)+"/hr"} · {e.cadence}</p></div>
+              <div className="flex min-w-0 items-center gap-3"><PersonFace name={e.displayName} src={avatars[e.userId]} size="lg" /><div className="min-w-0"><p className="text-lg font-black text-[#0F2744]">{e.displayName}</p><p className="text-xs font-semibold text-slate-600">{e.title} · {member.isIntern?"Paid internship":"Staff engagement"} · {member.rateCents==null?"Rate not set":formatUsdFromCents(member.rateCents)+"/hr"} · {e.cadence}</p></div></div>
               <span className={"rounded-full px-3 py-1 text-xs font-bold "+(e.classification==="contractor"?"bg-emerald-50 text-emerald-900":"bg-amber-50 text-amber-900")}>{e.classification==="contractor"?"Contractor":e.classification==="pending_review"?"Classification review required":e.classification.replaceAll("_"," ")}</span>
             </div>
             {e.classification!=="contractor"?<p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">Worker classification must be confirmed before contractor payment submission. <Link className="underline" href={"/admin/hr/onboarding?person="+encodeURIComponent(e.userId)}>Review HR setup</Link></p>:null}
@@ -76,7 +77,7 @@ export default function TeamHoursTracking({team,items,person}: {team:PaidTeamTra
         })}
         {!active.length?<p className="text-sm font-semibold text-slate-500">No recorded draft or ledger activity for this selection.</p>:null}
       </div>
-      {visible.filter(p=>!active.includes(p)).length?<details className="mt-3 rounded-xl bg-slate-50 p-3"><summary className="cursor-pointer text-sm font-bold text-slate-600">Other registered engagements with no recorded payment activity ({visible.filter(p=>!active.includes(p)).length})</summary><ul className="mt-2 space-y-1 text-sm text-slate-600">{visible.filter(p=>!active.includes(p)).map(p=><li key={p.engagement.id}>{p.engagement.displayName} · {p.engagement.title}</li>)}</ul></details>:null}
+      {visible.filter(p=>!active.includes(p)).length?<details className="mt-3 rounded-xl bg-slate-50 p-3"><summary className="cursor-pointer text-sm font-bold text-slate-600">Other registered engagements with no recorded payment activity ({visible.filter(p=>!active.includes(p)).length})</summary><ul className="mt-2 space-y-1 text-sm text-slate-600">{visible.filter(p=>!active.includes(p)).map(p=><li key={p.engagement.id} className="flex flex-wrap items-center gap-2"><InternName name={p.engagement.displayName} src={avatars[p.engagement.userId]} /> <span>· {p.engagement.title}</span></li>)}</ul></details>:null}
     </GrowthCard>
   </>;
 }
