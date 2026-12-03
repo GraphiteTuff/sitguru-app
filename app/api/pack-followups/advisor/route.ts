@@ -59,12 +59,14 @@ export async function POST(req:NextRequest){
   if(error)throw new Error("Could not load follow-ups.");
   const tasks=(data??[]) as Task[];
   const relevant=tasks.filter(t=>taskDayKey(t.due_at)>=range.start&&taskDayKey(t.due_at)<=range.end);
-  const overdue=tasks.filter(t=>taskDayKey(t.due_at)<range.start&&!["done","cancelled"].includes(t.status)).length;
-  const assigneeIds=[...new Set(relevant.map(t=>t.assigned_user_id))];
+  const overdueTasks=tasks.filter(t=>taskDayKey(t.due_at)<range.start&&!["done","cancelled"].includes(t.status));
+  const overdue=overdueTasks.length;
+  const assigneeIds=[...new Set([...relevant,...overdueTasks].map(t=>t.assigned_user_id))];
   const {data:people}=assigneeIds.length?await db.from("profiles").select("user_id,full_name,email").in("user_id",assigneeIds):{data:[]};
   const names=new Map((people??[]).map(p=>[p.user_id,p.full_name||p.email||"Team member"]));
   const items:OverviewRow[]=relevant.map(t=>({id:t.id,name:t.member_name,due:taskDayKey(t.due_at),status:t.status,kind:t.title,assignedTo:t.assigned_user_id===me.id?"You":names.get(t.assigned_user_id)||"Team member",escalated:t.escalation_status==="open",priority:t.escalation_priority}));
-  const fallback=helpText(items,range,question,overdue);
+  const overdueDetails=/\\boverdue\\b/i.test(question)&&overdueTasks.length?"\\n\\nOverdue saved tasks:\\n"+overdueTasks.slice(0,25).map(t=>`${formatDay(taskDayKey(t.due_at))}: ${t.member_name} — ${t.title} (${t.assigned_user_id===me.id?"You":names.get(t.assigned_user_id)||"Team member"})`).join("\\n"):"";
+  const fallback=helpText(items,range,question,overdue)+overdueDetails;
   const facts={start:range.start,end:range.end,timezone:"America/New_York",total:relevant.length,open:relevant.filter(t=>!["done","cancelled"].includes(t.status)).length,overdue,escalated:relevant.filter(t=>t.escalation_status==="open").length};
   let advice="";
   let mode:"ai"|"rule-based"="rule-based";
