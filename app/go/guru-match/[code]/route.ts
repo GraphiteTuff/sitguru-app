@@ -1,3 +1,4 @@
+import {isDeliveryChannel,deliveryEventSource} from "@/lib/social-cards/delivery";
 import { NextRequest,NextResponse } from "next/server";
 import { findApprovedShare,logPublicShareEvent } from "@/lib/guru-match/service";
 
@@ -7,10 +8,12 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{code:str
   const share=await findApprovedShare(code);
   if(!share)return NextResponse.redirect(new URL("/find-care","https://www.sitguru.com"),307);
   const inquiry=request.nextUrl.searchParams.get("intent")==="inquiry";
+  const requestedChannel=request.nextUrl.searchParams.get("via")||"";
+  const channel=isDeliveryChannel(requestedChannel)||requestedChannel==="qr"||requestedChannel==="other"?requestedChannel:share.channel;
   const agent=request.headers.get("user-agent")||"";
   const crawler=/bot|crawler|spider|facebookexternalhit|facebot|whatsapp|discord|pinterest|linkedin|slack|telegram|preview|curl|wget/i.test(agent);
   const prefetch=Boolean(request.headers.get("next-router-prefetch")||request.headers.get("purpose")==="prefetch");
-  if(!crawler&&!prefetch)await logPublicShareEvent(share.id,inquiry?"inquiry_click":"profile_click",share.channel);
+  if(!crawler&&!prefetch)await logPublicShareEvent(share.id,inquiry?"inquiry_click":"profile_click",deliveryEventSource(channel));
   const community=share.promotionType==="community";
   const destination=community
     ?new URL("/find-care","https://www.sitguru.com")
@@ -19,8 +22,8 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{code:str
     destination.searchParams.set("city",share.city);
     destination.searchParams.set("state",share.state);
   }
-  destination.searchParams.set("utm_source",share.channel);
-  destination.searchParams.set("utm_medium","social");
+  destination.searchParams.set("utm_source",channel);
+  destination.searchParams.set("utm_medium",channel==="email"?"email":channel==="sms"?"sms":channel==="qr"?"qr":"social");
   destination.searchParams.set("utm_campaign","guru-match-share");
   destination.searchParams.set("utm_content",share.code);
   if(inquiry&&!community)destination.searchParams.set("sitguru_intent","booking");

@@ -1,3 +1,4 @@
+import {isDeliveryChannel,deliveryEventSource} from "@/lib/social-cards/delivery";
 import SocialCardActions from "@/components/social/SocialCardActions";
 import { publicSocialMetadata, socialCardPath, SOCIAL_SITE } from "@/lib/social-cards/metadata";
 import { getGuruMatchSocialCard } from "@/lib/social-cards/guru-match";
@@ -12,7 +13,6 @@ export const dynamic="force-dynamic";
 export async function generateMetadata({params}:{params:Promise<{code:string}>}) {
   return publicSocialMetadata(await getGuruMatchSocialCard((await params).code));
 }
-const channels=new Set(["facebook","instagram","tiktok","x","other","qr"]);
 export default async function SharedGuruLanding({
   params,searchParams,
 }:{params:Promise<{code:string}>;
@@ -21,14 +21,14 @@ export default async function SharedGuruLanding({
   const share=await findApprovedShare(code);
   if(!share)notFound();
   const search=await searchParams;
-  const via=(channels.has(search.via||"")?search.via:"other") as
-    "facebook"|"instagram"|"tiktok"|"x"|"other"|"qr";
+  const rawVia=search.via||"other";
+  const via=isDeliveryChannel(rawVia)||rawVia==="qr"?rawVia:"other";
   // Social preview crawlers and speculative prefetches are not human clicks.
   const requestHeaders=await headers();
   const agent=requestHeaders.get("user-agent")||"";
   const crawler=/bot|crawler|spider|facebookexternalhit|facebot|whatsapp|discord|pinterest|linkedin|slack|telegram|preview|embed|curl|wget/i.test(agent);
   const prefetch=Boolean(requestHeaders.get("next-router-prefetch")||requestHeaders.get("purpose")==="prefetch");
-  if(!crawler&&!prefetch)await logPublicShareEvent(share.id,via==="qr"?"qr_open":"link_open",via);
+  if(!crawler&&!prefetch)await logPublicShareEvent(share.id,via==="qr"?"qr_open":"link_open",deliveryEventSource(via));
   const community=share.promotionType==="community";
   const firstName=community?"":share.guru.firstName;
   const label=share.service_key==="custom_care"?"Pet care":GURU_MATCH_SERVICES.find(s=>s.key===share.service_key)?.label||"Pet care";
@@ -79,11 +79,11 @@ export default async function SharedGuruLanding({
               </div>
             )}
           </div>
-          <Link prefetch={false} href={`/go/guru-match/${share.code}?intent=profile`}
+          <Link prefetch={false} href={`/go/guru-match/${share.code}?intent=profile&via=${encodeURIComponent(via)}`}
             className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-3 font-black !text-white hover:bg-[#1D4ED8]">
             {community?"Find local pet care":`View ${firstName}’s profile`} <ArrowRight size={18}/>
           </Link>
-          {!community&&<Link prefetch={false} href={`/go/guru-match/${share.code}?intent=inquiry`}
+          {!community&&<Link prefetch={false} href={`/go/guru-match/${share.code}?intent=inquiry&via=${encodeURIComponent(via)}`}
             className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D1EADD] bg-[#F0FDF4] px-4 py-3 font-black text-[#0D5C3A] hover:bg-[#DCFCE7]">
             <HeartHandshake size={18}/> Explore booking with {firstName}
           </Link>}
@@ -102,7 +102,7 @@ export default async function SharedGuruLanding({
             </div>
             <p className="text-xs font-semibold text-[#326B58]">Share this QR code or scan it from another device.</p>
           </div>
-          <SocialCardActions title={community?"Find pet care with SitGuru":"Meet "+share.guru.name+" on SitGuru"} url={SOCIAL_SITE+"/s/g/"+encodeURIComponent(share.code)+"?via="+via} imageHref={socialCardPath("guru-match",share.code,"portrait")} includeLink />
+          <SocialCardActions title={community?"Find pet care with SitGuru":"Meet "+share.guru.name+" on SitGuru"} url={SOCIAL_SITE+"/s/g/"+encodeURIComponent(share.code)+"?via="+via} imageHref={socialCardPath("guru-match",share.code,"portrait")} location={[share.city,share.state].filter(Boolean).join(", ")} experienceYears={community?null:share.guru.experienceYears} includeLink />
           <p className="text-center text-sm font-bold text-[#0D5C3A]">Trusted Pet Care. Simplified.</p>
         </div>
       </div>
