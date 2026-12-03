@@ -2,7 +2,8 @@ import { countRegistrations,emptyRegistrationCounts,REGISTRATION_TYPES,type Regi
 
 export type CampusChartCard={id:string;campus:string;intern:string;avatar:string;status:string;visits:number|null;scans:number|null;reportedPetParents:number|null;reportedGuruApplications:number|null;reportedBookings:number|null;milestones:number|null;milestoneTotal:number|null};
 export type OutreachActivity={views:number|null;clicks:number|null;visits:number|null;scans:number|null;leads:number|null;signupEvents:number|null;bookingEvents:number|null;linkedSignupEvents:number|null;linkedBookingEvents:number|null;visitorToSignupRate:number|null;signupToBookingRate:number|null};
-export type GrowthChartExtras={campus:CampusChartCard[];campusIssues:string[];activity:OutreachActivity;campaigns:{slug:string;name:string;target:string}[];issues:string[]};
+export type SavedGrowthGoal={id:string;label:string;metric:string;target:number;start:string;end:string;scope:string;companyWide:boolean};
+export type GrowthChartExtras={goals:SavedGrowthGoal[];campus:CampusChartCard[];campusIssues:string[];activity:OutreachActivity;campaigns:{slug:string;name:string;target:string}[];issues:string[]};
 export const SOURCE_SERIES=[
  {label:"Campus outreach",color:"#a78bfa"},
  {label:"Facebook",color:"#60a5fa"},
@@ -42,4 +43,19 @@ export function summarizeOutreachEvents(rows:Record<string,unknown>[],available:
 export function enrollmentSummary(rows:Registration[]){
  const counts=countRegistrations(rows);
  return {total:rows.length,counts,attributed:rows.filter(r=>r.source!=="Unknown / untracked").length,campaignLinked:rows.filter(r=>Boolean(r.campaign)).length};
+}
+
+/** A saved goal is compared only with the same covered time interval.
+ * Individual/campaign targets are not compared with company-wide actuals. */
+export function savedGoalProgress(goal:SavedGrowthGoal,snapshot:{window:{start:string;end:string};current:Registration[];issues:string[]}){
+ const start=Date.parse(goal.start),end=Date.parse(goal.end);
+ if(!goal.companyWide||!Number.isFinite(start)||!Number.isFinite(end)||start>=end||start<Date.parse(snapshot.window.start)||end>Date.parse(snapshot.window.end))return null;
+ const mapping:Record<string,Registration["type"]>={guru_registrations:"guru",pet_parent_registrations:"pet_parent",ambassador_registrations:"ambassador",partner_registrations:"partner"};
+ const role=mapping[goal.metric];
+ if(!role&&goal.metric!=="campaign_signups")return null;
+ const tables=role==="guru"?["gurus"]:role==="pet_parent"?["profiles","user_roles"]:role==="ambassador"?["ambassadors"]:role==="partner"?["partners"]:["gurus","profiles","user_roles","ambassadors","partners","growth_campaign_events"];
+ if(snapshot.issues.some(issue=>tables.some(table=>issue.startsWith(table+" "))))return null;
+ const records=snapshot.current.filter(r=>Date.parse(r.createdAt)>=start&&Date.parse(r.createdAt)<end);
+ const actual=role?records.filter(r=>r.type===role).length:records.filter(r=>Boolean(r.campaign)).length;
+ return {actual,percent:goal.target>0?actual/goal.target*100:0};
 }
