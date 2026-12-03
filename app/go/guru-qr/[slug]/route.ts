@@ -3,7 +3,7 @@ import {getGuruPublicQrIdentity} from "@/app/guru/[slug]/_profile-page";
 import {resolveRequestUser} from "@/lib/supabase/request-auth";
 import {publisherClaimCookie} from "@/lib/affiliates/signup-attribution";
 import {ensureGuruQrReferral,recordGuruQrScan} from "@/lib/referrals/guru-qr";
-import {guruQrCookieValues,GURU_QR_SITE,GURU_QR_SOURCE,GURU_QR_CAMPAIGN,REFERRAL_COOKIE_MAX_AGE,skipGuruQrTraffic} from "@/lib/referrals/guru-qr-contract";
+import {guruQrCookieValues,GURU_QR_SITE,REFERRAL_COOKIE_MAX_AGE,skipGuruQrTraffic} from "@/lib/referrals/guru-qr-contract";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";

@@ -1,3 +1,4 @@
+import {GURU_QR_CODE_PATTERN,GURU_QR_SOURCE} from "@/lib/referrals/guru-qr-contract";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
@@ -961,6 +962,17 @@ async function resolveReferralCode(
     (left, right) => left.priority - right.priority,
   )[0];
 
+  // QR codes have their own active registry entry and canonical owner mapping.
+  // A stale saved code must never bypass an archived or disabled registry record.
+  if(GURU_QR_CODE_PATTERN.test(submittedCode)){
+    const {data:registry,error}=await supabaseAdmin.from("referral_codes")
+      .select("id,status,source,owner_type,owner_user_id").eq("code",submittedCode).maybeSingle();
+    if(error||!registry||registry.status!=="active"||registry.source!==GURU_QR_SOURCE||
+       registry.owner_type!=="guru"||registry.owner_user_id!==owner.ownerUserId||
+       registry.id!==owner.referralCodeId||!owner.canonicalCodeId){
+      return {status:"not_found",submittedCode,owner:null,warning:"This QR referral is not active. Your SitGuru account can still be created."};
+    }
+  }
   return {
     status: "resolved",
     submittedCode,
@@ -1517,6 +1529,8 @@ async function writeGuruCompatibility({
   tracking: ReturnType<typeof getTrackingValues>;
 }) {
   if (owner.ownerType !== "guru") return false;
+  // Pet Parent QR signups belong to the canonical acquisition ledger, not the Guru recruiting payout pipeline.
+  if(GURU_QR_CODE_PATTERN.test(owner.code)&&intent!=="guru"&&intent!=="both")return false;
 
   const existing = await safeExistingRow({
     table: "guru_referrals",
@@ -1690,6 +1704,19 @@ async function recordReferralAttribution({
   }
 
   const owner = resolution.owner;
+
+  if(GURU_QR_CODE_PATTERN.test(owner.code)){
+    const {data:prior,error}=await supabaseAdmin.from("pawperks_referral_relationships")
+      .select("canonical_code_id").eq("referred_user_id",userId).maybeSingle();
+    if(error|| (prior&&prior.canonical_code_id!==owner.canonicalCodeId)){
+      return {
+        submittedCode:resolution.submittedCode,applied:false,status:"conflict",ownerType:owner.ownerType,
+        source:tracking.source,platform:tracking.platform,medium:tracking.medium,campaign:tracking.campaign,
+        warning:"An existing referral or unavailable verification prevented a new QR referral from being applied.",
+        writes:emptyWrites,
+      };
+    }
+  }
 
   if (owner.ownerUserId && owner.ownerUserId === userId) {
     return {

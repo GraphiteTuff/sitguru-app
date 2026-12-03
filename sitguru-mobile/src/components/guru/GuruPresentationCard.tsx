@@ -25,12 +25,12 @@ export default function GuruPresentationCard({slug,name,initiallyExpanded=false,
   function retry(){setQrError(false);setAttempt(n=>n+1);}
   function code(size:number){
     return qrError?(
-      <View style={{width:size,gap:10}}>
+      <View style={{width:size,maxWidth:'100%',gap:10}}>
         <Text style={styles.copy}>This QR code is temporarily unavailable.</Text>
         <SitGuruButton label="Retry QR code" onPress={retry} variant="secondary"/>
       </View>
     ):(
-      <Image source={{uri:qrUrl}} style={{width:size,height:size,backgroundColor:'#FFFFFF'}} resizeMode="contain" accessibilityLabel={cta+' — scannable profile QR code'} onError={()=>setQrError(true)}/>
+      <Image source={{uri:qrUrl}} style={{width:size,height:size,maxWidth:'100%',backgroundColor:'#FFFFFF'}} resizeMode="contain" accessibilityLabel={cta+' — scannable profile QR code'} onError={()=>setQrError(true)}/>
     );
   }
   return (

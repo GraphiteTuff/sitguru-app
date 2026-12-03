@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {loadGuruQrBookingOutcomes} from "./guru-qr-outcomes";
+import {GURU_QR_CODE_PATTERN} from "./guru-qr-contract";
 import { getReferralReportingEpoch, resolveReferralPeriod, isReferralActivitySince, type ReferralReportingPeriod } from "@/lib/referrals/reporting-epoch";
 
 type Row = Record<string, unknown>;
@@ -166,7 +167,7 @@ export async function loadReferralGrowthReport(period: ReferralReportingPeriod =
     recent.push({ date: str(date), code: normalized, type: type === "signup" ? "Signup" : "Booking", channel: "verified event" });
   }
   pawEvents.forEach(row => {
-    if (str(row.event_type) === "signup_capture") countOutcome(row.submitted_code, row.referred_user_id || row.referred_email, "signup", row.occurred_at);
+    if (str(row.event_type) === "signup_capture" && !GURU_QR_CODE_PATTERN.test(codeKey(row.submitted_code))) countOutcome(row.submitted_code, row.referred_user_id || row.referred_email, "signup", row.occurred_at);
   });
   relationships.forEach(row => {
     countOutcome(row.referral_code, row.referred_user_id || row.referred_email, "signup", row.signup_at);
@@ -178,6 +179,7 @@ export async function loadReferralGrowthReport(period: ReferralReportingPeriod =
   growth.forEach(row => {
     const code = row.referral_code || row.partner_code || row.ambassador_code;
     const type = str(row.event_type);
+    if(GURU_QR_CODE_PATTERN.test(codeKey(code)))return; // QR conversions use the locked relationship and verified booking, never duplicate growth events.
     if (type === "signup") countOutcome(code, row.user_id, "signup", row.created_at);
     if (type === "booking") countOutcome(code, row.user_id || row.booking_id, "booking", row.created_at);
   });

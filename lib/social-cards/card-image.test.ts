@@ -196,3 +196,14 @@ test("QR referral routing and reports use the existing registry, owner scope, an
  assert.match(bookings,/\.eq\("status","completed"\)/);
  assert.doesNotMatch(bookings,/\.insert\(|\.update\(/);
 });
+
+
+test("QR signup attribution respects disabled codes, locked prior referrals, and Pet Parent reward boundaries",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const provision=await readFile("app/api/auth/provision-signup/route.ts","utf8");
+ const report=await readFile("lib/referrals/growth-report.ts","utf8");
+ assert.match(provision,/registry.status!=="active"/);
+ assert.match(provision,/prior.canonical_code_id!==owner.canonicalCodeId/);
+ assert.match(provision,/GURU_QR_CODE_PATTERN.test\(owner.code\)&&intent!=="guru"&&intent!=="both"/);
+ assert.match(report,/QR conversions use the locked relationship/);
+});

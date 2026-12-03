@@ -7,7 +7,7 @@ import SitGuruButton from '@/components/SitGuruButton';
 import GuruPresentationCard from '@/components/guru/GuruPresentationCard';
 import {sitguruApiFetch} from '@/lib/data/api';
 import {useAuth} from '@/hooks/useAuth';
-type Stats={available:boolean;slug?:string;name?:string;scans?:number;signups?:number;firstBookings?:number;trackingEnabled?:boolean;reason?:string};
+type Stats={available:boolean;slug?:string;name?:string;scans?:number;signups?:number;firstBookings?:number;trackingEnabled?:boolean;reason?:string;error?:string};
 function MyQr(){
  const {user}=useAuth();
  const [data,setData]=useState<Stats|null>(null);
@@ -26,6 +26,7 @@ function MyQr(){
   <Text style={styles.copy}>Show your card to Pet Parents. Their scan opens your profile and tracks referral activity.</Text>
   {data?.available&&data.slug&&data.name?<GuruPresentationCard key={data.slug} slug={data.slug} name={data.name}/>:<Text style={styles.copy}>{error||data?.reason||'Loading your public profile and QR activity…'}</Text>}
   {data?.available?<View style={styles.stats}>{[['Scans',data.scans],['Signups',data.signups],['First bookings',data.firstBookings]].map(([label,value])=><View key={String(label)} style={styles.stat}><Text style={styles.number}>{value??'—'}</Text><Text style={styles.copy}>{label}</Text></View>)}</View>:null}
+  {data?.available&&data.error?<Text style={styles.copy}>{data.error}</Text>:null}
   {data?.trackingEnabled===false?<Text style={styles.copy}>Referral tracking for this code is disabled.</Text>:null}
   <SitGuruButton label="Refresh activity" variant="secondary" onPress={()=>setAttempt(n=>n+1)}/>
   <Text style={styles.copy}>A scan is not an earned reward. Existing referral eligibility rules apply.</Text>

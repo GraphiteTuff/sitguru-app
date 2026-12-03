@@ -19,6 +19,8 @@ export async function GET(request:NextRequest){
   const identity=slug?await getGuruPublicQrIdentity(slug):null;
   if(!identity||identity.ownerUserId!==actor.user.id)return json({available:false,reason:"Your public Guru profile is not ready."});
   const code=guruQrReferralCode(actor.user.id);
+  const presentation={available:true,slug:identity.slug,name:identity.name,code};
+  try{
   const epoch=await getReferralReportingEpoch();
   const row=await supabaseAdmin.from("referral_codes").select("id,status,owner_user_id").eq("code",code).eq("owner_user_id",actor.user.id).maybeSingle();
   if(row.error)throw row.error;
@@ -36,10 +38,14 @@ export async function GET(request:NextRequest){
   const cohort=relationships.data||[];
   const result=await loadGuruQrBookingOutcomes(cohort);
   if(result.warning)throw new Error(result.warning);
-  return json({available:true,slug:identity.slug,name:identity.name,code,startedAt:start,
+  return json({...presentation,startedAt:start,
    scans,signups:cohort.filter(r=>isReferralActivitySince(r.signup_at,start)).length,
    firstBookings:result.outcomes.filter(r=>isReferralActivitySince(r.date,start)).length,
    trackingEnabled:!row.data||row.data.status==="active"});
+  }catch{
+   // A temporary reporting outage must not prevent a Guru displaying their public QR.
+   return json({...presentation,error:"QR referral metrics temporarily unavailable"});
+  }
  }catch{
   return json({error:"QR referral metrics temporarily unavailable"},503);
  }
