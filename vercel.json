@@ -26,6 +26,10 @@
     {
       "path": "/api/cron/pack-followups",
       "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/pack-followups-import",
+      "schedule": "30 13 * * *"
     }
   ]
 }
