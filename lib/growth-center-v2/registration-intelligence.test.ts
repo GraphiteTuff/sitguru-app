@@ -1,3 +1,5 @@
+import { resolvePetParentMemberships } from "../admin/customers/pet-parent-membership";
+import { buildGrowthAdvisorContext } from "./growth-advisor-context";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { registrationWindow, registrationEligible, registrationLocation, normalizeRegistrationSource, registrationMarkets, countRegistrations, filterRegistrations, registrationTrend, registrationMonthlyTrend, registrationMemberDetails, registrationLocationDisplay, registrationAttribution, registrationQualityCounts, applyLockedReferralAttribution, registrationMapPoints, registrationOpportunities, applySignupAttribution, type Registration } from "./registration-intelligence";
@@ -106,4 +108,45 @@ test("self reported acquisition stays distinct and tracked source takes preceden
 test("quality counts do not label shared ZIP groups duplicates",()=>{
  const rows:Registration[]=[{...row,source:"Unknown / untracked",locationQuality:"state_conflict"},{...row,locationQuality:"resolved"}];
  assert.deepEqual(registrationQualityCounts(rows),{untracked:1,missing:0,resolved:1,conflicts:1,review:0,sharedAreaGroups:1});
+});
+
+
+test("verified secondary Pet Parent grants count once at the enrollment date",()=>{
+ const profiles=[
+  {id:"p1",user_id:"u1",role:"guru",signup_role:"guru",created_at:"2026-09-01T12:00:00Z"},
+  {id:"p2",user_id:"u2",role:"customer",signup_role:"customer",created_at:"2026-06-01T12:00:00Z"},
+  {id:"p3",user_id:"u3",role:"guru",created_at:"2026-06-01T12:00:00Z"},
+  {id:"p4",user_id:"u4",role:"customer",is_demo:true,created_at:"2026-06-01T12:00:00Z"},
+  {id:"p5",user_id:"u5",role:"admin",created_at:"2026-06-01T12:00:00Z"},
+ ];
+ const grants=[
+  {user_id:"u1",role:"customer",created_at:"2026-11-10T12:00:00Z"},
+  {user_id:"u1",role:"pet_parent",created_at:"2026-11-12T12:00:00Z"},
+  {user_id:"u2",role:"customer",created_at:"2026-06-03T12:00:00Z"},
+  {user_id:"u4",role:"customer",created_at:"2026-11-15T12:00:00Z"},
+  {user_id:"u5",role:"customer",created_at:"2026-11-15T12:00:00Z"},
+ ];
+ const members=resolvePetParentMemberships(profiles,grants);
+ assert.equal(members.length,2);
+ assert.equal(members[0].created_at,"2026-11-10T12:00:00Z");
+ assert.equal(members[0].profile_created_at,"2026-09-01T12:00:00Z");
+ assert.equal(members[0].membership_basis,"verified_role");
+ assert.equal(members[1].created_at,"2026-06-01T12:00:00Z");
+ assert.equal(members[1].membership_basis,"primary_profile");
+});
+test("advisor context reports lifetime and period separately and excludes individual details",()=>{
+ const w=registrationWindow("week",new Date("2026-12-02T20:00:00Z"));
+ const context=buildGrowthAdvisorContext({
+  window:w,current:[{...row,type:"pet_parent",memberName:"Private Example",photoUrl:"https://example.com/private.jpg"}],prior:[],
+  totalMembership:{guru:10,pet_parent:44,ambassador:3,partner:2},activePartnerCount:2,partnerLeads:[],marketSupply:[],missingBaselineLocations:0,supplyReliable:true,issues:[],capturedAt:"2026-12-02T20:00:00Z",
+ });
+ assert.equal(context.periodEnrollments.pet_parent,1);
+ assert.equal(context.currentEligibleMembership.pet_parent,44);
+ assert.equal(context.activePartners,2);
+ assert.equal(context.periodEnrollments.partner,0);
+ assert.equal(JSON.stringify(context).includes("Private Example"),false);
+ assert.equal(JSON.stringify(context).includes("private.jpg"),false);
+ const unavailable=buildGrowthAdvisorContext({window:w,current:[],prior:[],totalMembership:{guru:0,pet_parent:null,ambassador:0,partner:0},activePartnerCount:0,partnerLeads:[],marketSupply:[],missingBaselineLocations:0,supplyReliable:false,issues:["user_roles unavailable"],capturedAt:"2026-12-02T20:00:00Z"});
+ assert.equal(unavailable.periodEnrollments.pet_parent,null);
+ assert.equal(unavailable.coverageComplete,false);
 });
