@@ -32,17 +32,31 @@ async function staff():Promise<Staff|null>{
  if(admin?.canAccessAdmin)return {id:admin.id,role:"admin"};
  return null;
 }
+type StaffOption={id:string;name:string;role:"admin"|"manager"|"intern"};
+async function staffOptions(me:Staff):Promise<StaffOption[]>{
+ const db=createSupabaseAdminClient();
+ const map=new Map<string,StaffOption>([[me.id,{id:me.id,name:"Me",role:me.role}]]);
+ const {data:interns}=await db.from("internship_interns").select("user_id,full_name,status,manager_user_id").not("user_id","is",null).in("status",["active","approved","onboarded"]).limit(150);
+ for(const item of interns??[]){
+   if(item.user_id)map.set(item.user_id,{id:item.user_id,name:item.full_name||"Team Intern",role:"intern"});
+   if(item.manager_user_id)map.set(item.manager_user_id,{id:item.manager_user_id,name:"Ava / Growth Manager",role:"manager"});
+ }
+ return [...map.values()].sort((a,b)=>a.role.localeCompare(b.role)||a.name.localeCompare(b.name));
+}
 function originOk(request:Request){return request.headers.get("origin")===new URL(request.url).origin;}
 export async function GET(){
  const me=await staff();if(!me)return NextResponse.json({error:"Access denied"},{status:403,headers});
  const {data,error}=await createSupabaseAdminClient().from("pack_followups").select("*").order("due_at",{ascending:true}).limit(300);
- return NextResponse.json(error?{error:"Follow-ups unavailable. Apply the database migration first."}:{tasks:data??[],actor:me},{status:error?503:200,headers});
+ const team=await staffOptions(me);
+ return NextResponse.json(error?{error:"Follow-ups unavailable. Apply the database migration first."}:{tasks:data??[],actor:me,team},{status:error?503:200,headers});
 }
 export async function POST(request:Request){
  if(!originOk(request))return NextResponse.json({error:"Invalid origin"},{status:403,headers});
  const me=await staff();if(!me)return NextResponse.json({error:"Access denied"},{status:403,headers});
  const parsed=taskInput.safeParse(await request.json().catch(()=>null));
  if(!parsed.success)return NextResponse.json({error:"Invalid follow-up fields"},{status:400,headers});
+ const team=await staffOptions(me);
+ if(!team.some(item=>item.id===parsed.data.assigned_user_id))return NextResponse.json({error:"Select a verified staff member."},{status:400,headers});
  if(me.role==="intern"&&parsed.data.assigned_user_id!==me.id)return NextResponse.json({error:"Interns can create their own follow-ups; ask Ava to reassign tasks."},{status:403,headers});
  const {data,error}=await createSupabaseAdminClient().from("pack_followups").insert({...parsed.data,created_by:me.id}).select("*").single();
  return NextResponse.json(error?{error:"Could not save follow-up"}:{task:data},{status:error?500:201,headers});
