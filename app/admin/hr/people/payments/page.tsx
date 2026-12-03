@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { getAdminIdentity } from "@/lib/admin/access";
 import { listContractorPeriods } from "@/lib/staff-time/queries";
 import AdminPaymentQueue from "@/components/staff-time/AdminPaymentQueue";
+import TeamHoursTracking from "@/components/staff-time/TeamHoursTracking";
+import { loadPaidTeamTracking } from "@/lib/staff-time/team-tracking";
 import { GrowthPageFrame, GrowthPrimaryLink } from "@/components/admin/growth/GrowthPageFrame";
 
 export const dynamic = "force-dynamic";
@@ -32,8 +34,7 @@ export default async function AdminPeoplePaymentsPage({
 
   const params = searchParams ? await searchParams : {};
   const person = first(params.person);
-  const items = await listContractorPeriods();
-  const allItems = person ? items.filter(item => item.engagement.userId === person) : items;
+  const [allItems,team] = await Promise.all([listContractorPeriods(person || undefined),loadPaidTeamTracking()]);
 
   const count = (status: string) =>
     allItems.filter((item) => item.period.status === status).length;
@@ -50,8 +51,8 @@ export default async function AdminPeoplePaymentsPage({
       <GrowthPageFrame
         variant="desk"
         kicker="Admin HQ · HR & Financials"
-        title="Contractor Hours & Payments"
-        detail="One place to review every contractor's time submissions, approve or request changes, check ready-to-pay amounts, and record confirmed bank ACH payments. You are reviewing live staff records, not a duplicated timesheet."
+        title="Team Hours & Payments"
+        detail="One central finance workspace for managers and paid interns. Review recorded hours, approve submitted pay periods, track payments due, and reconcile confirmed bank transfers."
         action={
           <div className="flex flex-wrap gap-2">
             <Link
@@ -67,7 +68,8 @@ export default async function AdminPeoplePaymentsPage({
           </div>
         }
       >
-        <section aria-label="Contractor payment status summary" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <TeamHoursTracking team={team} items={allItems} person={person} />
+        <section aria-label="Payment status summary" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "Submitted for review", value: submitted, href: "#approvals", tone: "bg-amber-50 border-amber-200 text-amber-950" },
             { label: "Ready for payment", value: ready, href: "#payment-queue", tone: "bg-blue-50 border-blue-200 text-blue-950" },
@@ -84,9 +86,9 @@ export default async function AdminPeoplePaymentsPage({
 
         {allItems.length === 0 ? (
           <section role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
-            <h2 className="text-lg font-black">No contractor payment periods found</h2>
+            <h2 className="text-lg font-black">No submitted or reviewed payment periods for this selection</h2>
             <p className="mt-2 font-medium">
-              This is not confirmation that hours were never submitted. Only submitted or reviewed periods appear here. Draft hours remain in the relevant staff or intern portal.
+              Draft hours are displayed in Team Hours &amp; Draft Timesheets above. Submitted periods will appear in the approval queue below when the worker confirms them.
             </p>
           </section>
         ) : null}
