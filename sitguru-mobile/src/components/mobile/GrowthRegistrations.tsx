@@ -14,6 +14,7 @@ type Point={key:string;label:string;latitude:number;longitude:number;total:numbe
 type Registration={type:Role;memberName?:string;photoUrl?:string|null;createdAt:string;city:string;state:string;zip:string;source:string;sourceEvidence?:string;locationNote?:string};
 type Snapshot={period:Period;counts:Counts;total:number;totalMembership?:Record<Role,number|null>;activePartnerCount?:number|null;points:Point[];recent:Registration[];quality:{untracked:number;missing:number;resolved:number;conflicts:number;review:number;sharedAreaGroups:number};issues:string[];capturedAt:string};
 // Match the existing Find Care platform guard: react-native-maps has no web implementation.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Native map package must not be loaded on web.
 const maps=Platform.OS==='web'?null:require('react-native-maps');
 const MapView=maps?.default??maps?.MapView;
 const Marker=maps?.Marker;
