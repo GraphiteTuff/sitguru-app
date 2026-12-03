@@ -1,28 +1,36 @@
 import { NextRequest,NextResponse } from "next/server";
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateText } from "ai";
-import { getAdminIdentity } from "@/lib/admin/access";
+import { resolveAdminIdentityForUser } from "@/lib/admin/access";
+import { resolveRequestUser,mobileCorsHeaders,optionsWithMobileCors,isMobileAllowedOrigin } from "@/lib/supabase/request-auth";
 import { canUseGrowthPortal } from "@/lib/admin/growth/access";
 import { getSitGuruAiModel,isSitGuruAiConfigured } from "@/lib/messaging/ai-model";
 import { loadRegistrationIntelligence } from "@/lib/growth-center-v2/load-registration-intelligence";
-import { buildGrowthAdvisorContext,growthAdvisorFallback } from "@/lib/growth-center-v2/growth-advisor-context";
+import { buildGrowthAdvisorContext,growthAdvisorFallback,resolveAdvisorPeriod } from "@/lib/growth-center-v2/growth-advisor-context";
 
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
 export const maxDuration=60;
-function json(body:unknown,status=200){return NextResponse.json(body,{status,headers:{"Cache-Control":"private, no-store"}});}
+export function OPTIONS(req:NextRequest){return optionsWithMobileCors(req);}
+function json(req:NextRequest,body:unknown,status=200){return NextResponse.json(body,{status,headers:{...mobileCorsHeaders(req),"Cache-Control":"private, no-store"}});}
 export async function POST(req:NextRequest){
-  if(req.headers.get("sec-fetch-site")==="cross-site")return json({error:"Cross-site request not allowed."},403);
-  const actor=await getAdminIdentity();
-  if(!actor||!canUseGrowthPortal(actor))return json({error:"Growth Manager or Super Admin access required."},403);
+  const origin=req.headers.get("origin");
+  if(origin&&origin!==req.nextUrl.origin&&!isMobileAllowedOrigin(origin))return json(req,{error:"Origin not allowed."},403);
+  const resolved=await resolveRequestUser(req);
+  if(!resolved)return json(req,{error:"Sign in required."},401);
+  if(!resolved.user.email_confirmed_at)return json(req,{error:"Confirm your email before accessing growth reports."},403);
+  if(resolved.authSource==="cookie"&&req.headers.get("sec-fetch-site")==="cross-site")return json(req,{error:"Cross-site request not allowed."},403);
+  const actor=await resolveAdminIdentityForUser(resolved.user);
+  if(!actor||!canUseGrowthPortal(actor))return json(req,{error:"Growth Manager or Super Admin access required."},403);
   const body=await req.json().catch(()=>null);
   const question=typeof body?.question==="string"?body.question.trim():"";
-  if(!question||question.length>600)return json({error:"Enter a growth question of up to 600 characters."},400);
-  const period=typeof body?.period==="string"?body.period:"week";
+  if(!question||question.length>600)return json(req,{error:"Enter a growth question of up to 600 characters."},400);
+  const period=resolveAdvisorPeriod(question,typeof body?.period==="string"?body.period:"week");
   try{
     const snapshot=await loadRegistrationIntelligence(period);
     const context=buildGrowthAdvisorContext(snapshot);
-    const fallback=()=>json({answer:growthAdvisorFallback(context),mode:"rule-based",capturedAt:context.capturedAt});
+    const facts={period:context.period,start:context.start,end:context.end,enrollments:context.periodEnrollments,membership:context.currentEligibleMembership,activePartners:context.activePartners,coverageComplete:context.coverageComplete};
+    const fallback=()=>json(req,{answer:growthAdvisorFallback(context),mode:"rule-based",capturedAt:context.capturedAt,facts});
     if(!isSitGuruAiConfigured())return fallback();
     try{
       const result=await generateText({
@@ -32,7 +40,7 @@ export async function POST(req:NextRequest){
         temperature:0.2,maxTokens:800,
       });
       if(!result.text.trim())return fallback();
-      return json({answer:result.text,mode:"ai",capturedAt:context.capturedAt});
+      return json(req,{answer:result.text,mode:"ai",capturedAt:context.capturedAt,facts});
     }catch{return fallback();}
-  }catch{return json({error:"Growth reporting is temporarily unavailable."},503);}
+  }catch{return json(req,{error:"Growth reporting is temporarily unavailable."},503);}
 }
