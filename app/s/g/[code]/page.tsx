@@ -89,7 +89,7 @@ export default async function SharedGuruLanding({
           </Link>}
           <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border border-[#D1EADD] bg-[#F0FDF4] p-4 text-center sm:p-5">
             <p className="text-sm font-black text-[#0F2744]">
-              {community?"Scan to explore local pet care":`Scan to meet ${firstName} on SitGuru`}
+              {community?"Scan to explore local pet care":`Scan to Meet ${firstName} Today!`}
             </p>
             <div className="rounded-2xl border border-[#D1EADD] bg-white p-3 shadow-sm">
               <img

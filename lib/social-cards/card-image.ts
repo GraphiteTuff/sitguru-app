@@ -32,11 +32,11 @@ export function allCardServices(card:PublicSocialCard):string[]{
 function serviceSlots(services:string[],portrait:boolean):ServiceSlot[]{
   if(!services.length)return [];
   const count=services.length;
-  const columns=portrait?(count>12?2:1):(count>8?3:count>1?2:1);
+  const columns=portrait?(count>8?2:1):(count>8?3:count>1?2:1);
   const rows=Math.ceil(count/columns);
   const area=portrait?{x:636,y:472,w:394,h:331}:{x:385,y:236,w:777,h:166};
   const gap=portrait?Math.min(10,Math.max(3,Math.floor(30/rows))):5;
-  const h=Math.min(portrait?79:52,Math.floor((area.h-gap*(rows-1))/rows));
+  const h=Math.max(10,Math.min(portrait?88:52,Math.floor((area.h-gap*(rows-1))/rows)));
   const w=Math.floor((area.w-gap*(columns-1))/columns);
   const y=area.y+Math.max(0,Math.floor((area.h-(rows*h+(rows-1)*gap))/2));
   return services.map((value,i)=>({value,x:area.x+Math.floor(i/rows)*(w+gap),y:y+(i%rows)*(h+gap),w,h,iconSize:Math.max(10,Math.min(portrait?40:26,h-8))}));
@@ -162,7 +162,7 @@ export async function renderPublicSocialCard(card:PublicSocialCard,format:Social
   if(photo)try{
     const image=await removeBlackPadding(photo);
     // Preserve the original photo aspect ratio; use a soft, blurred copy only as the backdrop.
-    const backdrop=await sharp(image).resize(frame.w,frame.h,{fit:"cover"}).blur(24).modulate({brightness:.8,saturation:.75}).png().toBuffer();
+    const backdrop=isGuru||card.community?await sharp(image).resize(frame.w,frame.h,{fit:"cover"}).blur(24).modulate({brightness:.8,saturation:.75}).png().toBuffer():await sharp({create:{width:frame.w,height:frame.h,channels:3,background:cream}}).png().toBuffer();
     const foreground=await sharp(image).resize(frame.w,frame.h,{fit:"inside"}).png().toBuffer();
     const m=await sharp(foreground).metadata();
     const joined=await sharp(backdrop).composite([{input:foreground,left:Math.floor((frame.w-(m.width||frame.w))/2),top:Math.floor((frame.h-(m.height||frame.h))/2)}]).png().toBuffer();

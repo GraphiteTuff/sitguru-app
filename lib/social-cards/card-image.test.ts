@@ -8,11 +8,11 @@ test("large branded preview replaces icon and uses safe public URLs",()=>{
  const meta=publicSocialMetadata(card),image=Array.isArray(meta.openGraph?.images)?meta.openGraph.images[0]:null;
  assert.ok(image&&typeof image==="object"&&"width" in image);
  assert.equal(image.width,1200);assert.equal(image.height,630);
- assert.equal(String(image.url),"https://www.sitguru.com/api/social-card/guru/alex-rivera-12345678/landscape?v=friendly-20261203");
+ assert.equal(String(image.url),"https://www.sitguru.com/api/social-card/guru/alex-rivera-12345678/landscape?v=friendly-20261203-v2");
  assert.equal(meta.twitter?.card,"summary_large_image");
  assert.deepEqual(publicSocialMetadata(null),{});
  assert.equal(socialCardPath("guru","../private"),"");
- assert.equal(guruCardPathFromUrl(card.pageUrl),"/api/social-card/guru/alex-rivera-12345678/portrait");
+ assert.equal(guruCardPathFromUrl(card.pageUrl),"/api/social-card/guru/alex-rivera-12345678/portrait?v=friendly-20261203-v2");
 });
 test("both complete card formats render with and without a photo",async()=>{
  const photo=await sharp({create:{width:120,height:240,channels:3,background:"#B96545"}}).png().toBuffer();
@@ -39,6 +39,7 @@ test("every service from a public profile has a visible text layer in both card 
 
 test("every real Guru uses a personalized first-name CTA, not a hard-coded name",()=>{
   assert.equal(guruMeetCta("Kara"),"Scan to Meet Kara Today!");
+  assert.equal(guruMeetCta("kara"),"Scan to Meet Kara Today!");
   assert.equal(guruMeetCta("Nyaisha C."),"Scan to Meet Nyaisha Today!");
   assert.equal(personalizedCardCta({...card,name:"Kara"}),"Scan to Meet Kara Today!");
   assert.equal(personalizedCardCta({...card,kind:"guru-match",name:"Nyaisha C."}),"Scan to Meet Nyaisha Today!");
@@ -62,4 +63,15 @@ test("shared Guru Match hero is isolated from global portal header overrides",as
   assert.match(css,/\[data-guru-match-hero="true"\]\s*\{\s*background:\s*linear-gradient[^;]+!important/);
   assert.match(css,/\[data-guru-match-hero="true"\] h1\s*\{\s*color: #ffffff !important/);
   assert.match(css,/\[data-guru-match-hero="true"\] summary\s*\{\s*color: #e5f7f0 !important/);
+});
+
+test("poster version is shared by preview, download and delivery routes",async()=>{
+  const {readFile}=await import("node:fs/promises");
+  const service=await readFile("lib/guru-match/service.ts","utf8");
+  const share=await readFile("components/guru/GuruProfileShare.tsx","utf8");
+  const actions=await readFile("components/social/SocialCardActions.tsx","utf8");
+  assert.match(service,/guruMatchCardImage=.*SOCIAL_CARD_VERSION/);
+  assert.match(share,/<img src=\{cardHref\}/);
+  assert.match(actions,/CardDeliveryActions imageHref=\{imageHref\}/);
+  assert.match(actions,/src=\{imageHref\+/);
 });

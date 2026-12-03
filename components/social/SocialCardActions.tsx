@@ -1,8 +1,10 @@
 "use client";
 import { useRef,useState } from "react";
 import CardDeliveryActions from "./CardDeliveryActions";
-export default function SocialCardActions({imageHref,url,title,includeLink=false,location,services,experienceYears}:{imageHref:string;url:string;title:string;includeLink?:boolean;location?:string;services?:string[];experienceYears?:number|null}){
+export default function SocialCardActions({imageHref,url,title,includeLink=false,location,services,experienceYears,showPreview=true}:{imageHref:string;url:string;title:string;includeLink?:boolean;location?:string;services?:string[];experienceYears?:number|null;showPreview?:boolean}){
   const [note,setNote]=useState("");
+  const [failedPreview,setFailedPreview]=useState("");
+  const [retry,setRetry]=useState(0);
   const fileRef=useRef<{href:string;file:File}|null>(null);
   const pending=useRef<Promise<File|null>|null>(null);
   const button="inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-200 px-4 text-center text-sm font-bold text-[#0D5C3A] hover:bg-emerald-50";
@@ -31,7 +33,11 @@ export default function SocialCardActions({imageHref,url,title,includeLink=false
     catch(error){if(!(error instanceof DOMException&&error.name==="AbortError"))setNote("Copy the public link from your address bar.");}
   }
   if(!imageHref)return null;
-  return <div className="mt-3 flex flex-col gap-2"><div className="flex flex-wrap gap-2">
+  return <div className="mt-3 flex flex-col gap-2">
+    {showPreview?<div className="rounded-2xl border border-emerald-100 bg-[#f3f8ea] p-3">
+      {failedPreview===imageHref?<p role="status" className="text-sm text-slate-700">The promotional poster could not load. <button type="button" onClick={()=>{setFailedPreview("");setRetry(n=>n+1);}} className="font-bold underline">Retry poster</button></p>:<img src={imageHref+(imageHref.includes("?")?"&":"?")+"preview="+retry} width={1080} height={1350} loading="lazy" decoding="async" alt={title+" — full branded promotional poster and scannable QR code"} onError={()=>setFailedPreview(imageHref)} className="mx-auto block h-auto w-full max-w-[480px] rounded-xl shadow-sm"/>}
+    </div>:null}
+    <div className="flex flex-wrap gap-2">
     <button type="button" onPointerEnter={()=>void prepare()} onFocus={()=>void prepare()} onTouchStart={()=>void prepare()} onClick={()=>void shareImage()} className="min-h-12 rounded-xl bg-[#0D5C3A] px-4 text-sm font-black !text-white">Share full card</button>
     <a href={imageHref} download="sitguru-social-card.png" className={button}>Download full card</a>
     {includeLink?<button type="button" onClick={()=>void shareLink()} className={button}>Share link</button>:null}
