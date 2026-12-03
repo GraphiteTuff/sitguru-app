@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isLongProfileText, profileTextAreaRows } from "@/lib/customer/profile-text";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -145,12 +146,14 @@ async function loadPetsForUser(userId: string): Promise<CanonicalPet[]> {
 function Field({
   label,
   children,
+  wide = false,
 }: {
   label: string;
   children: React.ReactNode;
+  wide?: boolean;
 }) {
   return (
-    <label className="block">
+    <label className={"block min-w-0 "+(wide?"md:col-span-full":"")}>
       <span className="mb-1.5 block text-sm font-bold text-slate-700">
         {label}
       </span>
@@ -161,6 +164,11 @@ function Field({
 
 const inputClass =
   "w-full min-h-[48px] rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 outline-none focus:border-emerald-500";
+
+function ProfileNotesTextarea({value,rows=3,className="",...props}:React.ComponentProps<"textarea">){
+  return <textarea {...props} value={value} rows={profileTextAreaRows(typeof value==="string"?value:"",rows)}
+    className={className.replace("font-semibold","font-normal")+" min-h-28 resize-y leading-7 [overflow-wrap:anywhere]"} />;
+}
 
 export default function MultiPetProfileCenter({ parent, onPetsChange }: Props) {
   const [pets, setPets] = useState<CanonicalPet[]>([]);
@@ -633,8 +641,8 @@ export default function MultiPetProfileCenter({ parent, onPetsChange }: Props) {
                     onChange={(e) => patchForm("weight", e.target.value)}
                   />
                 </Field>
-                <Field label="General notes">
-                  <textarea
+                <Field label="General notes" wide>
+                  <ProfileNotesTextarea
                     rows={3}
                     className={inputClass}
                     value={form.notes}
@@ -685,8 +693,8 @@ export default function MultiPetProfileCenter({ parent, onPetsChange }: Props) {
                       ["escape_risk", "Escape risk"],
                     ] as const
                   ).map(([key, label]) => (
-                    <Field key={key} label={label}>
-                      <textarea
+                    <Field key={key} label={label} wide={isLongProfileText(String(form[key]||""))}>
+                      <ProfileNotesTextarea
                         rows={2}
                         className={inputClass}
                         value={form[key]}
@@ -722,8 +730,8 @@ export default function MultiPetProfileCenter({ parent, onPetsChange }: Props) {
                     ] as const
                   ).map(([key, label]) =>
                     key === "house-adjacent" ? (
-                      <Field key={key} label={label}>
-                        <textarea
+                      <Field key={key} label={label} wide={isLongProfileText(form.booking_notes)}>
+                        <ProfileNotesTextarea
                           rows={2}
                           className={inputClass}
                           value={form.booking_notes}
@@ -733,8 +741,8 @@ export default function MultiPetProfileCenter({ parent, onPetsChange }: Props) {
                         />
                       </Field>
                     ) : (
-                      <Field key={key} label={label}>
-                        <textarea
+                      <Field key={key} label={label} wide={isLongProfileText(String(form[key as keyof CanonicalPetForm]||""))}>
+                        <ProfileNotesTextarea
                           rows={2}
                           className={inputClass}
                           value={form[key as keyof CanonicalPetForm] as string}
@@ -761,8 +769,8 @@ export default function MultiPetProfileCenter({ parent, onPetsChange }: Props) {
                   </span>
                 </summary>
                 <div className="grid grid-cols-1 gap-3 border-t border-slate-200 p-4 md:grid-cols-2">
-                  <Field label="Medical notes">
-                    <textarea
+                  <Field label="Medical notes" wide={isLongProfileText(form.medical_notes)}>
+                    <ProfileNotesTextarea
                       rows={3}
                       className={inputClass}
                       value={form.medical_notes}
@@ -772,16 +780,16 @@ export default function MultiPetProfileCenter({ parent, onPetsChange }: Props) {
                       placeholder="Medications, dosing, special handling"
                     />
                   </Field>
-                  <Field label="Allergies">
-                    <textarea
+                  <Field label="Allergies" wide={isLongProfileText(form.allergies)}>
+                    <ProfileNotesTextarea
                       rows={3}
                       className={inputClass}
                       value={form.allergies}
                       onChange={(e) => patchForm("allergies", e.target.value)}
                     />
                   </Field>
-                  <Field label="Medical conditions">
-                    <textarea
+                  <Field label="Medical conditions" wide={isLongProfileText(form.medical_conditions)}>
+                    <ProfileNotesTextarea
                       rows={2}
                       className={inputClass}
                       value={form.medical_conditions}
@@ -790,8 +798,8 @@ export default function MultiPetProfileCenter({ parent, onPetsChange }: Props) {
                       }
                     />
                   </Field>
-                  <Field label="Safety notes">
-                    <textarea
+                  <Field label="Safety notes" wide={isLongProfileText(form.safety_notes)}>
+                    <ProfileNotesTextarea
                       rows={2}
                       className={inputClass}
                       value={form.safety_notes}

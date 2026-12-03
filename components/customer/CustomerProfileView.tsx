@@ -1,3 +1,4 @@
+import ReadableProfileText from "./ReadableProfileText";
 import Link from "next/link";
 import {
   Bell,
@@ -158,7 +159,10 @@ export default function CustomerProfileView({
           <h2 className="font-black text-slate-950">Preferences</h2>
         </div>
         <p className="mt-1 text-sm font-medium text-slate-500">These choices are for pet care only. They do not change Guru services or staff settings.</p>
-        <p className="mt-3 text-sm font-semibold text-slate-700">{careNotes || "Care preferences are not added yet."}</p>
+        <div className="mt-4 min-w-0 rounded-2xl border border-emerald-100 bg-[#F8FCF9] p-4 sm:p-5">
+          <h3 className="mb-2 text-sm font-bold text-[#0D5C3A]">Household care preferences</h3>
+          <ReadableProfileText value={careNotes} empty="Care preferences are not added yet." />
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/customer/dashboard/profile/care-notes" className="inline-flex min-h-10 items-center rounded-full border border-emerald-200 px-3 text-sm font-bold text-[#0D5C3A]">Care preferences</Link>
           <Link href="/customer/dashboard/profile/notifications" className="inline-flex min-h-10 items-center rounded-full border border-emerald-200 px-3 text-sm font-bold text-[#0D5C3A]">Notifications</Link>
