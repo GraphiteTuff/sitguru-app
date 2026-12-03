@@ -1,7 +1,6 @@
 import { cache } from "react";
 import { SOCIAL_SITE, safeSocialSlug, guruMeetCta, type PublicSocialCard } from "@/lib/social-cards/metadata";
 import { isUsablePublicPhotoUrl } from "@/lib/guru-gallery/universal";
-import GuruProfileShare from "@/components/guru/GuruProfileShare";
 import LifeWithPetsGallery from "@/components/guru/LifeWithPetsGallery";
 import PublicGuruHeroCarousel from "@/components/guru/PublicGuruHeroCarousel";
 import { listApprovedGuruGallery } from "@/lib/guru-gallery/store";
@@ -3607,8 +3606,6 @@ function PublicGuruProfilePage({
   const experienceYears = getExperienceYears(guruProfile);
   const serviceRadius = getGuruRadius(guruProfile);
   const backgroundClear = hasClearedBackgroundCheck(guruProfile);
-  const publicSlug = String(guruProfile.slug || "").trim();
-  const profileUrl = `https://www.sitguru.com/guru/${identifier}`;
   const bookHref = getBookHref(guruProfile, identifier);
   const messageHref = getMessageHref(guruProfile, identifier);
   const bookable = isBookable(guruProfile);
@@ -3722,7 +3719,6 @@ function PublicGuruProfilePage({
                   ) : (
                     <Link href={messageHref} className="inline-flex min-h-12 items-center rounded-full bg-[#0D5C3A] px-5 text-sm font-black !text-white">Message {firstName}</Link>
                   )}
-                  <a href="#share-guru-profile" className="inline-flex min-h-12 items-center rounded-full border border-emerald-200 px-5 text-sm font-black text-[#0D5C3A]">Share profile</a>
                 </div>
               </div>
             </div>
@@ -3814,15 +3810,7 @@ function PublicGuruProfilePage({
           )}
         </section>
 
-        <GuruProfileShare
-          name={name}
-          location={location}
-          photo={imageUrl}
-          services={[...new Set(careOptions.map((option) => option.label))]}
-          url={publicSlug ? `https://www.sitguru.com/guru/${encodeURIComponent(publicSlug)}` : profileUrl}
-          qrHref={publicSlug ? `/api/guru/profile-qr?slug=${encodeURIComponent(publicSlug)}` : undefined}
-          perksHref="/petperks"
-        />
+
       </section>
     </main>
   );
