@@ -9,7 +9,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export async function GET(request:NextRequest,{params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;
- const identity=await getGuruPublicQrIdentity(slug);
+ const identity=await getGuruPublicQrIdentity(slug).catch(()=>null);
  const destination=new URL(identity?"/guru/"+encodeURIComponent(identity.slug):"/find-care",GURU_QR_SITE);
  const response=NextResponse.redirect(destination,307);
  response.headers.set("Cache-Control","private, no-store");
@@ -19,7 +19,8 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{slug:str
   if(viewer?.user.id===identity.ownerUserId)return response;
   const referral=await ensureGuruQrReferral({...identity,ownerUserId:identity.ownerUserId});
   if(!referral)return response;
-  await recordGuruQrScan(referral,identity.slug);
+  const scan=await recordGuruQrScan(referral,identity.slug);
+  if(!scan.recorded&&scan.reason!=="deduped")return response;
   // Respect a prior referral/publisher claim, and never retroactively assign an existing member.
   if(!viewer&&!request.cookies.get("sitguru_referral_code")?.value&&!request.cookies.get("sitguru_ambassador_code")?.value&&!request.cookies.get(publisherClaimCookie)?.value){
    for(const [key,value] of Object.entries(guruQrCookieValues(referral.code))){
