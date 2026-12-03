@@ -1,0 +1,104 @@
+import { router, type Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { getSitGuruApiBaseUrl, sitguruApiFetch } from '@/lib/data/api';
+
+type Role = 'guru' | 'pet_parent' | 'ambassador' | 'partner';
+const roles:Role[]=['guru','pet_parent','ambassador','partner'];
+const styleByRole={guru:{label:'Gurus',color:'#16845A',ink:'#12623F',tint:'#E6F4EB'},pet_parent:{label:'Pet Parents',color:'#3478CF',ink:'#205CA8',tint:'#EAF2FD'},ambassador:{label:'Ambassadors',color:'#9254CA',ink:'#713AA7',tint:'#F3EAFB'},partner:{label:'Partners',color:'#B47A20',ink:'#79510F',tint:'#FCF3DF'}};
+const singular={guru:'Guru',pet_parent:'Pet Parent',ambassador:'Ambassador',partner:'Partner'};
+const periods=[['week','This week'],['last_week','Last week'],['today','Today'],['last_7','Last 7 days'],['last_30','Last 30 days'],['last_90','Last 90 days'],['all','All time']] as const;
+type Period=typeof periods[number][0];
+type Counts=Record<Role,number>;
+type Point={key:string;label:string;latitude:number;longitude:number;total:number;counts:Counts};
+type Registration={type:Role;memberName?:string;photoUrl?:string|null;createdAt:string;city:string;state:string;zip:string;source:string;sourceEvidence?:string;locationNote?:string};
+type Snapshot={period:Period;counts:Counts;total:number;points:Point[];recent:Registration[];quality:{untracked:number;missing:number;resolved:number;conflicts:number;review:number;sharedAreaGroups:number};issues:string[];capturedAt:string};
+// Match the existing Find Care platform guard: react-native-maps has no web implementation.
+const maps=Platform.OS==='web'?null:require('react-native-maps');
+const MapView=maps?.default??maps?.MapView;
+const Marker=maps?.Marker;
+const US={latitude:39,longitude:-98,latitudeDelta:48,longitudeDelta:62};
+function dominant(point:Point){return roles.reduce((a,b)=>point.counts[b]>point.counts[a]?b:a,roles[0]);}
+function NativeRegistrationMap({points,onSelect}:{points:Point[];onSelect:(p:Point)=>void}){
+  const ref=useRef<import('react-native-maps').default|null>(null);
+  const ready=useRef(false);
+  const key=useMemo(()=>points.map(p=>p.latitude+','+p.longitude).sort().join('|'),[points]);
+  const lastKey=useRef('');
+  const fit=useCallback(()=>{
+    if(!ready.current||!ref.current)return;
+    if(points.length===1){ref.current.animateToRegion({latitude:points[0].latitude,longitude:points[0].longitude,latitudeDelta:.35,longitudeDelta:.35},250);}
+    else if(points.length){ref.current.fitToCoordinates(points.map(p=>({latitude:p.latitude,longitude:p.longitude})),{edgePadding:{top:50,right:40,bottom:50,left:40},animated:true});}
+    else ref.current.animateToRegion(US,250);
+    lastKey.current=key;
+  },[key,points]);
+  useEffect(()=>{if(lastKey.current!==key)fit();},[key,fit]);
+  if(!MapView||!Marker)return <Pressable onPress={()=>void Linking.openURL('https://www.sitguru.com/manager/growth-intelligence')} style={styles.action}><Text style={styles.actionText}>Open interactive web map</Text></Pressable>;
+  return <View style={styles.mapWrap}>
+    <Text style={styles.muted}>Pinch with two fingers to zoom · drag to pan</Text>
+    <MapView ref={ref} style={styles.map} initialRegion={US} onMapReady={()=>{ready.current=true;fit();}} zoomEnabled scrollEnabled rotateEnabled={false} pitchEnabled={false} zoomTapEnabled showsUserLocation={false} showsMyLocationButton={false}>
+      {points.map(point=><Marker key={point.key} coordinate={{latitude:point.latitude,longitude:point.longitude}} title={point.label} description={roles.map(r=>styleByRole[r].label+': '+point.counts[r]).join(' · ')} pinColor={styleByRole[dominant(point)].color} onPress={()=>onSelect(point)}/>)}
+    </MapView>
+    <Pressable accessibilityRole="button" style={styles.action} onPress={fit}><Text style={styles.actionText}>Reset map view</Text></Pressable>
+  </View>;
+}
+function Face({record}:{record:Registration}){
+  const [failed,setFailed]=useState<string|null>(null);
+  const src=record.photoUrl?.startsWith('/')?getSitGuruApiBaseUrl()+record.photoUrl:record.photoUrl;
+  const name=record.memberName||singular[record.type];
+  const initials=name.includes('name not provided')?'':name.split(/\s+/).slice(0,2).map(p=>p[0]?.toUpperCase()||'').join('');
+  return <View style={styles.face}>{src&&src!==failed?<Image source={{uri:src}} style={styles.photo} onError={()=>setFailed(src)} accessibilityIgnoresInvertColors/>:<Text style={[styles.initials,{color:styleByRole[record.type].ink}]}>{initials||'•'}</Text>}</View>;
+}
+export default function GrowthRegistrations(){
+  const [period,setPeriod]=useState<Period>('week');
+  const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
+  const [error,setError]=useState('');
+  const [loading,setLoading]=useState(true);
+  const [market,setMarket]=useState<Point|null>(null);
+  const [expanded,setExpanded]=useState<string|null>(null);
+  const [refresh,setRefresh]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    const fetchSnapshot=async()=>{
+      const result=await sitguruApiFetch<Snapshot>('/api/growth-center/v2/registrations?period='+period,{method:'GET',cache:'no-store',timeoutMs:16000});
+      if(!active)return;
+      setLoading(false);
+      if(result.error||!result.data){setError(result.error||'Could not load registrations.');setSnapshot(null);}
+      else{setError('');setSnapshot(result.data);}
+    };
+    void fetchSnapshot();
+    const timer=setInterval(()=>void fetchSnapshot(),90000);
+    return()=>{active=false;clearInterval(timer);};
+  },[period,refresh]);
+  const filtered=snapshot?.recent.filter(r=>!market||(market.key.startsWith('zip:')?r.zip===market.key.slice(4):[r.city,r.state].filter(Boolean).join(', ').toLowerCase()===market.key.slice(5)))||[];
+  return <View style={styles.panel}>
+    <Text style={styles.title}>Growth Intelligence</Text>
+    <Text style={styles.muted}>Live registrations · authorized staff only</Text>
+    <View style={styles.wrap}>{periods.map(([value,label])=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:period===value}} onPress={()=>{setPeriod(value);setLoading(true);setSnapshot(null);setMarket(null);setExpanded(null);}} style={[styles.chip,period===value&&styles.selected]}><Text style={[styles.chipText,period===value&&styles.selectedText]}>{label}</Text></Pressable>)}</View>
+    {loading&&<ActivityIndicator color="#17634B"/>}
+    {!!error&&<><Text style={styles.error}>{error}</Text><Pressable style={styles.action} onPress={()=>{setLoading(true);setRefresh(n=>n+1);}}><Text style={styles.actionText}>Retry</Text></Pressable></>}
+    {snapshot&&<>
+      {!!snapshot.issues.length&&<Text style={styles.error}>Partial reporting coverage · {snapshot.issues.join('; ')}</Text>}
+      <View style={styles.wrap}>{roles.map(role=><View key={role} style={[styles.kpi,{backgroundColor:styleByRole[role].tint}]}><Text style={[styles.number,{color:styleByRole[role].ink}]}>{snapshot.counts[role]}</Text><Text style={[styles.label,{color:styleByRole[role].ink}]}>{styleByRole[role].label}</Text></View>)}</View>
+      <Text style={styles.heading}>Live registration map</Text>
+      <Text style={styles.muted}>Markers show public city or ZIP centers. Tap one to explore its member mix.</Text>
+      <NativeRegistrationMap points={snapshot.points} onSelect={setMarket}/>
+      {market&&<View style={styles.market}><Text style={styles.heading}>{market.label} · {market.total}</Text>{roles.map(role=><Text key={role} style={{color:styleByRole[role].ink,fontWeight:'700'}}>{styleByRole[role].label}: {market.counts[role]}</Text>)}<Pressable style={styles.action} onPress={()=>setMarket(null)}><Text style={styles.actionText}>Clear selected market</Text></Pressable></View>}
+      <Text style={styles.heading}>Recent registrations</Text>
+      <Text style={styles.muted}>Latest 30 records in the selected period{market?' · filtered by selected marker':''}</Text>
+      {filtered.map((r,i)=>{const key=r.type+r.createdAt+i;const roleStyle=styleByRole[r.type];return <Pressable key={key} accessibilityRole="button" accessibilityState={{expanded:expanded===key}} style={[styles.row,{backgroundColor:roleStyle.tint}]} onPress={()=>setExpanded(expanded===key?null:key)}>
+        <View style={styles.identity}><Face record={r}/><View style={styles.member}><Text style={[styles.name,{color:roleStyle.ink}]}>{r.memberName||singular[r.type]+' · name not provided'}</Text><Text style={[styles.label,{color:roleStyle.ink}]}>{singular[r.type]} · {[r.city,r.state,r.zip].filter(Boolean).join(' · ')||'Location unknown'}</Text><Text style={styles.muted}>{r.source==='Unknown / untracked'?'Not attributed':r.source}{r.sourceEvidence==='self_reported'?' · self-reported':''}</Text></View><Text style={styles.muted}>{new Date(r.createdAt).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric'})}</Text></View>
+        {expanded===key&&<View style={styles.details}>{r.locationNote&&<Text style={styles.muted}>{r.locationNote}</Text>}<Text style={styles.muted}>{new Date(r.createdAt).toLocaleString('en-US',{timeZone:'America/New_York'})} ET</Text><Pressable accessibilityRole="button" style={styles.action} onPress={()=>router.push('/guru-match-share' as Href)}><Text style={styles.actionText}>Open Guru Match & Share</Text></Pressable></View>}
+      </Pressable>;})}
+      {!filtered.length&&<Text style={styles.muted}>No matching records in the latest 30.</Text>}
+      <Text style={styles.heading}>Growth Data Quality Center</Text>
+      <View style={styles.wrap}>{[['Not attributed',snapshot.quality.untracked],['Missing locations',snapshot.quality.missing],['ZIP-resolved',snapshot.quality.resolved],['State / ZIP conflicts',snapshot.quality.conflicts],['Other location reviews',snapshot.quality.review]].map(([label,n])=><View key={label} style={[styles.kpi,{backgroundColor:'#F8FAFC'}]}><Text style={styles.number}>{n}</Text><Text style={styles.label}>{label}</Text></View>)}</View>
+    </>}
+  </View>;
+}
+const styles=StyleSheet.create({
+  panel:{backgroundColor:'#fff',borderRadius:20,borderWidth:1,borderColor:'#DCE8E2',padding:14,gap:12},
+  title:{fontSize:22,fontWeight:'900',color:'#17634B'},heading:{fontSize:17,fontWeight:'900',color:'#0F2744'},muted:{fontSize:12,fontWeight:'600',color:'#475569'},error:{fontSize:13,color:'#9F1239',fontWeight:'700'},
+  wrap:{flexDirection:'row',flexWrap:'wrap',gap:8},chip:{borderRadius:12,backgroundColor:'#F1F5F9',paddingHorizontal:12,minHeight:44,justifyContent:'center'},selected:{backgroundColor:'#17634B'},chipText:{fontWeight:'800',fontSize:12,color:'#334155'},selectedText:{color:'#fff'},
+  kpi:{flexGrow:1,flexBasis:'45%',borderRadius:12,padding:12,gap:4},number:{fontSize:23,fontWeight:'900',color:'#17634B'},label:{fontSize:12,fontWeight:'700',color:'#334155'},mapWrap:{gap:8},map:{width:'100%',height:330,borderRadius:12},action:{minHeight:44,backgroundColor:'#E6F4EB',borderRadius:10,alignItems:'center',justifyContent:'center',paddingHorizontal:10},actionText:{fontSize:12,fontWeight:'800',color:'#12623F'},market:{backgroundColor:'#F8FAFC',padding:12,borderRadius:12,gap:6},
+  row:{padding:10,borderRadius:12,gap:8},identity:{flexDirection:'row',gap:10,alignItems:'center'},member:{flex:1,gap:3},name:{fontSize:14,fontWeight:'900'},face:{width:46,height:46,borderRadius:23,backgroundColor:'#fff',overflow:'hidden',alignItems:'center',justifyContent:'center'},photo:{width:46,height:46},initials:{fontSize:16,fontWeight:'900'},details:{gap:6,borderTopWidth:1,borderTopColor:'#fff',paddingTop:8}
+});
