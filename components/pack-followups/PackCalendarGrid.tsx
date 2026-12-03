@@ -1,6 +1,6 @@
 "use client";
 import { useMemo,useState } from "react";
-import { ChevronLeft,ChevronRight,CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 type TaskDate={id:string;due_at:string;status:string};
 export default function PackCalendarGrid({tasks,selected,onChoose}:{tasks:TaskDate[];selected:string;onChoose:(day:string)=>void}){
  const [cursor,setCursor]=useState(()=>new Date().toISOString().slice(0,7));
