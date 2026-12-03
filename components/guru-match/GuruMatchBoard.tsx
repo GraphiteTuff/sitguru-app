@@ -54,9 +54,10 @@ function Kpi({label,count,subtitle,tone,icon:Icon}:{
     <p className="mt-1 text-xs font-semibold text-slate-600">{subtitle}</p>
   </div>;
 }
-export default function GuruMatchBoard({role}:{role:Role}){
+export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMarket?:{city:string;state:string}}){
+  const market=initialMarket&&STATES.includes(initialMarket.state)?initialMarket:undefined;
   const [filters,setFilters]=useState<MatchFilters>({
-    city:"Quakertown",state:"PA",service:"dog_walking",pet:"dog",radius:10,
+    city:market?.city||"Quakertown",state:market?.state||"PA",service:"dog_walking",pet:"dog",radius:10,
   });
   const [channel,setChannel]=useState<ShareChannel>("facebook");
   const [payload,setPayload]=useState<GuruMatchDashboard|null>(null);
@@ -67,9 +68,9 @@ export default function GuruMatchBoard({role}:{role:Role}){
   const [selectedId,setSelectedId]=useState<string>("");
   const [currentCode,setCurrentCode]=useState("");
   const [searched,setSearched]=useState(false);
-  const [directoryQuery,setDirectoryQuery]=useState("");
+  const [directoryQuery,setDirectoryQuery]=useState(market?.city||"");
   const [directoryStatus,setDirectoryStatus]=useState<"all"|"guru"|"community">("all");
-  const [directoryState,setDirectoryState]=useState("all");
+  const [directoryState,setDirectoryState]=useState(market?.state||"all");
   const [directorySort,setDirectorySort]=useState<"state-asc"|"state-desc"|"name">("state-asc");
   const [quickChannel,setQuickChannel]=useState<ShareChannel>("facebook");
   const [selectedGroupId,setSelectedGroupId]=useState("");
