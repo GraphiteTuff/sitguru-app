@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import SocialCardActions from "@/components/social/SocialCardActions";
-import { guruCardPathFromUrl } from "@/lib/social-cards/metadata";
+import { guruCardPathFromUrl, guruMeetCta } from "@/lib/social-cards/metadata";
 import { useState } from "react";
 
 export default function GuruProfileShare({
@@ -80,7 +80,7 @@ export default function GuruProfileShare({
       <div className="border-t-4 border-lime-400 p-5 sm:p-6">
         <div className={qrHref ? "grid items-center gap-5 sm:grid-cols-[1fr_minmax(0,17rem)]" : ""}>
           <div className="min-w-0">
-            <h3 className="text-xl font-black text-slate-950">{qrHref ? "Scan to view this Guru" : "Share this Guru"}</h3>
+            <h3 className="text-xl font-black text-slate-950">{qrHref ? guruMeetCta(name) : "Share this Guru"}</h3>
             <p className="mt-1 font-medium text-slate-600">See services and booking options.</p>
           </div>
           {qrHref ? (
