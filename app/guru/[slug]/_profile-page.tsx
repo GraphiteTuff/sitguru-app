@@ -4276,18 +4276,20 @@ export async function getGuruSocialCardData(raw: string): Promise<PublicSocialCa
   const location = getGuruLocation(profile);
   const rates = await getGuruServiceRates(profile);
   const services = rates.filter(rate=>rate.is_enabled !== false).map(rate=>String(rate.service_label || rate.service_key || "Pet care"));
-  const labels = [...new Set(services.length ? services : normalizeServices(profile.services))].slice(0,3);
-  const demo = isPlaceholderGuruProfile(profile);
+  const labels = [...new Set(services.length ? services : normalizeServices(profile.services))];
+  const demo = isPlaceholderGuruProfile(profile) || profile.is_demo === true || profile.is_test_account === true;
+  const demoSlug = slug === "suzyq" ? "suzy-q" : slug;
+  const demoPortraits = new Set(["avery-johnson","brad-norway","caleb-brooks","darius-miller","emma-walsh","maya-reynolds","nina-patel","olivia-chen","sofia-martinez","suzy-q"]);
   const url = SOCIAL_SITE + "/guru/" + encodeURIComponent(slug);
   const photos = [getGuruImage(profile),profile.profile_photo_url,profile.photo_url,profile.image_url,profile.avatar_url]
     .filter((photo): photo is string => typeof photo === "string" && isUsablePublicPhotoUrl(photo));
   return {
-    kind:"guru",slug,name,location,detail:demo?"Demo profile":labels.join(" • ") || "Explore Guru services",
+    kind:"guru",slug,name,location,isDemo:demo,services:labels,experienceYears:demo?null:getExperienceYears(profile),detail:demo?"Demo profile":labels.join(" • ") || "Explore Guru services",
     eyebrow:demo?"SITGURU DEMO PROFILE":"MEET YOUR LOCAL GURU",
     title:"Meet "+name+" on SitGuru",
     description:demo?"Explore a SitGuru demonstration profile.":"Meet "+name+" in "+location+" and explore their pet care services on SitGuru.",
     callToAction:"Scan to view this Guru",footer:demo?"Demo profile — not available for booking.":"See services and profile details.",
-    pageUrl:url,qrUrl:url,photos,
+    pageUrl:url,qrUrl:url,photos:demo?(demoPortraits.has(demoSlug)?["/images/demo/"+demoSlug+".png"]:[]):photos,
   };
 }
 

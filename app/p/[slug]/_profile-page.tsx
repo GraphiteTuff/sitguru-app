@@ -1,3 +1,4 @@
+import { partnerBrandPhotos } from "@/lib/social-cards/partner-photos";
 import { cache } from "react";
 import SocialCardActions from "@/components/social/SocialCardActions";
 import { SOCIAL_SITE, safeSocialSlug, socialCardPath, type PublicSocialCard } from "@/lib/social-cards/metadata";
@@ -316,7 +317,7 @@ export async function getPartnerSocialCardData(slug: string): Promise<PublicSoci
     eyebrow:"MEET YOUR SITGURU PARTNER",title:"Meet "+name+" on SitGuru",
     description:"Discover "+name+" and their SitGuru Partner referral page.",
     callToAction:"Scan to meet this Partner",footer:"Explore pet care and Partner information.",
-    pageUrl:url,qrUrl:url,photos:[],
+    pageUrl:url,qrUrl:url+"?utm_source=partner_website&utm_medium=qr&utm_campaign=partner_referral",photos:partnerBrandPhotos(name),
   };
 }
 

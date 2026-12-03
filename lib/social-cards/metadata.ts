@@ -5,7 +5,7 @@ export type SocialCardFormat = "landscape" | "portrait";
 export type PublicSocialCard = {
   kind: SocialCardKind; slug: string; name: string; eyebrow: string; location: string;
   detail: string; title: string; description: string; callToAction: string; footer: string;
-  pageUrl: string; qrUrl: string; photos: string[]; spotlightImagePath?: string;
+  pageUrl: string; qrUrl: string; photos: string[]; spotlightImagePath?: string; services?: string[]; experienceYears?: number | null; isDemo?: boolean; community?: boolean;
 };
 export function safeSocialSlug(slug: string) { return /^[A-Za-z0-9_-]{2,120}$/.test(slug); }
 export function socialCardPath(kind: SocialCardKind, slug: string, format: SocialCardFormat = "landscape") {

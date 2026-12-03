@@ -1,3 +1,4 @@
+import { partnerBrandPhotos } from "./partner-photos";
 import { resolvePublicReferral } from "@/lib/referrals/public-referral";
 import { SOCIAL_SITE, safeSocialSlug, type PublicSocialCard } from "./metadata";
 
@@ -11,6 +12,6 @@ export async function getPartnerReferralSocialCard(slug: string): Promise<Public
     eyebrow:"MEET YOUR SITGURU PARTNER",location:referral.region,detail:"SitGuru Partner Network",
     title:"Meet " + referral.displayName + " on SitGuru",description:"Discover local pet care through " + referral.displayName + ".",
     callToAction:"Scan to connect with this Partner",footer:"Explore SitGuru through this Partner invitation.",
-    pageUrl:url,qrUrl:url+"?via=qr",photos:referral.portraitUrl ? [referral.portraitUrl] : [],
+    pageUrl:url,qrUrl:url+"?via=qr",photos:partnerBrandPhotos(referral.displayName),
   };
 }
