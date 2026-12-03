@@ -51,6 +51,7 @@ export const INTERN_PORTAL_SIDEBAR = [
     label: "Live Results",
     match: "prefix" as const,
   },
+  { id: "pack-followups", href: "/intern/pack-followups", label: "Pack Follow-Ups", match: "prefix" as const },
   {
     id: "calendar",
     href: INTERN_ROUTES.calendar,
@@ -119,6 +120,7 @@ export const INTERN_PORTAL_MOBILE_MORE = [
   { href: INTERN_ROUTES.milestones, label: "My Milestones" },
   { href: INTERN_ROUTES.messages, label: "Messages" },
   { href: INTERN_ROUTES.results, label: "Live Results" },
+  { href: "/intern/pack-followups", label: "Pack Follow-Ups" },
   { href: INTERN_ROUTES.calendar, label: "Calendar" },
   { href: INTERN_ROUTES.metrics, label: "Metrics" },
   { href: "/intern/social-intelligence", label: "Social Intelligence" },
