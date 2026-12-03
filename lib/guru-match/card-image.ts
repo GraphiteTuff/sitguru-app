@@ -50,7 +50,7 @@ let loadedFont: Promise<string> | undefined;
  * for the printable card. Load our licensed, bundled Plus Jakarta Sans TTF
  * into an isolated temporary file and ask Sharp/Pango to use that fontfile.
  */
-function cardFont(): Promise<string> {
+export function cardFont(): Promise<string> {
   if (!loadedFont) {
     loadedFont = (async () => {
       const fontBase64 = await readFile(
@@ -117,7 +117,7 @@ export function guruMatchCardSvg(input: GuruMatchCardAssets): string {
 
 type TextItem = { value: string; left: number; top: number; size: number; color: string;
   maxWidth: number; bold?: boolean; maxHeight?: number };
-async function renderedText(item: TextItem, fontfile: string) {
+export async function renderedText(item: TextItem, fontfile: string) {
   const text = escapeMarkup(item.value);
   const pango = '<span foreground="' + item.color + '"' +
     (item.bold ? ' weight="bold"' : '') + '>' + text + '</span>';
