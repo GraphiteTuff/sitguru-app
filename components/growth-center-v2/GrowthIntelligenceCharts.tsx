@@ -2,9 +2,11 @@
 
 import { useId,useState,type ReactNode } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { SCOUT_AVATAR } from "@/lib/companions/avatar-assets";
 import { Activity,BarChart3,GraduationCap,Target,TrendingUp,Users } from "lucide-react";
-import { REGISTRATION_TYPES,REGISTRATION_STYLE,registrationMonthlyTrend,registrationTrend,type Registration,type RegistrationType } from "@/lib/growth-center-v2/registration-intelligence";
-import { growthTrendSeries,marketBalanceSeries,registrationSourceSeries,enrollmentSummary,type GrowthChartExtras } from "@/lib/growth-center-v2/growth-chart-data";
+import { REGISTRATION_TYPES,REGISTRATION_STYLE,registrationMonthlyTrend,registrationTrend,registrationOpportunities,type Registration,type RegistrationType } from "@/lib/growth-center-v2/registration-intelligence";
+import { growthTrendSeries,marketBalanceSeries,registrationSourceSeries,enrollmentSummary,savedGoalProgress,type GrowthChartExtras } from "@/lib/growth-center-v2/growth-chart-data";
 import type { RegistrationIntelligenceSnapshot } from "@/lib/growth-center-v2/load-registration-intelligence";
 
 const roleColors={guru:"#34d399",pet_parent:"#60a5fa",ambassador:"#a78bfa",partner:"#fbbf24"};
@@ -110,15 +112,37 @@ function Campus({extras,admin}:{extras:GrowthChartExtras;admin:boolean}){
   <Link href={admin?"/admin/university-assignments":"/manager/campus-growth"} className="mt-3 inline-flex min-h-10 items-center font-bold !text-emerald-300 underline">Open campus workspace →</Link>
  </section>;
 }
+
+function Goals({extras,snapshot}:{extras:GrowthChartExtras;snapshot:RegistrationIntelligenceSnapshot}){
+ return <section className={shell}>
+  <Heading title="Growth goals & milestones" description="Saved business targets and measurable progress for their own reporting windows. No illustrative goals." icon={<Target size={21}/>}/>
+  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{extras.goals.map(g=>{const result=savedGoalProgress(g,snapshot);const p=result?Math.max(0,Math.min(100,result.percent)):0;return <article key={g.id} className="rounded-xl border border-slate-700 bg-[#0E1D2F] p-3"><div className="flex items-center gap-3"><div className="flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-full" style={{background:"conic-gradient(#34d399 "+p+"%, #334155 0)"}}><div className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#0E1D2F] text-xs font-black !text-white">{result?Math.round(result.percent)+"%":"—"}</div></div><div className="min-w-0"><p className="break-words text-sm font-black !text-white">{g.label}</p><p className="mt-1 text-xs !text-slate-300">{number(result?.actual)} / {number(g.target)} target</p><p className="mt-1 text-[11px] !text-slate-400">{g.scope} · {g.start.slice(0,10)} to {g.end.slice(0,10)}</p></div></div>{!result&&<p className="mt-2 text-xs !text-slate-300">{g.companyWide?"Choose a date range covering this goal, or verify metric coverage.":"This target requires its own scoped reporting."}</p>}</article>})}</div>
+  {!extras.goals.length&&<p className="text-sm !text-slate-300">No saved growth targets available for this workspace.</p>}
+  <p className="mt-3 text-xs !text-slate-300">Targets retain their saved dates. Linked campaign signup progress uses uniquely linked enrollment records, not unverified signup events.</p>
+ </section>;
+}
+function Briefing({snapshot,rows}:{snapshot:RegistrationIntelligenceSnapshot;rows:Registration[]}){
+ const opportunities=registrationOpportunities(rows,snapshot.marketSupply,snapshot.supplyReliable);
+ const summary=enrollmentSummary(rows);
+ return <section className={shell}>
+  <div className="flex items-start gap-3"><Image src={SCOUT_AVATAR.src} alt="Scout" width={56} height={56} className="h-14 w-14 shrink-0 rounded-full border-2 border-emerald-400 bg-[#0E1D2F] object-cover" style={{objectPosition:SCOUT_AVATAR.objectPosition}}/><div><h3 className="text-lg font-black !text-white">Scout&apos;s Growth Briefing</h3><p className="text-xs !text-emerald-300">Reporting snapshot · rule-based insights</p><p className="mt-1 text-sm !text-slate-200">{summary.total} matching enrollments · {summary.total-summary.attributed} without recorded acquisition source.</p></div></div>
+  <div className="mt-4 grid gap-2 lg:grid-cols-3">{opportunities.slice(0,3).map(m=><div key={m.key} className="rounded-xl border border-slate-700 bg-[#0E1D2F] p-3"><p className="text-xs font-bold !text-emerald-300">{m.label} · {m.total} new</p><p className="mt-1 text-sm font-bold !text-white">{m.action}</p><p className="mt-1 text-xs leading-relaxed !text-slate-300">{m.reason}</p></div>)}</div>
+  {!opportunities.length&&<p className="mt-3 text-sm !text-slate-300">No known-city opportunities in the matching records. Try All time or review location coverage.</p>}
+  <a href="#scout-growth-advisor" className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-emerald-700 px-4 text-sm font-bold !text-white">Ask Scout for deeper analysis →</a>
+ </section>;
+}
+
 export default function GrowthIntelligenceCharts({snapshot,rows,extras,admin=false}:{snapshot:RegistrationIntelligenceSnapshot;rows:Registration[];extras:GrowthChartExtras;admin?:boolean}){
  const sum=enrollmentSummary(rows);
  return <section className={"space-y-4 rounded-[24px] border border-slate-700 bg-[#0C1828] p-3 shadow-lg sm:p-5 "+ink} aria-label="Growth Intelligence charts">
   <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[11px] font-black uppercase tracking-widest !text-emerald-300">SitGuru Growth Intelligence</p><h2 className="mt-1 text-2xl font-black !text-white">Understand. Connect. Grow.</h2><p className="mt-1 text-xs !text-slate-300">Enrollment charts follow the filters above. Market balance shows current coverage; outreach shows all recorded events for the selected dates.</p></div><span className="rounded-full border border-emerald-800 bg-emerald-950 px-3 py-1.5 text-xs font-bold !text-emerald-200">Live reporting</span></div>
   <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{REGISTRATION_TYPES.map(t=><Metric key={t} label={REGISTRATION_STYLE[t].label} value={number(sum.counts[t])} detail={"Current eligible: "+number(snapshot.totalMembership[t])} color={roleColors[t]}/>)}</div>
+  <Briefing snapshot={snapshot} rows={rows}/>
   <TrendChart snapshot={snapshot} rows={rows}/>
   <div className="grid gap-3 xl:grid-cols-2"><Outreach extras={extras} rows={rows}/><Sources rows={rows}/></div>
   <div className="grid gap-3 xl:grid-cols-2"><Balance snapshot={snapshot}/><section className={shell}><Heading title="Outreach performance" description="Enrollment attribution coverage and saved campaign objectives." icon={<Target size={21}/>}/><div className="grid grid-cols-2 gap-2"><Metric label="Recorded acquisition source" value={number(sum.attributed)} detail="Includes self-reported answers"/><Metric label="Unknown source" value={number(sum.total-sum.attributed)} color="#fbbf24"/><Metric label="Attribution coverage" value={sum.total?percent(sum.attributed/sum.total*100):"—"} color="#60a5fa"/><Metric label="Linked campaign" value={number(sum.campaignLinked)} color="#a78bfa"/></div>
   <h4 className="mt-4 text-sm font-black !text-white">Saved campaign objectives</h4>{extras.campaigns.length?<div className="mt-2 space-y-2">{extras.campaigns.slice(0,6).map((c,i)=><div key={c.slug+"-"+i} className="rounded-xl bg-[#0E1D2F] p-3"><p className="break-words text-sm font-bold !text-white">{c.name}</p><p className="break-words text-xs !text-slate-300">{c.target||"No target KPI recorded"}</p><p className="mt-1 text-xs !text-emerald-300">{rows.filter(r=>r.campaign===c.slug).length} matching linked enrollments</p></div>)}</div>:<p className="mt-2 text-xs !text-slate-300">No saved campaign objectives loaded. Define measurable goals in the campaign workspace.</p>}</section></div>
+  <Goals extras={extras} snapshot={snapshot}/>
   <Campus extras={extras} admin={admin}/>
  </section>;
 }
