@@ -95,12 +95,13 @@ export function registrationDay(iso: string) {
   const p = zonedParts(d, TZ);
   return [p.year, String(p.month).padStart(2,"0"), String(p.day).padStart(2,"0")].join("-");
 }
-export function filterRegistrations(rows: Registration[], type: string, market: string, source: string) {
+export function filterRegistrations(rows: Registration[], type: string, market: string, source: string, campaign = "all") {
   const q = market.trim().toLowerCase();
   return rows.filter(row =>
     (!REGISTRATION_TYPES.includes(type as RegistrationType) || row.type === type) &&
     (!q || [row.city, row.state, row.zip, row.city + ", " + row.state, row.city + " " + row.state + " " + row.zip].some(s => s.toLowerCase().includes(q))) &&
-    (!source || source === "all" || row.source === source));
+    (!source || source === "all" || row.source === source) &&
+    (campaign === "all" || (campaign === "__untracked__" ? !row.campaign : row.campaign === campaign)));
 }
 export function registrationMarkets(rows: Registration[], level: "city" | "zip" | "state" = "city"): RegistrationMarket[] {
   const groups = new Map<string, RegistrationMarket>();
@@ -179,9 +180,11 @@ export function applySignupAttribution(candidates:RegistrationIdentity[], events
     const ids=[event.user_id,event.profile_id,event.customer_id].map(text).filter(Boolean);
     const eligible=candidates.filter(c=>{
       if(Math.abs(when-Date.parse(c.row.createdAt))>24*60*60*1000) return false;
-      if(directGuru) return c.row.type==="guru"&&c.recordId===directGuru;
-      if(directApplication) return c.row.kind==="application"&&c.recordId===directApplication;
-      return ids.some(id=>c.identity.includes(id));
+      // A Guru mentioned in a Pet Parent conversion is not necessarily its registrant.
+      if(ids.length) return ids.some(id=>c.identity.includes(id));
+      if(directGuru&&text(event.event_type)==="signup_guru") return c.row.type==="guru"&&c.recordId===directGuru;
+      if(directApplication&&text(event.event_type)==="signup_partner") return c.row.kind==="application"&&c.recordId===directApplication;
+      return false;
     });
     if(eligible.length!==1) continue;
     const record=eligible[0].row;
