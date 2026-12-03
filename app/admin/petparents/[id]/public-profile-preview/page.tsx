@@ -1,5 +1,3 @@
-import ReadableProfileText from "@/components/customer/ReadableProfileText";
-import {isLongProfileText} from "@/lib/customer/profile-text";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -764,8 +762,10 @@ export default async function AdminCustomerPublicProfilePreviewPage({
             title={`About ${possessiveFirstName} Pet Family`}
           />
 
-          <div className="mt-5 min-w-0 rounded-[1.5rem] border border-emerald-100 bg-[#F8FCF9] p-4 sm:p-6">
-            <ReadableProfileText value={publicBio} />
+          <div className="mt-5 rounded-[1.5rem] border border-slate-100 bg-slate-50 p-5">
+            <p className="whitespace-pre-wrap text-sm font-semibold leading-7 text-slate-700 md:text-base">
+              {publicBio}
+            </p>
           </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -804,13 +804,12 @@ export default async function AdminCustomerPublicProfilePreviewPage({
               {pets.map((pet) => {
                 const petDescription = getPetDescription(pet);
                 const petNotes = getPetNotes(pet);
-                const longNotes = isLongProfileText(petNotes);
                 const petPhoto = getPetPhoto(pet);
 
                 return (
                   <article
                     key={String(pet.id || getPetName(pet))}
-                    className={"min-w-0 overflow-hidden rounded-[1.75rem] border border-slate-200 bg-slate-50 "+(longNotes?"md:col-span-2 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start xl:col-span-3":"")}
+                    className="overflow-hidden rounded-[1.75rem] border border-slate-200 bg-slate-50"
                   >
                     <div className="flex h-44 items-center justify-center overflow-hidden bg-emerald-50">
                       {petPhoto ? (
@@ -837,10 +836,9 @@ export default async function AdminCustomerPublicProfilePreviewPage({
                       ) : null}
 
                       {petNotes ? (
-                        <div className="mt-4 min-w-0 rounded-2xl border border-emerald-100 bg-white p-4">
-                          <h4 className="mb-2 text-sm font-bold text-[#0D5C3A]">Care notes</h4>
-                          <ReadableProfileText value={petNotes} compact />
-                        </div>
+                        <p className="mt-3 whitespace-pre-wrap rounded-2xl bg-white p-3 text-sm font-semibold leading-6 text-slate-600">
+                          {petNotes}
+                        </p>
                       ) : null}
                     </div>
                   </article>
@@ -857,8 +855,10 @@ export default async function AdminCustomerPublicProfilePreviewPage({
               title={`Care Notes for ${possessiveFirstName} Pets`}
             />
 
-            <div className="mt-5 min-w-0 rounded-[1.5rem] border border-emerald-100 bg-[#F8FCF9] p-4 sm:p-6">
-              <ReadableProfileText value={carePreferences} />
+            <div className="mt-5 rounded-[1.5rem] border border-slate-100 bg-slate-50 p-5">
+              <p className="whitespace-pre-wrap text-sm font-semibold leading-7 text-slate-700">
+                {carePreferences}
+              </p>
             </div>
           </section>
         ) : null}

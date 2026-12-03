@@ -9,7 +9,6 @@ on:
       - "lib/social-cards/**"
       - "components/social/**"
       - "components/customer/**"
-      - "app/admin/petparents/**"
       - "lib/customer/profile-text*"
       - "app/customer/dashboard/profile/**"
       - "app/api/social-card/**"
@@ -64,7 +63,7 @@ jobs:
         run: npx tsx --test lib/guru-match/matching.test.ts
       - name: Test full social cards and all public services
         run: npx tsx --test lib/social-cards/card-image.test.ts lib/social-cards/delivery.test.ts lib/guru-match/card-image.test.ts
-      - name: Test readable Pet Parent profiles and full care notes
+      - name: Test customer-facing profile readability and preserved care notes
         run: npx tsx --test lib/customer/profile-text.test.ts
       - name: Render production-template poster review images
         run: npx tsx scripts/render-social-card-review.ts

@@ -23,13 +23,13 @@ export function profileParagraphs(value:string):string[]{
   });
 }
 
-/** Long notes get more visible lines in the existing editor; no length limit. */
-export function profileTextAreaRows(value:string,minRows=3):number{
-  const lines=value.replace(/\r\n?/g,"\n").split("\n");
-  const estimate=lines.reduce((total,line)=>total+Math.max(1,Math.ceil(line.length/58)),0);
-  return Math.max(minRows,Math.min(12,Math.max(4,estimate+1)));
-}
-
-export function isLongProfileText(value:string):boolean{
-  return value.length>240||value.split(/\r?\n/).length>4;
+/** Short hero introduction only; the full text is rendered in a dedicated About section. */
+export function profileTextPreview(value:string,maxCharacters=180):{text:string;shortened:boolean}{
+  const text=value.trim();
+  if(text.length<=maxCharacters)return {text,shortened:false};
+  const chars=Array.from(text);
+  const excerpt=chars.slice(0,maxCharacters).join("");
+  const wordBoundary=excerpt.search(/\s+\S*$/u);
+  const end=wordBoundary>maxCharacters*.65?wordBoundary:excerpt.length;
+  return {text:excerpt.slice(0,end).trimEnd()+"…",shortened:true};
 }

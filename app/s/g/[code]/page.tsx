@@ -1,3 +1,4 @@
+import ReadableProfileText from "@/components/customer/ReadableProfileText";
 import GuruPublicPoster from "@/components/guru/GuruPublicPoster";
 import {isDeliveryChannel,deliveryEventSource} from "@/lib/social-cards/delivery";
 import { publicSocialMetadata, socialCardPath } from "@/lib/social-cards/metadata";
@@ -72,10 +73,9 @@ export default async function SharedGuruLanding({
                 <p className="text-lg font-black leading-snug text-[#0F2744]">
                   Hi, I’m {firstName}! <span aria-hidden="true">👋</span>
                 </p>
-                <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#36534A]">
-                  {share.guru.intro ||
-                    "Take a look at my SitGuru profile to learn more about the care I offer and see if I’m a good fit for your pet."}
-                </p>
+                <div className="mt-3">
+                  <ReadableProfileText value={share.guru.intro || "Take a look at my SitGuru profile to learn more about the care I offer and see if I’m a good fit for your pet."} />
+                </div>
               </div>
             )}
           </div>
