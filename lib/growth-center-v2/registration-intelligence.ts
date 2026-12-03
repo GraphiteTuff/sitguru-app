@@ -216,7 +216,7 @@ export function applySignupAttribution(candidates:RegistrationIdentity[], events
     bucket.push(event); matches.set(record,bucket);
   }
   for(const [row,eventsForRow] of matches){
-    const sources=[...new Set(eventsForRow.map(e=>normalizeRegistrationSource(e.source)).filter(s=>s!=="Unknown / untracked"))];
+    const sources=[...new Set(eventsForRow.filter(e=>!text(e.source).toLowerCase().startsWith("self_reported_")).map(e=>normalizeRegistrationSource(e.source)).filter(s=>s!=="Unknown / untracked"))];
     const campaigns=[...new Set(eventsForRow.map(e=>text(e.campaign_slug)).filter(s=>/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(s)))];
     if((row.source==="Unknown / untracked"||row.sourceEvidence==="self_reported")&&sources.length===1) { row.source=sources[0]; row.sourceEvidence="linked_event"; }
     if(campaigns.length===1) row.campaign=campaigns[0];
@@ -227,7 +227,7 @@ function safePhoto(values:unknown[]):string|null {
   for(const value of values){
     const s=text(value);
     if(!s)continue;
-    if(/^\/(?!\/)[^\s\\]*$/.test(s))return s;
+    if(/^\/(?:images|avatars|uploads|storage\/v1\/object\/public)\/[a-zA-Z0-9_./%~-]+$/.test(s)&&!s.split("/").includes(".."))return s;
     try{const url=new URL(s);if(url.protocol==="https:"&&!url.username&&!url.password)return url.toString();}catch{/* try next candidate */}
   }
   return null;
@@ -249,7 +249,8 @@ export function registrationAttribution(row:Row,profile:Row|undefined,createdAt:
   const sameSignup=profile&&Number.isFinite(Date.parse(text(profile.created_at)))&&Math.abs(Date.parse(createdAt)-Date.parse(text(profile.created_at)))<=86400000;
   const metadata=sameSignup&&profile?.auth_metadata_snapshot&&typeof profile.auth_metadata_snapshot==="object"&&!Array.isArray(profile.auth_metadata_snapshot)?profile.auth_metadata_snapshot as Row:{};
   const direct=[row.signup_source,row.source,...(sameSignup?[profile?.signup_source]:[])];
-  for(const raw of [metadata.utm_source,metadata.referral_platform,metadata.referral_source,...direct]){
+  const values=[metadata.utm_source,metadata.referral_platform,metadata.referral_source,...direct];
+  for(const raw of [...values.filter(v=>!text(v).toLowerCase().startsWith("self_reported_")),...values.filter(v=>text(v).toLowerCase().startsWith("self_reported_"))]){
     const source=normalizeRegistrationSource(raw);
     if(source==="Unknown / untracked")continue;
     const self=text(raw).toLowerCase().startsWith("self_reported_");
@@ -268,7 +269,8 @@ export function applyLockedReferralAttribution(candidates:RegistrationIdentity[]
     if(matches.length!==1)continue;
     const r=matches[0].row;
     if(r.source==="Unknown / untracked"||r.sourceEvidence==="self_reported"){
-      const source=normalizeRegistrationSource(relationship.utm_source||relationship.source);
+      const raw=relationship.utm_source||relationship.source;
+      const source=text(raw).toLowerCase().startsWith("self_reported_")?"Referral":normalizeRegistrationSource(raw);
       r.source=source==="Unknown / untracked"?"Referral":source;
       r.sourceEvidence="verified_referral";
     }
