@@ -3,17 +3,18 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isLivePetParentProfile } from "@/lib/admin/customers/pet-parents";
 import { lookupCityLocation, lookupZipLocation, type ZipLocation } from "@/lib/location/zip-lookup";
 import {
-  applySignupAttribution, marketSupplyKey, normalizeRegistrationSource, normalizeRegistrationState,
+  applySignupAttribution, applyLockedReferralAttribution, marketSupplyKey, normalizeRegistrationState, registrationAttribution, registrationMemberDetails, registrationLocationDisplay,
   registrationEligible, registrationLocation, registrationWindow, text,
   type Registration, type RegistrationIdentity, type RegistrationType, type MarketSupply,
 } from "./registration-intelligence";
 
 type Row = Record<string, unknown>;
-const PROFILE = "id,user_id,role,account_type,signup_role,signup_source,created_at,city,state,zip_code,service_city,service_state,service_zip,service_zip_code,is_demo,is_test_account,is_archived,archived_at,deleted_at,admin_status";
-const GURU = "id,profile_id,user_id,created_at,city,state,zip_code,service_city,service_state,service_zip,service_zip_code,is_demo,is_test_account,is_archived,admin_status,status,is_bookable,is_active,is_public";
-const AMBASSADOR = "id,user_id,created_at,city,state,zip_code,base_zip_code,source,is_test_account,is_archived,archived_at,admin_status,status";
-const PARTNER = "id,application_id,owner_user_id,created_at,city,state,zip_code,status";
-const APPLICATION = "id,applicant_user_id,created_at,city,state,zip_code,status";
+const PROFILE = "id,user_id,role,account_type,signup_role,signup_source,created_at,city,state,zip_code,service_city,service_state,service_zip,service_zip_code,is_demo,is_test_account,is_archived,archived_at,deleted_at,admin_status,full_name,first_name,last_name,profile_photo_url,avatar_url,photo_url,image_url,auth_metadata_snapshot";
+const GURU = "id,profile_id,user_id,created_at,city,state,zip_code,service_city,service_state,service_zip,service_zip_code,is_demo,is_test_account,is_archived,admin_status,status,is_bookable,is_active,is_public,is_public_visible,slug,display_name,full_name,name,profile_photo_url,avatar_url,photo_url,image_url,services";
+const AMBASSADOR = "id,user_id,created_at,city,state,zip_code,base_zip_code,source,is_test_account,is_archived,archived_at,admin_status,status,display_name,full_name,ambassador_photo_url,photo_approved";
+const PARTNER = "id,application_id,owner_user_id,created_at,city,state,zip_code,status,business_name";
+const APPLICATION = "id,applicant_user_id,created_at,city,state,zip_code,status,business_name";
+const REFERRAL = "id,referred_user_id,referred_profile_id,referred_role,source,utm_source,attribution_locked,created_at";
 const EVENT = "id,event_type,created_at,source,campaign_slug,user_id,profile_id,customer_id,guru_id,program_application_id";
 async function loadRows(table:string,columns:string,range?:{start:string;end:string},signups=false) {
   const rows:Row[]=[];
@@ -57,8 +58,9 @@ export async function loadRegistrationIntelligence(period:string) {
     loadRows("gurus",GURU), loadRows("profiles",PROFILE),
     loadRows("ambassadors",AMBASSADOR,range), loadRows("partners",PARTNER,range),
     loadRows("partner_applications",APPLICATION,range), loadRows("growth_campaign_events",EVENT,attributionRange,true),
+    loadRows("pawperks_referral_relationships",REFERRAL,attributionRange),
   ]);
-  const [gurus,profiles,ambassadors,partners,applications,events]=results.map(r=>r.rows);
+  const [gurus,profiles,ambassadors,partners,applications,events,relationships]=results.map(r=>r.rows);
   const issues=results.map(r=>r.issue).filter(Boolean);
   const profileById=new Map<string,Row>();
   for(const p of profiles){
@@ -83,8 +85,9 @@ export async function loadRegistrationIntelligence(period:string) {
     const key=type+":"+kind+":"+id;
     if(ids.has(key)) return;
     ids.add(key);
-    const profile=linkedProfile(row);
-    const record:Registration={type,createdAt,...place(row),source:normalizeRegistrationSource(row.signup_source||row.source||profile?.signup_source),kind};
+    const profile=type==="pet_parent"?row:linkedProfile(row);
+    const isCurrent=inRange(createdAt,window.start,window.end);
+    const record:Registration={type,createdAt,...place(row),...registrationAttribution(row,profile,createdAt),...(isCurrent&&kind!=="application"?registrationMemberDetails(row,profile,type):{}),kind};
     if(kind==="application") leads.push(record); else records.push(record);
     candidates.push({row:record,recordId:id,identity:[row.profile_id,row.user_id,row.owner_user_id,row.applicant_user_id,profile?.id,profile?.user_id,type==="pet_parent"?id:null].map(text).filter(Boolean)});
   }
@@ -95,6 +98,7 @@ export async function loadRegistrationIntelligence(period:string) {
   partners.forEach(row=>add(row,"partner","partner_record"));
   applications.forEach(row=>add(row,"partner","application"));
   applySignupAttribution(candidates,events);
+  applyLockedReferralAttribution(candidates,relationships);
 
   // Geocode only public ZIP/city centers, never a private address or user GPS.
   // Bounded lookups are deduplicated; unresolved markets remain in tables and totals.
@@ -105,13 +109,12 @@ export async function loadRegistrationIntelligence(period:string) {
   await Promise.all([...lookupRows].map(async ([key,row])=>{locations.set(key,await boundedLookup(row));}));
   function resolvedPlace(row:Pick<Registration,"city"|"state"|"zip">){
     const located=locations.get(locationKey(row));
-    if(!located||row.state&&normalizeRegistrationState(located.state)!==row.state) return row;
-    return {...row,city:row.city||located.city,state:row.state||located.state};
+    return registrationLocationDisplay(row,located);
   }
   for(const record of all){
     const located=locations.get(locationKey(record));
     const resolved=resolvedPlace(record);
-    record.city=resolved.city;record.state=resolved.state;
+    record.city=resolved.city;record.state=resolved.state;record.locationQuality=resolved.locationQuality;record.locationNote=resolved.locationNote;
     if(located&&normalizeRegistrationState(located.state)===record.state&&typeof located.latitude==="number"&&typeof located.longitude==="number"&&Number.isFinite(located.latitude)&&Number.isFinite(located.longitude)){
       record.geo={latitude:located.latitude,longitude:located.longitude};
     }
@@ -120,7 +123,7 @@ export async function loadRegistrationIntelligence(period:string) {
   let missingBaselineLocations=0;
   function countSupply(row:Row,kind:"guru"|"pet_parent"){
     const p=resolvedPlace(place(row));
-    const key=marketSupplyKey(p.city,p.state);
+    const key=p.locationQuality==="state_conflict"?"":marketSupplyKey(p.city,p.state);
     if(!key){missingBaselineLocations++;return;}
     const bucket=marketSupply.get(key)||{city:p.city,state:p.state,guruCount:0,bookableCount:0,parentCount:0};
     if(kind==="guru"){
