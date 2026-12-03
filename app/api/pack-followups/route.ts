@@ -1,3 +1,4 @@
+import { dispatchPackNotification,packEscalationRecipients } from "@/lib/pack-followups/notifications";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireGrowthActor } from "@/lib/admin/growth/workplace";
@@ -84,5 +85,13 @@ export async function PATCH(request:Request){
    changes.escalation_status="resolved";changes.resolution=action.resolution;changes.resolved_by=me.id;changes.resolved_at=new Date().toISOString();
  }
  const {data,error}=await db.from("pack_followups").update(changes).eq("id",action.id).select("*").single();
+ if(!error&&data&&action.action==="escalate"){
+   try{
+    const recipients=await packEscalationRecipients(action.target);
+    await dispatchPackNotification({event:"escalation",taskId:action.id,userIds:recipients,
+      title:`Pack Follow-Up ${action.priority==="urgent"?"URGENT":""}: ${existing.member_name}`,
+      message:action.reason,actorId:me.id,version:String(data.escalated_at)});
+   }catch(err){console.error("[pack-followups] escalation alert failed",err);}
+ }
  return NextResponse.json(error?{error:"Could not update task"}:{task:data},{status:error?500:200,headers});
 }
