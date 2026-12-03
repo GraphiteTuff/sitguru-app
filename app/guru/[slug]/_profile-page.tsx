@@ -1,3 +1,4 @@
+import { guruExperienceCopy } from "@/lib/customer/guru-experience-copy";
 import ReadableProfileText from "@/components/customer/ReadableProfileText";
 import {profileTextPreview} from "@/lib/customer/profile-text";
 import GuruPublicPoster from "@/components/guru/GuruPublicPoster";
@@ -3624,6 +3625,7 @@ function PublicGuruProfilePage({
   );
   const friendlyBio = getFriendlyPublicBio(guruProfile);
   const bioPreview = profileTextPreview(friendlyBio);
+  const experienceCopy = guruExperienceCopy(firstName, visibleReviews.length > 0, !disableBooking);
   const careOptions = visibleServiceRates.length
     ? visibleServiceRates.map((rate) => {
         const formatted = formatServiceRate(rate);
@@ -3783,10 +3785,10 @@ function PublicGuruProfilePage({
             center={getServiceCenter(guruProfile)}
           />
           <div className="rounded-[2rem] border border-emerald-100 bg-white p-6 shadow-sm">
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0D5C3A]">PawReport</p>
-            <h2 className="mt-2 text-2xl font-black text-slate-950">Updates from the visit</h2>
-            <p className="mt-3 text-sm font-semibold leading-6 text-slate-600">
-              After a booking with {firstName}, the PawReport for that visit can include photos and notes for the Pet Parent.
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0D5C3A]">PawReport Live</p>
+            <h2 className="mt-2 text-2xl font-black text-slate-950">{experienceCopy.pawReportTitle}</h2>
+            <p className="mt-3 text-[15px] font-normal leading-7 text-slate-700">
+              {experienceCopy.pawReportDescription}
             </p>
           </div>
         </section>
@@ -3798,8 +3800,9 @@ function PublicGuruProfilePage({
         <section className="mt-4 rounded-[1.75rem] border border-emerald-100 bg-white p-5 shadow-sm">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-2xl font-black text-slate-950">Reviews from Pet Parents</h2>
-              <p className="mt-1 text-sm font-semibold text-slate-500">Only reviews from real SitGuru visits are shown.</p>
+              <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#0D5C3A]">Reviews from Pet Parents</p>
+              <h2 className="mt-2 text-2xl font-black text-slate-950">{experienceCopy.reviewsTitle}</h2>
+              <p className="mt-2 text-[15px] font-normal leading-7 text-slate-700">{experienceCopy.reviewsDescription}</p>
             </div>
             {rating > 0 ? (
               <p className="text-sm font-black text-[#0D5C3A]">{rating.toFixed(1)} · {reviewCount} {reviewCount === 1 ? "review" : "reviews"}</p>
@@ -3819,7 +3822,7 @@ function PublicGuruProfilePage({
               })}
             </div>
           ) : (
-            <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-4 text-sm font-bold text-[#0D5C3A]">Reviews from real visits will show here.</p>
+            <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-4 text-sm font-bold leading-6 text-[#0D5C3A]">{experienceCopy.reviewsEmpty}</p>
           )}
         </section>
 
