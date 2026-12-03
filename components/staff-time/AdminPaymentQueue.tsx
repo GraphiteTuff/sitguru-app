@@ -10,6 +10,7 @@ import { staffCategoryLabel } from "@/lib/staff-time/categories";
 import { paymentStatusLabel } from "@/lib/staff-time/status";
 import type { StaffEngagement, StaffPaymentPeriod, StaffTimeEntry, StaffPaymentRecord } from "@/lib/staff-time/types";
 import StatusChip from "@/components/staff-time/StatusChip";
+import PersonFace, { InternName } from "@/components/portal/PersonFace";
 import { GrowthCard } from "@/components/admin/growth/GrowthPageFrame";
 import { formatPeriodLabel } from "@/lib/staff-time/periods";
 
@@ -27,12 +28,14 @@ export default function AdminPaymentQueue({
   notice,
   mode = "all",
   canAct = true,
+  avatars = {},
 }: {
   items: QueueItem[];
   notice?: { kind: "ok" | "error"; message: string } | null;
   /** hours = approvals only; payments = ACH recording only; all = both */
   mode?: "all" | "hours" | "payments";
   canAct?: boolean;
+  avatars?: Record<string,string>;
 }) {
   const ready = items.filter((item) =>
     ["approved", "ready_for_payment", "processing"].includes(item.period.status),
@@ -72,8 +75,9 @@ export default function AdminPaymentQueue({
               className="scroll-mt-32 rounded-[1.4rem] border border-amber-100 bg-amber-50/40 p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-lg font-black text-slate-950">
+                <div className="flex min-w-0 items-center gap-3">
+                  <PersonFace name={item.engagement.displayName} src={avatars[item.engagement.userId]} size="lg" />
+                  <div className="min-w-0"><p className="text-lg font-black text-slate-950">
                     {item.engagement.displayName}
                   </p>
                   <p className="text-sm font-semibold text-slate-600">
@@ -83,7 +87,7 @@ export default function AdminPaymentQueue({
                     })}{" "}
                     · {formatHours(item.period.totalHours)} hrs ·{" "}
                     {formatUsdFromCents(item.period.amountCents)}
-                  </p>
+                  </p></div>
                 </div>
                 <StatusChip status={item.period.status} label={item.recoveredByAdmin ? "Received for Review" : item.statusLabel} />
               </div>
@@ -145,8 +149,9 @@ export default function AdminPaymentQueue({
               className="scroll-mt-32 rounded-[1.4rem] border border-emerald-100 p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-lg font-black text-slate-950">
+                <div className="flex min-w-0 items-center gap-3">
+                  <PersonFace name={item.engagement.displayName} src={avatars[item.engagement.userId]} size="lg" />
+                  <div className="min-w-0"><p className="text-lg font-black text-slate-950">
                     {item.engagement.displayName}
                   </p>
                   <p className="text-sm font-semibold text-slate-600">
@@ -156,7 +161,7 @@ export default function AdminPaymentQueue({
                     })}{" "}
                     · {formatHours(item.period.totalHours)} approved hours ·{" "}
                     {formatUsdFromCents(item.period.amountCents)} · Business ACH
-                  </p>
+                  </p></div>
                 </div>
                 <StatusChip
                   status={item.period.status}
@@ -237,11 +242,11 @@ export default function AdminPaymentQueue({
           <h2 className="text-lg font-black text-slate-950">Recent Paid Periods</h2>
           <div className="mt-3 space-y-2">{paidPeriods.map((item) => (
             <div id={`period-${item.period.id}`} key={item.period.id} className="scroll-mt-32 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-100 p-3 text-sm font-semibold">
-              <div>
+              <div className="flex min-w-0 items-center gap-3"><PersonFace name={item.engagement.displayName} src={avatars[item.engagement.userId]} size="md" /><div className="min-w-0">
                 <p>{item.engagement.displayName} · {formatPeriodLabel({start:item.period.periodStart,end:item.period.periodEnd})} · {formatHours(item.period.totalHours)} hours · {formatUsdFromCents(item.period.amountCents)}</p>
                 {item.payment ? <p className="mt-1 text-xs text-slate-600">Paid {item.payment.paidOn || "Date unavailable"} · Confirmed bank ACH · Reference {item.payment.externalReference || "Not recorded"}</p> :
                   <p className="mt-1 text-xs font-semibold text-rose-700">Missing ACH reconciliation record — administrator review required</p>}
-              </div>
+              </div></div>
               <StatusChip status="paid" label="Paid" />
             </div>
           ))}</div>
@@ -255,7 +260,7 @@ export default function AdminPaymentQueue({
           <ul className="mt-3 space-y-2 text-sm font-semibold text-slate-700">
             {corrections.map((item) => (
               <li id={`period-${item.period.id}`} key={item.period.id} className="scroll-mt-32 rounded-xl border border-amber-200 bg-amber-50 p-3">
-                <p className="font-black">{item.engagement.displayName} · {formatPeriodLabel({start:item.period.periodStart,end:item.period.periodEnd})}</p>
+                <div className="flex flex-wrap items-center gap-2 font-black"><InternName name={item.engagement.displayName} src={avatars[item.engagement.userId]} size="md" /><span>· {formatPeriodLabel({start:item.period.periodStart,end:item.period.periodEnd})}</span></div>
                 <p className="text-xs">{formatHours(item.period.totalHours)} hrs · {formatUsdFromCents(item.period.amountCents)} · Needs correction</p>
                 <p className="mt-1">{item.period.correctionNote}</p>
                 {item.entries?.length ? <details className="mt-2"><summary className="cursor-pointer text-xs font-bold">Review returned time entries</summary><ul className="mt-2 space-y-1">{item.entries.map(entry=><li key={entry.id} className="text-xs">{entry.workedOn} · {formatHours(entry.hours)} hrs · {entry.description}</li>)}</ul></details> : null}
