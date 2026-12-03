@@ -71,7 +71,7 @@ function refreshStaffPaths() {
 
 async function isInternEngagement(userId: string) {
   const { data, error } = await supabaseAdmin.from("internship_interns").select("id").eq("user_id",userId).maybeSingle();
-  if (error) throw new Error("Could not verify engagement audience");
+  if (error) { console.warn("[staff-time] notification audience lookup failed"); return false; }
   return Boolean(data);
 }
 
