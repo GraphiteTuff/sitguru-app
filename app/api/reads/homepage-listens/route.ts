@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { fetchPublishedContent } from "@/lib/reads/queries";
 import type { ReadsContentDetail } from "@/lib/reads/types";
+import { isCoachTShow, isNewEpisode, orderHomepageEpisodes } from "@/lib/reads/homepage-podcast";
 
 export const dynamic = "force-dynamic";
 
@@ -37,26 +38,20 @@ function playerUrl(item: ReadsContentDetail) {
 
 export async function GET() {
   try {
-    const [podcasts,authors,experts] = await Promise.all([
-      fetchPublishedContent({format:"podcast",limit:16}),
-      fetchPublishedContent({format:"author",limit:16}),
-      fetchPublishedContent({format:"expert",limit:16}),
-    ]);
+    const podcasts = await fetchPublishedContent({format:"podcast",limit:100});
     const episodes = podcasts.filter(item=>isPublic(item) && item.content_type==="podcast" && item.podcast).map(item=>({
       id:item.id,title:item.title,show:item.podcast?.show_name || "Reads & Listens",
       image:imageUrl(item.podcast?.episode_artwork_url || item.thumbnail_url || item.image_url),
       duration:typeof item.podcast?.duration_seconds==="number" && item.podcast.duration_seconds>0 ? item.podcast.duration_seconds : null,
       player:playerUrl(item),href:"/reads/podcasts/"+encodeURIComponent(item.slug),
       sponsored:item.disclosure_label==="sponsored",
+      featured:item.featured,
+      coachT:isCoachTShow(item.podcast?.show_name),
+      newEpisode:isNewEpisode(item.podcast?.publish_date || item.published_at),
     }));
-    const creators = [...authors,...experts].filter(item=>isPublic(item) && item.person?.partnership_status==="active").map(item=>({
-      id:item.id,name:item.title,role:item.person?.credentials || item.person?.person_type.replaceAll("_"," ") || "Creator",
-      image:imageUrl(item.person?.headshot_url || item.thumbnail_url || item.image_url),
-      href:"/reads/authors/"+encodeURIComponent(item.slug),
-    }));
-    return NextResponse.json({episodes,creators:[...new Map(creators.map(item=>[item.id,item])).values()].slice(0,16)},
+    return NextResponse.json({episodes:orderHomepageEpisodes(episodes).slice(0,16)},
       {headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=120"}});
   } catch {
-    return NextResponse.json({episodes:[],creators:[]},{status:503,headers:{"Cache-Control":"no-store"}});
+    return NextResponse.json({episodes:[]},{status:503,headers:{"Cache-Control":"no-store"}});
   }
 }

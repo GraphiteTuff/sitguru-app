@@ -2,101 +2,61 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Headphones, Mic, Play, UserRound, X } from "lucide-react";
+import { ArrowRight, Headphones, Mic, Play, Rss } from "lucide-react";
+import type { HomepageEpisode } from "@/lib/reads/homepage-podcast";
+import { useHomepagePodcast } from "@/components/reads/HomepagePodcastPlayer";
 
-type Episode = {id:string;title:string;show:string;image:string|null;duration:number|null;player:string|null;href:string;sponsored:boolean};
-type Creator = {id:string;name:string;role:string;image:string|null;href:string};
-type Feed = {episodes:Episode[];creators:Creator[]};
-
-function Artwork({src,person=false}:{src:string|null;person?:boolean}) {
-  const [failed,setFailed] = useState(false);
-  return (
-    <span className="relative grid h-full w-full shrink-0 place-items-center overflow-hidden rounded-full bg-violet-100 text-violet-800">
-      {src && !failed ?
-        // Native img permits editorial artwork without widening Next image proxy domains.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={()=>setFailed(true)}/> :
-        person ? <UserRound aria-hidden="true" className="h-6 w-6"/> : <Headphones aria-hidden="true" className="h-6 w-6"/>}
-    </span>
-  );
+function Artwork({src,coachT=false}:{src:string|null;coachT?:boolean}) {
+  const [failed,setFailed]=useState(false);
+  return <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-violet-100 text-violet-800 sm:h-10 sm:w-10">
+    {src&&!failed?
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={()=>setFailed(true)}/>:
+      coachT?<span className="text-xs font-black">CT</span>:<Headphones aria-hidden="true" className="h-5 w-5"/>}
+  </span>;
 }
-function durationLabel(seconds:number|null) {
-  return seconds && Number.isFinite(seconds) ? Math.max(1,Math.round(seconds/60))+" min" : "";
-}
-
+const capsule="flex min-h-[49px] w-[210px] shrink-0 snap-start items-center gap-2 rounded-full border border-violet-200 bg-white px-2 py-1 text-left shadow-sm transition hover:border-violet-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700 sm:w-[263px]";
 export default function HomepageOnTheMic({onTrack}:{onTrack?:(label:string,href:string)=>void}) {
-  const [feed,setFeed] = useState<Feed|null>(null);
-  const [active,setActive] = useState<Episode|null>(null);
+  const [episodes,setEpisodes]=useState<HomepageEpisode[]>([]);
+  const [loaded,setLoaded]=useState(false);
+  const {episode:active,open}=useHomepagePodcast();
   useEffect(()=>{
     const controller=new AbortController();
     fetch("/api/reads/homepage-listens",{signal:controller.signal})
-      .then(async response=>{if(!response.ok)throw new Error("Feed unavailable");return await response.json() as Feed;})
-      .then(value=>{if(!controller.signal.aborted)setFeed(value);})
-      .catch(()=>{if(!controller.signal.aborted)setFeed({episodes:[],creators:[]});});
+      .then(async response=>{if(!response.ok)throw Error("Unavailable");return await response.json() as {episodes:HomepageEpisode[]};})
+      .then(value=>{if(!controller.signal.aborted){setEpisodes(value.episodes);setLoaded(true);}})
+      .catch(()=>{if(!controller.signal.aborted)setLoaded(true);});
     return ()=>controller.abort();
   },[]);
-  if (!feed) return null;
-  return (
-    <section aria-labelledby="on-the-mic-heading" className="bg-[#FAF8FF] py-5 sm:py-7">
-      <style>{`@keyframes sitguru-mic-breathe {
-        0%,100% {opacity:.72;box-shadow:0 0 0 2px rgba(124,58,237,.12);}
-        50% {opacity:1;box-shadow:0 0 0 5px rgba(124,58,237,.19),0 0 13px rgba(124,58,237,.27);}
-      }
-      .sitguru-mic-ready {animation:sitguru-mic-breathe 3.8s ease-in-out infinite;}
-      @media (prefers-reduced-motion:reduce) {.sitguru-mic-ready {animation:none;opacity:1;}}`}</style>
-      <div className="mx-auto max-w-7xl space-y-3 px-4 sm:px-6 lg:px-8">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-violet-700 text-white"><Mic className="h-5 w-5" aria-hidden="true"/></span>
-            <div>
-              <h2 id="on-the-mic-heading" className="text-lg font-black !text-violet-950 sm:text-xl">On the Mic with SitGuru</h2>
-              <p className="text-xs font-medium text-slate-600">Real voices. Meaningful conversations.</p>
-            </div>
-          </div>
-          <Link href="/reads/podcasts" onClick={()=>onTrack?.("On the Mic: browse podcasts","/reads/podcasts")} className="inline-flex items-center gap-1 text-sm font-bold !text-violet-800">Explore all <ArrowRight className="h-4 w-4" aria-hidden="true"/></Link>
-        </header>
-        {feed.episodes.length ? (
-          <div aria-label="Featured podcast episodes" className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 py-3">
-            {feed.episodes.map(episode=>{
-              const selected=active?.id===episode.id;
-              const inner=<>
-                <span className="h-11 w-11 shrink-0"><Artwork key={episode.image || episode.id} src={episode.image}/></span>
-                <span className="min-w-0 flex-1 text-left">
-                  <span className="block truncate text-sm font-black !text-violet-950" title={episode.title}>{episode.title}</span>
-                  <span className="block truncate text-xs font-semibold !text-slate-600">{[episode.show,durationLabel(episode.duration),episode.sponsored?"Sponsored":""].filter(Boolean).join(" · ")}</span>
-                </span>
-                <span className={"grid h-9 w-9 shrink-0 place-items-center rounded-full bg-violet-700 text-white "+(episode.player && !selected?"sitguru-mic-ready":"")}>
-                  {selected?<X className="h-4 w-4" aria-hidden="true"/>:<Play className="h-4 w-4 fill-current" aria-hidden="true"/>}
-                </span>
-              </>;
-              const cls="flex w-[min(82vw,330px)] shrink-0 snap-start items-center gap-3 rounded-full border-2 border-violet-400 bg-white p-2 pr-3 shadow-sm transition hover:border-violet-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700";
-              return episode.player ?
-                <button key={episode.id} type="button" className={cls} aria-expanded={selected} aria-controls="sitguru-homepage-player" aria-label={(selected?"Close player: ":"Open player: ")+episode.title} onClick={()=>{setActive(selected?null:episode);if(!selected)onTrack?.("On the Mic: open player",episode.href);}}>{inner}</button> :
-                <Link key={episode.id} href={episode.href} className={cls} aria-label={"View episode: "+episode.title} onClick={()=>onTrack?.("On the Mic: episode",episode.href)}>{inner}</Link>;
-            })}
-          </div>
-        ) : <p className="rounded-2xl border border-violet-200 bg-white p-3 text-sm text-slate-700">Discover conversations and curated resources in <Link href="/reads" className="font-bold !text-violet-800">Reads &amp; Listens</Link>. Host a show? <Link href="/reads/partner" className="font-bold !text-violet-800">Partner with SitGuru.</Link></p>}
-        <div id="sitguru-homepage-player" hidden={!active}>
-          {active?.player && <div className="space-y-2 rounded-2xl border border-violet-200 bg-white p-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 truncate font-bold !text-violet-950">{active.title}</p>
-              <button type="button" onClick={()=>setActive(null)} aria-label="Close podcast player" className="rounded-full p-2 text-violet-800 hover:bg-violet-100"><X className="h-5 w-5"/></button>
-            </div>
-            <iframe key={active.id} title={active.title+" podcast player"} src={active.player} className="h-[232px] w-full rounded-xl border-0" allow="encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" loading="lazy" allowFullScreen />
-            <Link href={active.href} className="text-sm font-bold !text-violet-800">Episode details <ArrowRight className="inline h-4 w-4"/></Link>
-          </div>}
+  return <section aria-labelledby="on-the-mic-heading" className="border-y border-violet-100 bg-gradient-to-r from-[#F5F0FF] via-[#FAF8FF] to-[#F5F0FF] py-2">
+    <style>{`@keyframes sitguru-mic-breathe{
+      0%,100%{opacity:.72;box-shadow:0 0 0 2px rgba(124,58,237,.10);}
+      50%{opacity:1;box-shadow:0 0 0 4px rgba(124,58,237,.18),0 0 12px rgba(124,58,237,.30);}
+    }.sitguru-mic-ready{animation:sitguru-mic-breathe 3.8s ease-in-out infinite;}
+    @media(prefers-reduced-motion:reduce){.sitguru-mic-ready{animation:none;opacity:1;}}`}</style>
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <header className="flex min-h-8 items-center gap-2 sm:gap-4">
+        <Mic className="h-5 w-5 shrink-0 text-violet-700" aria-hidden="true"/>
+        <h2 id="on-the-mic-heading" className="shrink-0 text-sm font-black !text-slate-950 sm:text-base">On the Mic</h2>
+        <p className="hidden min-w-0 flex-1 truncate border-l border-violet-200 pl-3 text-xs font-medium text-slate-600 lg:block">Pet podcasts from our community — tips, stories, and real talk.</p>
+        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+          <Link href="/reads/partner?type=podcast" onClick={()=>onTrack?.("On the Mic: share your podcast","/reads/partner?type=podcast")} className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-full border border-violet-400 bg-white/70 px-2 text-[10px] font-bold !text-violet-800 sm:px-3 sm:text-xs"><Rss className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>Share Your Podcast</Link>
+          <Link href="/reads/podcasts" onClick={()=>onTrack?.("On the Mic: browse podcasts","/reads/podcasts")} className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap text-[11px] font-bold !text-violet-800 sm:text-xs"><span className="hidden sm:inline">Explore</span><ArrowRight aria-label="Explore podcasts" className="h-4 w-4"/></Link>
         </div>
-        {feed.creators.length>0 && <div className="border-t border-violet-200 pt-3">
-          <h3 className="text-sm font-black !text-violet-950">Meet our creators &amp; experts</h3>
-          <div className="flex snap-x gap-4 overflow-x-auto px-1 py-3" aria-label="Approved creator and expert profiles">
-            {feed.creators.map(creator=><Link key={creator.id} href={creator.href} className="flex w-24 shrink-0 snap-start flex-col items-center gap-1 text-center" onClick={()=>onTrack?.("On the Mic: creator profile",creator.href)}>
-              <span className="h-16 w-16 rounded-full border-2 border-emerald-700 p-1"><Artwork key={creator.image || creator.id} src={creator.image} person/></span>
-              <span className="line-clamp-2 text-xs font-bold !text-slate-900">{creator.name}</span>
-              <span className="line-clamp-1 text-[11px] capitalize text-slate-600">{creator.role}</span>
-            </Link>)}
-          </div>
-        </div>}
+      </header>
+      <div aria-label="Featured podcasts" className="flex snap-x gap-2 overflow-x-auto px-1 pb-1 pt-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {loaded&&!episodes.some(item=>item.coachT)&&<Link href="/reads/podcasts" onClick={()=>onTrack?.("On the Mic: Coach T coming soon","/reads/podcasts")} className={capsule}>
+          <Artwork src={null} coachT/><span className="min-w-0 flex-1"><span className="block text-[12px] font-black leading-[14px] !text-slate-950">Women Achieving Victory</span><span className="block text-[10px] font-semibold leading-3 text-violet-700">Coach T · Coming soon</span></span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-700"/>
+        </Link>}
+        {!loaded&&<p className="flex min-h-[49px] items-center text-xs text-violet-800" role="status">Discover our podcast community…</p>}
+        {episodes.map(item=>{
+          const inner=<><Artwork key={item.image||item.id} src={item.image} coachT={item.coachT}/><span className="min-w-0 flex-1">
+            <span className="line-clamp-2 break-words text-[12px] font-black leading-[13px] !text-slate-950" title={item.show}>{item.show}</span>
+            <span className="block truncate text-[10px] font-semibold leading-3 text-violet-700">{[item.coachT?"Coach T":"",item.sponsored?"Sponsored":item.newEpisode?"NEW":item.featured?"Featured":"",item.duration?Math.max(1,Math.round(item.duration/60))+" min":""].filter(Boolean).join(" · ")||item.title}</span>
+          </span><span className={"grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-600 text-white "+(item.player&&active?.id!==item.id?"sitguru-mic-ready":"")} >{item.player?<Play className="h-3.5 w-3.5 fill-current" aria-hidden="true"/>:<ArrowRight className="h-4 w-4" aria-hidden="true"/>}</span></>;
+          return item.player?<button key={item.id} type="button" className={capsule} aria-label={"Open player for "+item.show+": "+item.title} onClick={()=>{open(item);onTrack?.("On the Mic: open player",item.href);}}>{inner}</button>:<Link key={item.id} className={capsule} href={item.href} onClick={()=>onTrack?.("On the Mic: episode",item.href)} aria-label={"View "+item.title}>{inner}</Link>;
+        })}
       </div>
-    </section>
-  );
+    </div>
+  </section>;
 }

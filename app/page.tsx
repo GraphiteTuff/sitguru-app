@@ -2499,6 +2499,15 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* The search hero and its booking controls above remain unchanged. */}
+      <div className="mx-4 my-2 sm:hidden">
+        <Link href="#pawreport-homepage-heading" className="flex items-center gap-3 rounded-xl bg-emerald-50 px-3 py-2 text-emerald-900">
+          <PawIcon className="h-6 w-6 shrink-0" aria-hidden="true"/>
+          <span className="min-w-0 flex-1"><span className="block text-sm font-black">PawReport Live</span><span className="block text-[11px] leading-4">Stay connected to your pet’s care.</span></span><span aria-hidden="true">→</span>
+        </Link>
+      </div>
+      <HomepageOnTheMic onTrack={trackHomepageClick} />
+
       <section className="bg-white py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between gap-4">
@@ -2711,7 +2720,6 @@ export default function HomePage() {
       </section>
 
       <HomepagePawReportExperience onTrack={trackHomepageClick} />
-      <HomepageOnTheMic onTrack={trackHomepageClick} />
 
       <section className="bg-white py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
