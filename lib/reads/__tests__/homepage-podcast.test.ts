@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {isCoachTShow,isNewEpisode,orderHomepageEpisodes,publicDirectAudioUrl,canPlayEpisode,type HomepageEpisode} from "../homepage-podcast";
+import {isCoachTShow,isNewEpisode,orderHomepageEpisodes,selectHomepageShows,publicDirectAudioUrl,canPlayEpisode,type HomepageEpisode} from "../homepage-podcast";
 test("Coach T recognition uses show name rather than unrelated guest",()=>{
   assert.equal(isCoachTShow("Women Achieving Victory"),true);
   assert.equal(isCoachTShow("Coach T Podcast"),true);
@@ -28,4 +28,11 @@ test("native audio and approved embeds can both open the shared player",()=>{
  assert.equal(canPlayEpisode(item),false);
  assert.equal(canPlayEpisode({...item,audioUrl:"https://media.example.com/ep.mp3"}),true);
  assert.equal(canPlayEpisode({...item,player:"https://open.spotify.com/embed/episode/123"}),true);
+});
+
+test("homepage shows are unique and founding creator ranks first",()=>{
+ const base:HomepageEpisode={id:"1",title:"Episode",show:"Pet Care Show",image:null,duration:null,player:null,href:"/reads/podcasts/1",sponsored:false,featured:false,newEpisode:false,coachT:false};
+ const coach={...base,id:"3",show:"War2Wisdom",coachT:true};
+ assert.equal(isCoachTShow("War 2 Wisdom"),true);
+ assert.deepEqual(selectHomepageShows([base,{...base,id:"2",show:"Pet care show"},coach]).map(x=>x.id),["3","1"]);
 });

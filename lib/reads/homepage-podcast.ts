@@ -1,4 +1,5 @@
 import type { ReadsContentDetail } from "./types";
+import { COACH_T } from "./featured-creator";
 export type HomepageEpisode = {
   id: string;
   title: string;
@@ -16,7 +17,7 @@ export type HomepageEpisode = {
 };
 export function isCoachTShow(show: string | null | undefined) {
   const normalized=(show || "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-  return /^(women achieving victory|coach t|tanikwa matthews)( |$)/.test(normalized);
+  return /^(women achieving victory|coach t|tanikwa matthews|war2wisdom|war 2 wisdom|war to wisdom)( |$)/.test(normalized);
 }
 export function isNewEpisode(published: string | null | undefined, now=Date.now()) {
   if (!published) return false;
@@ -76,7 +77,7 @@ function playerUrl(item: ReadsContentDetail) {
 export function toHomepageEpisodes(podcasts:ReadsContentDetail[]):HomepageEpisode[] {
   return podcasts.filter(item=>isPublic(item) && item.content_type==="podcast" && item.podcast).map(item=>({
       id:item.id,title:item.title,show:item.podcast?.show_name || "Reads & Listens",
-      image:imageUrl(item.podcast?.episode_artwork_url || item.thumbnail_url || item.image_url),
+      image:imageUrl(item.podcast?.episode_artwork_url || item.thumbnail_url || item.image_url) || (isCoachTShow(item.podcast?.show_name)?COACH_T.avatar:null),
       duration:typeof item.podcast?.duration_seconds==="number" && item.podcast.duration_seconds>0 ? item.podcast.duration_seconds : null,
       audioUrl:publicDirectAudioUrl(item.podcast?.audio_embed_url),
       summary:item.editorial_summary||item.description||null,
@@ -86,4 +87,17 @@ export function toHomepageEpisodes(podcasts:ReadsContentDetail[]):HomepageEpisod
       coachT:isCoachTShow(item.podcast?.show_name),
       newEpisode:isNewEpisode(item.podcast?.publish_date || item.published_at),
     }));
+}
+
+/** The homepage is a show-discovery rail, not an episode catalog. */
+export function selectHomepageShows(episodes:HomepageEpisode[],limit=16):HomepageEpisode[]{
+  const seen=new Set<string>();
+  const result:HomepageEpisode[]=[];
+  for(const episode of orderHomepageEpisodes(episodes)){
+    const key=episode.show.normalize("NFKC").trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
+    if(seen.has(key))continue;
+    seen.add(key);result.push(episode);
+    if(result.length>=limit)break;
+  }
+  return result;
 }

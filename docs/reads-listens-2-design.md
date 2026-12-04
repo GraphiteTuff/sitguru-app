@@ -22,3 +22,6 @@ Preserve the founder-approved desktop and mobile web-app mockups as the homepage
 - Open the shared sticky audio player only on explicit listener selection, without replacing the homepage content or blocking search, navigation or Rogue.
 - Full creator profiles, follows, memberships, payment controls, books, videos, and other media belong on the existing Reads & Listens routes and creator profiles, not in expanded homepage sections. Native SitGuru subscriptions only; do not add external payment/subscription buttons.
 - Verify desktop and mobile layouts against the supplied visual references during browser QA. The mockup's example shows are illustrative, not approved content.
+
+## Creator entry point
+The homepage-first release is separately tracked by PR #348. The larger redesign reuses the same approved red-background avatar and founding creator profile, linked from the homepage, hub, podcasts and Authors & Creators. The profile contains the supplied mission, confirmed social links, organizations and program names; no unverified book titles, event dates, external payment buttons or live subscription claims. Native memberships remain coming soon. General multi-creator onboarding, persisted brand/show relations, following, RSS synchronization and financial systems are still separate work.
