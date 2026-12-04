@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Headphones, Mic, Play, Rss } from "lucide-react";
+import { ArrowRight, Headphones, HeartPulse, Mic, PawPrint, Play, Rss, Users } from "lucide-react";
 import { canPlayEpisode, type HomepageEpisode } from "@/lib/reads/homepage-podcast";
 import { useHomepagePodcast } from "@/components/reads/HomepagePodcastPlayer";
 import { COACH_T } from "@/lib/reads/featured-creator";
+import { homepageRecruitmentTopics, podcastRecruitmentHref } from "@/lib/reads/podcast-recruitment-topics";
 
 function Artwork({src,coachT=false}:{src:string|null;coachT?:boolean}) {
   const [failed,setFailed]=useState(false);
@@ -45,7 +46,7 @@ export default function HomepageOnTheMic({onTrack}:{onTrack?:(label:string,href:
           <Link href="/reads/podcasts" onClick={()=>onTrack?.("On the Mic: browse podcasts","/reads/podcasts")} className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap text-[11px] font-bold !text-violet-800 sm:text-xs"><span className="hidden sm:inline">Explore</span><ArrowRight aria-label="Explore podcasts" className="h-4 w-4"/></Link>
         </div>
       </header>
-      <div aria-label="Featured podcasts" className="flex snap-x gap-2 overflow-x-auto px-1 pb-1 pt-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div aria-label="Featured podcasts and creator opportunities" className="flex snap-x gap-2 overflow-x-auto px-1 pb-1 pt-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {loaded&&!episodes.some(item=>item.coachT)&&<Link href={COACH_T.href} onClick={()=>onTrack?.("On the Mic: Coach T spotlight",COACH_T.href)} className={capsule}>
           <Artwork src={COACH_T.avatar} coachT/><span className="min-w-0 flex-1"><span className="block text-[12px] font-black leading-[14px] !text-slate-950">Women Achieving Victory</span><span className="block text-[10px] font-semibold leading-3 text-violet-700">Coach T · Coming soon</span></span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-700"/>
         </Link>}
@@ -56,6 +57,15 @@ export default function HomepageOnTheMic({onTrack}:{onTrack?:(label:string,href:
             <span className="block truncate text-[10px] font-semibold leading-3 text-violet-700">{[item.coachT?"Coach T":"",item.sponsored?"Sponsored":item.newEpisode?"NEW":item.featured?"Featured":"",item.duration?Math.max(1,Math.round(item.duration/60))+" min":""].filter(Boolean).join(" · ")||item.title}</span>
           </span><span className={"grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-600 text-white "+(canPlayEpisode(item)&&active?.id!==item.id?"sitguru-mic-ready":"")} >{canPlayEpisode(item)?<Play className="h-3.5 w-3.5 fill-current" aria-hidden="true"/>:<ArrowRight className="h-4 w-4" aria-hidden="true"/>}</span></>;
           return canPlayEpisode(item)?<button key={item.id} type="button" className={capsule} aria-label={"Open player for "+item.show+": "+item.title} onClick={()=>{open(item);onTrack?.("On the Mic: open player",item.href);}}>{inner}</button>:<Link key={item.id} className={capsule} href={item.href} onClick={()=>onTrack?.("On the Mic: episode",item.href)} aria-label={"View "+item.title}>{inner}</Link>;
+        })}
+        {loaded&&homepageRecruitmentTopics(episodes).map(topic=>{
+          const href=podcastRecruitmentHref(topic);
+          const Icon=topic.slug==="pet-wellness"?HeartPulse:topic.slug==="training-behavior"?PawPrint:topic.slug==="inside-the-pack"?Users:Mic;
+          return <Link key={topic.slug} href={href} aria-label={"Share your podcast in "+topic.label} onClick={()=>onTrack?.("On the Mic: recruit "+topic.slug,href)} className={capsule+" border-dashed"}>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-violet-100 text-violet-700 sm:h-10 sm:w-10"><Icon aria-hidden="true" className="h-5 w-5"/></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-[12px] font-black leading-[14px] !text-slate-950" title={topic.label}>{topic.label}</span><span className="block text-[10px] font-semibold leading-3 text-violet-700">Future creator</span></span>
+            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-700"/>
+          </Link>;
         })}
       </div>
     </div>

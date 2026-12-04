@@ -28,3 +28,6 @@ The homepage-first release is separately tracked by PR #348. The larger redesign
 
 ## Phase 2 release
 Rebased onto deployed homepage 9ab927c. The homepage, root audio player, avatar and booking flow are unchanged. Ten library routes share compact branding, editorial filtering and existing approved picks. Creator profile discovery is connected. Paid memberships, generalized creator accounts, automatic RSS synchronization, and financial infrastructure are not enabled by this release.
+
+## Podcast recruitment topics
+Founder-approved additional homepage scope: empty slots in the compact four-card rail are clickable topic invitations labeled Future creator, not fictional shows. Coach T remains first and real published shows replace unused slots. The initial three topic invitations are Pet Wellness, Training & Behavior and Inside the Pack; all 13 short labels appear in the dedicated podcast directory and intake topic selector. Links carry an allowlisted topic slug; the chosen category is submitted using the existing partnership topics field and private message. Existing moderation and spam controls remain. No automated RSS or payment behavior is enabled by these changes.
