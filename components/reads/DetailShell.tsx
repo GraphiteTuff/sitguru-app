@@ -3,6 +3,7 @@ import DisclosureBadge from "@/components/reads/DisclosureBadge";
 import RelatedRail from "@/components/reads/RelatedRail";
 import ServiceCtas from "@/components/reads/ServiceCtas";
 import TrackPageView from "@/components/reads/TrackPageView";
+import {publicExternalUrl} from "@/lib/reads/public-presentation";
 import YoutubeEmbed from "@/components/reads/YoutubeEmbed";
 import type { ReadsContentDetail } from "@/lib/reads/types";
 
@@ -25,7 +26,8 @@ export default function DetailShell({
     | "author_view";
   children?: React.ReactNode;
 }) {
-  const videoId = item.video?.youtube_video_id || item.podcast?.youtube_video_id;
+  const videoId = item.content_type==="podcast"?null:item.video?.youtube_video_id;
+  const externalLink=["podcast","author","expert"].includes(item.content_type)?null:publicExternalUrl(item.book?.purchase_url||item.external_url);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -160,9 +162,9 @@ export default function DetailShell({
               ) : null}
             </dl>
 
-            {item.external_url || item.book?.purchase_url ? (
+            {externalLink ? (
               <a
-                href={item.book?.purchase_url || item.external_url || "#"}
+                href={externalLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 inline-flex rounded-full border border-slate-200 px-4 py-2 text-sm font-bold text-[#0D5C3A]"

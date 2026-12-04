@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import PodcastsListenShell from "@/components/reads/PodcastsListenShell";
 import { featuredFirst, filterBySegment } from "@/lib/reads/browse-filters";
 import { readSearchParam } from "@/lib/reads/page-search";
+import { isNewEpisode } from "@/lib/reads/homepage-podcast";
 import {
   fetchPublishedContent,
   fetchReadsTopics,
@@ -27,6 +28,7 @@ export default async function Page({ searchParams }: PageProps) {
   const topic = readSearchParam(params, "topic");
   const featuredOnly = readSearchParam(params, "featured") === "1";
   const segment = readSearchParam(params, "segment");
+  const newOnly = readSearchParam(params, "new") === "1";
 
   const [itemsRaw, topics] = await Promise.all([
     fetchPublishedContent({
@@ -40,7 +42,7 @@ export default async function Page({ searchParams }: PageProps) {
     fetchReadsTopics(),
   ]);
 
-  const items = featuredFirst(filterBySegment(itemsRaw, segment));
+  const items = featuredFirst(filterBySegment(itemsRaw, segment)).filter(item=>!newOnly||isNewEpisode(item.podcast?.publish_date||item.published_at));
   const featured = items.filter((item) => item.featured).slice(0, 8);
   const spotlight =
     items.find((item) => item.feature_type === "featured_podcast") ||
@@ -60,6 +62,7 @@ export default async function Page({ searchParams }: PageProps) {
         topic,
         featured: featuredOnly ? "1" : undefined,
         segment,
+        new: newOnly ? "1" : undefined,
       }}
     />
   );

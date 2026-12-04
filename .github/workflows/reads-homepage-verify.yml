@@ -1,4 +1,4 @@
-name: Verify Reads Homepage
+name: Verify Reads and Listens
 on:
   pull_request:
     branches: [sitguru-main]
@@ -29,6 +29,6 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npx --no-install tsx --test lib/reads/__tests__/homepage-podcast.test.ts
+      - run: npx --no-install tsx --test lib/reads/__tests__/homepage-podcast.test.ts lib/reads/__tests__/public-presentation.test.ts
       - run: npm run typecheck
       - run: npm run build:isolated
