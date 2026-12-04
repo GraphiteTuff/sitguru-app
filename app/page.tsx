@@ -8,6 +8,7 @@ import HomepageEventsSectionClient from "@/components/community/HomepageEventsSe
 import HomepagePlacesTeaser from "@/components/community/HomepagePlacesTeaser";
 import DrBaldwinPartnerSpotlight from "@/components/partners/DrBaldwinPartnerSpotlight";
 import HomepagePawReportExperience from "@/components/pawreport/HomepagePawReportExperience";
+import HomepageOnTheMic from "@/components/reads/HomepageOnTheMic";
 import AcademyGraduateBadge from "@/components/university/AcademyGraduateBadge";
 import { PawIcon } from "@/components/ui/PawIcon";
 import { trackEvent } from "@/lib/analytics/track";
@@ -2710,6 +2711,7 @@ export default function HomePage() {
       </section>
 
       <HomepagePawReportExperience onTrack={trackHomepageClick} />
+      <HomepageOnTheMic onTrack={trackHomepageClick} />
 
       <section className="bg-white py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
