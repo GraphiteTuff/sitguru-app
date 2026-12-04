@@ -8,3 +8,17 @@ Phase 2 (not yet implemented): authorized RSS feed storage + scheduled sync, saf
 
 ## Native audio foundation
 The shared root player supports explicitly approved public HTTPS audio file URLs already stored in the existing podcast media field, and uses allowlisted provider embeds as a fallback. The 64px native control bar provides actual time, seeking, rewind, play/pause, playback speed, sharing, minimized/expanded details, resume position and supported lock-screen controls. Floating customer controls receive the measured player-height offset. Embedded provider controls cannot be represented as verified playback progress. No feed crawler or private feed import is included; an actual creator-approved audio URL is necessary. Full build, authenticated and responsive browser verification are still required. No money movement or subscription features are enabled.
+
+
+## Approved homepage layout — December 3, 2026
+
+Preserve the founder-approved desktop and mobile web-app mockups as the homepage acceptance criteria for all future Reads & Listens and Creator Network changes.
+
+- Desktop: existing navigation and pet-care search hero, then the single compact lavender On the Mic strip, then Meet Pet Gurus near you. Do not insert a new desktop PawReport banner between the hero and the ticker.
+- Mobile web app: existing navigation and pet-care search hero, compact green PawReport Live shortcut, compact lavender On the Mic strip, then Meet Pet Gurus near you.
+- Keep the service selector, ZIP field, See Gurus Near Me, search/booking workflow, existing hero media and local Guru cards unchanged.
+- The ticker uses a small microphone icon, On the Mic heading, brief description where space permits, Share Your Podcast and Explore links, and one horizontally swipeable row of rounded show capsules with real artwork. Target roughly 80–100 CSS pixels in height at rest, adapting for accessibility. Long titles may wrap to two lines; allow horizontal scrolling rather than shrinking controls to fit an arbitrary number of capsules.
+- Coach T occupies the first position. Use the supplied creator assets once integrated and authorized. Do not create fictional episodes, logos or Guru profiles to fill the strip. Coming Soon is not playable; NEW reflects a recent published episode; LIVE requires a verified live broadcast. Only playable episodes receive the gentle fading purple play affordance, with reduced-motion support.
+- Open the shared sticky audio player only on explicit listener selection, without replacing the homepage content or blocking search, navigation or Rogue.
+- Full creator profiles, follows, memberships, payment controls, books, videos, and other media belong on the existing Reads & Listens routes and creator profiles, not in expanded homepage sections. Native SitGuru subscriptions only; do not add external payment/subscription buttons.
+- Verify desktop and mobile layouts against the supplied visual references during browser QA. The mockup's example shows are illustrative, not approved content.
