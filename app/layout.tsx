@@ -6,6 +6,7 @@ import { SITGURU_OFFICIAL_SOCIAL_LINKS } from "@/lib/chat/sitguru-social";
 import "./globals.css";
 import CrispWidget from "@/components/CrispWidget";
 import RouteShell from "@/components/RouteShell";
+import HomepagePodcastPlayer from "@/components/reads/HomepagePodcastPlayer";
 import AmbientAudioSession from "@/components/AmbientAudioSession";
 import AmbassadorReferralCapture from "@/components/ambassador/AmbassadorReferralCapture";
 import GoogleOneTapHost from "@/components/auth/GoogleOneTapHost";
@@ -167,7 +168,7 @@ export default function RootLayout({
         <AmbientAudioSession />
         <PawPulseProvider>
           <GlobalTapPawFeedback />
-          <RouteShell>{children}</RouteShell>
+          <HomepagePodcastPlayer><RouteShell>{children}</RouteShell></HomepagePodcastPlayer>
         </PawPulseProvider>
         <AmbassadorReferralCapture />
         <GoogleOneTapHost />
