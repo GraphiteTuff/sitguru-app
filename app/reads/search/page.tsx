@@ -50,7 +50,7 @@ export default async function ReadsSearchPage({ searchParams }: PageProps) {
       <h1 className="text-4xl font-black tracking-tight text-[#0F2744]">
         Search Reads &amp; Listens
       </h1>
-      <form className="mt-6 grid gap-3 rounded-[1.5rem] border border-slate-200/80 bg-white p-4 shadow-sm md:grid-cols-[1fr_auto_auto_auto]">
+      <form className="mt-6 grid min-w-0 grid-cols-1 gap-3 rounded-[1.5rem] border border-slate-200/80 bg-white p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
         <label className="sr-only" htmlFor="reads-search">
           Search books, authors, podcasts, magazines, topics
         </label>
@@ -59,12 +59,12 @@ export default async function ReadsSearchPage({ searchParams }: PageProps) {
           name="q"
           defaultValue={q}
           placeholder="Search books, authors, podcasts, magazines, topics…"
-          className="rounded-full border border-slate-200 px-4 py-2.5 text-sm font-semibold"
+          className="min-w-0 max-w-full rounded-full border border-slate-200 px-4 py-2.5 text-sm font-semibold"
         />
         <select
           name="format"
           defaultValue={format}
-          className="rounded-full border border-slate-200 px-3 py-2.5 text-sm font-semibold"
+          className="min-w-0 max-w-full rounded-full border border-slate-200 px-3 py-2.5 text-sm font-semibold"
           aria-label="Format"
         >
           <option value="all">All formats</option>
@@ -77,7 +77,7 @@ export default async function ReadsSearchPage({ searchParams }: PageProps) {
         <select
           name="topic"
           defaultValue={topic || ""}
-          className="rounded-full border border-slate-200 px-3 py-2.5 text-sm font-semibold"
+          className="min-w-0 max-w-full rounded-full border border-slate-200 px-3 py-2.5 text-sm font-semibold"
           aria-label="Topic"
         >
           <option value="">All topics</option>

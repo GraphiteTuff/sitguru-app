@@ -10,10 +10,10 @@ export default function ReadsNewsletterCta() {
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10">
+          <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10">
             <BookOpen className="h-5 w-5 text-[#E86A17]" aria-hidden />
           </span>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-black uppercase tracking-[0.18em] !text-[#F6C39A]">
               Stay in the loop
             </p>

@@ -24,7 +24,7 @@ export default function CategoryBrowseShell({config,items,featured,topics=[],tea
  return <>
   <TrackPageView eventName="page_view" contentType={config.format} metadata={{surface:"category_browse",category:key}}/>
   <ReadsPageHero kind={key} title={key==="authors"?"Authors, Experts & Creators":config.label} description={descriptions[key]||config.description}/>
-  <div className="mx-auto max-w-7xl space-y-6 px-4 py-4 sm:px-6 lg:px-8">
+  <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 px-4 py-4 sm:px-6 lg:px-8">
    <ReadsBrowseControls config={config} searchParams={searchParams}/>
    {extras}
    {spotlight&&<section>

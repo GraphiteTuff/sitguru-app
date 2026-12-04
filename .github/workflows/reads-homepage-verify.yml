@@ -10,6 +10,7 @@ on:
       - "components/reads/**"
       - "components/FloatingActionStack.tsx"
       - "lib/reads/**"
+      - "scripts/reads-mobile-smoke.mjs"
       - ".github/workflows/reads-homepage-verify.yml"
 permissions:
   contents: read
@@ -32,3 +33,9 @@ jobs:
       - run: npx --no-install tsx --test lib/reads/__tests__/homepage-podcast.test.ts lib/reads/__tests__/public-presentation.test.ts
       - run: npm run typecheck
       - run: npm run build:isolated
+      - name: Install pinned browser test runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/reads-browser" --no-package-lock --ignore-scripts playwright@1.58.2
+          "$RUNNER_TEMP/reads-browser/node_modules/.bin/playwright" install --with-deps webkit
+      - name: Verify responsive Reads pages in WebKit
+        run: node scripts/reads-mobile-smoke.mjs "$RUNNER_TEMP/reads-browser/node_modules/playwright/index.mjs"

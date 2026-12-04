@@ -81,12 +81,12 @@ export function TeamPickPlaceholderCard({
 
   if (compact) {
     return (
-      <div className="flex flex-col items-center text-center opacity-90">
-        <span className="relative h-16 w-16 overflow-hidden rounded-full border-2 border-dashed border-emerald-200 shadow-[0_8px_20px_rgba(15,39,68,0.08)]">
-          <Avatar member={member} sizeClass="h-16 w-16" />
+      <div className="flex min-w-0 flex-col items-center text-center opacity-90">
+        <span className="relative h-10 w-10 min-[375px]:h-12 min-[375px]:w-12 sm:h-16 sm:w-16 overflow-hidden rounded-full border-2 border-dashed border-emerald-200 shadow-[0_8px_20px_rgba(15,39,68,0.08)]">
+          <Avatar member={member} sizeClass="h-full w-full" />
         </span>
-        <span className="mt-2 text-sm font-black text-[#0F2744]">{firstName}</span>
-        <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+        <span className="mt-2 max-w-full break-words text-[11px] font-black leading-tight text-[#0F2744] sm:text-sm">{firstName}</span>
+        <span className="mt-1 max-w-full text-[9px] font-bold uppercase leading-tight tracking-normal text-slate-500 sm:text-[11px]">
           Coming soon
         </span>
       </div>
@@ -153,14 +153,14 @@ export default function TeamPickCard({
     return (
       <Link
         href={contentHref(pick)}
-        className="group flex flex-col items-center text-center"
+        className="group flex min-w-0 flex-col items-center text-center"
       >
-        <span className="relative h-16 w-16 overflow-hidden rounded-full border-2 border-white shadow-[0_8px_20px_rgba(15,39,68,0.12)] ring-2 ring-[#0D5C3A]/15">
-          <Avatar member={resolvedMember} sizeClass="h-16 w-16" />
+        <span className="relative h-10 w-10 min-[375px]:h-12 min-[375px]:w-12 sm:h-16 sm:w-16 overflow-hidden rounded-full border-2 border-white shadow-[0_8px_20px_rgba(15,39,68,0.12)] ring-2 ring-[#0D5C3A]/15">
+          <Avatar member={resolvedMember} sizeClass="h-full w-full" />
         </span>
-        <span className="mt-2 text-sm font-black text-[#0F2744]">{firstName}</span>
+        <span className="mt-2 max-w-full break-words text-[11px] font-black leading-tight text-[#0F2744] sm:text-sm">{firstName}</span>
         {content?.title ? (
-          <span className="mt-1 line-clamp-2 text-xs font-semibold text-slate-500">
+          <span className="mt-1 max-w-full line-clamp-2 break-words text-[10px] font-semibold leading-tight text-slate-600 sm:text-xs">
             {content.title}
           </span>
         ) : null}
