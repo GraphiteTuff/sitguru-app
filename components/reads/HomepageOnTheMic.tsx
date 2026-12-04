@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Headphones, Mic, Play, Rss } from "lucide-react";
-import type { HomepageEpisode } from "@/lib/reads/homepage-podcast";
+import { canPlayEpisode, type HomepageEpisode } from "@/lib/reads/homepage-podcast";
 import { useHomepagePodcast } from "@/components/reads/HomepagePodcastPlayer";
 
 function Artwork({src,coachT=false}:{src:string|null;coachT?:boolean}) {
@@ -53,8 +53,8 @@ export default function HomepageOnTheMic({onTrack}:{onTrack?:(label:string,href:
           const inner=<><Artwork key={item.image||item.id} src={item.image} coachT={item.coachT}/><span className="min-w-0 flex-1">
             <span className="line-clamp-2 break-words text-[12px] font-black leading-[13px] !text-slate-950" title={item.show}>{item.show}</span>
             <span className="block truncate text-[10px] font-semibold leading-3 text-violet-700">{[item.coachT?"Coach T":"",item.sponsored?"Sponsored":item.newEpisode?"NEW":item.featured?"Featured":"",item.duration?Math.max(1,Math.round(item.duration/60))+" min":""].filter(Boolean).join(" · ")||item.title}</span>
-          </span><span className={"grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-600 text-white "+(item.player&&active?.id!==item.id?"sitguru-mic-ready":"")} >{item.player?<Play className="h-3.5 w-3.5 fill-current" aria-hidden="true"/>:<ArrowRight className="h-4 w-4" aria-hidden="true"/>}</span></>;
-          return item.player?<button key={item.id} type="button" className={capsule} aria-label={"Open player for "+item.show+": "+item.title} onClick={()=>{open(item);onTrack?.("On the Mic: open player",item.href);}}>{inner}</button>:<Link key={item.id} className={capsule} href={item.href} onClick={()=>onTrack?.("On the Mic: episode",item.href)} aria-label={"View "+item.title}>{inner}</Link>;
+          </span><span className={"grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-600 text-white "+(canPlayEpisode(item)&&active?.id!==item.id?"sitguru-mic-ready":"")} >{canPlayEpisode(item)?<Play className="h-3.5 w-3.5 fill-current" aria-hidden="true"/>:<ArrowRight className="h-4 w-4" aria-hidden="true"/>}</span></>;
+          return canPlayEpisode(item)?<button key={item.id} type="button" className={capsule} aria-label={"Open player for "+item.show+": "+item.title} onClick={()=>{open(item);onTrack?.("On the Mic: open player",item.href);}}>{inner}</button>:<Link key={item.id} className={capsule} href={item.href} onClick={()=>onTrack?.("On the Mic: episode",item.href)} aria-label={"View "+item.title}>{inner}</Link>;
         })}
       </div>
     </div>

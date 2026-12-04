@@ -6,6 +6,8 @@ export type HomepageEpisode = {
   image: string | null;
   duration: number | null;
   player: string | null;
+  audioUrl?: string | null;
+  summary?: string | null;
   href: string;
   sponsored: boolean;
   featured: boolean;
@@ -40,6 +42,20 @@ function imageUrl(value: string | null | undefined) {
   } catch { return null; }
 }
 
+/** Only approved public episode metadata may be mapped here. No server fetch
+ * or private feed resolution occurs in this function. */
+export function publicDirectAudioUrl(value:string|null|undefined){
+  try{
+    const url=new URL(value||"");
+    const host=url.hostname.toLowerCase();
+    if(url.protocol!=="https:"||url.username||url.password||url.port||!host.includes(".")||
+       /^\d+(\.\d+){3}$/.test(host)||/\.(local|internal|localhost|lan|test)$/.test(host)||
+       !/\.(mp3|m4a|aac|ogg|opus|wav)$/i.test(url.pathname))return null;
+    if([...url.searchParams.keys()].some(key=>/^(token|auth|authorization|signature|sig|key|expires|policy|x-amz-.*|x-goog-.*)$/i.test(key)))return null;
+    return url.href;
+  }catch{return null;}
+}
+export function canPlayEpisode(item:HomepageEpisode){return Boolean(item.audioUrl||item.player);}
 function playerUrl(item: ReadsContentDetail) {
   const video = item.podcast?.youtube_video_id;
   if (video && /^[A-Za-z0-9_-]{11}$/.test(video)) {
@@ -62,6 +78,8 @@ export function toHomepageEpisodes(podcasts:ReadsContentDetail[]):HomepageEpisod
       id:item.id,title:item.title,show:item.podcast?.show_name || "Reads & Listens",
       image:imageUrl(item.podcast?.episode_artwork_url || item.thumbnail_url || item.image_url),
       duration:typeof item.podcast?.duration_seconds==="number" && item.podcast.duration_seconds>0 ? item.podcast.duration_seconds : null,
+      audioUrl:publicDirectAudioUrl(item.podcast?.audio_embed_url),
+      summary:item.editorial_summary||item.description||null,
       player:playerUrl(item),href:"/reads/podcasts/"+encodeURIComponent(item.slug),
       sponsored:item.disclosure_label==="sponsored",
       featured:item.featured,
