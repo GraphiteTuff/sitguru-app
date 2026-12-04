@@ -81,7 +81,7 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
  function seek(value:number){const el=audio.current;if(!el||!Number.isFinite(el.duration)||el.duration<=0)return;const next=Math.max(0,Math.min(value,el.duration));try{el.currentTime=next;setPosition(next);}catch{/* Some streams are not seekable. */}}
  function skip(seconds:number){const el=audio.current;if(el)seek(el.currentTime+seconds);}
  function onTime(){const el=audio.current,item=current.current;if(!el||!item?.audioUrl)return;setPosition(el.currentTime);if(Math.abs(el.currentTime-lastSave.current)>=10){lastSave.current=el.currentTime;savePosition(item.id,el.currentTime);}}
- function onMetadata(){const el=audio.current,item=current.current;if(!el||!item?.audioUrl)return;setDuration(Number.isFinite(el.duration)?el.duration:0);if(resume.current>0&&Number.isFinite(el.duration)&&resume.current<el.duration-2){try{el.currentTime=resume.current;}catch{/* Provider may not support seeking. */}}resume.current=0;}
+ function onMetadata(){const el=audio.current,item=current.current;if(!el||!item?.audioUrl||!Number.isFinite(el.duration)||el.duration<=0)return;setDuration(el.duration);if(resume.current>0&&resume.current<el.duration-2){try{el.currentTime=resume.current;}catch{/* Provider may not support seeking. */}}resume.current=0;}
  function onPlaying(){const item=current.current;if(!item?.audioUrl)return;setPlaying(true);setBuffering(false);setError("");if(tracked.current===item.id)return;tracked.current=item.id;
   const metadata={surface:"global_audio_player",source:"native_public_audio"};
   void fetch("/api/reads/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventName:"podcast_play",contentId:item.id,contentType:"podcast",pagePath:window.location.pathname,metadata})}).catch(()=>{});
@@ -109,7 +109,7 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
  return <Context.Provider value={{episode:allowed?episode:null,open}}>
   {children}
   {/* Always mounted: play() is invoked directly by the customer's click. */}
-  <audio ref={audio} preload="none" playsInline onTimeUpdate={onTime} onLoadedMetadata={onMetadata} onDurationChange={onMetadata}
+  <audio ref={audio} preload="none" onTimeUpdate={onTime} onLoadedMetadata={onMetadata} onDurationChange={onMetadata}
     onPlaying={onPlaying} onWaiting={()=>{if(current.current?.audioUrl)setBuffering(true);}}
     onPause={()=>{setPlaying(false);setBuffering(false);const item=current.current;if(item?.audioUrl&&audio.current&&audio.current.currentTime>0)savePosition(item.id,audio.current.currentTime);}}
     onEnded={()=>{setPlaying(false);setBuffering(false);if(current.current)savePosition(current.current.id,0);}}
