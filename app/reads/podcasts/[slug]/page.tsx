@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import DetailShell from "@/components/reads/DetailShell";
+import ReadsListenButton from "@/components/reads/ReadsListenButton";
+import {toHomepageEpisodes} from "@/lib/reads/homepage-podcast";
 import { fetchContentBySlug } from "@/lib/reads/queries";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +28,8 @@ export default async function PodcastDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const item = await fetchContentBySlug("podcast", slug);
   if (!item) notFound();
+  const episode=toHomepageEpisodes([item])[0];
+  if(!episode)notFound();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -49,17 +53,9 @@ export default async function PodcastDetailPage({ params }: PageProps) {
         backLabel="All podcasts"
         eventName="podcast_view"
       >
-        {item.podcast?.audio_embed_url ? (
-          <div className="mt-6 overflow-hidden rounded-[1.5rem] border border-slate-200/80 bg-white p-3">
-            <iframe
-              title={`${item.title} audio player`}
-              src={item.podcast.audio_embed_url}
-              className="h-[180px] w-full"
-              loading="lazy"
-              allow="autoplay * ; encrypted-media *; fullscreen *; clipboard-write"
-            />
-          </div>
-        ) : null}
+        <div className="mt-5 rounded-xl border border-violet-200 bg-[#FAF8FF] p-4">
+          {episode.audioUrl||episode.player?<ReadsListenButton episode={episode}/>:<p className="text-sm text-slate-600">This episode does not have supported public playback media yet.</p>}
+        </div>
       </DetailShell>
     </>
   );

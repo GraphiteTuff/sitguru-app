@@ -25,7 +25,7 @@ export default function DetailShell({
     | "author_view";
   children?: React.ReactNode;
 }) {
-  const videoId = item.video?.youtube_video_id || item.podcast?.youtube_video_id;
+  const videoId = item.content_type==="podcast"?null:item.video?.youtube_video_id;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

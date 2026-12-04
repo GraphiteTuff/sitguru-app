@@ -23,8 +23,8 @@ export default function FloatingActionStack({
   useBrowserChromeInset();
 
   const mobileBottom = aboveBottomNav
-    ? "bottom-[calc(6.5rem+var(--sg-sticky-cta-lift,0px)+env(safe-area-inset-bottom,0px)+var(--sg-chrome-bottom,0px))]"
-    : "bottom-[calc(1rem+env(safe-area-inset-bottom,0px)+var(--sg-chrome-bottom,0px))]";
+    ? "bottom-[calc(6.5rem+var(--sg-sticky-cta-lift,0px)+var(--sg-podcast-player-lift,0px)+env(safe-area-inset-bottom,0px)+var(--sg-chrome-bottom,0px))]"
+    : "bottom-[calc(1rem+var(--sg-podcast-player-lift,0px)+env(safe-area-inset-bottom,0px)+var(--sg-chrome-bottom,0px))]";
 
   return (
     <div
@@ -32,7 +32,7 @@ export default function FloatingActionStack({
         "pointer-events-none fixed right-4 z-50",
         mobileBottom,
         "flex flex-row items-end gap-3 overflow-visible",
-        "md:bottom-6 md:right-6 md:flex-col md:items-end md:gap-4",
+        "md:bottom-[calc(1.5rem+var(--sg-podcast-player-lift,0px))] md:right-6 md:flex-col md:items-end md:gap-4",
         className,
       ]
         .filter(Boolean)

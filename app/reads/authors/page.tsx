@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import ReadsPodcastSpotlight from "@/components/reads/ReadsPodcastSpotlight";
+import { COACH_T } from "@/lib/reads/featured-creator";
 import CategoryBrowseShell from "@/components/reads/CategoryBrowseShell";
 import { READS_CATEGORY_CONFIG } from "@/lib/reads/category-config";
 import { featuredFirst, filterBySegment } from "@/lib/reads/browse-filters";
@@ -12,7 +14,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Authors & Experts | SitGuru Reads & Listens",
+  title: "Authors, Experts & Creators | SitGuru Reads & Listens",
   description:
     "Authors, veterinarians, trainers, and pet experts with credentials and related works.",
   alternates: { canonical: "https://www.sitguru.com/reads/authors" },
@@ -70,6 +72,7 @@ export default async function AuthorsPage({ searchParams }: PageProps) {
       topics={topics}
       teamPicks={teamPicks.slice(0, 3)}
       spotlight={spotlight}
+      extras={(!q||[COACH_T.displayName,COACH_T.name,COACH_T.featureLabel,"War2Wisdom"].join(" ").toLowerCase().includes(q.toLowerCase()))&&(!audience&&!segment)?<section><h2 className="mb-2 text-lg font-extrabold !text-[#0F2744]">Founding Creator</h2><ReadsPodcastSpotlight/></section>:null}
       searchParams={{
         q,
         audience,
