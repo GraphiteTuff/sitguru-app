@@ -1,72 +1,31 @@
 "use client";
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Search } from "lucide-react";
-import { READS_BRAND, READS_MOBILE_NAV } from "@/lib/reads/constants";
+import { BookOpen, Search } from "lucide-react";
 
-export default function ReadsChrome({ children }: { children: ReactNode }) {
-  const pathname = usePathname() || "/reads";
-  const isLanding = pathname === "/reads" || pathname === "/reads/";
+const nav=[
+  ["/reads","Overview"],["/reads/podcasts","Podcasts"],["/reads/books","Books"],
+  ["/reads/magazines","Magazines"],["/reads/videos","Videos"],["/reads/authors","Authors & Experts"],
+  ["/reads/team-picks","Team Picks"],["/reads/guru-picks","Guru Picks"],
+  ["/reads/pet-parent-picks","Pet Parent Picks"],["/reads/partner","Partner"]
+] as const;
 
-  return (
-    <div className="min-h-screen bg-[#F4F7FB] text-[#163127]">
-      {!isLanding ? (
-        <div
-          className="border-b border-emerald-900/10 bg-[#0D5C3A] text-white public-dark-section"
-          data-brand-green
-        >
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <Link href="/reads" className="flex items-center gap-2">
-              <span className="text-sm font-black tracking-tight !text-white sm:text-base">
-                SitGuru{" "}
-                <span style={{ color: READS_BRAND.orange }}>Reads &amp; Listens</span>
-              </span>
-            </Link>
-            <div className="flex items-center gap-2">
-              <Link
-                href="/reads/search"
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold !text-white transition hover:bg-white/20"
-              >
-                <Search className="h-3.5 w-3.5" aria-hidden />
-                Search
-              </Link>
-              <Link
-                href="/reads/partner"
-                className="hidden rounded-full px-3 py-2 text-xs font-bold !text-white sm:inline-flex"
-                style={{ backgroundColor: READS_BRAND.orange }}
-              >
-                Partner with SitGuru
-              </Link>
-            </div>
-          </div>
-          <nav
-            aria-label="Reads formats"
-            className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 pb-3 sm:px-6 lg:px-8"
-          >
-            {READS_MOBILE_NAV.map((item) => {
-              const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                    active
-                      ? "bg-white text-[#0D5C3A]"
-                      : "bg-white/10 text-white hover:bg-white/20"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-      ) : null}
-
-      <main>{children}</main>
+export default function ReadsChrome({children}:{children:ReactNode}) {
+  const path=(usePathname()||"/reads").replace(/\/$/,"");
+  return <div className="min-h-screen bg-[#F8FAF9] text-[#0F2744]">
+    <div className="border-y border-[#CFE6D5] bg-white">
+      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <Link href="/reads" className="hidden shrink-0 items-center gap-1.5 text-xs font-extrabold !text-[#166534] lg:flex"><BookOpen className="h-4 w-4"/>Reads &amp; Listens</Link>
+        <nav aria-label="Reads and Listens" className="flex min-w-0 flex-1 items-center gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {nav.map(([href,label])=>{
+            const active=path===href||(href!=="/reads"&&path.startsWith(href+"/"));
+            return <Link key={href} href={href} aria-current={active?"page":undefined} className={"shrink-0 whitespace-nowrap border-b-2 px-0.5 py-3 text-xs font-bold transition "+(active?(href==="/reads/podcasts"?"border-[#7C3AED] !text-[#6D28D9]":"border-[#166534] !text-[#166534]"):"border-transparent !text-[#0F2744] hover:border-[#CFE6D5]")}>{label}</Link>;
+          })}
+        </nav>
+        <Link href="/reads/search" aria-label="Search Reads and Listens" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#E8F3EB] !text-[#166534]"><Search className="h-4 w-4"/></Link>
+      </div>
     </div>
-  );
+    <div>{children}</div>
+  </div>;
 }

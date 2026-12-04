@@ -59,6 +59,7 @@ export default async function Page({ searchParams }: PageProps) {
       topics={topics}
       teamPicks={teamPicks}
       spotlight={spotlight}
+      cardVariant="cover"
       searchParams={{ q, audience, topic, featured: featuredOnly ? "1" : undefined, segment }}
     />
   );

@@ -142,8 +142,13 @@ export async function fetchPublishedContent(
   }
 }
 
+// Only the existing explicitly curated founder selection is retained outside
+// development. Other fixture records must never appear as public endorsements.
+const allowDemo = process.env.NODE_ENV !== "production" && process.env.READS_ENABLE_DEMO_CONTENT === "true";
+const publicFallbackContent = () => allowDemo ? [...DEMO_CONTENT] : DEMO_CONTENT.filter(item=>item.id==="demo-book-the-forever-dog");
+const publicFallbackPicks = () => allowDemo ? DEMO_TEAM_PICKS : DEMO_TEAM_PICKS.filter(pick=>pick.id==="demo-pick-jason-forever-dog");
 function filterDemo(filters: ReadsSearchFilters): ReadsContentDetail[] {
-  let rows = [...DEMO_CONTENT];
+  let rows = publicFallbackContent();
   if (filters.format && filters.format !== "all") {
     rows = rows.filter((r) => r.content_type === filters.format);
   }
@@ -174,7 +179,7 @@ async function curatedOrDemoBySlug(
       team_picks: await fetchTeamPicksForContent(AVA_BOOK_ID),
     };
   }
-  return DEMO_CONTENT.find((item) => item.content_type === type && item.slug === slug) || null;
+  return publicFallbackContent().find((item) => item.content_type === type && item.slug === slug) || null;
 }
 
 export async function fetchContentBySlug(
@@ -230,7 +235,7 @@ export async function fetchRelatedContent(
   contentId: string,
 ): Promise<ReadsContent[]> {
   if (contentId.startsWith("demo-")) {
-    return DEMO_CONTENT.filter((c) => c.id !== contentId).slice(0, 4);
+    return publicFallbackContent().filter((c) => c.id !== contentId).slice(0, 4);
   }
   const supabase = await publicClient();
   const { data, error } = await supabase
@@ -242,7 +247,7 @@ export async function fetchRelatedContent(
   if (error || !data) return [];
   return data
     .map((row) => asSingle(row.reads_content as never) as ReadsContent | null)
-    .filter((row) => row && row.status === "published") as ReadsContent[];
+    .filter((row) => row && row.status === "published" && row.visibility === "public") as ReadsContent[];
 }
 
 export async function fetchFeaturedByType(
@@ -308,7 +313,7 @@ export async function fetchTeamPicks(filters?: {
       .limit(100);
 
     if (error || !data?.length) {
-      return filterTeamPicks(await withApprovedAvaPick(DEMO_TEAM_PICKS), filters);
+      return filterTeamPicks(await withApprovedAvaPick(publicFallbackPicks()), filters);
     }
 
     const mapped = data.map((row) => {
@@ -322,9 +327,9 @@ export async function fetchTeamPicks(filters?: {
         content: contentRow ? mapDetail(contentRow) : undefined,
       };
     });
-    return filterTeamPicks(await withApprovedAvaPick(mapped), filters);
+    return filterTeamPicks(await withApprovedAvaPick(mapped.filter(pick=>pick.content?.status==="published"&&pick.content.visibility==="public")), filters);
   } catch {
-    return filterTeamPicks(await withApprovedAvaPick(DEMO_TEAM_PICKS), filters);
+    return filterTeamPicks(await withApprovedAvaPick(publicFallbackPicks()), filters);
   }
 }
 
@@ -402,7 +407,7 @@ export async function fetchLandingBundle() {
       authors.find((a) => a.feature_type === "featured_author") ||
       authors[0] ||
       null,
-    isDemo: content.some((c) => c.id.startsWith("demo-")),
+    isDemo: allowDemo && content.some((c) => c.id.startsWith("demo-") && c.id !== "demo-book-the-forever-dog"),
   };
 }
 
