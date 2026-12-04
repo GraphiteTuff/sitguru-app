@@ -1,5 +1,6 @@
 import type { ReadsContentDetail } from "./types";
 import { COACH_T } from "./featured-creator";
+import { resolvePodcastRecruitmentTopic, type PodcastRecruitmentTopic } from "./podcast-recruitment-topics";
 export type HomepageEpisode = {
   id: string;
   title: string;
@@ -14,6 +15,7 @@ export type HomepageEpisode = {
   featured: boolean;
   newEpisode: boolean;
   coachT: boolean;
+  topicSlug?: PodcastRecruitmentTopic["slug"] | null;
 };
 export function isCoachTShow(show: string | null | undefined) {
   const normalized=(show || "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -85,6 +87,7 @@ export function toHomepageEpisodes(podcasts:ReadsContentDetail[]):HomepageEpisod
       sponsored:item.disclosure_label==="sponsored",
       featured:item.featured,
       coachT:isCoachTShow(item.podcast?.show_name),
+      topicSlug:resolvePodcastRecruitmentTopic(item.tags,item.topics?.map(topic=>topic.slug)),
       newEpisode:isNewEpisode(item.podcast?.publish_date || item.published_at),
     }));
 }

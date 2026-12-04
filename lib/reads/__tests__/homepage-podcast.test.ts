@@ -37,7 +37,7 @@ test("homepage shows are unique and founding creator ranks first",()=>{
  assert.deepEqual(selectHomepageShows([base,{...base,id:"2",show:"Pet care show"},coach]).map(x=>x.id),["3","1"]);
 });
 
-import {PODCAST_RECRUITMENT_TOPICS,getPodcastRecruitmentTopic,podcastRecruitmentHref,homepageRecruitmentTopics} from "../podcast-recruitment-topics";
+import {PODCAST_RECRUITMENT_TOPICS,getPodcastRecruitmentTopic,podcastRecruitmentHref,buildHomepagePodcastRail,resolvePodcastRecruitmentTopic} from "../podcast-recruitment-topics";
 test("recruitment categories have short unique labels and canonical intake links",()=>{
  assert.equal(PODCAST_RECRUITMENT_TOPICS.length,13);
  assert.equal(new Set(PODCAST_RECRUITMENT_TOPICS.map(t=>t.slug)).size,13);
@@ -49,10 +49,26 @@ test("recruitment categories have short unique labels and canonical intake links
  assert.equal(getPodcastRecruitmentTopic(["pet-wellness"]),undefined);
  assert.equal(getPodcastRecruitmentTopic("unknown"),undefined);
 });
-test("homepage recruitment fills unused space without displacing real shows or Coach T",()=>{
- assert.deepEqual(homepageRecruitmentTopics([]).map(t=>t.slug),["pet-wellness","training-behavior","inside-the-pack"]);
- assert.equal(homepageRecruitmentTopics([{coachT:true}]).length,3);
- assert.equal(homepageRecruitmentTopics([{coachT:false},{coachT:false}]).length,1);
- assert.equal(homepageRecruitmentTopics([{coachT:true},{coachT:false},{coachT:false},{coachT:false}]).length,0);
- assert.equal(homepageRecruitmentTopics(Array.from({length:10},()=>({coachT:false}))).length,0);
+test("homepage contains eight initial slots in the approved order",()=>{
+ const rail=buildHomepagePodcastRail([]);
+ assert.equal(rail.length,8);
+ assert.equal(rail[0].kind,"founding");
+ assert.deepEqual(rail.slice(1).map(entry=>entry.kind==="topic"?entry.topic.label:null),["Pet Wellness","Training & Behavior","Inside the Pack","Vet & Health Tips","Cat Life & Care","Pet Nutrition","Rescue & Adoption"]);
+});
+test("real shows replace only their matching invitations; founding creator stays first",()=>{
+ const founder={coachT:true,id:"coach"};
+ const cats={coachT:false,id:"cats",topicSlug:"cat-life-care" as const};
+ const unassigned={coachT:false,id:"other"};
+ const secondCat={coachT:false,id:"another-cat",topicSlug:"cat-life-care" as const};
+ const rail=buildHomepagePodcastRail([unassigned,cats,founder,secondCat]);
+ assert.equal(rail.length,10);
+ assert.deepEqual(rail[0],{kind:"episode",episode:founder});
+ assert.deepEqual(rail[5],{kind:"episode",episode:cats});
+ assert.equal(rail.some(entry=>entry.kind==="topic"&&entry.topic.slug==="cat-life-care"),false);
+ assert.deepEqual(rail.slice(8),[{kind:"episode",episode:unassigned},{kind:"episode",episode:secondCat}]);
+});
+test("explicit approved metadata maps to recruitment slots without guessing",()=>{
+ assert.equal(resolvePodcastRecruitmentTopic(["podcast-topic:pet-nutrition"],["cat-life-care"]),"pet-nutrition");
+ assert.equal(resolvePodcastRecruitmentTopic([],["vet-pet-health"]),"vet-pet-health");
+ assert.equal(resolvePodcastRecruitmentTopic(["cats"],["unknown"]),null);
 });
