@@ -1,340 +1,50 @@
-import Image from "next/image";
 import Link from "next/link";
+import {BookOpen,Headphones,Heart,Search,ArrowRight} from "lucide-react";
+import ReadsPageHero from "@/components/reads/ReadsPageHero";
 import FormatNavCards from "@/components/reads/FormatNavCards";
+import ReadsPodcastSpotlight from "@/components/reads/ReadsPodcastSpotlight";
+import ReadsArtwork from "@/components/reads/ReadsArtwork";
+import ContentCard from "@/components/reads/ContentCard";
 import ServiceCtas from "@/components/reads/ServiceCtas";
 import TeamPickCard from "@/components/reads/TeamPickCard";
 import TrackPageView from "@/components/reads/TrackPageView";
-import {
-  READS_BRAND,
-  READS_HERO_IMAGE,
-  READS_PODCAST_HERO_IMAGE,
-  READS_SUPPORTING,
-} from "@/lib/reads/constants";
-import { READS_DEMO_BANNER } from "@/lib/reads/demo-data";
-import { fetchLandingBundle, fetchPublishedContent } from "@/lib/reads/queries";
-import { buildTeamPickRoster } from "@/lib/reads/team-roster";
-
-export const dynamic = "force-dynamic";
-
-const HERO_SUBNAV = [
-  { href: "/reads/books", label: "Books" },
-  { href: "/reads/magazines", label: "Magazines" },
-  { href: "/reads/podcasts", label: "Podcasts" },
-  { href: "/reads/authors", label: "Authors" },
-] as const;
-
-function coverUrl(item: {
-  image_url?: string | null;
-  thumbnail_url?: string | null;
-  book?: { cover_image_url?: string | null } | null;
-  podcast?: { episode_artwork_url?: string | null } | null;
-}) {
-  return (
-    item.image_url ||
-    item.thumbnail_url ||
-    item.book?.cover_image_url ||
-    item.podcast?.episode_artwork_url ||
-    null
-  );
-}
-
-export default async function ReadsLandingPage() {
-  const data = await fetchLandingBundle();
-  const [books, magazines, podcasts] = await Promise.all([
-    fetchPublishedContent({ format: "book", limit: 4 }),
-    fetchPublishedContent({ format: "magazine", limit: 4 }),
-    fetchPublishedContent({ format: "podcast", limit: 4 }),
-  ]);
-  const relatedBook = data.bookOfTheMonth || books[0] || null;
-  const teamPreview = buildTeamPickRoster(data.team, data.teamPicks).slice(0, 5);
-  const featured = data.featuredPodcast;
-  const featuredCover = featured ? coverUrl(featured) : null;
-  const relatedCover = relatedBook ? coverUrl(relatedBook) : null;
-
-  return (
-    <>
-      <TrackPageView eventName="page_view" metadata={{ surface: "landing" }} />
-
-      {data.isDemo ? (
-        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-semibold text-amber-900">
-          {READS_DEMO_BANNER}
-        </div>
-      ) : null}
-
-      <section
-        className="relative overflow-hidden bg-[#0D5C3A] public-dark-section"
-        data-brand-green
-      >
-        <div className="absolute inset-0">
-          <Image
-            src={READS_HERO_IMAGE}
-            alt=""
-            fill
-            priority
-            className="object-cover object-[70%_center] opacity-50 sm:object-[center_30%]"
-            sizes="100vw"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0D5C3A] via-[#0D5C3A]/90 to-[#0D5C3A]/25" />
-        </div>
-
-        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <div className="flex flex-wrap gap-2">
-            {HERO_SUBNAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold !text-white backdrop-blur transition hover:bg-white/20"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </div>
-
-          <h1 className="mt-6 max-w-3xl text-4xl font-black tracking-tight !text-white sm:text-5xl lg:text-6xl">
-            SitGuru{" "}
-            <span
-              className="italic"
-              style={{ color: READS_BRAND.orange, fontFamily: "Georgia, 'Times New Roman', serif" }}
-            >
-              Reads &amp; Listens
-            </span>
-          </h1>
-          <p className="mt-4 max-w-xl text-base font-semibold leading-7 text-emerald-50">
-            {READS_SUPPORTING}
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link
-              href="/reads/books"
-              className="rounded-full px-5 py-3 text-sm font-black text-white shadow-sm"
-              style={{ backgroundColor: READS_BRAND.orange }}
-            >
-              Browse Books
-            </Link>
-            <Link
-              href="/reads/magazines"
-              className="rounded-full bg-[#09462C] px-5 py-3 text-sm font-black text-white shadow-sm ring-1 ring-white/20"
-            >
-              Browse Magazines
-            </Link>
-            <Link
-              href="/reads/podcasts"
-              className="rounded-full px-5 py-3 text-sm font-black text-white shadow-sm"
-              style={{ backgroundColor: READS_BRAND.purple }}
-            >
-              Listen to Podcasts
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <FormatNavCards variant="icons" />
-
-      <section className="mx-auto grid max-w-7xl gap-5 px-4 py-8 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
-        {featured ? (
-          <article className="overflow-hidden rounded-[1.75rem] border border-violet-100 bg-gradient-to-br from-violet-50 via-white to-white shadow-sm">
-            <div className="grid gap-0 sm:grid-cols-[160px_1fr]">
-              <div className="relative min-h-[180px] bg-violet-100 sm:min-h-full">
-                <Image
-                  src={featuredCover || READS_PODCAST_HERO_IMAGE}
-                  alt=""
-                  fill
-                  className="object-cover object-[center_30%]"
-                  sizes="200px"
-                />
-              </div>
-              <div className="p-5 sm:p-6">
-                <p className="text-xs font-black uppercase tracking-[0.18em] text-violet-700">
-                  Featured Podcast Episode
-                </p>
-                <h2 className="mt-2 text-2xl font-black text-[#163127] sm:text-3xl">
-                  {featured.title}
-                </h2>
-                <p className="mt-2 text-sm font-semibold text-slate-600">
-                  {featured.podcast?.guest_name || "SitGuru Pet Podcast"}
-                  {featured.podcast?.duration_seconds
-                    ? ` · ${Math.round(featured.podcast.duration_seconds / 60)} min`
-                    : ""}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {(featured.tags || []).slice(0, 3).map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-                <div className="mt-5 flex items-center gap-3 rounded-2xl bg-violet-100/80 px-4 py-3">
-                  <Link
-                    href={`/reads/podcasts/${featured.slug}`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white"
-                    style={{ backgroundColor: READS_BRAND.purple }}
-                    aria-label={`Play ${featured.title}`}
-                  >
-                    ▶
-                  </Link>
-                  <div className="min-w-0 flex-1">
-                    <div className="h-2 overflow-hidden rounded-full bg-white/80">
-                      <div className="h-full w-1/3 rounded-full bg-violet-500" />
-                    </div>
-                    <p className="mt-1 text-[11px] font-bold text-violet-900">
-                      Tap play to open the episode player
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-        ) : (
-          <div className="rounded-[1.75rem] border border-violet-100 bg-violet-50 p-6">
-            <p className="text-sm font-bold text-violet-900">
-              Featured podcast episodes will appear here once published.
-            </p>
-          </div>
-        )}
-
-        {relatedBook ? (
-          <article className="overflow-hidden rounded-[1.75rem] border border-orange-100 bg-gradient-to-br from-orange-50 via-white to-white shadow-sm">
-            <p className="px-5 pt-5 text-xs font-black uppercase tracking-[0.18em] text-orange-700">
-              Related Reading
-            </p>
-            <div className="grid gap-4 p-5 sm:grid-cols-[110px_1fr]">
-              <div className="relative mx-auto aspect-[3/4] w-[110px] overflow-hidden rounded-xl bg-orange-100">
-                {relatedCover ? (
-                  <Image
-                    src={relatedCover}
-                    alt=""
-                    fill
-                    className="object-cover"
-                    sizes="110px"
-                  />
-                ) : null}
-              </div>
-              <div>
-                <h2 className="text-xl font-black text-[#163127]">
-                  {relatedBook.title}
-                </h2>
-                <p className="mt-1 text-sm font-semibold text-slate-600">
-                  {relatedBook.book?.author_name}
-                </p>
-                <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
-                  {relatedBook.editorial_summary || relatedBook.description}
-                </p>
-                <Link
-                  href={`/reads/books/${relatedBook.slug}`}
-                  className="mt-4 inline-flex rounded-full px-4 py-2.5 text-sm font-black text-white"
-                  style={{ backgroundColor: READS_BRAND.orange }}
-                >
-                  View Book
-                </Link>
-              </div>
-            </div>
-          </article>
-        ) : null}
-      </section>
-
-      <FormatNavCards
-        variant="cards"
-        samples={{ book: books, magazine: magazines, podcast: podcasts }}
-      />
-
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#E86A17]">
-              The SitGuru Team&apos;s Picks
-            </p>
-            <h2 className="mt-2 text-3xl font-black text-[#163127]">
-              First-name recommendations from the pack
-            </h2>
-          </div>
-          <Link
-            href="/reads/team-picks"
-            className="text-sm font-black text-[#0D5C3A] underline-offset-4 hover:underline"
-          >
-            View all
-          </Link>
-        </div>
-
-        <div className="mb-6 flex gap-4 overflow-x-auto pb-2 md:hidden">
-          {teamPreview.map((item) => (
-            <div key={`m-${item.member.id}`} className="min-w-[96px]">
-              <TeamPickCard
-                member={item.member}
-                pick={item.pick}
-                facing
-                compact
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className="hidden gap-4 md:grid md:grid-cols-3 xl:grid-cols-5">
-          {teamPreview.map((item) => (
-            <TeamPickCard
-              key={item.member.id}
-              member={item.member}
-              pick={item.pick}
-              facing
-            />
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto grid max-w-7xl gap-5 px-4 pb-10 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">
-        <div className="rounded-[1.75rem] border border-emerald-100 bg-white p-6 shadow-sm">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-[#E86A17]">
-            Explore by Topic
-          </p>
-          <h2 className="mt-2 text-3xl font-black text-[#163127]">
-            Learn what matters for your pets
-          </h2>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            {data.topics.slice(0, 6).map((topic) => (
-              <Link
-                key={topic.id}
-                href={`/reads/topics/${topic.slug}`}
-                className="rounded-2xl border border-emerald-100 bg-[#f7fbf8] px-4 py-4 text-sm font-black text-[#163127] transition hover:border-emerald-300"
-              >
-                {topic.name}
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        <div className="overflow-hidden rounded-[1.75rem] border border-orange-200 bg-gradient-to-br from-orange-50 to-white shadow-sm">
-          <div className="relative h-40">
-            <Image
-              src={READS_HERO_IMAGE}
-              alt=""
-              fill
-              className="object-cover"
-              sizes="400px"
-            />
-          </div>
-          <div className="p-6">
-            <h2 className="text-2xl font-black text-[#163127]">
-              Partner With SitGuru
-            </h2>
-            <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-              Authors, publishers, podcasters, magazines, and pet experts — bring
-              your work to the SitGuru community.
-            </p>
-            <Link
-              href="/reads/partner"
-              className="mt-5 inline-flex rounded-full px-5 py-3 text-sm font-black text-white"
-              style={{ backgroundColor: READS_BRAND.orange }}
-            >
-              Become a Featured Partner
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
-        <ServiceCtas source="reads_landing" />
-      </section>
-    </>
-  );
+import {fetchLandingBundle,fetchPublishedContent} from "@/lib/reads/queries";
+import {buildTeamPickRoster} from "@/lib/reads/team-roster";
+import {orderHomepageEpisodes,toHomepageEpisodes} from "@/lib/reads/homepage-podcast";
+import {READS_DEMO_BANNER} from "@/lib/reads/demo-data";
+export const dynamic="force-dynamic";
+export default async function ReadsLandingPage(){
+ const [data,books,podcasts]=await Promise.all([fetchLandingBundle(),fetchPublishedContent({format:"book",limit:8}),fetchPublishedContent({format:"podcast",limit:100})]);
+ const episodes=orderHomepageEpisodes(toHomepageEpisodes(podcasts));
+ const book=data.bookOfTheMonth||books[0]||null;
+ const roster=buildTeamPickRoster(data.team,data.teamPicks).slice(0,5);
+ return <>
+  <TrackPageView eventName="page_view" metadata={{surface:"landing"}}/>
+  {data.isDemo&&<p className="bg-amber-50 p-2 text-center text-xs text-amber-900">{READS_DEMO_BANNER}</p>}
+  <ReadsPageHero kind="overview" title="Reads & Listens" eyebrow="The SitGuru community" description="Discover. Learn. Listen. Connect. Trusted resources and inspiring conversations from our pack."/>
+  <div className="mx-auto max-w-7xl space-y-5 px-4 py-4 sm:px-6 lg:px-8">
+   <form action="/reads/search" className="flex items-center gap-2 rounded-full border border-slate-200 bg-white p-1.5 pl-3 shadow-sm">
+    <Search className="h-5 w-5 shrink-0 text-[#166534]"/>
+    <label htmlFor="reads-hub-search" className="sr-only">Search Reads &amp; Listens</label>
+    <input id="reads-hub-search" name="q" className="min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="Search books, podcasts, videos and more…"/>
+    <button type="submit" className="rounded-full bg-[#166534] px-5 py-2 text-sm font-bold !text-white">Search</button>
+   </form>
+   <FormatNavCards/>
+   <section>
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-extrabold !text-[#0F2744]"><Headphones className="h-5 w-5 text-[#7C3AED]"/>On the Mic — Featured Creator</h2><Link href="/reads/podcasts" className="text-xs font-bold !text-[#166534]">View all podcasts →</Link></div>
+    <ReadsPodcastSpotlight episode={episodes.find(x=>x.coachT)||null}/>
+    {episodes.length>0&&!episodes.some(x=>x.coachT)&&<div className="mt-2"><ReadsPodcastSpotlight episode={episodes[0]}/></div>}
+   </section>
+   <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+    <section><h2 className="mb-2 flex items-center gap-2 text-lg font-extrabold !text-[#0F2744]"><BookOpen className="h-5 w-5 text-[#166534]"/>Featured Reading</h2>
+     {book?<article className="flex gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><ReadsArtwork item={book} className="h-36 w-24"/><div className="min-w-0 flex-1"><h3 className="font-extrabold !text-[#0F2744]">{book.title}</h3><p className="mt-1 text-xs font-semibold text-slate-600">{book.book?.author_name}</p><p className="mt-2 line-clamp-3 text-sm leading-5 text-slate-600">{book.editorial_summary||book.description}</p><Link href={"/reads/books/"+encodeURIComponent(book.slug)} className="mt-3 inline-flex text-xs font-bold !text-[#166534]">View recommendation →</Link></div></article>:<p className="rounded-xl border bg-white p-4 text-sm text-slate-600">New books appear after editorial review.</p>}
+    </section>
+    <section><div className="mb-2 flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-extrabold !text-[#0F2744]"><Heart className="h-5 w-5 text-[#166534]"/>Our Team Picks</h2><Link href="/reads/team-picks" className="text-xs font-bold !text-[#166534]">View all →</Link></div><div className="flex gap-4 overflow-x-auto rounded-xl border border-slate-200 bg-white p-4 shadow-sm">{roster.map(x=><div key={x.member.id} className="min-w-[72px] flex-1"><TeamPickCard member={x.member} pick={x.pick} compact facing/></div>)}</div></section>
+   </div>
+   {([["More Reading",books.filter(x=>x.id!==book?.id),"/reads/books"],["Magazines",data.magazines,"/reads/magazines"],["Watch & Learn",data.videos,"/reads/videos"]] as const).filter(([,rows])=>rows.length>0).map(([heading,rows,href])=><section key={href}><div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-extrabold !text-[#0F2744]">{heading}</h2><Link href={href} className="text-xs font-bold !text-[#166534]">View all →</Link></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{rows.slice(0,4).map(item=><ContentCard key={item.id} item={item} compact variant={item.content_type==="video"?"episode":"cover"}/>)}</div></section>)}
+   <section><h2 className="mb-2 text-lg font-extrabold !text-[#0F2744]">Explore by Topic</h2><div className="flex flex-wrap gap-2">{data.topics.map(topic=><Link key={topic.id} href={"/reads/topics/"+encodeURIComponent(topic.slug)} className="rounded-full border border-[#CFE6D5] bg-white px-3 py-2 text-xs font-bold !text-[#166534]">{topic.name}</Link>)}</div></section>
+   <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#166534] p-4 text-white"><div><h2 className="text-lg font-extrabold !text-white">Share your passion with our pack.</h2><p className="mt-1 text-sm !text-[#E6F3EA]">Authors, publishers, podcasters and pet experts — grow with our community.</p></div><Link href="/reads/partner" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold !text-[#166534]">Become a Featured Partner <ArrowRight className="h-4 w-4"/></Link></section>
+   <ServiceCtas source="reads_landing"/>
+  </div>
+ </>;
 }

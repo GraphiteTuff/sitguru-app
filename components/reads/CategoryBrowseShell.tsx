@@ -1,337 +1,51 @@
-import Image from "next/image";
 import Link from "next/link";
+import {publicExternalUrl} from "@/lib/reads/public-presentation";
 import type { ReactNode } from "react";
 import ContentCard from "@/components/reads/ContentCard";
-import CategoryIconNav from "@/components/reads/CategoryIconNav";
-import PrimaryFormatPills from "@/components/reads/PrimaryFormatPills";
+import ReadsPageHero from "@/components/reads/ReadsPageHero";
+import ReadsBrowseControls from "@/components/reads/ReadsBrowseControls";
+import ReadsArtwork from "@/components/reads/ReadsArtwork";
 import ReadsNewsletterCta from "@/components/reads/ReadsNewsletterCta";
 import TeamPickCard from "@/components/reads/TeamPickCard";
 import TrackPageView from "@/components/reads/TrackPageView";
-import type { ReadsCategoryConfig } from "@/lib/reads/category-config";
-import { READS_HERO_IMAGE } from "@/lib/reads/constants";
-import type {
-  ReadsContentDetail,
-  ReadsTeamPick,
-  ReadsTopic,
-} from "@/lib/reads/types";
-
-const DEFAULT_HERO = READS_HERO_IMAGE;
-
-function hrefForContent(item: ReadsContentDetail) {
-  const map: Record<string, string> = {
-    book: "books",
-    magazine: "magazines",
-    publication: "magazines",
-    podcast: "podcasts",
-    video: "videos",
-    author: "authors",
-    expert: "authors",
-  };
-  return `/reads/${map[item.content_type] || "books"}/${item.slug}`;
-}
-
-function publisherUrl(item: ReadsContentDetail) {
-  return (
-    item.publication?.website_url ||
-    item.external_url ||
-    item.book?.purchase_url ||
-    null
-  );
-}
-
-export default function CategoryBrowseShell({
-  config,
-  items,
-  featured,
-  topics = [],
-  teamPicks = [],
-  spotlight = null,
-  searchParams,
-  cardVariant = "default",
-  heroImage = DEFAULT_HERO,
-  heroImageClassName = "object-cover opacity-35",
-  extras,
-}: {
-  config: ReadsCategoryConfig;
-  items: ReadsContentDetail[];
-  featured: ReadsContentDetail[];
-  topics?: ReadsTopic[];
-  teamPicks?: ReadsTeamPick[];
-  spotlight?: ReadsContentDetail | null;
-  searchParams?: Record<string, string | undefined>;
-  cardVariant?: "default" | "cover" | "episode";
-  heroImage?: string;
-  heroImageClassName?: string;
-  extras?: ReactNode;
-}) {
-  const q = searchParams?.q || "";
-  const activeFilter = config.filters.find((chip) => {
-    const current = searchParams?.[chip.param];
-    return current === chip.value;
-  });
-
-  return (
-    <div>
-      <PrimaryFormatPills />
-      <CategoryIconNav />
-
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <TrackPageView
-          eventName="page_view"
-          contentType={config.format === "author" ? "author" : config.format}
-          metadata={{ surface: "category_browse", category: config.key }}
-        />
-
-        <section
-          data-brand-green
-          className="public-dark-section relative overflow-hidden rounded-[1.75rem] bg-[#0D5C3A] !text-white shadow-[0_24px_60px_rgba(13,92,58,0.28)]"
-        >
-          <div className="absolute inset-0">
-            <Image
-              src={heroImage}
-              alt=""
-              fill
-              priority
-              className={heroImageClassName}
-              sizes="100vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#09462C] via-[#0D5C3A]/88 to-[#0D5C3A]/35" />
-          </div>
-          <div className="relative grid gap-8 px-6 py-10 lg:grid-cols-[1.15fr_0.85fr] lg:px-10 lg:py-12">
-            <div>
-              <p className="text-xs font-black uppercase tracking-[0.2em] !text-[#F6C39A]">
-                {config.eyebrow}
-              </p>
-              <h1 className="mt-3 max-w-2xl text-4xl font-black tracking-tight !text-white sm:text-5xl">
-                {config.title}
-              </h1>
-              <p className="mt-4 max-w-2xl text-sm font-semibold leading-7 !text-white/90 sm:text-base">
-                {config.description}
-              </p>
-              <form action={config.href} className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <label className="sr-only" htmlFor={`${config.key}-search`}>
-                  Search {config.label}
-                </label>
-                <input
-                  id={`${config.key}-search`}
-                  name="q"
-                  defaultValue={q}
-                  placeholder={config.searchPlaceholder}
-                  className="min-h-12 flex-1 rounded-full border-0 bg-white px-5 text-sm font-semibold text-[#163127] outline-none ring-0 placeholder:text-slate-400"
-                />
-                {Object.entries(searchParams || {}).map(([key, value]) =>
-                  key !== "q" && value ? (
-                    <input key={key} type="hidden" name={key} value={value} />
-                  ) : null,
-                )}
-                <button
-                  type="submit"
-                  className="rounded-full bg-[#E86A17] px-6 py-3 text-sm font-black text-white transition hover:bg-[#cf5c12]"
-                >
-                  Search
-                </button>
-              </form>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {config.filters.map((chip) => {
-                  const selected =
-                    activeFilter?.param === chip.param &&
-                    activeFilter?.value === chip.value;
-                  const href = selected
-                    ? config.href
-                    : `${config.href}?${chip.param}=${encodeURIComponent(chip.value)}`;
-                  return (
-                    <Link
-                      key={`${chip.param}-${chip.value}`}
-                      href={href}
-                      className={`rounded-full px-3.5 py-2 text-xs font-black transition ${
-                        selected
-                          ? "bg-[#E86A17] !text-white"
-                          : "bg-white/15 !text-white hover:bg-white/25"
-                      }`}
-                    >
-                      {chip.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-
-            {spotlight ? (
-              <aside className="rounded-[1.5rem] border border-white/15 bg-[#163127]/70 p-5 backdrop-blur">
-                <p className="text-[11px] font-black uppercase tracking-[0.16em] !text-[#F6C39A]">
-                  Featured spotlight
-                </p>
-                <h2 className="mt-2 text-2xl font-black leading-snug !text-white">
-                  {spotlight.title}
-                </h2>
-                <p className="mt-3 line-clamp-4 text-sm font-semibold leading-6 !text-white/85">
-                  {spotlight.editorial_summary ||
-                    spotlight.description ||
-                    spotlight.why_recommended}
-                </p>
-                <dl className="mt-4 space-y-1 text-xs font-bold uppercase tracking-[0.12em] !text-white/70">
-                  {spotlight.book?.author_name ? (
-                    <div>Authors · {spotlight.book.author_name}</div>
-                  ) : null}
-                  {spotlight.publication?.publication_name ? (
-                    <div>
-                      Publisher · {spotlight.publication.publication_name}
-                    </div>
-                  ) : null}
-                  {spotlight.podcast?.show_name ? (
-                    <div>Show · {spotlight.podcast.show_name}</div>
-                  ) : null}
-                  {spotlight.person?.person_type ? (
-                    <div>Role · {spotlight.person.person_type}</div>
-                  ) : null}
-                </dl>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  <Link
-                    href={hrefForContent(spotlight)}
-                    className="rounded-full bg-[#E86A17] px-4 py-2.5 text-sm font-black !text-white"
-                  >
-                    View details
-                  </Link>
-                  {publisherUrl(spotlight) ? (
-                    <a
-                      href={publisherUrl(spotlight)!}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-full border border-white/35 bg-white/10 px-4 py-2.5 text-sm font-black !text-white"
-                    >
-                      Visit publisher
-                    </a>
-                  ) : null}
-                </div>
-              </aside>
-            ) : null}
-          </div>
-        </section>
-
-        {extras}
-
-        {featured.length ? (
-          <section className="mt-10">
-            <div className="mb-4 flex items-end justify-between gap-3">
-              <h2 className="text-2xl font-black text-[#163127]">
-                {config.featuredHeading}
-              </h2>
-              <Link
-                href="/reads/team-picks"
-                className="text-sm font-black text-[#0D5C3A] underline-offset-4 hover:underline"
-              >
-                Team Picks
-              </Link>
-            </div>
-            <div
-              className={`grid gap-4 ${
-                cardVariant === "cover"
-                  ? "sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
-                  : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-              }`}
-            >
-              {featured.slice(0, 8).map((item) => (
-                <ContentCard
-                  key={`feat-${item.id}`}
-                  item={item}
-                  variant={cardVariant}
-                />
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {topics.length ? (
-          <section className="mt-10">
-            <h2 className="text-2xl font-black text-[#163127]">
-              Browse by category
-            </h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {topics.slice(0, 8).map((topic) => (
-                <Link
-                  key={topic.id}
-                  href={`/reads/topics/${topic.slug}`}
-                  className="rounded-[1.35rem] border border-emerald-100 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <p className="text-lg font-black text-[#163127]">
-                    {topic.name}
-                  </p>
-                  <p className="mt-2 line-clamp-2 text-sm font-semibold leading-6 text-slate-600">
-                    {topic.description}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {teamPicks.length ? (
-          <section className="mt-10">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.18em] text-[#E86A17]">
-                  Staff curated
-                </p>
-                <h2 className="mt-1 text-2xl font-black text-[#163127]">
-                  Team Picks in this format
-                </h2>
-              </div>
-              <div className="flex flex-wrap gap-3 text-sm font-black">
-                <Link
-                  href="/reads/guru-picks"
-                  className="text-[#0D5C3A] underline-offset-4 hover:underline"
-                >
-                  Guru Picks
-                </Link>
-                <Link
-                  href="/reads/pet-parent-picks"
-                  className="text-[#0D5C3A] underline-offset-4 hover:underline"
-                >
-                  Pet Parent Picks
-                </Link>
-              </div>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {teamPicks.slice(0, 3).map((pick) => (
-                <TeamPickCard key={pick.id} pick={pick} facing />
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        <section className="mt-10">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <h2 className="text-2xl font-black text-[#163127]">
-              All {config.label.toLowerCase()}
-            </h2>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
-              {items.length} result{items.length === 1 ? "" : "s"}
-            </p>
-          </div>
-          <div
-            className={`grid gap-4 ${
-              cardVariant === "cover"
-                ? "grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
-                : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-            }`}
-          >
-            {items.map((item) => (
-              <ContentCard key={item.id} item={item} variant={cardVariant} />
-            ))}
-          </div>
-          {!items.length ? (
-            <p className="mt-8 rounded-2xl border border-dashed border-emerald-200 bg-white p-8 text-center text-sm font-semibold text-slate-600">
-              {config.emptyHint}{" "}
-              <Link href="/reads/partner" className="text-[#0D5C3A] underline">
-                Partner with SitGuru
-              </Link>
-              .
-            </p>
-          ) : null}
-        </section>
-
-        <ReadsNewsletterCta />
-      </div>
-    </div>
-  );
+import DisclosureBadge from "@/components/reads/DisclosureBadge";
+import type {ReadsCategoryConfig} from "@/lib/reads/category-config";
+import type {ReadsContentDetail,ReadsTeamPick,ReadsTopic} from "@/lib/reads/types";
+function hrefForContent(item:ReadsContentDetail){const map:Record<string,string>={book:"books",magazine:"magazines",publication:"magazines",podcast:"podcasts",video:"videos",author:"authors",expert:"authors"};return "/reads/"+(map[item.content_type]||"books")+"/"+encodeURIComponent(item.slug);}
+function publisherUrl(item:ReadsContentDetail){return ["book","magazine","publication"].includes(item.content_type)?publicExternalUrl(item.book?.purchase_url||item.publication?.website_url||item.external_url):null;}
+const descriptions:Record<string,string>={books:"Trusted reads for Pet Parents, Pet Gurus and animal lovers.",magazines:"Curated publications for pet care, wellness and the animal community.",videos:"Watch, learn and grow with expert tips and real stories.",authors:"Meet the writers, creators and pet professionals who share their knowledge with SitGuru."};
+export default function CategoryBrowseShell({config,items,featured,topics=[],teamPicks=[],spotlight=null,searchParams,cardVariant="default",extras}:{
+ config:ReadsCategoryConfig;items:ReadsContentDetail[];featured:ReadsContentDetail[];topics?:ReadsTopic[];teamPicks?:ReadsTeamPick[];spotlight?:ReadsContentDetail|null;searchParams?:Record<string,string|undefined>;cardVariant?:"default"|"cover"|"episode";heroImage?:string;heroImageClassName?:string;extras?:ReactNode;
+}){
+ const key=config.key;
+ const featuredRest=featured.filter(item=>item.id!==spotlight?.id&&item.featured);
+ const featuredIds=new Set(featuredRest.slice(0,5).map(item=>item.id));
+ const rest=items.filter(item=>item.id!==spotlight?.id&&!featuredIds.has(item.id));
+ return <>
+  <TrackPageView eventName="page_view" contentType={config.format} metadata={{surface:"category_browse",category:key}}/>
+  <ReadsPageHero kind={key} title={key==="authors"?"Authors, Experts & Creators":config.label} description={descriptions[key]||config.description}/>
+  <div className="mx-auto max-w-7xl space-y-6 px-4 py-4 sm:px-6 lg:px-8">
+   <ReadsBrowseControls config={config} searchParams={searchParams}/>
+   {extras}
+   {spotlight&&<section>
+    <h2 className="mb-2 text-lg font-extrabold !text-[#0F2744]">{key==="books"?"Featured Book":key==="magazines"?"Featured Magazine":key==="videos"?"Featured Video":"Featured Contributor"}</h2>
+    <article className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+     <ReadsArtwork item={spotlight} className={key==="videos"?"aspect-video w-full sm:w-64":key==="authors"?"h-28 w-28 rounded-full":"h-40 w-28"}/>
+     <div className="min-w-0 flex-1"><DisclosureBadge label={spotlight.disclosure_label}/><h3 className="mt-1 text-xl font-extrabold !text-[#0F2744]">{spotlight.title}</h3>
+      <p className="mt-1 text-xs font-semibold text-slate-600">{spotlight.book?.author_name||spotlight.publication?.publication_name||spotlight.person?.credentials||spotlight.video?.guest_name}</p>
+      <p className="mt-2 max-w-3xl line-clamp-3 text-sm leading-6 text-slate-600">{spotlight.editorial_summary||spotlight.description||spotlight.why_recommended}</p>
+      <div className="mt-3 flex flex-wrap gap-2"><Link href={hrefForContent(spotlight)} className="rounded-full bg-[#166534] px-4 py-2 text-xs font-bold !text-white">{key==="videos"?"Watch video":key==="authors"?"View profile":"View details"} →</Link>{publisherUrl(spotlight)&&<a href={publisherUrl(spotlight)!} target="_blank" rel="noreferrer" className="rounded-full border border-[#CFE6D5] px-4 py-2 text-xs font-bold !text-[#166534]">Visit publisher</a>}</div>
+     </div>
+    </article>
+   </section>}
+   {featuredRest.length>0&&<section><h2 className="mb-3 text-lg font-extrabold !text-[#0F2744]">{config.featuredHeading}</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">{featuredRest.slice(0,5).map(item=><ContentCard key={item.id} item={item} variant={cardVariant} compact/>)}</div></section>}
+   <section><div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-lg font-extrabold !text-[#0F2744]">{key==="authors"?"Meet Our Contributors":key==="magazines"?"Browse Magazines":key==="videos"?"Popular Videos":"Browse Books"}</h2><span className="text-xs font-semibold text-slate-500">{items.length} result{items.length===1?"":"s"}</span></div>
+    {rest.length?<div className={"grid grid-cols-2 gap-3 "+(key==="videos"?"lg:grid-cols-3 xl:grid-cols-4":"sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5")}>{rest.map(item=><ContentCard key={item.id} item={item} variant={cardVariant} compact/>)}</div>:<p className="rounded-xl border border-dashed border-slate-200 bg-white p-5 text-sm text-slate-600">{spotlight?"More resources will appear here as they are published.":config.emptyHint}</p>}
+   </section>
+   {topics.length>0&&<section><h2 className="mb-3 text-lg font-extrabold !text-[#0F2744]">Explore by Topic</h2><div className="flex flex-wrap gap-2">{topics.slice(0,8).map(topic=><Link key={topic.id} href={"/reads/topics/"+encodeURIComponent(topic.slug)} className="rounded-full border border-[#CFE6D5] bg-white px-3 py-2 text-xs font-bold !text-[#166534]">{topic.name}</Link>)}</div></section>}
+   <section><h2 className="mb-2 text-lg font-extrabold !text-[#0F2744]">Our Picks</h2><div className="mb-3 flex flex-wrap gap-2">{[["Team Picks","/reads/team-picks"],["Guru Picks","/reads/guru-picks"],["Pet Parent Picks","/reads/pet-parent-picks"]].map(([label,href])=><Link key={href} href={href} className="rounded-full border border-[#CFE6D5] bg-white px-4 py-2 text-xs font-bold !text-[#166534]">{label}</Link>)}</div>{teamPicks.length>0&&<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{teamPicks.slice(0,3).map(pick=><TeamPickCard key={pick.id} pick={pick} facing/>)}</div>}</section>
+   <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#E6F3EA] p-4"><div><h2 className="font-extrabold !text-[#102417]">Share your expertise with our community</h2><p className="mt-1 text-sm text-[#0F2744]">Become a featured SitGuru partner.</p></div><Link href="/reads/partner" className="rounded-full bg-[#166534] px-4 py-2.5 text-xs font-bold !text-white">Partner With Us →</Link></section>
+   <ReadsNewsletterCta/>
+  </div>
+ </>;
 }

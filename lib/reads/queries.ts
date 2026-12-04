@@ -7,6 +7,7 @@ import {
   DEMO_TOPICS,
 } from "./demo-data";
 import { readsTeamAvatar } from "./team";
+import {isPublishedPublic,readsSearchTerm} from "./public-presentation";
 import { AVA_BOOK, AVA_BOOK_ID, isAvaBook, mergeAvaBook, mergeAvaBookPick } from "./curated-ava-book";
 import type {
   ReadsContent,
@@ -108,11 +109,9 @@ export async function fetchPublishedContent(
     if (filters.audience) {
       query = query.contains("audience", [filters.audience]);
     }
-    if (filters.q) {
-      query = query.or(
-        `title.ilike.%${filters.q}%,subtitle.ilike.%${filters.q}%,description.ilike.%${filters.q}%,editorial_summary.ilike.%${filters.q}%`,
-      );
-    }
+    const term=readsSearchTerm(filters.q);
+    if(filters.q&&!term)return [];
+    if(term){query=query.or(`title.ilike.%${term}%,subtitle.ilike.%${term}%,description.ilike.%${term}%,editorial_summary.ilike.%${term}%`);}
     if (filters.topic) {
       const topicIds = await resolveTopicContentIds(filters.topic);
       if (!topicIds.length) return filterDemo(filters);
@@ -135,15 +134,20 @@ export async function fetchPublishedContent(
       return filterDemo(filters);
     }
     if (!data.length) return filterDemo(filters);
-    const mapped = (data as ContentRow[]).map(mapDetail);
+    const mapped = (data as ContentRow[]).filter(row=>isPublishedPublic(row)).map(mapDetail);
     return mergeAvaBook(await hydrateTopics(mapped), filters);
   } catch {
     return filterDemo(filters);
   }
 }
 
+// Only the existing explicitly curated founder selection is retained outside
+// development. Other fixture records must never appear as public endorsements.
+const allowDemo = process.env.NODE_ENV !== "production" && process.env.READS_ENABLE_DEMO_CONTENT === "true";
+const publicFallbackContent = () => allowDemo ? [...DEMO_CONTENT] : DEMO_CONTENT.filter(item=>item.id==="demo-book-the-forever-dog");
+const publicFallbackPicks = () => allowDemo ? DEMO_TEAM_PICKS : DEMO_TEAM_PICKS.filter(pick=>pick.id==="demo-pick-jason-forever-dog");
 function filterDemo(filters: ReadsSearchFilters): ReadsContentDetail[] {
-  let rows = [...DEMO_CONTENT];
+  let rows = publicFallbackContent();
   if (filters.format && filters.format !== "all") {
     rows = rows.filter((r) => r.content_type === filters.format);
   }
@@ -174,7 +178,7 @@ async function curatedOrDemoBySlug(
       team_picks: await fetchTeamPicksForContent(AVA_BOOK_ID),
     };
   }
-  return DEMO_CONTENT.find((item) => item.content_type === type && item.slug === slug) || null;
+  return publicFallbackContent().find((item) => item.content_type === type && item.slug === slug) || null;
 }
 
 export async function fetchContentBySlug(
@@ -197,6 +201,7 @@ export async function fetchContentBySlug(
       return curatedOrDemoBySlug(type, slug);
     }
 
+    if(!isPublishedPublic(data as ContentRow))return null;
     const detail = mapDetail(data as ContentRow);
     const related = await fetchRelatedContent(detail.id);
     const topics = await fetchTopicsForContent(detail.id);
@@ -230,7 +235,7 @@ export async function fetchRelatedContent(
   contentId: string,
 ): Promise<ReadsContent[]> {
   if (contentId.startsWith("demo-")) {
-    return DEMO_CONTENT.filter((c) => c.id !== contentId).slice(0, 4);
+    return publicFallbackContent().filter((c) => c.id !== contentId).slice(0, 4);
   }
   const supabase = await publicClient();
   const { data, error } = await supabase
@@ -242,7 +247,7 @@ export async function fetchRelatedContent(
   if (error || !data) return [];
   return data
     .map((row) => asSingle(row.reads_content as never) as ReadsContent | null)
-    .filter((row) => row && row.status === "published") as ReadsContent[];
+    .filter((row) => isPublishedPublic(row)) as ReadsContent[];
 }
 
 export async function fetchFeaturedByType(
@@ -308,7 +313,7 @@ export async function fetchTeamPicks(filters?: {
       .limit(100);
 
     if (error || !data?.length) {
-      return filterTeamPicks(await withApprovedAvaPick(DEMO_TEAM_PICKS), filters);
+      return filterTeamPicks(await withApprovedAvaPick(publicFallbackPicks()), filters);
     }
 
     const mapped = data.map((row) => {
@@ -322,9 +327,9 @@ export async function fetchTeamPicks(filters?: {
         content: contentRow ? mapDetail(contentRow) : undefined,
       };
     });
-    return filterTeamPicks(await withApprovedAvaPick(mapped), filters);
+    return filterTeamPicks(await withApprovedAvaPick(mapped.filter(pick=>isPublishedPublic(pick.content))), filters);
   } catch {
-    return filterTeamPicks(await withApprovedAvaPick(DEMO_TEAM_PICKS), filters);
+    return filterTeamPicks(await withApprovedAvaPick(publicFallbackPicks()), filters);
   }
 }
 
@@ -402,7 +407,7 @@ export async function fetchLandingBundle() {
       authors.find((a) => a.feature_type === "featured_author") ||
       authors[0] ||
       null,
-    isDemo: content.some((c) => c.id.startsWith("demo-")),
+    isDemo: allowDemo && content.some((c) => c.id.startsWith("demo-") && c.id !== "demo-book-the-forever-dog"),
   };
 }
 
@@ -619,9 +624,9 @@ export async function fetchCommunityRecommendations(filters?: {
         submitter_display_name: String(row.submitter_display_name || ""),
         submitter_role_label: String(row.submitter_role_label || ""),
         status: String(row.status || ""),
-        content: contentRow ? mapDetail(contentRow) : null,
+        content: contentRow && isPublishedPublic(contentRow) ? mapDetail(contentRow) : null,
       };
-    });
+    }).filter(row=>row.content!==null);
   } catch {
     return [];
   }

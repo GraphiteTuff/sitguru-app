@@ -36,3 +36,23 @@ test("homepage shows are unique and founding creator ranks first",()=>{
  assert.equal(isCoachTShow("War 2 Wisdom"),true);
  assert.deepEqual(selectHomepageShows([base,{...base,id:"2",show:"Pet care show"},coach]).map(x=>x.id),["3","1"]);
 });
+
+import {PODCAST_RECRUITMENT_TOPICS,getPodcastRecruitmentTopic,podcastRecruitmentHref,homepageRecruitmentTopics} from "../podcast-recruitment-topics";
+test("recruitment categories have short unique labels and canonical intake links",()=>{
+ assert.equal(PODCAST_RECRUITMENT_TOPICS.length,13);
+ assert.equal(new Set(PODCAST_RECRUITMENT_TOPICS.map(t=>t.slug)).size,13);
+ for(const topic of PODCAST_RECRUITMENT_TOPICS){
+  assert.ok(topic.label.length<20,topic.label);
+  assert.equal(getPodcastRecruitmentTopic(topic.slug),topic);
+  assert.equal(new URL(podcastRecruitmentHref(topic),"https://www.sitguru.com").searchParams.get("topic"),topic.slug);
+ }
+ assert.equal(getPodcastRecruitmentTopic(["pet-wellness"]),undefined);
+ assert.equal(getPodcastRecruitmentTopic("unknown"),undefined);
+});
+test("homepage recruitment fills unused space without displacing real shows or Coach T",()=>{
+ assert.deepEqual(homepageRecruitmentTopics([]).map(t=>t.slug),["pet-wellness","training-behavior","inside-the-pack"]);
+ assert.equal(homepageRecruitmentTopics([{coachT:true}]).length,3);
+ assert.equal(homepageRecruitmentTopics([{coachT:false},{coachT:false}]).length,1);
+ assert.equal(homepageRecruitmentTopics([{coachT:true},{coachT:false},{coachT:false},{coachT:false}]).length,0);
+ assert.equal(homepageRecruitmentTopics(Array.from({length:10},()=>({coachT:false}))).length,0);
+});

@@ -3,9 +3,10 @@
 import { useCallback, useState, type FormEvent } from "react";
 import Link from "next/link";
 import TurnstileWidget from "@/components/TurnstileWidget";
+import {PODCAST_RECRUITMENT_TOPICS,getPodcastRecruitmentTopic} from "@/lib/reads/podcast-recruitment-topics";
 
 const field="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900";
-export default function PodcastPartnerForm() {
+export default function PodcastPartnerForm({initialTopic}:{initialTopic?:string}={}) {
   const [token,setToken]=useState("");
   const [reset,setReset]=useState(0);
   const [busy,setBusy]=useState(false);
@@ -17,6 +18,7 @@ export default function PodcastPartnerForm() {
     const form=event.currentTarget;
     const data=new FormData(form);
     const get=(name:string)=>String(data.get(name)||"").trim();
+    const topic=getPodcastRecruitmentTopic(get("topic"));
     for(const name of ["rss","episode"]){
       if(!get(name))continue;
       try{const url=new URL(get(name));if(url.protocol!=="https:"||url.username||url.password)throw Error();}
@@ -27,8 +29,8 @@ export default function PodcastPartnerForm() {
     try{
       const response=await fetch("/api/reads/partner",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
         name:get("name"),email:get("email"),organization:get("show"),work_title:get("show"),partner_type:"podcast",
-        description:get("bio"),interested_partnership:true,interested_social:true,
-        message:["Public podcast RSS: "+(get("rss")||"Not supplied"),"Starter episode: "+(get("episode")||"Not supplied"),"Source: On the Mic / creator submission"].join("\n"),
+        description:get("bio"),topics:topic?[topic.label]:[],interested_partnership:true,interested_social:true,
+        message:["Podcast topic: "+(topic?.label||"Other / not selected"),"Public podcast RSS: "+(get("rss")||"Not supplied"),"Starter episode: "+(get("episode")||"Not supplied"),"Source: On the Mic / creator submission"].join("\n"),
         permission_agreed:data.get("permission")==="on",privacy_acknowledged:data.get("privacy")==="on",turnstileToken:token
       })});
       const body=await response.json().catch(()=>({}));
@@ -44,6 +46,7 @@ export default function PodcastPartnerForm() {
       <label className="text-sm font-bold text-slate-700">Email (private)<input className={field} name="email" type="email" required maxLength={254}/></label>
     </div>
     <label className="block text-sm font-bold text-slate-700">Podcast name<input className={field} name="show" required maxLength={200}/></label>
+    <label className="block text-sm font-bold text-slate-700">Podcast topic<select className={field+" bg-white"} name="topic" defaultValue={getPodcastRecruitmentTopic(initialTopic)?.slug||""}><option value="">Other / choose a topic</option>{PODCAST_RECRUITMENT_TOPICS.map(topic=><option key={topic.slug} value={topic.slug}>{topic.label}</option>)}</select><span className="mt-1 block text-xs font-normal text-slate-600">Choose the best fit for your show. Our team will review it before publication.</span></label>
     <label className="block text-sm font-bold text-slate-700">Public podcast RSS feed URL<input className={field} name="rss" type="url" maxLength={2000} placeholder="https://yourpodcast.com/feed.xml"/><span className="mt-1 block text-xs font-normal text-slate-600">Only share a public feed. Do not submit private subscriber feeds or passwords.</span></label>
     <label className="block text-sm font-bold text-slate-700">Starter episode link<input className={field} name="episode" type="url" maxLength={2000} placeholder="https://…"/></label>
     <label className="block text-sm font-bold text-slate-700">Tell us about your show<textarea className={field} name="bio" rows={3} maxLength={500}/></label>

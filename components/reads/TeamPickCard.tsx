@@ -85,7 +85,7 @@ export function TeamPickPlaceholderCard({
         <span className="relative h-16 w-16 overflow-hidden rounded-full border-2 border-dashed border-emerald-200 shadow-[0_8px_20px_rgba(15,39,68,0.08)]">
           <Avatar member={member} sizeClass="h-16 w-16" />
         </span>
-        <span className="mt-2 text-sm font-black text-[#163127]">{firstName}</span>
+        <span className="mt-2 text-sm font-black text-[#0F2744]">{firstName}</span>
         <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
           Coming soon
         </span>
@@ -94,11 +94,11 @@ export function TeamPickPlaceholderCard({
   }
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-dashed border-emerald-200 bg-white/80 shadow-[0_10px_30px_rgba(13,92,58,0.04)]">
+    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-dashed border-emerald-200 bg-white/80 shadow-[0_10px_30px_rgba(13,92,58,0.04)]">
       <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
         <Avatar member={member} sizeClass="h-12 w-12" />
         <div className="min-w-0">
-          <p className="font-black text-[#163127]">{title}</p>
+          <p className="font-black text-[#0F2744]">{title}</p>
           <p className="text-xs font-semibold text-slate-500">
             {facing ? "Pick coming soon" : member.role_label}
           </p>
@@ -111,8 +111,7 @@ export function TeamPickPlaceholderCard({
           </p>
         </div>
         <p className="mt-4 text-sm font-semibold leading-6 text-slate-600">
-          Placeholder for {firstName}&apos;s Team Pick — staff curated and approved
-          before it goes live.
+          Check back for {firstName}&apos;s next recommendation.
         </p>
       </div>
     </article>
@@ -159,7 +158,7 @@ export default function TeamPickCard({
         <span className="relative h-16 w-16 overflow-hidden rounded-full border-2 border-white shadow-[0_8px_20px_rgba(15,39,68,0.12)] ring-2 ring-[#0D5C3A]/15">
           <Avatar member={resolvedMember} sizeClass="h-16 w-16" />
         </span>
-        <span className="mt-2 text-sm font-black text-[#163127]">{firstName}</span>
+        <span className="mt-2 text-sm font-black text-[#0F2744]">{firstName}</span>
         {content?.title ? (
           <span className="mt-1 line-clamp-2 text-xs font-semibold text-slate-500">
             {content.title}
@@ -170,11 +169,11 @@ export default function TeamPickCard({
   }
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-emerald-100 bg-white shadow-[0_10px_30px_rgba(13,92,58,0.06)]">
+    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-[0_10px_30px_rgba(13,92,58,0.06)]">
       <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
         <Avatar member={resolvedMember} sizeClass="h-12 w-12" />
         <div className="min-w-0">
-          <p className="font-black text-[#163127]">{title}</p>
+          <p className="font-black text-[#0F2744]">{title}</p>
           {facing ? (
             <p className="text-xs font-semibold capitalize text-slate-500">
               {content?.content_type || "Recommendation"}
@@ -193,14 +192,14 @@ export default function TeamPickCard({
             src={image}
             alt=""
             fill
-            className="object-cover"
+            className={content?.content_type==="book"||content?.content_type==="magazine"?"object-contain":"object-cover"}
             sizes="(max-width: 768px) 80vw, 240px"
           />
         </div>
       ) : null}
 
       <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
-        <h3 className="text-lg font-black text-[#163127]">
+        <h3 className="text-lg font-black text-[#0F2744]">
           {content?.title || "Recommendation"}
         </h3>
         {pick.quote ? (

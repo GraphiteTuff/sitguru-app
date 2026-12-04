@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import ReadsPodcastSpotlight from "@/components/reads/ReadsPodcastSpotlight";
+import {COACH_T} from "@/lib/reads/featured-creator";
 import ContentCard from "@/components/reads/ContentCard";
 import TrackPageView from "@/components/reads/TrackPageView";
 import { searchReads } from "@/lib/reads/queries";
@@ -38,6 +40,7 @@ export default async function ReadsSearchPage({ searchParams }: PageProps) {
     limit: 48,
   });
 
+  const showCreator=Boolean(q.trim())&&["all","author","expert"].includes(format)&&!topic&&!teamPick&&[COACH_T.name,COACH_T.displayName,COACH_T.featureLabel,"War2Wisdom"].join(" ").toLowerCase().includes(q.trim().toLowerCase());
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <TrackPageView
@@ -86,7 +89,7 @@ export default async function ReadsSearchPage({ searchParams }: PageProps) {
         </select>
         <button
           type="submit"
-          className="rounded-full bg-[#2563EB] px-4 py-2.5 text-sm font-black text-white"
+          className="rounded-full bg-[#166534] px-4 py-2.5 text-sm font-black text-white"
         >
           Search
         </button>
@@ -104,7 +107,9 @@ export default async function ReadsSearchPage({ searchParams }: PageProps) {
         </label>
       </form>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {showCreator&&<div className="mt-4"><ReadsPodcastSpotlight/></div>}
+      {!results.length&&!showCreator&&<p className="mt-4 rounded-xl border border-dashed bg-white p-5 text-sm text-slate-600">No published resources match your search. Try another phrase or format.</p>}
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {results.map((item) => (
           <ContentCard key={item.id} item={item} />
         ))}
