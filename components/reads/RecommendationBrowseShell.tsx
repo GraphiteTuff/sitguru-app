@@ -56,7 +56,7 @@ export default function RecommendationBrowseShell({
         />
 
         <section className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm sm:p-4">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid min-w-0 grid-cols-3 gap-1 sm:gap-2">
             {(
               [
                 ["team", "Team Picks", "/reads/team-picks", "SitGuru staff"],
@@ -72,7 +72,7 @@ export default function RecommendationBrowseShell({
               <Link
                 key={key}
                 href={href}
-                className={`rounded-full border px-3 py-2 text-center transition ${
+                className={`min-w-0 break-words rounded-2xl border px-1.5 py-2 text-center transition sm:rounded-full sm:px-3 ${
                   source === key
                     ? "border-[#0D5C3A] bg-[#0D5C3A] text-white"
                     : "border-emerald-100 bg-[#F4F7FB] text-[#0F2744] hover:border-[#0D5C3A]/35"

@@ -13,7 +13,7 @@ export default function ReadsBrowseControls({config,searchParams={},podcast=fals
  const tone=podcast?"bg-[#7C3AED] !text-white":"bg-[#166534] !text-white";
  return <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
    <div className="flex flex-wrap items-center gap-2">
-    <form action={config.href} className="flex min-w-0 flex-1 items-center gap-2">
+    <form action={config.href} className="flex min-w-0 basis-full flex-1 items-center gap-2 sm:basis-0">
      <label htmlFor={config.key+"-search"} className="sr-only">Search {config.label}</label>
      <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-slate-200 px-3">
       <Search className="h-4 w-4 shrink-0 text-slate-500"/>

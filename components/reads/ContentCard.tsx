@@ -53,7 +53,7 @@ export default function ContentCard({
 
   if (variant === "cover") {
     return (
-      <article className="group">
+      <article className="group min-w-0">
         <Link href={hrefFor(item)} className="block">
           <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-orange-50 shadow-sm">
             {image ? (
@@ -105,7 +105,7 @@ export default function ContentCard({
         : "aspect-[3/4] sm:aspect-[4/5]";
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-[0_10px_30px_rgba(13,92,58,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(13,92,58,0.12)]">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-[0_10px_30px_rgba(13,92,58,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(13,92,58,0.12)]">
       <Link href={hrefFor(item)} className="block">
         <div
           className={`relative overflow-hidden bg-gradient-to-br from-emerald-50 to-orange-50 ${mediaClass}`}

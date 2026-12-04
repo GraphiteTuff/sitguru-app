@@ -44,8 +44,8 @@ export default function DetailShell({
         ← {backLabel}
       </Link>
 
-      <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <article>
+      <div className="mt-4 grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <article className="min-w-0">
           <DisclosureBadge label={item.disclosure_label} />
           <p className="mt-3 text-xs font-black uppercase tracking-[0.18em] text-slate-400">
             {item.content_type}
@@ -113,7 +113,7 @@ export default function DetailShell({
           <ServiceCtas source={`reads_${item.content_type}`} />
         </article>
 
-        <aside className="space-y-4">
+        <aside className="min-w-0 space-y-4">
           <div className="rounded-[1.5rem] border border-emerald-100 bg-white p-5 shadow-sm">
             <h2 className="text-sm font-black uppercase tracking-[0.14em] text-slate-500">
               Details
@@ -201,7 +201,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-3">
       <dt className="font-semibold text-slate-500">{label}</dt>
-      <dd className="text-right font-bold text-[#163127]">{value}</dd>
+      <dd className="min-w-0 break-words text-right font-bold text-[#163127]">{value}</dd>
     </div>
   );
 }

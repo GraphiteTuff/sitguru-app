@@ -1,0 +1,39 @@
+/* Reads & Listens must never enlarge the document's horizontal viewport.
+   Explicit zero-minimum grid tracks and bounded local rails fix intrinsic
+   sizing; clipping is only a final safeguard, not a replacement for sizing. */
+[data-reads-shell] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+}
+@supports (overflow-x: clip) {
+  [data-reads-shell] { overflow-x: clip; }
+}
+[data-reads-content],
+[data-reads-content] :where(section, article, aside, form, fieldset),
+[data-reads-content] :where(.grid) > *,
+[data-reads-content] :where(input, select, textarea, iframe, video) {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-reads-scroll-rail] {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  overflow-wrap: normal;
+}
+[data-reads-team-grid] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+[data-reads-team-card] { min-width: 0; }
+@media (max-width: 639px) {
+  /* Global unlayered heading styles otherwise override Tailwind text sizes. */
+  [data-reads-content] h1 { font-size: clamp(1.625rem, 7vw, 2rem); line-height: 1.16; }
+  [data-reads-content] h2 { font-size: clamp(1.125rem, 4.9vw, 1.375rem); line-height: 1.25; }
+  [data-reads-content] h3 { font-size: clamp(.875rem, 4vw, 1.125rem); line-height: 1.28; }
+  /* Avoid focus-triggered zoom on iOS Safari; keep normal pinch zoom enabled. */
+  [data-reads-content] :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px;
+  }
+}
