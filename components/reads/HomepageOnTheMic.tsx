@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowRight, Headphones, HeartPulse, Mic, PawPrint, Play, Rss, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Bone, Cat, ChevronLeft, ChevronRight, Headphones, HeartHandshake, HeartPulse, Mic, PawPrint, Play, Rss, Stethoscope, Users } from "lucide-react";
 import { canPlayEpisode, type HomepageEpisode } from "@/lib/reads/homepage-podcast";
 import { useHomepagePodcast } from "@/components/reads/HomepagePodcastPlayer";
 import { COACH_T } from "@/lib/reads/featured-creator";
-import { homepageRecruitmentTopics, podcastRecruitmentHref } from "@/lib/reads/podcast-recruitment-topics";
+import { buildHomepagePodcastRail, podcastRecruitmentHref } from "@/lib/reads/podcast-recruitment-topics";
 
 function Artwork({src,coachT=false}:{src:string|null;coachT?:boolean}) {
   const [failed,setFailed]=useState(false);
@@ -17,16 +17,23 @@ function Artwork({src,coachT=false}:{src:string|null;coachT?:boolean}) {
       coachT?<span className="text-xs font-black">CT</span>:<Headphones aria-hidden="true" className="h-5 w-5"/>}
   </span>;
 }
-const capsule="flex min-h-[49px] w-[210px] shrink-0 snap-start items-center gap-2 rounded-full border border-violet-200 bg-white px-2 py-1 text-left shadow-sm transition hover:border-violet-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700 sm:w-[263px] lg:w-[calc((100%-1.5rem)/4)] lg:min-w-[245px]";
+const capsule="flex min-h-[49px] w-[224px] shrink-0 snap-start items-center gap-2 rounded-full border border-violet-200 bg-white px-2 py-1 text-left shadow-sm transition hover:border-violet-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700 sm:w-[263px] lg:w-[calc((100%_-_1.5rem)/4)] lg:min-w-[245px]";
 export default function HomepageOnTheMic({onTrack}:{onTrack?:(label:string,href:string)=>void}) {
+  const railRef=useRef<HTMLDivElement>(null);
   const [episodes,setEpisodes]=useState<HomepageEpisode[]>([]);
+  const scrollRail=(direction:number)=>{
+    const rail=railRef.current;
+    if(!rail)return;
+    const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    rail.scrollBy({left:direction*Math.max(200,rail.clientWidth*.8),behavior:reducedMotion?"auto":"smooth"});
+  };
   const [loaded,setLoaded]=useState(false);
   const {episode:active,open}=useHomepagePodcast();
   useEffect(()=>{
     const controller=new AbortController();
     fetch("/api/reads/homepage-listens",{signal:controller.signal})
       .then(async response=>{if(!response.ok)throw Error("Unavailable");return await response.json() as {episodes:HomepageEpisode[]};})
-      .then(value=>{if(!controller.signal.aborted){setEpisodes(value.episodes);setLoaded(true);}})
+      .then(value=>{if(!controller.signal.aborted){setEpisodes(Array.isArray(value.episodes)?value.episodes:[]);setLoaded(true);}})
       .catch(()=>{if(!controller.signal.aborted)setLoaded(true);});
     return ()=>controller.abort();
   },[]);
@@ -46,27 +53,42 @@ export default function HomepageOnTheMic({onTrack}:{onTrack?:(label:string,href:
           <Link href="/reads/podcasts" onClick={()=>onTrack?.("On the Mic: browse podcasts","/reads/podcasts")} className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap text-[11px] font-bold !text-violet-800 sm:text-xs"><span className="hidden sm:inline">Explore</span><ArrowRight aria-label="Explore podcasts" className="h-4 w-4"/></Link>
         </div>
       </header>
-      <div aria-label="Featured podcasts and creator opportunities" className="flex snap-x gap-2 overflow-x-auto px-1 pb-1 pt-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {loaded&&!episodes.some(item=>item.coachT)&&<Link href={COACH_T.href} onClick={()=>onTrack?.("On the Mic: Coach T spotlight",COACH_T.href)} className={capsule}>
-          <Artwork src={COACH_T.avatar} coachT/><span className="min-w-0 flex-1"><span className="block text-[12px] font-black leading-[14px] !text-slate-950">Women Achieving Victory</span><span className="block text-[10px] font-semibold leading-3 text-violet-700">Coach T · Coming soon</span></span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-700"/>
-        </Link>}
-        {!loaded&&<p className="flex min-h-[49px] items-center text-xs text-violet-800" role="status">Discover our podcast community…</p>}
-        {episodes.map(item=>{
+      <div className="flex items-center gap-1">
+        <button type="button" aria-label="Previous podcast cards" onClick={()=>scrollRail(-1)} className="hidden h-8 w-8 shrink-0 place-items-center rounded-full border border-violet-200 bg-white text-violet-700 hover:border-violet-500 focus-visible:outline focus-visible:outline-violet-700 lg:grid"><ChevronLeft className="h-4 w-4" aria-hidden="true"/></button>
+        <div ref={railRef} role="region" aria-label="Featured podcasts and creator opportunities" tabIndex={0} className="flex min-w-0 flex-1 snap-x gap-2 overflow-x-auto px-1 pb-1 pt-1.5 focus-visible:outline focus-visible:outline-violet-700 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {!loaded?<p className="flex min-h-[49px] items-center text-xs text-violet-800" role="status">Discover our podcast community…</p>:buildHomepagePodcastRail(episodes).map(entry=>{
+          if(entry.kind==="founding")return <Link key="founding-creator" href={COACH_T.href} onClick={()=>onTrack?.("On the Mic: Coach T spotlight",COACH_T.href)} className={capsule}>
+            <Artwork src={COACH_T.avatar} coachT/><span className="min-w-0 flex-1"><span className="block text-[12px] font-black leading-[14px] !text-slate-950">Women Achieving Victory</span><span className="block text-[10px] font-semibold leading-3 text-violet-700">Coach T · Coming soon</span></span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-700"/>
+          </Link>;
+          if(entry.kind==="topic"){
+            const topic=entry.topic;
+            const href=podcastRecruitmentHref(topic);
+            const styles={
+              "pet-wellness":{Icon:HeartPulse,tone:"bg-[#DCFCE7] text-[#166534]"},
+              "training-behavior":{Icon:PawPrint,tone:"bg-[#DBEAFE] text-[#2563EB]"},
+              "inside-the-pack":{Icon:Users,tone:"bg-[#F3E8FF] text-[#7C3AED]"},
+              "vet-pet-health":{Icon:Stethoscope,tone:"bg-[#CCFBF1] text-[#0F766E]"},
+              "cat-life-care":{Icon:Cat,tone:"bg-[#FFEDD5] text-[#C2410C]"},
+              "pet-nutrition":{Icon:Bone,tone:"bg-[#FEF3C7] text-[#A16207]"},
+              "rescue-adoption":{Icon:HeartHandshake,tone:"bg-[#FFE4E6] text-[#BE123C]"},
+            };
+            const style=styles[topic.slug as keyof typeof styles]||{Icon:Mic,tone:"bg-violet-100 text-violet-700"};
+            const Icon=style.Icon;
+            return <Link key={topic.slug} href={href} aria-label={"Share your podcast in "+topic.label} onClick={()=>onTrack?.("On the Mic: recruit "+topic.slug,href)} className={capsule+" border-dashed"}>
+              <span className={"grid h-9 w-9 shrink-0 place-items-center rounded-full sm:h-10 sm:w-10 "+style.tone}><Icon aria-hidden="true" className="h-5 w-5"/></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[12px] font-black leading-[14px] !text-slate-950" title={topic.label}>{topic.label}</span><span className="block text-[10px] font-semibold leading-3 text-violet-700">Future creator</span></span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-700"/>
+            </Link>;
+          }
+          const item=entry.episode;
           const inner=<><Artwork key={item.image||item.id} src={item.coachT?COACH_T.avatar:item.image} coachT={item.coachT}/><span className="min-w-0 flex-1">
             <span className="line-clamp-2 break-words text-[12px] font-black leading-[13px] !text-slate-950" title={item.show}>{item.show}</span>
             <span className="block truncate text-[10px] font-semibold leading-3 text-violet-700">{[item.coachT?"Coach T":"",item.sponsored?"Sponsored":item.newEpisode?"NEW":item.featured?"Featured":"",item.duration?Math.max(1,Math.round(item.duration/60))+" min":""].filter(Boolean).join(" · ")||item.title}</span>
           </span><span className={"grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-600 text-white "+(canPlayEpisode(item)&&active?.id!==item.id?"sitguru-mic-ready":"")} >{canPlayEpisode(item)?<Play className="h-3.5 w-3.5 fill-current" aria-hidden="true"/>:<ArrowRight className="h-4 w-4" aria-hidden="true"/>}</span></>;
           return canPlayEpisode(item)?<button key={item.id} type="button" className={capsule} aria-label={"Open player for "+item.show+": "+item.title} onClick={()=>{open(item);onTrack?.("On the Mic: open player",item.href);}}>{inner}</button>:<Link key={item.id} className={capsule} href={item.href} onClick={()=>onTrack?.("On the Mic: episode",item.href)} aria-label={"View "+item.title}>{inner}</Link>;
         })}
-        {loaded&&homepageRecruitmentTopics(episodes).map(topic=>{
-          const href=podcastRecruitmentHref(topic);
-          const Icon=topic.slug==="pet-wellness"?HeartPulse:topic.slug==="training-behavior"?PawPrint:topic.slug==="inside-the-pack"?Users:Mic;
-          return <Link key={topic.slug} href={href} aria-label={"Share your podcast in "+topic.label} onClick={()=>onTrack?.("On the Mic: recruit "+topic.slug,href)} className={capsule+" border-dashed"}>
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-violet-100 text-violet-700 sm:h-10 sm:w-10"><Icon aria-hidden="true" className="h-5 w-5"/></span>
-            <span className="min-w-0 flex-1"><span className="block truncate text-[12px] font-black leading-[14px] !text-slate-950" title={topic.label}>{topic.label}</span><span className="block text-[10px] font-semibold leading-3 text-violet-700">Future creator</span></span>
-            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-700"/>
-          </Link>;
-        })}
+        </div>
+        <button type="button" aria-label="Next podcast cards" onClick={()=>scrollRail(1)} className="hidden h-8 w-8 shrink-0 place-items-center rounded-full border border-violet-200 bg-white text-violet-700 hover:border-violet-500 focus-visible:outline focus-visible:outline-violet-700 lg:grid"><ChevronRight className="h-4 w-4" aria-hidden="true"/></button>
       </div>
     </div>
   </section>;
