@@ -978,18 +978,16 @@ function getBookHref(profile: GuruProfile | null, fallback: string) {
   return `/book/${getPublicIdentifier(profile, fallback)}`;
 }
 
-function getMessageHref(profile: GuruProfile | null, fallback: string) {
-  const identifier = String(
-    profile?.public_slug ||
-      profile?.slug ||
-      profile?.user_id ||
-      profile?.profile_id ||
-      profile?.id ||
-      slugifyPublicIdentifier(getGuruName(profile)) ||
-      fallback,
-  );
+async function getPublicInboxRecipient(profile: GuruProfile) {
+  if (
+    !isPubliclyVisibleGuruProfile(profile) || isPlaceholderGuruProfile(profile) ||
+    profile.is_demo === true || profile.is_test_account === true
+  ) return null;
 
-  return `/login?next=${encodeURIComponent(`/messages/new?guru=${identifier}`)}`;
+  const accountId = profile.user_id || profile.profile_id;
+  if (!accountId || !isLikelyUuid(accountId)) return null;
+  const { data, error } = await supabaseAdmin.auth.admin.getUserById(accountId);
+  return error ? null : data.user?.id || null;
 }
 
 function formatServiceRate(rate: GuruServiceRateRow) {
@@ -3579,6 +3577,8 @@ function PublicGuruProfilePage({
   universityProgress,
   reviews,
   gallery,
+  inboxRecipientId,
+  viewingOwnInbox,
   ownerPreview = false,
   manageGalleryHref = null,
 }: {
@@ -3588,6 +3588,8 @@ function PublicGuruProfilePage({
   universityProgress: GuruUniversityProgress;
   reviews: BookingReviewRow[];
   gallery: PublicGalleryItem[];
+  inboxRecipientId: string | null;
+  viewingOwnInbox: boolean;
   ownerPreview?: boolean;
   manageGalleryHref?: string | null;
 }) {
@@ -3615,18 +3617,16 @@ function PublicGuruProfilePage({
   const posterHref = socialCardPath("guru", posterSlug, "portrait");
   const posterQrHref = safeSocialSlug(posterSlug) ? `/api/guru/profile-qr?slug=${encodeURIComponent(posterSlug)}` : undefined;
   const bookHref = getBookHref(guruProfile, identifier);
-  const messageHref = getMessageHref(guruProfile, identifier);
+  const messageHref = inboxRecipientId
+    ? "/messages/new?" + new URLSearchParams({
+        recipientId: inboxRecipientId,
+        guru: posterSlug,
+        recipientName: name,
+      }).toString()
+    : null;
   const bookable = isBookable(guruProfile);
   const isPlaceholderGuru = isPlaceholderGuruProfile(guruProfile);
   const disableBooking = isPlaceholderGuru || !bookable;
-  // Liyana's approved public inbox is available independently of booking.
-  const liyanaInboxAvailable =
-    guruProfile.user_id === "5d26acdf-3d1c-4676-8001-a2fc6ee846c9" &&
-    guruProfile.is_active === true &&
-    guruProfile.admin_status === "approved" &&
-    guruProfile.is_public_visible === true &&
-    isPubliclyVisibleGuruProfile(guruProfile);
-  const disableMessaging = isPlaceholderGuru || !(bookable || liyanaInboxAvailable);
   const isAcademyGraduate = universityProgress.isComplete;
   const visibleServiceRates = serviceRates.filter(
     (rate) => rate.is_enabled !== false,
@@ -3734,12 +3734,12 @@ function PublicGuruProfilePage({
                   ) : null}
                 </div>
                 <div className="mt-5 flex flex-wrap gap-2">
-                  {disableMessaging ? (
-                    <span className="inline-flex min-h-12 items-center rounded-full bg-slate-100 px-5 text-sm font-black text-slate-500">Messaging opens soon</span>
-                  ) : ownerPreview ? (
-                    <span className="inline-flex min-h-12 items-center rounded-full bg-slate-100 px-5 text-sm font-black text-slate-500">You cannot message yourself</span>
-                  ) : (
+                  {viewingOwnInbox ? (
+                    <Link href="/guru/dashboard/messages" className="inline-flex min-h-12 items-center rounded-full bg-[#0D5C3A] px-5 text-sm font-black !text-white">Open my inbox</Link>
+                  ) : messageHref ? (
                     <Link href={messageHref} className="inline-flex min-h-12 items-center rounded-full bg-[#0D5C3A] px-5 text-sm font-black !text-white">Message {firstName}</Link>
+                  ) : (
+                    <span className="inline-flex min-h-12 items-center rounded-full bg-slate-100 px-5 text-sm font-black text-slate-500">Messaging unavailable</span>
                   )}
                 </div>
               </div>
@@ -4384,7 +4384,7 @@ export default async function GuruSlugPage({ params }: PageProps) {
     notFound();
   }
 
-  const [serviceRates, universityProgress, reviews, gallery] = await Promise.all([
+  const [serviceRates, universityProgress, reviews, gallery, inboxRecipientId] = await Promise.all([
     getGuruServiceRates(publicGuruProfile),
     publicGuruProfile.user_id
       ? getGuruUniversityProgress(publicGuruProfile.user_id)
@@ -4405,6 +4405,7 @@ export default async function GuruSlugPage({ params }: PageProps) {
         } satisfies GuruUniversityProgress),
     getPublicGuruReviews(publicGuruProfile),
     listGuruGallery(publicGuruProfile),
+    getPublicInboxRecipient(publicGuruProfile),
   ]);
 
   return (
@@ -4415,6 +4416,8 @@ export default async function GuruSlugPage({ params }: PageProps) {
       universityProgress={universityProgress}
       reviews={reviews}
       gallery={gallery}
+      inboxRecipientId={inboxRecipientId}
+      viewingOwnInbox={Boolean(user?.id && user.id === inboxRecipientId)}
       ownerPreview={isViewingOwnGuruProfile || isAdminViewer}
       manageGalleryHref={isViewingOwnGuruProfile ? "/guru/dashboard/gallery" : null}
     />
