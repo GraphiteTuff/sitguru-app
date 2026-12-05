@@ -18,7 +18,20 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
-const topicOptions = [
+const petCareTopics = [
+  "Pet Care Details",
+  "Services and Rates",
+  "Schedule / Availability",
+  "Meet and Greet",
+  "Booking Question",
+  "Feeding, Medication, and Routines",
+  "Drop-off or Pickup",
+  "Updates About My Pet",
+  "Safety Concern",
+  "Other",
+];
+
+const supportTopics = [
   "Booking Question",
   "Pet Care Details",
   "Schedule / Availability",
@@ -39,12 +52,12 @@ function safeValue(value: string | null, fallback = "") {
   return typeof value === "string" ? value.trim() : fallback;
 }
 
-function normalizeTopic(value?: string | null) {
+function normalizeTopic(value: string, options: string[]) {
   const topic = String(value || "").trim();
 
   if (!topic) return "Pet Care Details";
 
-  const matchedTopic = topicOptions.find(
+  const matchedTopic = options.find(
     (option) => option.toLowerCase() === topic.toLowerCase(),
   );
 
@@ -84,7 +97,10 @@ function NewMessagePageContent() {
   const [authLoading, setAuthLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-  const [topic, setTopic] = useState(normalizeTopic(topicParam));
+  const messagingGuru = !adminMode && Boolean(guruSlug || guruId);
+  const topicOptions = messagingGuru ? petCareTopics : supportTopics;
+  const [selectedTopic, setTopic] = useState(topicParam);
+  const topic = normalizeTopic(selectedTopic, topicOptions);
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -606,8 +622,9 @@ function NewMessagePageContent() {
                   </select>
 
                   <p className="mt-2 text-xs font-semibold text-slate-500">
-                    Choose the topic that best matches your message so SitGuru
-                    can route it faster.
+                    {messagingGuru
+                      ? `What would you like to ask ${recipientName} about your pet’s care?`
+                      : "Choose the topic that best matches your message so SitGuru can route it faster."}
                   </p>
                 </div>
 
@@ -627,7 +644,7 @@ function NewMessagePageContent() {
                       if (error) setError("");
                     }}
                     onKeyDown={handleMessageKeyDown}
-                    placeholder="Write your message here..."
+                    placeholder={messagingGuru ? "Tell your Guru a little about your pet or ask a question…" : "Write your message here..."}
                     rows={9}
                     disabled={isSubmitting}
                     className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold leading-7 text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 disabled:cursor-not-allowed disabled:opacity-70"
