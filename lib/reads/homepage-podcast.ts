@@ -19,7 +19,7 @@ export type HomepageEpisode = {
 };
 export function isCoachTShow(show: string | null | undefined) {
   const normalized=(show || "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-  return /^(women achieving victory|coach t|tanikwa matthews|war2wisdom|war 2 wisdom|war to wisdom)( |$)/.test(normalized);
+  return /^(women achieving victory|coach t|tanikwa (s )?matthews|war2wisdom|war 2 wisdom|war to wisdom)( |$)/.test(normalized);
 }
 export function isNewEpisode(published: string | null | undefined, now=Date.now()) {
   if (!published) return false;

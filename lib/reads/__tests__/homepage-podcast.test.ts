@@ -4,6 +4,8 @@ import {isCoachTShow,isNewEpisode,orderHomepageEpisodes,selectHomepageShows,publ
 test("Coach T recognition uses show name rather than unrelated guest",()=>{
   assert.equal(isCoachTShow("Women Achieving Victory"),true);
   assert.equal(isCoachTShow("Coach T Podcast"),true);
+  assert.equal(isCoachTShow("Women Achieving Victory Everywhere (WAVE)"),true);
+  assert.equal(isCoachTShow("Tanikwa S. Matthews"),true);
   assert.equal(isCoachTShow("Another show"),false);
 });
 test("new indicator excludes future dates and expires after 72 hours",()=>{

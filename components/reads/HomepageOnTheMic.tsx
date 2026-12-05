@@ -58,7 +58,7 @@ export default function HomepageOnTheMic({onTrack}:{onTrack?:(label:string,href:
         <div ref={railRef} role="region" aria-label="Featured podcasts and creator opportunities" tabIndex={0} className="flex min-w-0 flex-1 snap-x gap-2 overflow-x-auto px-1 pb-1 pt-1.5 focus-visible:outline focus-visible:outline-violet-700 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {!loaded?<p className="flex min-h-[49px] items-center text-xs text-violet-800" role="status">Discover our podcast community…</p>:buildHomepagePodcastRail(episodes).map(entry=>{
           if(entry.kind==="founding")return <Link key="founding-creator" href={COACH_T.href} onClick={()=>onTrack?.("On the Mic: Coach T spotlight",COACH_T.href)} className={capsule}>
-            <Artwork src={COACH_T.avatar} coachT/><span className="min-w-0 flex-1"><span className="block text-[12px] font-black leading-[14px] !text-slate-950">Women Achieving Victory</span><span className="block text-[10px] font-semibold leading-3 text-violet-700">Coach T · Coming soon</span></span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-700"/>
+            <Artwork src={COACH_T.avatar} coachT/><span className="min-w-0 flex-1"><span className="block text-[12px] font-black leading-[14px] !text-slate-950">{COACH_T.featureLabel}</span><span className="block text-[10px] font-semibold leading-3 text-violet-700">Coach T · Coming soon</span></span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-violet-700"/>
           </Link>;
           if(entry.kind==="topic"){
             const topic=entry.topic;

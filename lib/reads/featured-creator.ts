@@ -1,18 +1,17 @@
 /** Founder-selected public editorial profile. No payment links or private contact details. */
 export const COACH_T = {
   slug: "coach-t",
-  name: "Tanikwa Matthews",
+  name: "Tanikwa S. Matthews",
   displayName: "Coach T Official",
-  featureLabel: "Women Achieving Victory",
+  featureLabel: "Women Achieving Victory (WAVE)",
+  organization: "Women Achieving Victory Everywhere (WAVE)",
   href: "/reads/creators/coach-t",
-  avatar: "/images/reads/creators/coach-t/avatar-128.webp",
-  mission: "Empower women to break unhealthy cycles, overcome adversity, and walk boldly with peace, joy, and purpose. God can use your story to inspire others.",
-  credentials: "Motivational speaker · Life coach · Six-time author · Entrepreneur",
-  brands: [
-    { name: "Women Achieving Victory Everywhere", description: "Empowerment and community", social: "https://www.instagram.com/womenachievingvictorywave/" },
-    { name: "Kingdom Catalyst Coaching", description: "Coaching and personal development" },
-    { name: "War2Wisdom", description: "Faith, healing, wisdom and purpose" },
-    { name: "His & Hers Jewels LLC", description: "Entrepreneurial brand", social: "https://www.instagram.com/hisandhersjewelsllc/" },
+  avatar: "/images/reads/creators/coach-t/wave-avatar-192.webp",
+  mission: "Coach T is the founder and CEO of Women Achieving Victory Everywhere (WAVE), a nonprofit dedicated to bridging the gap from war to wisdom. Through encouragement, motivation and empowerment, she inspires women to overcome adversity, embrace personal growth and achieve victory in every facet of life.",
+  credentials: "CEO & Founder · Victory Coach",
+  website: "https://www.womenachievingvictory.org/",
+  socials: [
+    { label: "Instagram", handle: "@womenachievingvictorywave", href: "https://www.instagram.com/womenachievingvictorywave/" },
+    { label: "TikTok", handle: "@womenachievingvictory", href: "https://www.tiktok.com/@womenachievingvictory" },
   ],
-  programs: ["Rise, Heal, Reign Women’s Tea", "War2Wisdom Wellness Workshop"],
 } as const;

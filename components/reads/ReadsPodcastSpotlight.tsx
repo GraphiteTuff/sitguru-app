@@ -17,8 +17,8 @@ export default function ReadsPodcastSpotlight({episode}:{episode?:HomepageEpisod
    <div className="min-w-0 flex-1">
     <p className="text-[10px] font-extrabold uppercase tracking-wide !text-violet-800">{episode?.sponsored?"Sponsored":founding?"Founding creator spotlight":episode?.newEpisode?"New episode":"Featured listen"}</p>
     <h3 className="mt-1 text-base font-extrabold leading-tight !text-[#0F2744] sm:text-lg">{founding?COACH_T.displayName:episode?.show}</h3>
-    <p className="mt-1 text-xs font-semibold !text-slate-700">{episode?episode.title:"Women Achieving Victory · Coming soon"}</p>
-    {!episode&&<p className="mt-1 text-xs leading-5 !text-slate-600">Faith, healing, empowerment and personal growth.</p>}
+    <p className="mt-1 text-xs font-semibold !text-slate-700">{episode?episode.title:COACH_T.featureLabel+" · Coming soon"}</p>
+    {!episode&&<p className="mt-1 text-xs leading-5 !text-slate-600">From war to wisdom: encouragement, empowerment and personal growth.</p>}
    </div>
    {episode&&<ReadsListenButton episode={episode} compact/>}
   </div>
