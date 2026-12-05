@@ -120,6 +120,7 @@ export default function ReadsStaffShell({
           aria-label="Reads staff sections"
           className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 pb-3 sm:px-6 lg:px-8"
         >
+          <Link href="/reads/creators/staff" className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold ${READS_UI.navIdle}`}>Creator Network</Link>
           {items.map((item) => {
             const active = pathname.startsWith(item.href.split("?")[0]);
             return (

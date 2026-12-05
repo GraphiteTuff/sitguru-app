@@ -30,6 +30,10 @@ export default async function ReadsLandingPage(){
     <button type="submit" className="rounded-full bg-[#166534] px-5 py-2 text-sm font-bold !text-white">Search</button>
    </form>
    <FormatNavCards/>
+   <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+    <div><p className="text-xs font-bold uppercase tracking-wide text-emerald-800">Creator Network</p><h2 className="text-lg font-extrabold !text-[#0F2744]">Meet our creator partners</h2><p className="text-sm text-slate-700">Explore podcasts, books, products and community events.</p></div>
+    <Link href="/reads/creators" className="rounded-full bg-[#166534] px-4 py-2 text-sm font-bold !text-white">Explore creators →</Link>
+   </section>
    <section>
     <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-extrabold !text-[#0F2744]"><Headphones className="h-5 w-5 text-[#7C3AED]"/>On the Mic — Featured Creator</h2><Link href="/reads/podcasts" className="text-xs font-bold !text-[#166534]">View all podcasts →</Link></div>
     <ReadsPodcastSpotlight episode={episodes.find(x=>x.coachT)||null}/>

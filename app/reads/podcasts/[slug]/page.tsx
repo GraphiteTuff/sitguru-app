@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import {publicHttps} from "@/lib/creators/model";
 import { notFound } from "next/navigation";
 import DetailShell from "@/components/reads/DetailShell";
 import ReadsListenButton from "@/components/reads/ReadsListenButton";
@@ -31,6 +32,7 @@ export default async function PodcastDetailPage({ params }: PageProps) {
   const episode=toHomepageEpisodes([item])[0];
   if(!episode)notFound();
 
+  const creatorSource=item.tags?.some(t=>t.startsWith("creator-network:"))?publicHttps(item.external_url):null;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "PodcastEpisode",
@@ -45,7 +47,7 @@ export default async function PodcastDetailPage({ params }: PageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <DetailShell
         item={item}
@@ -55,6 +57,7 @@ export default async function PodcastDetailPage({ params }: PageProps) {
       >
         <div className="mt-5 rounded-xl border border-violet-200 bg-[#FAF8FF] p-4">
           {episode.audioUrl||episode.player?<ReadsListenButton episode={episode}/>:<p className="text-sm text-slate-600">This episode does not have supported public playback media yet.</p>}
+          {creatorSource&&<a href={"/api/creators/out/"+item.id} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-bold !text-[#166534]">Listen at the original source ↗</a>}
         </div>
       </DetailShell>
     </>

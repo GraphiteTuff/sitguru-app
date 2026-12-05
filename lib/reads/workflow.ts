@@ -90,7 +90,7 @@ export async function upsertReadsContent(
     external_url: input.external_url || null,
     affiliate_disclosure: input.affiliate_disclosure || null,
     audience: input.audience || [],
-    tags: input.tags || [],
+    tags: (input.tags || []).filter(tag=>!tag.startsWith("creator-network:")),
     updated_at: new Date().toISOString(),
   };
 
@@ -99,11 +99,12 @@ export async function upsertReadsContent(
   if (contentId) {
     const existing = await supabaseAdmin
       .from("reads_content")
-      .select("id,created_by,assigned_intern_id,status")
+      .select("id,created_by,assigned_intern_id,status,tags")
       .eq("id", contentId)
       .maybeSingle();
 
     if (!existing.data) throw new Error("Content not found.");
+    if ((existing.data.tags || []).some((tag:string)=>tag.startsWith("creator-network:"))) throw new Error("Edit this listing through the Creator Network review desk.");
     if (!canInternEditContent(identity, existing.data)) {
       throw new Error("Not authorized to edit this draft.");
     }
@@ -283,6 +284,7 @@ export async function transitionReadsStatus(
 
   if (error || !existing) throw new Error("Content not found.");
 
+  if ((existing.tags || []).some((tag:string)=>tag.startsWith("creator-network:"))) throw new Error("Manage the publication status through the Creator Network review desk.");
   const fromStatus = String(existing.status) as ReadsStatus;
 
   if (identity.staffRole === "intern") {

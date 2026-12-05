@@ -668,6 +668,13 @@ export async function GET(request: Request) {
     return NextResponse.redirect(signupUrl);
   }
 
+  // Creator-only accounts do not need a Pet Parent or Guru role.
+  if (nextParam === "/reads/creators/studio") {
+    const { creatorAccess } = await import("@/lib/creators/server");
+    const creator = await creatorAccess().catch(() => null);
+    if (creator) return NextResponse.redirect(new URL("/reads/creators/studio", requestUrl.origin));
+  }
+
   const metadata =
     user.user_metadata && typeof user.user_metadata === "object"
       ? (user.user_metadata as Record<string, unknown>)

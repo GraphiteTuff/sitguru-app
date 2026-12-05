@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
     "/*": ["./public/videos/**/*", "./sitguru-mobile/**/*"],
   },
   outputFileTracingIncludes: {
+    "/api/creators/kit/**": ["./public/images/brand/intern/sitguru-logo-cropped.png","./public/images/brand/intern/sitguru-full-logo-vector.svg","./public/images/brand/intern/sitguru-icon-transparent.svg","./public/images/brand/intern/sitguru-icon-green.svg","./public/images/brand/intern/sitguru-logo-dark.png","./public/images/reads/creators/coach-t/wave-avatar-192.webp"],
     "/api/onboarding/file": ["./private/onboarding/**/*"],
     "/api/social-card/**": ["./app/fonts/plus-jakarta-sans-latin.ttf.base64", "./public/images/sitguru-logo-cropped.png", "./public/images/partners/**/*", "./public/images/demo/**/*"],
   },
