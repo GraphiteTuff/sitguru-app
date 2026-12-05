@@ -53,6 +53,8 @@ type InquiryKey =
   | "general";
 
 type SearchParams = {
+  view?: string;
+  page?: string;
   filter?: string;
   inquiry?: string;
   q?: string;
@@ -3327,6 +3329,56 @@ function EmptyState() {
   );
 }
 
+async function AllMessagesView({ pageParam, thread }: { pageParam?: string; thread?: string }) {
+  const pageSize = 50;
+  const parsed = Number(pageParam);
+  const page = Number.isSafeInteger(parsed) && parsed > 0 && parsed < 100000000 ? parsed : 1;
+  const start = (page - 1) * pageSize;
+  let query = supabaseAdmin.from("messages")
+    .select("id,conversation_id,sender_id,recipient_id,sender_name_snapshot,recipient_name_snapshot,body,content,topic,created_at")
+    .or("is_deleted.is.false,is_deleted.is.null")
+    .order("created_at", { ascending: false }).order("id", { ascending: false });
+  if (thread) query = query.eq("conversation_id", thread);
+  const { data, error } = await query.range(start, start + pageSize);
+  if (error) throw new Error("Unable to load the message history.");
+  const rows = (data || []) as MessageRow[];
+  const visible = rows.slice(0, pageSize);
+  const ids = [...new Set(visible.flatMap(row => [row.sender_id, row.recipient_id]).filter((id): id is string => Boolean(id)))];
+  const names = new Map<string, string>();
+  if (ids.length) {
+    const { data: people } = await supabaseAdmin.from("profiles").select("id,full_name,display_name").in("id", ids);
+    for (const person of people || []) names.set(person.id, person.full_name || person.display_name);
+  }
+  function historyHref(next: number, conversation = thread) {
+    const params = new URLSearchParams({ view: "history", page: String(next) });
+    if (conversation) params.set("conversationId", conversation);
+    return "/admin/messages?" + params.toString();
+  }
+  return (
+    <main className="mx-auto w-full max-w-4xl p-5 text-slate-900">
+      <Link href="/admin/messages" className="text-emerald-800 underline">Message center</Link>
+      <h1 className="my-4 text-3xl font-bold">{thread ? "Conversation history" : "All messages"}</h1>
+      {thread && <Link href="/admin/messages?view=history" className="text-emerald-800 underline">View all messages</Link>}
+      {visible.length === 0 && <p className="my-4">No messages on this page.</p>}
+      <ol className="my-4 space-y-3">
+        {visible.map(row => (
+          <li key={row.id} className="rounded-xl border bg-white p-4">
+            <div className="font-bold">{row.sender_name_snapshot || names.get(row.sender_id || "") || "Unknown sender"} → {row.recipient_name_snapshot || names.get(row.recipient_id || "") || "Unspecified recipient"}</div>
+            <div className="text-sm text-slate-600">{formatDate(row.created_at)} · {row.topic || "Direct message"}</div>
+            <p className="my-2 whitespace-pre-wrap break-words">{getMessageBody(row) || "Message without text"}</p>
+            {!thread && row.conversation_id && <Link href={historyHref(1, row.conversation_id)} className="text-emerald-800 underline">View conversation</Link>}
+          </li>
+        ))}
+      </ol>
+      <nav aria-label="Message history pages" className="flex items-center gap-4">
+        {page > 1 && <Link href={historyHref(page - 1)}>Newer messages</Link>}
+        <span>Page {page}</span>
+        {rows.length > pageSize && <Link href={historyHref(page + 1)}>Older messages</Link>}
+      </nav>
+    </main>
+  );
+}
+
 export default async function AdminMessagesPage({ searchParams }: PageProps) {
   const params = searchParams ? await searchParams : {};
   const activeFilter = params.filter || "all";
@@ -3346,7 +3398,11 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
   }
 
   const adminIdentity = await getAdminIdentity();
-  const canDeleteMessages = Boolean(adminIdentity?.isSuperUser);
+  if (!adminIdentity?.canAccessAdmin) redirect("/admin/login");
+  if (params.view === "history") {
+    return <AllMessagesView pageParam={params.page} thread={params.conversationId} />;
+  }
+  const canDeleteMessages = Boolean(adminIdentity.isSuperUser);
 
   if (
     composeIntent?.recipientId &&
@@ -3979,6 +4035,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
         latestMessageId={latestLoadedMessageId}
         initialUnreadCount={unreadMessages}
       />
+      <Link href="/admin/messages?view=history" className="self-end px-4 py-2 font-semibold text-emerald-800 underline">View all messages</Link>
       <AdminInboxWorkspace
         threads={inboxThreads}
         filters={inboxFilters}
