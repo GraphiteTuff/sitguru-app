@@ -33,13 +33,13 @@ export async function verifiedUser(){
 }
 export async function creatorAccess(){
  const user=await verifiedUser();if(!user)return null;
- const {data,error}=await db.from("creator_network_profiles").select(PROFILE+",owner_user_id").eq("owner_email",user.email!.trim().toLowerCase()).eq("active",true).maybeSingle();
+ const {data,error}=await db.from("creator_network_profiles").select("slug,public_name,organization,show_name,bio,website,avatar_url,founding,active,owner_user_id").eq("owner_email",user.email!.trim().toLowerCase()).eq("active",true).maybeSingle();
  if(error)throw new Error("Creator workspace unavailable");
  if(!data||(data.owner_user_id&&data.owner_user_id!==user.id))return null;
  return {user,profile:data as CreatorProfile&{owner_user_id:string|null}};
 }
 export async function creatorItems(slug:string):Promise<CreatorItem[]>{
- const {data,error}=await db.from("creator_network_items").select(ITEMS+",review_note").eq("creator_slug",slug).order("created_at",{ascending:false}).limit(200);
+ const {data,error}=await db.from("creator_network_items").select("id,creator_slug,kind,title,description,url,image_url,price_label,event_date,status,created_at,review_note").eq("creator_slug",slug).order("created_at",{ascending:false}).limit(200);
  if(error)throw new Error("Submissions unavailable");return (data||[]) as CreatorItem[];
 }
 export async function creatorMetrics(slug:string){

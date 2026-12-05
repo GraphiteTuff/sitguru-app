@@ -30,7 +30,7 @@ export async function creatorGraphic(p:CreatorProfile,format:"square"|"story"){
  const logoPng=await sharp(logo).resize({width:story?370:240,height:story?145:82,fit:"contain",background:"#ffffff"}).flatten({background:"#ffffff"}).png().toBuffer();
  const logoInfo=await sharp(logoPng).metadata();
  const qrPng=await sharp(qr).resize(qrSize,qrSize,{kernel:"nearest"}).png().toBuffer();
- const overlays:sharp.OverlayOptions[]=[{input:logoPng,top:story?85:54,left:Math.floor((w-(logoInfo.width||240))/2)},{input:qrPng,top:qrY,left:Math.floor((w-qrSize)/2)}];
+ const overlays=[{input:logoPng,top:story?85:54,left:Math.floor((w-(logoInfo.width||240))/2)},{input:qrPng,top:qrY,left:Math.floor((w-qrSize)/2)}];
  if(story&&p.slug==="coach-t"){
   const photo=await asset("/images/reads/creators/coach-t/wave-avatar-192.webp");
   const rounded=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="270" height="270"><circle cx="135" cy="135" r="135" fill="#fff"/></svg>');
