@@ -3619,7 +3619,14 @@ function PublicGuruProfilePage({
   const bookable = isBookable(guruProfile);
   const isPlaceholderGuru = isPlaceholderGuruProfile(guruProfile);
   const disableBooking = isPlaceholderGuru || !bookable;
-  const disableMessaging = isPlaceholderGuru || !bookable;
+  // Liyana's approved public inbox is available independently of booking.
+  const liyanaInboxAvailable =
+    guruProfile.user_id === "5d26acdf-3d1c-4676-8001-a2fc6ee846c9" &&
+    guruProfile.is_active === true &&
+    guruProfile.admin_status === "approved" &&
+    guruProfile.is_public_visible === true &&
+    isPubliclyVisibleGuruProfile(guruProfile);
+  const disableMessaging = isPlaceholderGuru || !(bookable || liyanaInboxAvailable);
   const isAcademyGraduate = universityProgress.isComplete;
   const visibleServiceRates = serviceRates.filter(
     (rate) => rate.is_enabled !== false,
