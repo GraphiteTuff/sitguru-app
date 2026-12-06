@@ -40,6 +40,7 @@ export const PORTAL_AREA_OPTIONS: {
 const PORTAL_AREA_PREFIXES: Record<AdminNavModule, readonly string[]> = {
   social_media: ["/admin/growth", "/admin/internship"],
   growth_marketing: [
+    "/admin/creators",
     "/admin/sales-marketing",
     "/admin/community",
     "/admin/referrals",

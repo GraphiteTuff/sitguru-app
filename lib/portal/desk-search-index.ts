@@ -8,6 +8,7 @@ export type DeskSearchHit = {
 const MANAGER: DeskSearchHit[] = [
   { href: "/manager", title: "Manager's Desk", detail: "Home, team pace, and review queue", keywords: "home desk interns overview" },
   { href: "/manager/growth", title: "Growth Home", detail: "Campaigns and growth workspace", keywords: "growth workspace campaigns" },
+  { href: "/manager/creators", title: "Creator Network", detail: "Creator partners, submissions and brand kits", keywords: "creator podcast wave coach t products review publish brand" },
   { href: "/manager/campus-growth", title: "Campus Growth", detail: "Campus missions, leads, and results", keywords: "campus university qr petperks" },
   { href: "/manager/team", title: "My Team", detail: "Assigned interns", keywords: "interns team people roster" },
   { href: "/manager/assignments", title: "Assignments", detail: "Intern work and deadlines", keywords: "assignments tasks work due" },

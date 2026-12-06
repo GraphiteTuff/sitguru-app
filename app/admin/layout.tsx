@@ -169,6 +169,7 @@ const adminRoutes = {
   referrals: "/admin/referrals",
   salesMarketing: "/admin/sales-marketing",
   readsMedia: "/admin/growth/reads",
+  creatorNetwork: "/admin/creators",
   marketGrowth: "/admin/market-growth",
   emailUpdates: "/admin/email-updates",
   programs: "/admin/programs",
@@ -197,6 +198,7 @@ const growthNavSections = [
       { label: "Tracking links", href: adminRoutes.growthCreate, icon: Plus },
       { label: "Content", href: adminRoutes.growthContent, icon: FolderOpen },
       { label: "Reads & Media", href: adminRoutes.readsMedia, icon: BookOpen },
+      { label: "Creator Network", href: adminRoutes.creatorNetwork, icon: Users },
       { label: "Gurus", href: adminRoutes.growthGurus, icon: PawPrint },
       { label: "Partners", href: adminRoutes.growthPartners, icon: HandCoins },
       { label: "Media", href: adminRoutes.growthMedia, icon: Images },
@@ -284,6 +286,7 @@ const mobileQuickLinks = [
 ];
 
 const mobileGrowthLinks = [
+  { label: "Creator Network", href: adminRoutes.creatorNetwork, icon: Users },
   { label: "Ambassadors", href: adminRoutes.ambassadors, icon: UserPlus },
   { label: "Human Resources", href: adminRoutes.hr, icon: HeartHandshake },
   {
@@ -671,6 +674,7 @@ function AdminFooter({
         { label: "Growth & Referrals", href: adminRoutes.referrals },
         { label: "Sales & Marketing", href: adminRoutes.salesMarketing },
         { label: "Reads & Media", href: adminRoutes.readsMedia },
+        { label: "Creator Network", href: adminRoutes.creatorNetwork },
         { label: "Email Updates", href: adminRoutes.emailUpdates },
         { label: "Programs", href: adminRoutes.programs },
         { label: "Partners", href: adminRoutes.partners },

@@ -6,8 +6,14 @@ import {getReadsIdentity} from "@/lib/reads/access";
 import {creatorAccess,parseCreatorItem,verifiedUser,publicCreator} from "@/lib/creators/server";
 import {validCreatorSlug,publicHttps,episodeMedia} from "@/lib/creators/model";
 const studio="/reads/creators/studio",staff="/reads/creators/staff";
+function staffReturn(form:FormData,role?:string){
+ const p=form.get("staff_portal");
+ if(p==="admin"&&role==="admin")return "/admin/creators";
+ if(p==="manager"&&(role==="admin"||role==="manager"))return "/manager/creators";
+ return role==="admin"?"/admin/creators":role==="manager"?"/manager/creators":staff;
+}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function refresh(slug:string){revalidatePath("/reads/creators");revalidatePath("/reads/creators/"+slug);revalidatePath(studio);revalidatePath(staff);revalidatePath("/reads");revalidatePath("/reads/podcasts");revalidatePath("/reads/books");revalidatePath("/reads/videos");}
+function refresh(slug:string){revalidatePath("/reads/creators");revalidatePath("/reads/creators/"+slug);revalidatePath(studio);revalidatePath(staff);revalidatePath("/admin/creators");revalidatePath("/manager/creators");revalidatePath("/reads");revalidatePath("/reads/podcasts");revalidatePath("/reads/books");revalidatePath("/reads/videos");}
 export async function activateCreator(form:FormData){
  const access=await creatorAccess();
  if(!access||form.get("confirm")!=="yes")redirect(studio+"?result=restricted");
@@ -36,28 +42,28 @@ export async function withdrawCreatorItem(form:FormData){
  if(error)redirect(studio+"?result=unavailable");refresh(access.profile.slug);redirect(studio+"?result=withdrawn");
 }
 export async function submitStaffCreatorItem(form:FormData){
- const identity=await getReadsIdentity();if(!identity?.canSubmit)redirect(staff+"?result=restricted");
- const slug=String(form.get("creator_slug")||"");if(!validCreatorSlug(slug)||!await publicCreator(slug))redirect(staff+"?result=invalid");
- let item;try{item=parseCreatorItem(form);}catch{redirect(staff+"?result=invalid");}
+ const identity=await getReadsIdentity();const target=staffReturn(form,identity?.staffRole);if(!identity?.canSubmit)redirect(target+"?result=restricted");
+ const slug=String(form.get("creator_slug")||"");if(!validCreatorSlug(slug)||!await publicCreator(slug))redirect(target+"?result=invalid");
+ let item;try{item=parseCreatorItem(form);}catch{redirect(target+"?result=invalid");}
  const {error}=await db.from("creator_network_items").insert({...item,creator_slug:slug,created_by:identity.id,status:"submitted"});
- if(error)redirect(staff+"?result=unavailable");refresh(slug);redirect(staff+"?result=submitted");
+ if(error)redirect(target+"?result=unavailable");refresh(slug);redirect(target+"?result=submitted");
 }
 export async function inviteCreator(form:FormData){
- const staffUser=await getReadsIdentity();if(!staffUser?.canManagePartnerships)redirect(staff+"?result=restricted");
+ const staffUser=await getReadsIdentity();const target=staffReturn(form,staffUser?.staffRole);if(!staffUser?.canManagePartnerships)redirect(target+"?result=restricted");
  const s=(key:string)=>String(form.get(key)||"").trim();const slug=s("slug").toLowerCase(),email=s("email").toLowerCase(),name=s("name"),org=s("organization"),show=s("show")||org,bio=s("bio"),website=s("website")?publicHttps(s("website")):null;
- if(!validCreatorSlug(slug)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!name||name.length>120||!org||org.length>180||show.length>180||bio.length>4000||(s("website")&&!website)||form.get("permission")!=="yes")redirect(staff+"?result=invalid");
+ if(!validCreatorSlug(slug)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!name||name.length>120||!org||org.length>180||show.length>180||bio.length>4000||(s("website")&&!website)||form.get("permission")!=="yes")redirect(target+"?result=invalid");
  const {error}=await db.from("creator_network_profiles").insert({slug,owner_email:email,public_name:name,organization:org,show_name:show,bio,website,active:true});
- if(error)redirect(staff+"?result=unavailable");refresh(slug);redirect(staff+"?result=invited");
+ if(error)redirect(target+"?result=unavailable");refresh(slug);redirect(target+"?result=invited");
 }
 export async function reviewCreatorItem(form:FormData){
- const identity=await getReadsIdentity();if(!identity?.canPublish)redirect(staff+"?result=restricted");
+ const identity=await getReadsIdentity();const target=staffReturn(form,identity?.staffRole);if(!identity?.canPublish)redirect(target+"?result=restricted");
  const id=String(form.get("id")||""),decision=String(form.get("decision")||""),note=String(form.get("note")||"").trim();
- if(!uuid.test(id)||!["publish","changes_requested","withdrawn"].includes(decision)||note.length>2000||(decision==="changes_requested"&&!note))redirect(staff+"?result=invalid");
+ if(!uuid.test(id)||!["publish","changes_requested","withdrawn"].includes(decision)||note.length>2000||(decision==="changes_requested"&&!note))redirect(target+"?result=invalid");
  const {data:item,error:lookupError}=await db.from("creator_network_items").select("creator_slug,url,kind,updated_at").eq("id",id).maybeSingle();
- if(lookupError||!item)redirect(staff+"?result=unavailable");
- if(decision==="publish"&&(!await publicCreator(item.creator_slug)||!publicHttps(item.url)))redirect(staff+"?result=invalid");
+ if(lookupError||!item)redirect(target+"?result=unavailable");
+ if(decision==="publish"&&(!await publicCreator(item.creator_slug)||!publicHttps(item.url)))redirect(target+"?result=invalid");
  const media=episodeMedia(item.url);const {error}=await db.rpc("review_creator_network_item",{p_item:id,p_actor:identity.id,p_decision:decision,p_note:note,p_expected_updated_at:item.updated_at,p_embed:item.kind==="episode"?media.embed:null,p_youtube:["episode","video"].includes(item.kind)?media.youtube:null});
- if(error)redirect(staff+"?result=unavailable");refresh(item.creator_slug);redirect(staff+"?result=reviewed");
+ if(error)redirect(target+"?result=unavailable");refresh(item.creator_slug);redirect(target+"?result=reviewed");
 }
 export async function toggleCreatorFollow(form:FormData){
  const slug=String(form.get("slug")||"");if(!validCreatorSlug(slug)||!await publicCreator(slug))redirect("/reads/creators");

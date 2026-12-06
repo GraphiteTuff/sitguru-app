@@ -56,6 +56,7 @@ const ICONS = {
   "My Weekly Work": ClipboardList,
   "Content Studio": Megaphone,
   "Reads & Media": BookOpen,
+  "Creator Network": Users,
   "Community Studio": PawPrint,
   "Guru Match & Share": PawPrint,
   "Community Outreach": Users,

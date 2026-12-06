@@ -14,6 +14,7 @@ test("HQ nav includes Overview, Action Center, and contractor finance routes", (
   assert.ok(hrefs.includes("/admin/financials/contractor-payments"));
   assert.ok(hrefs.includes("/admin/managers"));
   assert.ok(hrefs.includes("/manager"));
+  assert.ok(hrefs.includes("/admin/creators"));
 });
 
 test("HQ nav sections use the Super Admin taxonomy titles", () => {
