@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {BookOpen,Headphones,Heart,Search,ArrowRight} from "lucide-react";
+import {BookOpen,Headphones,Heart,Search,ArrowRight,Users} from "lucide-react";
 import ReadsPageHero from "@/components/reads/ReadsPageHero";
 import FormatNavCards from "@/components/reads/FormatNavCards";
 import ReadsPodcastSpotlight from "@/components/reads/ReadsPodcastSpotlight";
@@ -29,11 +29,11 @@ export default async function ReadsLandingPage(){
     <input id="reads-hub-search" name="q" className="min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="Search books, podcasts, videos and more…"/>
     <button type="submit" className="rounded-full bg-[#166534] px-5 py-2 text-sm font-bold !text-white">Search</button>
    </form>
-   <FormatNavCards/>
-   <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-    <div><p className="text-xs font-bold uppercase tracking-wide text-emerald-800">Creator Network</p><h2 className="text-lg font-extrabold !text-[#0F2744]">Meet our creator partners</h2><p className="text-sm text-slate-700">Explore podcasts, books, products and community events.</p></div>
-    <Link href="/reads/creators" className="rounded-full bg-[#166534] px-4 py-2 text-sm font-bold !text-white">Explore creators →</Link>
+   <section aria-label="SitGuru Creator Network" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-gradient-to-br from-emerald-50 via-white to-violet-100 p-4 shadow-sm sm:p-5">
+    <div className="flex min-w-0 flex-1 items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-violet-700 !text-white"><Users className="h-5 w-5" aria-hidden="true"/></span><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide !text-violet-800">SitGuru Creator Network</p><h2 className="mt-1 text-lg font-extrabold !text-[#0F2744]">Meet our creators</h2><p className="mt-1 text-sm leading-5 !text-slate-700">Discover inspiring people, podcasts, books, products and community experiences.</p></div></div>
+    <Link href="/reads/creators" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#166534] px-4 py-2.5 text-sm font-bold !text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Explore creators <ArrowRight className="h-4 w-4" aria-hidden="true"/></Link>
    </section>
+   <FormatNavCards/>
    <section>
     <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-extrabold !text-[#0F2744]"><Headphones className="h-5 w-5 text-[#7C3AED]"/>On the Mic — Featured Creator</h2><Link href="/reads/podcasts" className="text-xs font-bold !text-[#166534]">View all podcasts →</Link></div>
     <ReadsPodcastSpotlight episode={episodes.find(x=>x.coachT)||null}/>

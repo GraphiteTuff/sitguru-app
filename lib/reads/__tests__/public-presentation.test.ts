@@ -18,3 +18,12 @@ test("search strips logical filter syntax",()=>{
  assert.equal(readsSearchTerm("dog,or(title.ilike.%)"),"dog or title.ilike.");
  assert.equal(readsSearchTerm("x".repeat(500)).length,160);
 });
+
+import {READS_PUBLIC_NAV} from "../public-nav";
+test("Creators is a direct public Reads navigation destination immediately after Overview",()=>{
+ assert.deepEqual(READS_PUBLIC_NAV[0],["/reads","Overview"]);
+ assert.deepEqual(READS_PUBLIC_NAV[1],["/reads/creators","Creators"]);
+ assert.deepEqual(READS_PUBLIC_NAV[2],["/reads/podcasts","Podcasts"]);
+ assert.equal(new Set(READS_PUBLIC_NAV.map(([href])=>href)).size,READS_PUBLIC_NAV.length);
+ assert.ok(!READS_PUBLIC_NAV.some(([href])=>String(href).startsWith("/admin")||String(href).startsWith("/manager")||String(href).endsWith("/staff")));
+});
