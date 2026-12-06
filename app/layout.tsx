@@ -74,21 +74,22 @@ export const metadata: Metadata = {
     siteName: "SitGuru",
     images: [
       {
-        url: "/apple-touch-icon.png",
-        width: 180,
-        height: 180,
-        alt: "SitGuru logo",
+        url: "/social-preview-v1.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "SitGuru — Trusted Pet Care. Simplified. Find local pet care.",
       },
     ],
     locale: "en_US",
     type: "website",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "SitGuru | Trusted Pet Care. Simplified.",
     description:
       "Find trusted local Pet Gurus for walks, sitting, boarding, training, and more.",
-    images: ["/apple-touch-icon.png"],
+    images: ["/social-preview-v1.png"],
   },
 };
 
