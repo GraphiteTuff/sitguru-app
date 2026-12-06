@@ -2545,3 +2545,31 @@ div.homepage-chat-panel__header,
   outline: 2px solid #d9f99d;
   outline-offset: 3px;
 }
+
+
+/* Creator Network heroes are content surfaces, not portal chrome.
+   The shared Admin header rule otherwise paints them white. */
+[data-creator-desk-hero="true"],
+.admin-theme header[data-creator-desk-hero="true"],
+.guru-theme header[data-creator-desk-hero="true"] {
+  background: #0b5737 !important;
+  background: linear-gradient(135deg, #0b5737 0%, #12685f 52%, #3f3789 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #145b4b !important;
+}
+[data-creator-desk-hero="true"] h1,
+.admin-theme [data-creator-desk-hero="true"] h1,
+.guru-theme [data-creator-desk-hero="true"] h1 {
+  color: #ffffff !important;
+  font-family: var(--sitguru-font-sans) !important;
+  line-height: 1.2 !important;
+}
+[data-creator-desk-hero="true"] p {
+  color: #effff8 !important;
+  opacity: 1 !important;
+}
+[data-creator-desk-hero="true"] a:focus-visible,
+[data-creator-desk-hero="true"] button:focus-visible {
+  outline: 3px solid #fde68a;
+  outline-offset: 3px;
+}
