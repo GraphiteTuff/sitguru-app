@@ -222,25 +222,25 @@ export async function queryLivePetEvents(
 }
 
 export function formatEventQueryForReply(result: EventQueryResult): string {
+  const cards = result.cards.slice(0, 3);
+  const where = result.countyLabel ? ` in **${result.countyLabel}**` : "";
   if (!result.total) {
-    const where = result.countyLabel
-      ? ` in **${result.countyLabel}**`
-      : "";
-    return `I found **0** upcoming Pet Events${where} in the live SitGuru catalog. Browse **${result.browsePath}** or create one at **${result.createEventPath}**. I won't invent nearby-county substitutes.`;
+    return `I couldn't find upcoming pet events${where} just yet.\n\n${result.browsePath}\n${result.createEventPath}`;
   }
+  if (!cards.length) return `You can explore more pet events here:\n${result.browsePath}`;
 
-  const header = result.countyLabel
-    ? `Here are **${result.total}** upcoming Pet Events in **${result.countyLabel}** (showing ${result.returned}):`
-    : `Here are **${result.total}** upcoming Pet Events (showing ${result.returned}):`;
-
-  const lines = result.cards.map(
-    (card, index) =>
-      `${index + 1}. **${card.title}** — ${card.when} · ${card.where} · ${card.path}`,
-  );
+  const intro = result.total > cards.length
+    ? `I found **${result.total}** pet events${where}. Here are ${cards.length} to explore!`
+    : `Here's what I found${where}!`;
 
   return [
-    header,
-    ...lines,
-    `Browse all: **${result.browsePath}** · Host/create: **${result.createEventPath}**`,
-  ].join("\n");
+    intro,
+    ...cards.map((card) => [
+      `**${card.title}**`,
+      card.when,
+      card.where,
+      card.path,
+    ].filter(Boolean).join("\n")),
+    result.browsePath,
+  ].join("\n\n");
 }

@@ -34,7 +34,7 @@ import {
   OPEN_COMPANION_CHAT_EVENT,
   type OpenCompanionChatDetail,
 } from "@/lib/companions/open-companion-chat";
-import { COMMUNITY_EVENT_FAQ_CHIPS } from "@/lib/ai/community-events-faqs";
+import { COMMUNITY_EVENT_FAQ_CHIPS, resolveDelilahInstantFaqAnswer } from "@/lib/ai/community-events-faqs";
 import { readStoredCommunityEventCompanion } from "@/components/community/CommunityEventCompanionSeed";
 import {
   CompanionAssistantBubbleBody,
@@ -48,7 +48,7 @@ const ACTIVE_COMPANION = "delilah" as const;
 const DELILAH_BENEFITS_CHIP = getCompanionBenefitsChip(ACTIVE_COMPANION);
 
 const GREETING =
-  "Hi! I'm Delilah — your cheerful Pet Event Coordinator! Tell me your city and state and I'll recommend upcoming Pet Events near you. I can also help you RSVP or host. Tap a chip or ask me anything!";
+  "Hi, I’m Delilah! 🐾 Looking for pet events? Tell me your city and state, or ask me about hosting.";
 
 const CHIPS = [
   {
@@ -175,6 +175,7 @@ export default function AIDelilahCompanion() {
     setMessages,
     isLoading,
     idPrefix: "delilah",
+    fastReplies: true,
   });
 
   useEffect(() => {
@@ -219,7 +220,7 @@ export default function AIDelilahCompanion() {
       return;
     }
 
-    const growthAnswer = resolveCompanionGrowthFaqAnswer(
+    const growthAnswer = resolveDelilahInstantFaqAnswer(chip.prompt) || resolveCompanionGrowthFaqAnswer(
       ACTIVE_COMPANION,
       chip.prompt,
     );
@@ -345,7 +346,7 @@ export default function AIDelilahCompanion() {
 
           <div
             ref={scrollerRef}
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[#f7fbf8] px-4 py-3 text-sm text-slate-700"
+            className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain bg-[#f7fbf8] px-3 py-3 text-[14px] leading-[1.45] text-slate-700 sm:px-4"
           >
             {messages.map((message) => {
               const isAssistant = message.role === "assistant";
@@ -360,10 +361,10 @@ export default function AIDelilahCompanion() {
               return (
                 <div
                   key={message.id}
-                  className={`flex ${isAssistant ? "justify-start" : "justify-end"}`}
+                  className={`flex min-w-0 ${isAssistant ? "justify-start" : "justify-end"}`}
                 >
                   <div
-                    className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 leading-relaxed shadow-sm ${
+                    className={`min-w-0 max-w-[94%] rounded-2xl px-3 py-2.5 text-[14px] leading-[1.45] [overflow-wrap:anywhere] shadow-sm sm:max-w-[90%] ${
                       isAssistant
                         ? "border border-emerald-100 bg-white text-slate-700"
                         : "whitespace-pre-wrap bg-[#0D5C3A] text-white"
@@ -379,13 +380,9 @@ export default function AIDelilahCompanion() {
                           viewer,
                         }}
                         socialSource="delilah_companion_chat"
+                        compactEventLinks
                         resetKey={message.id}
-                        typewriter={
-                          message.id ===
-                          [...messages]
-                            .reverse()
-                            .find((row) => row.role === "assistant")?.id
-                        }
+                        typewriter={false}
                       />
                     ) : (
                       message.content
@@ -434,14 +431,14 @@ export default function AIDelilahCompanion() {
             ) : null}
           </div>
 
-          <div className="shrink-0 border-t border-emerald-50 bg-white px-3 py-2">
+          <div className="min-w-0 shrink-0 border-t border-emerald-50 bg-white px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <Link
               href="/partners/dashboard/community/events?create=1"
               className="mb-2 flex min-h-10 items-center justify-center rounded-xl bg-[#0D5C3A] px-3 text-xs font-black text-white transition hover:bg-[#09462C]"
             >
               Create Event
             </Link>
-            <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+            <div className="mb-2 flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-1">
               {CHIPS.map((chip) => (
                 <button
                   key={chip.id}
@@ -453,14 +450,14 @@ export default function AIDelilahCompanion() {
                 </button>
               ))}
             </div>
-            <form onSubmit={onSubmit} className="flex items-end gap-2">
+            <form onSubmit={onSubmit} className="flex min-w-0 items-end gap-2">
               <textarea
                 ref={inputRef}
                 value={input}
                 onChange={handleInputChange}
                 rows={1}
-                placeholder="Ask Delilah about pet events, RSVPs, hosting…"
-                className="max-h-24 min-h-10 flex-1 resize-none overflow-y-auto rounded-xl border border-emerald-100 bg-[#f7fbf8] px-3 py-2 text-sm text-slate-800 outline-none ring-emerald-600/30 placeholder:text-slate-400 focus:ring-2"
+                placeholder="Ask about pet events…"
+                className="max-h-24 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto rounded-xl border border-emerald-100 bg-[#f7fbf8] px-3 py-2 text-[16px] sm:text-sm text-slate-800 outline-none ring-emerald-600/30 placeholder:text-slate-400 focus:ring-2"
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();

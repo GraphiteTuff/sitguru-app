@@ -381,7 +381,7 @@ export function matchDelilahSoftIntent(question: string): MarketingFaqEntry | nu
     return find("what is the difference between a partner event");
   }
   if (/\b(promote|share|graphics|qr)\b/.test(q) && /\b(event|listing|partner)\b/.test(q)) {
-    return find("how do i promote or share");
+    return /\b(my|host|partner|promote|graphics|qr)\b/.test(q) ? find("how do i promote or share") : find("how do i share an event");
   }
   if (/\bcancel\b/.test(q) && /\bevent\b/.test(q)) {
     return find("how do i cancel a partner event") || find("what if an event is cancelled");
@@ -393,11 +393,74 @@ export function matchDelilahSoftIntent(question: string): MarketingFaqEntry | nu
   return matchCompanionGrowthSoftIntent("delilah", question);
 }
 
+/** Only explicit event discovery queries should invoke a live catalog search. */
+export function isDelilahEventDiscoveryQuestion(question: string): boolean {
+  const q = question.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!q) return false;
+  if (/^(?:how|why|can|could|do|does|is|are|should|will|what is|what are sitguru|what are pet events)\b/.test(q) &&
+      !/^(?:can|could|will) you (?:find|show|list|recommend|look up|search)\b/.test(q)) return false;
+  if (/\b(?:rsvp|attending|host|hosting|cancel|edit|manage|tickets?|registration|pet-friendly places|dog parks?|vets?|hotels?|restaurants?)\b/.test(q)) return false;
+  return /^(?:near me|what's on|what is on|what's happening|what is happening|anything happening|this weekend|more events)$/.test(q) ||
+    /\b(?:events?|meetups?|adoption events?)\b/.test(q) &&
+      /\b(?:upcoming|coming up|near|nearby|around|in|today|tomorrow|weekend|week|month|find|show|list|recommend|what|more|happening|december|january|february)\b/.test(q);
+}
+
+/** FAQ-first, without confusing a question about attending with event discovery. */
 export function resolveDelilahInstantFaqAnswer(question: string): string | null {
-  const hit =
-    matchProductPartFaq(DELILAH_PRODUCT_PART_FAQS, question) ||
-    matchCommunityEventsFaq(question) ||
-    matchDelilahSoftIntent(question);
+  if (isDelilahEventDiscoveryQuestion(question)) return null;
+  const normalize = (value: string) => value.toLowerCase().replace(/[’‘]/g, "'").replace(/[?!.,'"]+/g, "").replace(/\s+/g, " ").trim();
+  const q = normalize(question);
+  if (q.length < 5) return null;
+  const exact = COMMUNITY_EVENTS_MARKETING_FAQS.find((faq) =>
+    [faq.question, ...(faq.aliases || [])].some((phrase) => normalize(phrase) === q),
+  );
+  if (exact) return exact.answer;
+
+  const find = (needle: string) => COMMUNITY_EVENTS_MARKETING_FAQS.find((faq) =>
+    faq.question.toLowerCase().includes(needle),
+  )?.answer || null;
+
+  // Common conversational variations: keep the precise, verified FAQ ahead of broader intents.
+  if (/\b(?:rsvp|attend|attending|attendance)\b/.test(q) &&
+      /\b(?:account|sign ?up|register|login|log in|guest|membership)\b/.test(q)) {
+    return find("do i need a sitguru account to rsvp");
+  }
+  if (/\b(?:rsvp|attending)\b/.test(q) && /\b(?:ticket|tickets|registration|paid|pay)\b/.test(q)) {
+    return find("difference between rsvp and tickets");
+  }
+  if (/\b(?:track|see|view|count|check)\b/.test(q) && /\b(?:rsvps?|attendance|attendees|guest list|attending)\b/.test(q)) {
+    return find("how do i track yes maybe no");
+  }
+  if (/\b(?:free|cost|price|charge|paid|pay|admission|tickets?)\b/.test(q) && /\b(?:events?|attend|entry)\b/.test(q)) {
+    return find("are sitguru pet events free");
+  }
+  if (/\b(?:bring|take|allowed|welcome|pet friendly|pet-friendly)\b/.test(q) && /\b(?:dogs?|cats?|pets?|pup|event)\b/.test(q) && !/\b(?:places|restaurants?|hotels?|parks?)\b/.test(q)) {
+    return find("are pet events pet friendly");
+  }
+  if (/\b(?:partner access|partner account|need to be a partner|must i be a partner)\b/.test(q) && /\b(?:host|events?)\b/.test(q)) {
+    return find("do i need partner access");
+  }
+  if (/\b(?:required|requirements|fields|need to include|what do i need)\b/.test(q) && /\b(?:publish|submit|host|create|event)\b/.test(q)) {
+    return find("what fields are required");
+  }
+  if (/\b(?:cancelled|canceled|called off|event gets cancel)\b/.test(q)) {
+    return find("what if an event is cancelled");
+  }
+  if (/\b(?:change|update|undo|remove)\b/.test(q) && /\b(?:rsvp|attending|response)\b/.test(q)) {
+    return find("how does attending yes maybe no work");
+  }
+  if (/\b(?:find|where|look for)\b/.test(q) && /\b(?:dog parks?|pet friendly places|pet-friendly places|vets?|veterinarians?|hotels?|restaurants?)\b/.test(q)) {
+    if (/\b(?:emergency|er)\b/.test(q)) return find("nearest emergency vet");
+    if (/\b(?:vets?|veterinarians?)\b/.test(q)) return find("find a veterinarian");
+    if (/\bhotels?\b/.test(q)) return find("pet friendly hotels");
+    if (/\bparks?\b/.test(q)) return find("dog parks near me");
+    if (/\brestaurants?\b/.test(q)) return find("take my dog to eat");
+    return find("find pet-friendly places");
+  }
+
+  const hit = matchCommunityEventsFaq(question) ||
+    matchDelilahSoftIntent(question) ||
+    matchProductPartFaq(DELILAH_PRODUCT_PART_FAQS, question);
   return hit?.answer || null;
 }
 

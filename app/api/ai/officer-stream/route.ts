@@ -28,6 +28,7 @@ import {
 } from "@/lib/ai/officer-marketing-faqs";
 import {
   buildCommunityEventsFaqSnapshot,
+  isDelilahEventDiscoveryQuestion,
   parseCommunityEventSlugFromPath,
   resolveDelilahInstantFaqAnswer,
 } from "@/lib/ai/community-events-faqs";
@@ -559,13 +560,37 @@ export async function POST(req: Request) {
     }
     sessionState = mergeSessionStateFromTurn(sessionState, lastUserText);
 
-    // Delilah: live county/date query tool instead of truncated digest alone.
-    if (
-      officer === "delilah" &&
-      /\b(events?|rsvp|what('s| is) (happening|on)|near me|this weekend|november|december|january|february|philadelphia|philly|manayunk)\b/i.test(
-        lastUserText,
-      )
-    ) {
+    // Delilah's known event FAQs get a fast, direct answer before live lookup or AI generation.
+    const delilahFaq = officer === "delilah"
+      ? resolveDelilahInstantFaqAnswer(lastUserText)
+      : null;
+    if (delilahFaq) {
+      const reply = stripDisallowedCompanionCtas(delilahFaq, viewer);
+      if (enriched) {
+        await persistAssistantCompanionMessage({
+          conversation: enriched.conversation,
+          actor: enriched.actor,
+          companionId: enriched.companionId,
+          text: reply,
+        }).catch(() => undefined);
+      }
+      logCompanionTurn({
+        requestId,
+        companion: companionKey,
+        intent: "faq",
+        sources: ["community-events-faqs"],
+        tool: null,
+        toolOk: null,
+        guardrail: null,
+        latencyMs: Date.now() - turnStarted,
+        failureType: null,
+        stateFields: [],
+      });
+      return simulationDataStreamResponse(reply);
+    }
+
+    // Only event discovery requests go to the live catalog.
+    if (officer === "delilah" && isDelilahEventDiscoveryQuestion(lastUserText)) {
       const cityGuess =
         sessionState.city ||
         lastUserText.match(/\bin\s+([A-Za-z][A-Za-z .'-]{2,40})(?:\s|,|$)/i)?.[1] ||
@@ -576,7 +601,7 @@ export async function POST(req: Request) {
         county: /\bphiladelphia|philly|manayunk\b/i.test(lastUserText)
           ? "Philadelphia County"
           : null,
-        limit: 25,
+        limit: 3,
       }).catch(() => null);
       if (liveEvents) {
         return simulationDataStreamResponse(
@@ -616,7 +641,7 @@ export async function POST(req: Request) {
     // FAQ before sticky matching (Muse): answer known Scout/Taco/Delilah facts first.
     const previewFaqRaw =
       officer === "delilah"
-        ? resolveDelilahInstantFaqAnswer(lastUserText)
+        ? null
         : resolveOfficerInstantFaqAnswer({
             officer: officer as "scout" | "taco",
             question: lastUserText,
