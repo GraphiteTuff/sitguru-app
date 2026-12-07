@@ -52,9 +52,8 @@ export async function POST(request:Request){
  const owner=r.ownerId||me.id;
  if(me.role==="intern"&&owner!==me.id)return reply({error:"Only assigned staff may schedule this task."},403);
  const memberType=["guru","pet_parent","partner"].includes(r.memberType)?r.memberType:"other";
- const [source,sourceId]=r.key.split(":");
- const knownSource=["gurus","profiles","partners"].includes(source)&&!r.isLead;
- const {data,error}=await db.from("pack_followups").insert({crm_relationship_key:r.key,member_type:memberType,member_user_id:r.userId,member_name:r.name,member_email:r.contactAllowed?r.email:null,task_type:"other",title:a.title,due_at:a.dueAt,reminder_at:new Date(new Date(a.dueAt).getTime()-86400000).toISOString(),assigned_user_id:owner,created_by:me.id,...(knownSource?{source_type:source,source_record_id:sourceId}:{})}).select("id").single();
+ // Auto-import source pairs are unique; repeat tasks use only the CRM relationship key.
+ const {data,error}=await db.from("pack_followups").insert({crm_relationship_key:r.key,member_type:memberType,member_user_id:r.userId,member_name:r.name,member_email:r.contactAllowed?r.email:null,task_type:"other",title:a.title,due_at:a.dueAt,reminder_at:new Date(new Date(a.dueAt).getTime()-86400000).toISOString(),assigned_user_id:owner,created_by:me.id}).select("id").single();
  if(error)return reply({error:"Could not schedule follow-up."},500);
  const logged=await db.from("pack_followup_activity").insert({followup_id:data.id,actor_user_id:me.id,action:"created",summary:"Scheduled from Pack Relationship Center"});
  return reply({ok:true,warning:logged.error?"Follow-up saved; activity log unavailable.":null});
