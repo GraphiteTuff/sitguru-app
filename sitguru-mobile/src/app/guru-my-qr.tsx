@@ -10,16 +10,17 @@ import {useAuth} from '@/hooks/useAuth';
 type Stats={available:boolean;slug?:string;name?:string;scans?:number;signups?:number;firstBookings?:number;trackingEnabled?:boolean;reason?:string;error?:string};
 function MyQr(){
  const {user}=useAuth();
- const [data,setData]=useState<Stats|null>(null);
- const [error,setError]=useState('');
+ const [snapshot,setSnapshot]=useState<{key:string;data:Stats|null;error:string}|null>(null);
  const [attempt,setAttempt]=useState(0);
+ const requestKey=(user?.id||'')+':'+attempt;
+ const data=user?.id&&snapshot?.key===requestKey?snapshot.data:null;
+ const error=user?.id&&snapshot?.key===requestKey?snapshot.error:'';
  useEffect(()=>{
   let live=true;
-  setData(null);setError('');
   if(!user?.id)return;
-  void sitguruApiFetch<Stats>('/api/referrals/guru-qr/me',{cache:'no-store',timeoutMs:20000}).then(r=>{if(!live)return;setData(r.data);setError(r.error||'');});
+  void sitguruApiFetch<Stats>('/api/referrals/guru-qr/me',{cache:'no-store',timeoutMs:20000}).then(r=>{if(!live)return;setSnapshot({key:requestKey,data:r.data,error:r.error||''});});
   return()=>{live=false;};
- },[user?.id,attempt]);
+ },[user?.id,requestKey]);
  return <SafeAreaView style={styles.screen}><ScrollView contentContainerStyle={styles.content}>
   <SitGuruButton label="Back" variant="secondary" onPress={()=>router.back()}/>
   <Text style={styles.title}>My QR Code</Text>
