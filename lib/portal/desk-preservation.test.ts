@@ -20,10 +20,15 @@ test('new capabilities stay adjacent to approved peers without replacing Intern 
   assert.equal(manager[manager.indexOf('Campus Growth')+1],'Market Density');
   assert.deepEqual(INTERN_PORTAL_SIDEBAR.map(item=>item.id),[
     'home','portal','work','content','reads','community','guruMatch','assignments','milestones',
-    'hours','checkins','messages','results','calendar','metrics','insights','socialIntelligence',
+    'hours','checkins','messages','results','pack-crm','pack-followups','calendar','metrics','insights','socialIntelligence',
     'growth','toolkit','campus','training','resources','help',
   ]);
   assert.ok(INTERN_PORTAL_MOBILE_MORE.some(item=>item.href==='/intern/community-studio'));
+  assert.deepEqual(manager.slice(manager.indexOf('Pack Relationship Center'),manager.indexOf('Pack Relationship Center')+3),['Pack Relationship Center','Pack Follow-Ups','Calendar']);
+  for(const route of ['/intern/pack-crm','/intern/pack-followups']){
+    assert.equal(INTERN_PORTAL_SIDEBAR.filter(item=>item.href===route).length,1);
+    assert.equal(INTERN_PORTAL_MOBILE_MORE.filter(item=>item.href===route).length,1);
+  }
 });
 test('shared Desk enhancements do not grant Admin or another interns access',()=>{
   assert.equal(internshipActorKind({role:'social_community_manager'}),'manager');
