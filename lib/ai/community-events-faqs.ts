@@ -71,157 +71,157 @@ export const COMMUNITY_EVENTS_MARKETING_FAQS: readonly MarketingFaqEntry[] = [
   {
     question: "What are SitGuru pet events?",
     answer:
-      "SitGuru Pet Events are local pet-friendly gathers — browse nearby, tap **Attending?** Yes / Maybe / No, and meet the pack. [[cta:community_parent]]",
+      "They're local gatherings for you and your pet! Find one you like and tap **Attending?** to RSVP.",
   },
   {
     question: "What are SitGuru community events?",
     answer:
-      "SitGuru Pet Events are local pet-friendly gathers — browse nearby, tap **Attending?** Yes / Maybe / No, and meet the pack. [[cta:community_parent]]",
+      "They're local gatherings for you and your pet! Find one you like and tap **Attending?** to RSVP.",
   },
   {
     question: "What pet events are coming up?",
     answer:
-      "Tell me a city or the event name and I’ll check the live list for you. You can also browse Pet Events. [[cta:community_parent]]",
+      "Tell me your city and state, and I’ll help you find something fun!",
   },
   {
     question: "What's happening near me?",
     answer:
-      "What’s your city? I’ll look through the live list, or you can browse Pet Events yourself. [[cta:community_parent]]",
+      "Where are you located? I’ll help you find events nearby.",
   },
   {
     question: "How does I'm Going work?",
     answer:
-      "On the card, tap **Yes**, **Maybe**, or **No**. You can do that as a guest, no account needed. [[cta:community_parent]]",
+      "Just tap **Yes, Maybe or No** on the event. You can RSVP as a guest!",
   },
   {
     question: "How does Attending Yes Maybe No work?",
     answer:
-      "Tap **Yes**, **Maybe**, or **No** and the count updates right away. You can change your mind anytime. [[cta:community_parent]]",
+      "Tap **Yes, Maybe or No**. Your RSVP updates right away, and you can change it anytime.",
   },
   {
     question: "Do I need a SitGuru account to RSVP?",
     answer:
-      "Nope — you can tap **Yes / Maybe / No** as a guest! A free SitGuru account still helps you save favorites, meet Gurus, and stay in the pack long-term. [[cta:community_parent]]",
+      "Nope! You can RSVP as a guest. Just tap **Yes, Maybe or No**.",
   },
   {
     question: "How do I join as a Pet Parent?",
     answer:
-      "Create a **free Pet Parent account** in minutes — then RSVP with extras, find trusted local Gurus, and keep pet care in one cheerful place. I'll bring you back to your event after signup! [[cta:community_parent]]",
+      "Create your free Pet Parent account below. You can return to your event after signup! [[cta:community_parent]]",
   },
   {
     question: "How do I join as a Pet Guru?",
     answer:
-      "Future Gurus can join SitGuru for free, build a profile, and show up at pet events where Pet Parents are already gathering — such a fun way to meet local clients! [[cta:community_guru]]",
+      "You can join for free, build your Guru profile and meet local Pet Parents at events. [[cta:community_guru]]",
   },
   {
     question: "How do I join as an Ambassador?",
     answer:
-      "Ambassadors grow the SitGuru pack — share events, invite Pet Parents and Gurus, and represent SitGuru locally. Pet events are perfect meetup spots — let's gooo! [[cta:community_ambassador]]",
+      "I’d love to have you join the pack! Share events and invite people to SitGuru as an Ambassador. [[cta:community_ambassador]]",
   },
   {
     question: "Are pet events pet friendly?",
     answer:
-      "Many are — look for the **Pet Friendly** badge on event cards! Always peek at the listing for leash, vaccine, or breed notes from the host so every pup has a great day. [[cta:community_parent]]",
+      "Many are! Look for the **Pet Friendly** badge and check the host’s leash, vaccine or other pet rules.",
   },
   {
     question: "Are community events pet friendly?",
     answer:
-      "Many are — look for the **Pet Friendly** badge on event cards! Always peek at the listing for leash, vaccine, or breed notes from the host so every pup has a great day. [[cta:community_parent]]",
+      "Many are! Look for the **Pet Friendly** badge and check the host’s leash, vaccine or other pet rules.",
   },
   {
     question: "Are SitGuru pet events free?",
     answer:
-      "Lots of listings are **free** gathers — others link to tickets or registration on the partner's site. The event page shows **Free** or ticket links so you know before you go! [[cta:community_parent]]",
+      "Many are free! Check your event’s listing for ticket prices or registration requirements.",
   },
   {
     question: "Are SitGuru community events free?",
     answer:
-      "Lots of listings are **free** gathers — others link to tickets or registration on the partner's site. The event page shows **Free** or ticket links so you know before you go! [[cta:community_parent]]",
+      "Many are free! Check your event’s listing for ticket prices or registration requirements.",
   },
   {
     question: "Can I meet local Gurus at events?",
     answer:
-      "Absolutely — Pet Events are one of the happiest ways to meet **local SitGuru Gurus** and Pet Parents near you, then book care on SitGuru when you're ready! [[cta:community_parent]]",
+      "Absolutely! Events are a fun way to meet local Gurus and other Pet Parents.",
   },
   {
     question: "Who hosts these events?",
     answer:
-      "Events are hosted by **SitGuru Partners** and local organizations — pet businesses, rescues, trainers, and pet-friendly venues. SitGuru reviews Partner listings before they publish. [[cta:community_parent]]",
+      "You’ll find events from Partners, rescues, trainers and local pet businesses. Partner listings are reviewed before publishing.",
   },
   {
     question: "How do I find events near me?",
     answer:
-      "Search Pet Events by city, or ask me what's coming up and I'll use the live list. **Happening Near You** on the homepage shows local ones too. [[cta:community_parent]]",
+      "Tell me your city, or search by city in Pet Events. I’m happy to help!",
   },
   {
     question: "How do I find pet-friendly places near me?",
     answer:
-      "Open Pet Events and switch to **Pet-Friendly Places**, then pick Eat, Stay, Play, or Pet Services. [[cta:community_parent]]",
+      "Open **Pet-Friendly Places**, then choose Eat, Stay, Play, or Pet Services.",
   },
   {
     question: "Where can I take my dog to eat?",
     answer:
-      "In **Pet-Friendly Places**, choose **Eat & Drink** and search near your town. Those are spots marked okay for dogs. [[cta:community_parent]]",
+      "Try **Eat & Drink** in Pet-Friendly Places. You’ll find spots marked dog-friendly.",
   },
   {
     question: "Where are pet friendly hotels?",
     answer:
-      "Hotels that take pets are under **Stay** in **Pet-Friendly Places**. [[cta:community_parent]]",
+      "You’ll find pet-friendly hotels under **Stay** in Pet-Friendly Places.",
   },
   {
     question: "Where are dog parks near me?",
     answer:
-      "Dog parks are under **Play** in **Pet-Friendly Places**. A regular park that allows dogs isn’t always a dog park. [[cta:community_parent]]",
+      "Look under **Play** in Pet-Friendly Places. Check the listing to make sure it’s a dog park.",
   },
   {
     question: "Where is the nearest emergency vet?",
     answer:
-      "Emergency vets are under **Pet Services** in **Pet-Friendly Places**. If it’s an emergency, call them and go. [[cta:community_parent]]",
+      "Find emergency vets under **Pet Services**. If your pet needs urgent care, call an emergency vet right away.",
   },
   {
     question: "How do I find a veterinarian near me?",
     answer:
-      "Open **Pet-Friendly Places**, then **Pet Services**, for veterinarians, hospitals, ER, pet stores, and boarding on the same map. [[cta:community_parent]]",
+      "Open Pet-Friendly Places and choose **Pet Services** to find vets and pet hospitals near you.",
   },
   {
     question: "What is the SitGuru pet friendliness rating?",
     answer:
-      "It’s how good the visit is for you and your pet, not how good the food is. The paws tell you why. [[cta:community_parent]]",
+      "The paw rating tells you how welcoming a place is for you and your pet, not how good the food is.",
   },
   {
     question: "What's the difference between RSVP and tickets?",
     answer:
-      "**Attending? Yes / Maybe / No** on SitGuru is your RSVP so hosts know you're coming. If an event needs paid tickets or external registration, the listing links out — do both when required! [[cta:community_parent]]",
+      "Your RSVP tells the host you’re coming. If the event requires a ticket or registration, you’ll need that too.",
   },
   {
     question: "Can Gurus RSVP to events?",
     answer:
-      "Yes! Gurus tap **Yes / Maybe / No** too — your RSVP shows in the Guru count so Pet Parents know trusted sitters will be there. [[cta:community_guru]]",
+      "Of course! Your RSVP counts toward Guru attendance, so Pet Parents know you’ll be there.",
   },
   {
     question: "Can Ambassadors RSVP to events?",
     answer:
-      "Yes — Ambassadors are encouraged to show up, represent SitGuru, and grow the local pack. Your RSVP counts toward Ambassador attendance! [[cta:community_ambassador]]",
+      "Absolutely! Your RSVP counts toward Ambassador attendance. Come meet the local pack!",
   },
   {
     question: "What happens after I sign up?",
     answer:
-      "After your free signup, you'll land back on the event to finish **Attending?**, explore more Pet Events, and optionally find Gurus near you on SitGuru. Welcome to the pack! [[cta:community_parent]]",
+      "You’ll return to your event after signup. Then you can RSVP, explore more events and meet local Gurus.",
   },
   {
     question: "Are events on the SitGuru mobile app?",
     answer:
-      "Yes — browse Pet Events in the **SitGuru mobile app**, RSVP, and share events with friends. Same pack, pocket-sized joy! [[cta:community_parent]]",
+      "Yes! You can browse, RSVP and share events right from the SitGuru mobile app.",
   },
   {
     question: "How do I share an event?",
     answer:
-      "Use **Share from SitGuru** on the listing — copy the link, grab branded graphics, or post to social. Follow **@SitGuruOfficial** for pack highlights too! [[cta:social]]",
+      "Tap **Share from SitGuru** on the listing. You can copy the link, use branded graphics or share to social.",
   },
   {
     question: "What if an event is cancelled?",
     answer:
-      "Hosts can cancel in the Pet Event Manager — the listing updates and RSVP'd members can be notified. Always check the event page closer to the date for the latest status! [[cta:community_parent]]",
+      "The event listing will update if the host cancels, and guests can be notified. Check your event page before heading out.",
   },
 
   /* —— Pet Event Planners & Managers —— */
@@ -229,67 +229,67 @@ export const COMMUNITY_EVENTS_MARKETING_FAQS: readonly MarketingFaqEntry[] = [
     question:
       "How do Pet Event Planners and Managers publish Partner Events on SitGuru?",
     answer:
-      "Open **Host an event**, write the draft, then hit **Submit for review**. Once it’s a Partner Event, it leads the feed.",
+      "Create your draft under **Host an event**, then submit it for review. Approved Partner Events get priority.",
   },
   {
     question: "How do I set up a new pet event?",
     answer:
-      "Open **Host an event**, start a draft, and send it in for review when it looks right.",
+      "Start your draft under **Host an event**. Submit it for review when you’re ready.",
   },
   {
     question: "How do I host an event on SitGuru?",
     answer:
-      "Open **Host an event**, send in your draft, then share it and watch the **Yes / Maybe / No** counts.",
+      "I’d love to help! Create your draft under **Host an event**, then submit it for review.",
   },
   {
     question: "How do I edit and manage a Partner Event after it is published?",
     answer:
-      "In your Partner Dashboard, open **Pet Events**, then **Manage Event**. That’s where you edit, share, or cancel.",
+      "Open **Manage Event** in your Partner Dashboard to edit, share or cancel your event.",
   },
   {
     question: "Where do I edit an event after it is published?",
     answer:
-      "Partner Dashboard → Pet Events → Edit on that event. Published Partner Events keep SitGuru Partner Event priority on the Pet Events map and lists!",
+      "Go to Pet Events in your Partner Dashboard and tap **Edit** on your event.",
   },
   {
     question: "How do I track Yes Maybe No attendance on my event?",
     answer:
-      "Your event card shows live **Yes / Maybe / No** counts, and admins can open the full roster if you need it.",
+      "Your event card shows live RSVP counts. Ask an admin if you need the full attendee roster.",
   },
   {
     question: "Can Pet Parents RSVP on event cards?",
     answer:
-      "Yes! On Partner Event cards, **Attending?** offers **Yes**, **Maybe**, and **No** with live counters so planners can gauge interest — so helpful!",
+      "Yes! Pet Parents can tap **Yes, Maybe or No** on your event. You’ll see the counts update live.",
   },
   {
     question: "What is the difference between a Partner Event and a Pet Event?",
     answer:
-      "Partner Events are the ones you host from the Partner Dashboard, and they show up first. Other Pet Events fill in the rest of the map.",
+      "Your Partner Events get priority in the feed. Other Pet Events appear throughout the map.",
   },
   {
     question: "What fields are required to publish a Partner Event?",
     answer:
-      "You’ll want a title, start time, short description, a photo, and a city or venue. Then send it in for review.",
+      "You’ll need a title, start time, short description, photo and location. Then submit it for review.",
   },
   {
     question: "How do I promote or share my Partner Event?",
     answer:
-      "Open **Promote / Share** on the event and you’ll get graphics, a QR code, and posts ready to go. [[cta:social]]",
+      "Tap **Promote / Share** on your event for branded graphics, a QR code and ready-to-share posts.",
   },
   {
     question: "How do I cancel a Partner Event?",
     answer:
-      "In Pet Event Manager, open the **⋮** menu on that event and choose **Cancel**.",
+      "Open your event’s menu in Pet Event Manager and tap **Cancel**.",
   },
   {
     question: "Where is the Pet Event Manager?",
     answer:
-      "Open **Pet Event Manager**, or start from **Host an event** and I’ll point you there.",
+      "Open Pet Event Manager from your Partner Dashboard, or start with **Host an event**.",
   },
   {
     question: "Do I need Partner access to host events?",
     answer:
-      "Yes. Start from **Host an event**, and once you’re a Partner you can use **Pet Event Manager**.",
+      "Yes! Start with **Host an event** to get Partner access and use Pet Event Manager.",
   },
   {
     question: COMPANION_BENEFITS_USER_PROMPT.delilah,

@@ -79,6 +79,7 @@ export function CompanionAssistantBubbleBody({
   ctaContext,
   socialSource = "companion_chat",
   typewriter = true,
+  revealMsPerWord,
   compactEventLinks = false,
   resetKey,
   onTypingComplete,
@@ -88,6 +89,8 @@ export function CompanionAssistantBubbleBody({
   socialSource?: string;
   /** Word-by-word reveal (default on). */
   typewriter?: boolean;
+  /** Optional companion-specific reveal pace. */
+  revealMsPerWord?: number;
   /** Short, clickable event links and compact mobile copy (Delilah). */
   compactEventLinks?: boolean;
   /** Stable id so a new reply restarts the typewriter. */
@@ -118,6 +121,7 @@ export function CompanionAssistantBubbleBody({
 
   const { visibleText, isComplete } = useCompanionTypewriter(text, {
     enabled: typewriter && Boolean(text),
+    msPerWord: revealMsPerWord,
     resetKey: resetKey || content.slice(0, 48),
   });
 

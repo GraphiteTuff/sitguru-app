@@ -48,7 +48,7 @@ const ACTIVE_COMPANION = "delilah" as const;
 const DELILAH_BENEFITS_CHIP = getCompanionBenefitsChip(ACTIVE_COMPANION);
 
 const GREETING =
-  "Hi, I’m Delilah! 🐾 Looking for pet events? Tell me your city and state, or ask me about hosting.";
+  "Hi, I’m Delilah! 🐾 Looking for something fun to do with your pet?";
 
 const CHIPS = [
   {
@@ -382,7 +382,11 @@ export default function AIDelilahCompanion() {
                         socialSource="delilah_companion_chat"
                         compactEventLinks
                         resetKey={message.id}
-                        typewriter={false}
+                        typewriter={
+                          message.id === messages[messages.length - 1]?.id &&
+                          !message.id.startsWith("delilah-hello")
+                        }
+                        revealMsPerWord={30}
                       />
                     ) : (
                       message.content
