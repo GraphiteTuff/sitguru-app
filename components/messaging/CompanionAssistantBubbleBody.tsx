@@ -79,6 +79,7 @@ export function CompanionAssistantBubbleBody({
   ctaContext,
   socialSource = "companion_chat",
   typewriter = true,
+  compactEventLinks = false,
   resetKey,
   onTypingComplete,
 }: {
@@ -87,6 +88,8 @@ export function CompanionAssistantBubbleBody({
   socialSource?: string;
   /** Word-by-word reveal (default on). */
   typewriter?: boolean;
+  /** Short, clickable event links and compact mobile copy (Delilah). */
+  compactEventLinks?: boolean;
   /** Stable id so a new reply restarts the typewriter. */
   resetKey?: string;
   onTypingComplete?: () => void;
@@ -121,10 +124,10 @@ export function CompanionAssistantBubbleBody({
   useTypingCompleteEffect(isComplete, onTypingComplete);
 
   return (
-    <div className="space-y-1">
+    <div className={compactEventLinks ? "min-w-0 max-w-full space-y-1 [overflow-wrap:anywhere]" : "space-y-1"}>
       {visibleText ? (
         <SafeAssistantBubble contentHint={content}>
-          <RogueMarkdownText text={visibleText} />
+          <RogueMarkdownText text={visibleText} compactEventLinks={compactEventLinks} />
         </SafeAssistantBubble>
       ) : null}
       {isComplete && guruCards.length > 0 ? (

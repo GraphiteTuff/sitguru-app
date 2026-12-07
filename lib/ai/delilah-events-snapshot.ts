@@ -162,7 +162,7 @@ export async function compileDelilahEventsSnapshot(
 
   const lines: string[] = [
     "# HOMEPAGE EVENT SCRAPER — ALL NEAREST PET-FRIENDLY PLACES AND DATES",
-    `_Every pet-friendly listing below is from the homepage event scraper, not only Bucks or Montgomery County. Include each place, date, and time. Never invent venues, times, or prices._`,
+    `_Every pet-friendly listing below is from the homepage event scraper, not only Bucks or Montgomery County. Recommend at most three at a time with the place, date, and time. Never invent venues, times, or prices._`,
     `- Guest city: ${opts.city || "not given yet"}`,
     `- Guest state: ${opts.state || "not given yet"}`,
     `- Rank: ${nearbyScope === "nearest" ? "nearest to the guest, then soonest date" : "soonest upcoming, any county, until they name a city"}`,
@@ -170,14 +170,14 @@ export async function compileDelilahEventsSnapshot(
     "",
     "RECOMMEND:",
     opts.city || opts.state
-      ? "- List every event in this digest, nearest first. For each one say the place, city, date, time, and miles when a distance is listed. Invite them to open the SitGuru path and RSVP. Do not narrow the answer to Bucks County or Montgomery County unless those rows are actually the nearest."
+      ? "- List at most three events in this digest, nearest first. For each one give the place, city, date, time, and miles when a distance is listed. Offer Pet Events to browse the rest and RSVP. Do not narrow the answer to Bucks County or Montgomery County unless those rows are actually the nearest."
       : "- They have not named a city yet. Ask for city and state before you call a list nearby. These rows are scraped pet-friendly events from every county in the feed.",
     "- If this digest is empty, say the scraper has no upcoming pet-friendly events to recommend and point them to /events and /events/host. Do not invent a listing.",
     "",
     "RULES:",
     "- Use the full scraper feed. Bucks and Montgomery are only included when they are actually near the guest.",
     "- If an event is missing here, say to browse /events or check back soon — do not invent it.",
-    "- For discovery listings, send guests to the external listing URL when they need tickets or host rules.",
+    "- For discovery listings, direct guests to the external listing only when needed for tickets or host rules. Never print a long search URL as conversational prose.",
     "",
   ];
 

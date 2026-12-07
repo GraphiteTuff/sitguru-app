@@ -576,7 +576,7 @@ export async function POST(req: Request) {
         county: /\bphiladelphia|philly|manayunk\b/i.test(lastUserText)
           ? "Philadelphia County"
           : null,
-        limit: 25,
+        limit: 3,
       }).catch(() => null);
       if (liveEvents) {
         return simulationDataStreamResponse(

@@ -6,8 +6,28 @@
 
 import type { ReactNode } from "react";
 import { extractGuruCardsFromText } from "@/lib/gurus/guru-chat-snapshot";
+import { splitCompactEventLinks } from "@/lib/chat/compact-event-links";
 
-function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
+function renderText(text: string, keyPrefix: string, compactEventLinks: boolean): ReactNode {
+  if (!compactEventLinks) return text;
+  return splitCompactEventLinks(text).map((part, index) =>
+    part.href ? (
+      <a
+        key={`${keyPrefix}-link-${index}`}
+        href={part.href}
+        target={part.href.startsWith("/") ? undefined : "_blank"}
+        rel={part.href.startsWith("/") ? undefined : "noopener noreferrer"}
+        className="inline font-semibold text-emerald-800 underline decoration-emerald-400 underline-offset-2 [overflow-wrap:anywhere]"
+      >
+        {part.text}
+      </a>
+    ) : (
+      <span key={`${keyPrefix}-text-${index}`}>{part.text}</span>
+    ),
+  );
+}
+
+function renderInlineMarkdown(text: string, keyPrefix: string, compactEventLinks = false): ReactNode[] {
   const nodes: ReactNode[] = [];
   const pattern = /\*\*(.+?)\*\*/g;
   let lastIndex = 0;
@@ -18,13 +38,13 @@ function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
     if (match.index > lastIndex) {
       nodes.push(
         <span key={`${keyPrefix}-t-${part++}`}>
-          {text.slice(lastIndex, match.index)}
+          {renderText(text.slice(lastIndex, match.index), `${keyPrefix}-t-${part}`, compactEventLinks)}
         </span>,
       );
     }
     nodes.push(
       <strong key={`${keyPrefix}-b-${part++}`} className="font-semibold">
-        {match[1]}
+        {renderText(match[1], `${keyPrefix}-b-${part}`, compactEventLinks)}
       </strong>,
     );
     lastIndex = match.index + match[0].length;
@@ -32,11 +52,11 @@ function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
 
   if (lastIndex < text.length) {
     nodes.push(
-      <span key={`${keyPrefix}-t-${part++}`}>{text.slice(lastIndex)}</span>,
+      <span key={`${keyPrefix}-t-${part++}`}>{renderText(text.slice(lastIndex), `${keyPrefix}-tail`, compactEventLinks)}</span>,
     );
   }
 
-  return nodes.length > 0 ? nodes : [text];
+  return nodes.length > 0 ? nodes : [renderText(text, keyPrefix, compactEventLinks)];
 }
 
 function isBulletLine(line: string) {
@@ -53,9 +73,11 @@ function stripBulletPrefix(line: string) {
 export function RogueMarkdownText({
   text,
   className = "",
+  compactEventLinks = false,
 }: {
   text: string;
   className?: string;
+  compactEventLinks?: boolean;
 }) {
   // Safety net: never paint raw guru_card tokens even if upstream missed them.
   const normalized = extractGuruCardsFromText(text)
@@ -68,7 +90,7 @@ export function RogueMarkdownText({
   const blocks = normalized.split(/\n{2,}/);
 
   return (
-    <div className={`rogue-md space-y-2 ${className}`.trim()}>
+    <div className={`rogue-md space-y-2 ${compactEventLinks ? "min-w-0 max-w-full text-[14px] [overflow-wrap:anywhere]" : ""} ${className}`.trim()}>
       {blocks.map((block, blockIdx) => {
         const lines = block.split("\n");
         const allBullets =
@@ -85,6 +107,7 @@ export function RogueMarkdownText({
                   {renderInlineMarkdown(
                     stripBulletPrefix(line),
                     `${blockIdx}-${lineIdx}`,
+                    compactEventLinks,
                   )}
                 </li>
               ))}
@@ -103,10 +126,11 @@ export function RogueMarkdownText({
                     {renderInlineMarkdown(
                       stripBulletPrefix(line),
                       `${blockIdx}-${lineIdx}`,
+                    compactEventLinks,
                     )}
                   </>
                 ) : (
-                  renderInlineMarkdown(line, `${blockIdx}-${lineIdx}`)
+                  renderInlineMarkdown(line, `${blockIdx}-${lineIdx}`, compactEventLinks)
                 )}
               </span>
             ))}
