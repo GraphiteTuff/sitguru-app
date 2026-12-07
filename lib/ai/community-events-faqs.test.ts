@@ -24,3 +24,13 @@ test("event FAQs win over the event search", () => {
     assert.match(resolveDelilahInstantFaqAnswer(q) || "", expected, q);
   }
 });
+
+
+test("Delilah answers routine questions personally without unrelated signup pitches", () => {
+  for (const q of ["Can I RSVP without an account?", "Are pet events free?", "Can I bring my dog to an event?", "How do I track RSVPs for my event?"]) {
+    const answer = resolveDelilahInstantFaqAnswer(q) || "";
+    assert.ok(answer.length > 0, q);
+    assert.ok(answer.trim().split(/\s+/).length <= 25, q);
+    assert.doesNotMatch(answer, /\[\[cta:/, q);
+  }
+});

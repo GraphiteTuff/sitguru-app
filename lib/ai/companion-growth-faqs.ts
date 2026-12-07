@@ -87,7 +87,7 @@ const FEATURES_ANSWERS: Record<CompanionId, string> = {
   taco:
     "Ambassadors get **referral link + QR**, PetPerks under current terms, dashboard metrics, and local pack reach — grow SitGuru with style. [[cta:ambassador]] [[cta:social]] [[cta:email]]",
   delilah:
-    "Pet Events with **Yes / Maybe / No**, Partner Event priority, share tools, and free signup paths for Parents, Gurus, and Ambassadors. [[cta:community_parent]] [[cta:social]] [[cta:email]]",
+    "Find local events, RSVP, or host and promote your own Partner Event. I can help with any of those!",
 };
 
 const WHY_JOIN_ANSWERS: Record<CompanionId, string> = {
@@ -98,7 +98,7 @@ const WHY_JOIN_ANSWERS: Record<CompanionId, string> = {
   taco:
     "Join to grow the pack with referral tools, PetPerks opportunities, and dashboard tracking. [[cta:ambassador]] [[cta:social]] [[cta:email]]",
   delilah:
-    "Sign up free to RSVP, host, meet Gurus, and stay in the pack. [[cta:community_parent]] [[cta:social]] [[cta:email]]",
+    "Join free to save favorites and meet local Gurus and Pet Parents. [[cta:community_parent]]",
 };
 
 const HOW_SIGNUP_ANSWERS: Record<CompanionId, string> = {
@@ -109,7 +109,7 @@ const HOW_SIGNUP_ANSWERS: Record<CompanionId, string> = {
   taco:
     "Apply, grab your referral link + QR, share SitGuru, and track impact — watch the role video if you want the vibe. [[cta:ambassador_video]] [[cta:ambassador]] [[cta:social]] [[cta:email]]",
   delilah:
-    "Join free as Pet Parent, Pet Guru, or Ambassador — I’ll cheer you on! [[cta:community_parent]] [[cta:community_guru]] [[cta:community_ambassador]] [[cta:social]] [[cta:email]]",
+    "You can join free as a Pet Parent, Guru or Ambassador. Which sounds like you? [[cta:community_parent]] [[cta:community_guru]] [[cta:community_ambassador]]",
 };
 
 /**
