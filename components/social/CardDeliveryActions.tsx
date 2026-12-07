@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState,useRef} from "react";
+import {useEffect,useState} from "react";
 import {Mail,MessageSquare,Share2,Download,Copy,ExternalLink} from "lucide-react";
 import {DELIVERY_CHANNELS,DELIVERY_LABELS,deliveryProfileUrl,deliveryMessage,deliverySubject,emailComposerUrl,smsComposerUrl,socialComposerUrl,brandedEmailDraft,bytesBase64,type DeliveryChannel,type DeliveryContent} from "@/lib/social-cards/delivery";
 
@@ -14,32 +14,31 @@ function downloadFile(blob:Blob,name:string){
 }
 export default function CardDeliveryActions({imageHref,showSocial=false,...content}:Props){
   const [channel,setChannel]=useState<DeliveryChannel|null>(null);
-  const [file,setFile]=useState<File|null>(null);
-  const [loading,setLoading]=useState(false);
+  const [result,setResult]=useState<{key:string;file:File|null;error:string}|null>(null);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [attempt,setAttempt]=useState(0);
-  const currentFile=useRef("");
   const href=localImage(imageHref);
+  const enabled=Boolean(channel);
+  const requestKey=href+":"+attempt;
+  const loading=enabled&&Boolean(href)&&result?.key!==requestKey;
+  const ready=result?.key===requestKey?result.file:null;
+  const loadError=result?.key===requestKey?result.error:"";
   const activeChannel=channel||"sms";
   const data={...content,url:deliveryProfileUrl(content.url,activeChannel)};
   useEffect(()=>{
-    setFile(null);currentFile.current="";
-    if(!channel||!href)return;
+    if(!enabled||!href)return;
     const controller=new AbortController();
-    setLoading(true);setError("");
     void (async()=>{try{
       const response=await fetch(href,{signal:controller.signal,credentials:"same-origin"});
       if(!response.ok||!response.headers.get("content-type")?.includes("image/png"))throw new Error("The full card is unavailable.");
       const blob=await response.blob();
       if(blob.size<1000)throw new Error("The card image is incomplete.");
-      if(!controller.signal.aborted){currentFile.current=href;setFile(new File([blob],"sitguru-promotional-card.png",{type:"image/png"}));}
-    }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Unable to load the card.");}
-    finally{if(!controller.signal.aborted)setLoading(false);}})();
+      if(!controller.signal.aborted)setResult({key:requestKey,file:new File([blob],"sitguru-promotional-card.png",{type:"image/png"}),error:""});
+    }catch(e){if(!controller.signal.aborted)setResult({key:requestKey,file:null,error:e instanceof Error?e.message:"Unable to load the card."});}})();
     return ()=>controller.abort();
-  },[href,Boolean(channel),attempt]);
-  function choose(next:DeliveryChannel){setChannel(next);setNotice("");}
-  const ready=file&&currentFile.current===href?file:null;
+  },[href,enabled,requestKey]);
+  function choose(next:DeliveryChannel){if(!channel)setAttempt(v=>v+1);setChannel(next);setNotice("");setError("");}
   async function copy(){
     try{await navigator.clipboard.writeText(deliveryMessage(data));setNotice("Message copied. Paste it into your selected app.");}catch{setNotice("Select and copy the message below.");}
   }
@@ -63,7 +62,7 @@ export default function CardDeliveryActions({imageHref,showSocial=false,...conte
     </div>
     {channel&&<div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-black text-emerald-950">{DELIVERY_LABELS[channel]} · full promotional card</h4><button type="button" onClick={()=>setChannel(null)} className="text-sm font-bold text-emerald-900 underline">Close</button></div>
-      {channel==="sms"?<p className="text-sm text-slate-700">Share the full image through Messages using MMS, RCS or iMessage where available. Standard SMS supports text only; use the included profile link or attach the downloaded card manually.</p>:channel==="email"?<p className="text-sm text-slate-700">Download a branded email draft with the full card embedded, subject and profile link. Open it in your mail app, add recipients and send. Draft support varies by email client.</p>:manual?<p className="text-sm text-slate-700">{channel==="youtube"?"Use the card in an eligible Community image post or in a video you upload.":"Share the image from your device or download it and create a post in the app."} Copy the caption below. SitGuru does not publish automatically.</p>:<p className="text-sm text-slate-700">Open the platform's link composer or share the full card as an image. Confirm the post before publishing.</p>}
+      {channel==="sms"?<p className="text-sm text-slate-700">Share the full image through Messages using MMS, RCS or iMessage where available. Standard SMS supports text only; use the included profile link or attach the downloaded card manually.</p>:channel==="email"?<p className="text-sm text-slate-700">Download a branded email draft with the full card embedded, subject and profile link. Open it in your mail app, add recipients and send. Draft support varies by email client.</p>:manual?<p className="text-sm text-slate-700">{channel==="youtube"?"Use the card in an eligible Community image post or in a video you upload.":"Share the image from your device or download it and create a post in the app."} Copy the caption below. SitGuru does not publish automatically.</p>:<p className="text-sm text-slate-700">Open the platform&apos;s link composer or share the full card as an image. Confirm the post before publishing.</p>}
       <div className="flex flex-wrap gap-2">
         {channel==="email"?<button type="button" disabled={!ready||loading} onClick={()=>void emailDraft()} className={button}><Mail size={16}/> Download branded email (.eml)</button>:null}
         <button type="button" disabled={!ready||loading} onClick={()=>void sharePicture()} className={button}><Share2 size={16}/>{channel==="sms"?"Share card to Messages":"Share full image"}</button>
@@ -72,7 +71,7 @@ export default function CardDeliveryActions({imageHref,showSocial=false,...conte
         <button type="button" onClick={()=>void copy()} className={button}><Copy size={16}/> Copy message</button>
       </div>
       {loading&&<p role="status" className="text-xs text-slate-600">Preparing full card…</p>}
-      {error&&<div role="alert" className="text-sm text-red-700">{error} <button type="button" className="underline" onClick={()=>setAttempt(v=>v+1)}>Retry</button></div>}
+      {(error||loadError)&&<div role="alert" className="text-sm text-red-700">{error||loadError} <button type="button" className="underline" onClick={()=>{setError("");setAttempt(v=>v+1);}}>Retry</button></div>}
       <div className="whitespace-pre-wrap break-words rounded-xl bg-white p-3 text-sm text-slate-800">{deliveryMessage(data)}</div>
       {notice&&<p role="status" className="text-sm font-semibold text-emerald-900">{notice}</p>}
     </div>}
