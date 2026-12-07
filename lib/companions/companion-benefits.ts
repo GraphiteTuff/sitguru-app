@@ -51,15 +51,9 @@ export const ROGUE_PET_PARENT_BENEFITS_RESPONSE = `**Pet Parent Benefits** — p
 
 Create a free account, follow **@SitGuruOfficial**, and subscribe. [[cta:parent]] [[cta:social]] [[cta:email]]`;
 
-export const DELILAH_EVENT_HOST_BENEFITS_RESPONSE = `**Event Host Benefits** for Partner Events:
+export const DELILAH_EVENT_HOST_BENEFITS_RESPONSE = `Your Partner Event gets priority visibility, live RSVP counts, branded sharing tools, and local discovery. 🐾
 
-* 📌 Partner Events stay first in the feed
-* 🙋 Live Yes / Maybe / No attendance
-* 📣 Branded share tools
-* 🗺️ Local discovery on Pet Events
-* 🤝 Easy guest signup paths
-
-Publish a draft, follow **@SitGuruOfficial**, and subscribe. [[cta:community_parent]] [[cta:social]] [[cta:email]]`;
+Ready to host? Open Host an event.`;
 
 export const COMPANION_BENEFITS_RESPONSE: Record<CompanionId, string> = {
   scout: SCOUT_GURU_BENEFITS_RESPONSE,

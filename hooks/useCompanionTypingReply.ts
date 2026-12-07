@@ -29,10 +29,12 @@ export function useCompanionTypingReply<T extends ChatLikeMessage>({
   setMessages,
   isLoading = false,
   idPrefix = "companion",
+  fastReplies = false,
 }: {
   setMessages: Dispatch<SetStateAction<T[]>>;
   isLoading?: boolean;
   idPrefix?: string;
+  fastReplies?: boolean;
 }) {
   const [localTyping, setLocalTyping] = useState(false);
   const [streamRevealReady, setStreamRevealReady] = useState(!isLoading);
@@ -57,10 +59,10 @@ export function useCompanionTypingReply<T extends ChatLikeMessage>({
       return;
     }
     streamStartedAtRef.current ??= Date.now();
-    const remaining = Math.max(0, COMPANION_MIN_TYPING_MS - (Date.now() - streamStartedAtRef.current));
+    const remaining = Math.max(0, (fastReplies ? 150 : COMPANION_MIN_TYPING_MS) - (Date.now() - streamStartedAtRef.current));
     const timer = setTimeout(() => setStreamRevealReady(true), remaining);
     return () => clearTimeout(timer);
-  }, [isLoading]);
+  }, [isLoading, fastReplies]);
 
   const cancelPendingReply = useCallback(() => {
     if (timerRef.current) {
@@ -102,11 +104,11 @@ export function useCompanionTypingReply<T extends ChatLikeMessage>({
         setLocalTyping(false);
         busyRef.current = false;
         timerRef.current = null;
-      }, companionTypingDelayMs(assistantContent.length));
+      }, fastReplies ? 150 : companionTypingDelayMs(assistantContent.length));
 
       return true;
     },
-    [idPrefix, setMessages],
+    [idPrefix, setMessages, fastReplies],
   );
 
   return {

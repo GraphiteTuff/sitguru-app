@@ -34,7 +34,7 @@ import {
   OPEN_COMPANION_CHAT_EVENT,
   type OpenCompanionChatDetail,
 } from "@/lib/companions/open-companion-chat";
-import { COMMUNITY_EVENT_FAQ_CHIPS } from "@/lib/ai/community-events-faqs";
+import { COMMUNITY_EVENT_FAQ_CHIPS, resolveDelilahInstantFaqAnswer } from "@/lib/ai/community-events-faqs";
 import { readStoredCommunityEventCompanion } from "@/components/community/CommunityEventCompanionSeed";
 import {
   CompanionAssistantBubbleBody,
@@ -48,7 +48,7 @@ const ACTIVE_COMPANION = "delilah" as const;
 const DELILAH_BENEFITS_CHIP = getCompanionBenefitsChip(ACTIVE_COMPANION);
 
 const GREETING =
-  "Hi! I'm Delilah — your cheerful Pet Event Coordinator! Tell me your city and state and I'll recommend upcoming Pet Events near you. I can also help you RSVP or host. Tap a chip or ask me anything!";
+  "Hi, I’m Delilah! 🐾 Looking for pet events? Tell me your city and state, or ask me about hosting.";
 
 const CHIPS = [
   {
@@ -175,6 +175,7 @@ export default function AIDelilahCompanion() {
     setMessages,
     isLoading,
     idPrefix: "delilah",
+    fastReplies: true,
   });
 
   useEffect(() => {
@@ -219,7 +220,7 @@ export default function AIDelilahCompanion() {
       return;
     }
 
-    const growthAnswer = resolveCompanionGrowthFaqAnswer(
+    const growthAnswer = resolveDelilahInstantFaqAnswer(chip.prompt) || resolveCompanionGrowthFaqAnswer(
       ACTIVE_COMPANION,
       chip.prompt,
     );
@@ -381,12 +382,7 @@ export default function AIDelilahCompanion() {
                         socialSource="delilah_companion_chat"
                         compactEventLinks
                         resetKey={message.id}
-                        typewriter={
-                          message.id ===
-                          [...messages]
-                            .reverse()
-                            .find((row) => row.role === "assistant")?.id
-                        }
+                        typewriter={false}
                       />
                     ) : (
                       message.content
