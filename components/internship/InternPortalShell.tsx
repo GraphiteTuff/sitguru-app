@@ -53,6 +53,7 @@ const ICONS = {
   Messages: MessageCircle,
   "Live Results": LineChart,
   Calendar: CalendarDays,
+  "Pack Relationship Center": Briefcase,
   "Pack Follow-Ups": PawPrint,
   Metrics: BarChart3,
   "Social Intelligence": BarChart3,
