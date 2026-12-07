@@ -1,3 +1,4 @@
+import { attachFollowUpContacts } from "@/lib/pack-followups/member-contacts";
 import { attachFollowUpAvatars } from "@/lib/pack-followups/member-avatars";
 import { dispatchPackNotification,packEscalationRecipients } from "@/lib/pack-followups/notifications";
 import { NextResponse } from "next/server";
@@ -24,7 +25,9 @@ const actionInput=z.discriminatedUnion("action",[
  z.object({action:z.literal("status"),id:z.string().uuid(),status:z.enum(["open","in_progress","done","cancelled"]),outcome:z.string().max(3000).optional()}),
  z.object({action:z.literal("escalate"),id:z.string().uuid(),target:z.enum(["manager","admin","both"]),priority:z.enum(["normal","urgent"]),reason:z.string().trim().min(5).max(2000)}),
  z.object({action:z.literal("resolve"),id:z.string().uuid(),resolution:z.string().trim().min(5).max(2000)}),
- z.object({action:z.literal("reassign"),id:z.string().uuid(),assigned_user_id:z.string().uuid()})
+ z.object({action:z.literal("reassign"),id:z.string().uuid(),assigned_user_id:z.string().uuid()}),
+ z.object({action:z.literal("outreach"),id:z.string().uuid(),channel:z.enum(["email","sitguru","phone","other"]),result:z.enum(["sent","reply_received","no_response","attempted"]),summary:z.string().trim().min(1).max(1000)}),
+ z.object({action:z.literal("reschedule"),id:z.string().uuid(),due_at:z.string().datetime({offset:true})})
 ]);
 type Staff={id:string;role:"admin"|"manager"|"intern"};
 async function staff():Promise<Staff|null>{
@@ -55,7 +58,7 @@ export async function GET(){
  if(me.role==="intern")query=query.or(`assigned_user_id.eq.${me.id},created_by.eq.${me.id}`);
  const {data,error}=await query;
  const team=await staffOptions(me);
- const taskRows=error?[]:await attachFollowUpAvatars(data??[]);
+ const taskRows=error?[]:await attachFollowUpContacts(await attachFollowUpAvatars(data??[]));
  const ids=(data??[]).map(row=>row.id);
  const {data:activity}=ids.length?await createSupabaseAdminClient().from("pack_followup_activity").select("followup_id,actor_user_id,action,summary,created_at").in("followup_id",ids).order("created_at",{ascending:false}).limit(500):{data:[]};
  return NextResponse.json(error?{error:"Follow-ups unavailable. Apply the database migration first."}:{tasks:taskRows,activity:activity??[],actor:me,team},{status:error?503:200,headers});
@@ -84,6 +87,10 @@ export async function PATCH(request:Request){
  if(me.role==="intern"&&existing.assigned_user_id!==me.id&&existing.created_by!==me.id)return NextResponse.json({error:"Only the owner or creator can update this task"},{status:403,headers});
  const action=parsed.data;
  if(["resolve","reassign"].includes(action.action)&&me.role==="intern")return NextResponse.json({error:"A manager or Admin must resolve escalations"},{status:403,headers});
+ if(action.action==="outreach"){
+   const {error}=await db.from("pack_followup_activity").insert({followup_id:action.id,actor_user_id:me.id,action:"note",summary:`Outreach | ${action.channel} | ${action.result} | ${action.summary}`});
+   return NextResponse.json(error?{error:"Could not record outreach"}:{ok:true},{status:error?500:200,headers});
+ }
  const changes:Record<string,unknown>={updated_at:new Date().toISOString()};
  if(action.action==="status"){
    if(existing.escalation_status==="open"&&action.status==="done")return NextResponse.json({error:"Resolve the escalation before completing this follow-up"},{status:409,headers});
@@ -91,6 +98,11 @@ export async function PATCH(request:Request){
  }else if(action.action==="escalate"){
    changes.escalation_status="open";changes.escalation_target=action.target;changes.escalation_priority=action.priority;changes.escalation_reason=action.reason;
    changes.escalated_by=me.id;changes.escalated_at=new Date().toISOString();changes.resolution=null;
+ }else if(action.action==="reschedule"){
+   const due=new Date(action.due_at);
+   if(due.getTime()<=Date.now())return NextResponse.json({error:"Choose a future follow-up date."},{status:400,headers});
+   if(existing.status==="cancelled")return NextResponse.json({error:"Cancelled tasks cannot be rescheduled."},{status:409,headers});
+   changes.due_at=due.toISOString();changes.reminder_at=new Date(due.getTime()-86400000).toISOString();changes.status="open";changes.completed_at=null;changes.outcome=null;
  }else if(action.action==="reassign"){
    const team=await staffOptions(me);
    if(!team.some(item=>item.id===action.assigned_user_id))return NextResponse.json({error:"Select a verified staff member."},{status:400,headers});
@@ -101,7 +113,7 @@ export async function PATCH(request:Request){
  }
  const {data,error}=await db.from("pack_followups").update(changes).eq("id",action.id).select("*").single();
  if(!error&&data){
-   await db.from("pack_followup_activity").insert({followup_id:action.id,actor_user_id:me.id,action:action.action==="escalate"?"escalated":action.action==="resolve"?"resolved":action.action==="reassign"?"reassigned":"status",summary:action.action==="status"?action.status:action.action==="escalate"?`${action.target}: ${action.reason}`:action.action==="resolve"?action.resolution:"Task reassigned"});
+   await db.from("pack_followup_activity").insert({followup_id:action.id,actor_user_id:me.id,action:action.action==="escalate"?"escalated":action.action==="resolve"?"resolved":action.action==="reassign"?"reassigned":action.action==="reschedule"?"note":"status",summary:action.action==="status"?action.status:action.action==="escalate"?`${action.target}: ${action.reason}`:action.action==="resolve"?action.resolution:action.action==="reschedule"?`Next follow-up scheduled: ${action.due_at} (previous due ${existing.due_at}; previous status ${existing.status})`:"Task reassigned"});
  }
  if(!error&&data&&action.action==="escalate"){
    try{
