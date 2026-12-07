@@ -15,6 +15,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import GuruRecordsTable from "./GuruRecordsTable";
+import { firstValidRegistrationDate } from "@/lib/admin/registration-sort";
 import { validateGuruProfileForBookability } from "@/lib/guruProfileValidation";
 import { resolveLocationParts } from "@/lib/location/zip-lookup";
 import {
@@ -136,6 +137,7 @@ type GuruDisplayRow = {
   setupStep: number;
   setupStepLabel: string;
   joined: string;
+  registeredAt: string | null;
   lastActivity: string;
   lastLogin: string;
   href: string;
@@ -1326,6 +1328,11 @@ async function getGuruManagementData(searchParams: SearchParams) {
     const setupStep = getSetupStep({ guru, profile, backgroundCheck });
     const slug = getGuruSlug(guru, profile) || slugify(name || id);
     const publicIdentifier = slug || userId || id;
+    const registeredAt = firstValidRegistrationDate(
+      asTrimmedString(guru.created_at),
+      authUser?.created_at,
+      asTrimmedString(profile?.created_at),
+    );
     const lastActivityRaw =
       asTrimmedString(guru.updated_at) ||
       asTrimmedString(profile?.updated_at) ||
@@ -1365,7 +1372,8 @@ async function getGuruManagementData(searchParams: SearchParams) {
       flaggedForReview,
       setupStep,
       setupStepLabel: getSetupStepLabel(setupStep),
-      joined: formatDateShort(asTrimmedString(guru.created_at)),
+      joined: formatDateShort(registeredAt),
+      registeredAt,
       lastActivity: formatDateShort(lastActivityRaw),
       lastLogin: formatDateShort(asTrimmedString(authUser?.last_sign_in_at)),
       href: id ? `/admin/gurus/${encodeURIComponent(id)}` : "/admin/gurus",
@@ -1429,6 +1437,10 @@ async function getGuruManagementData(searchParams: SearchParams) {
     Array.from(repairUserIds).map(async (userId) => {
     const profile = profileMap.get(userId);
     const authUser = authMap.get(userId);
+    const registeredAt = firstValidRegistrationDate(
+      authUser?.created_at,
+      asTrimmedString(profile?.created_at),
+    );
     const pseudoGuru: GuruRow = {
       id: userId,
       user_id: userId,
@@ -1482,7 +1494,8 @@ async function getGuruManagementData(searchParams: SearchParams) {
       flaggedForReview: false,
       setupStep: 1,
       setupStepLabel: "Step 1: Account Created",
-      joined: formatDateShort(authUser?.created_at || asTrimmedString(profile?.created_at)),
+      joined: formatDateShort(registeredAt),
+      registeredAt,
       lastActivity: formatDateShort(
         authUser?.last_sign_in_at || asTrimmedString(profile?.updated_at),
       ),

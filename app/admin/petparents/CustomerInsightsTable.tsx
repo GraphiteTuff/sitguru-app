@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { compareRegistrationNewestFirst } from "@/lib/admin/registration-sort";
 import {
   AlertTriangle,
   Download,
@@ -40,6 +41,7 @@ type CustomerInsight = {
   messageCount: number;
   lastBookingDate: string | null;
   firstSeenDate: string | null;
+  registeredAt?: string | null;
   segment: string;
   profileCompletion?: number;
   roles?: string[];
@@ -323,6 +325,7 @@ function getPriority(customer: CustomerInsight) {
 
 type CustomerSortKey =
   | "priority"
+  | "registered-desc"
   | "name-asc"
   | "name-desc"
   | "completion-desc"
@@ -371,6 +374,8 @@ function sortCustomers(customers: CustomerInsight[], sortKey: CustomerSortKey) {
 
   return [...customers].sort((a, b) => {
     switch (sortKey) {
+      case "registered-desc":
+        return compareRegistrationNewestFirst(a.registeredAt, b.registeredAt) || compareNames(a.name, b.name) || a.id.localeCompare(b.id);
       case "name-asc":
         return compareNames(a.name, b.name);
       case "name-desc":
@@ -511,6 +516,7 @@ export default function CustomerInsightsTable({
             className="h-12 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 outline-none transition focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100"
           >
             <option value="priority">Priority (default)</option>
+            <option value="registered-desc">Newest registrations first</option>
             <option value="name-asc">Name A–Z</option>
             <option value="name-desc">Name Z–A</option>
             <option value="completion-desc">Profile progress High–Low</option>
@@ -633,6 +639,9 @@ export default function CustomerInsightsTable({
                     </span>
                     <p className="mt-3 text-sm font-black text-slate-950">
                       {getNextAction(customer)}
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-slate-500">
+                      Registered: {formatDate(customer.registeredAt)}
                     </p>
                     <p className="mt-1 text-xs font-semibold text-slate-500">
                       Last activity: {getLastActivity(customer)}

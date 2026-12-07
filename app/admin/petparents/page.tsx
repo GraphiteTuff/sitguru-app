@@ -36,6 +36,7 @@ import {
   skipNameOnlyDuplicateMatch,
 } from "@/lib/admin/super-users";
 import CustomerInsightsTable from "./CustomerInsightsTable";
+import { firstValidRegistrationDate } from "@/lib/admin/registration-sort";
 import {
   formatLoginAndContact,
   resolveCanonicalContactEmail,
@@ -190,6 +191,7 @@ type CustomerInsight = {
   messageCount: number;
   lastBookingDate: string | null;
   firstSeenDate: string | null;
+  registeredAt: string | null;
   segment: string;
   signupQuality: "active" | "incomplete" | "needs_review" | "likely_test_spam";
   signupQualityLabel: string;
@@ -1491,6 +1493,7 @@ async function getAllAuthUsers() {
     id: string;
     email?: string | null;
     phone?: string | null;
+    created_at?: string | null;
     last_sign_in_at?: string | null;
     user_metadata?: Record<string, unknown> | null;
     app_metadata?: Record<string, unknown> | null;
@@ -1522,6 +1525,7 @@ async function getAllAuthUsers() {
           id: user.id,
           email: user.email || null,
           phone: user.phone || null,
+          created_at: user.created_at || null,
           last_sign_in_at: user.last_sign_in_at || null,
           user_metadata: user.user_metadata || null,
           app_metadata: user.app_metadata || null,
@@ -1873,6 +1877,12 @@ async function getCustomerIntelligenceData() {
       messageCount: 0,
       lastBookingDate: null,
       firstSeenDate: profile.created_at || profile.updated_at || null,
+      registeredAt: firstValidRegistrationDate(
+        profile.created_at,
+        health?.profile_created_at,
+        health?.auth_created_at,
+        authContact?.created_at,
+      ),
       segment: "Lead",
       signupQuality: "incomplete",
       signupQualityLabel: "Registered",
@@ -1945,6 +1955,11 @@ async function getCustomerIntelligenceData() {
         messageCount: 0,
         lastBookingDate: null,
         firstSeenDate: booking.created_at || booking.updated_at || null,
+        registeredAt: firstValidRegistrationDate(
+          registrationHealthByProfileId.get(fallbackId)?.profile_created_at,
+          registrationHealthByProfileId.get(fallbackId)?.auth_created_at,
+          authContactByUserId.get(fallbackId)?.created_at,
+        ),
         segment: "Lead",
         signupQuality: "incomplete",
         signupQualityLabel: "Registered",
