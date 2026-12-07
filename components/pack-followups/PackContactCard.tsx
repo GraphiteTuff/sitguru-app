@@ -6,7 +6,10 @@ type ContactTask={id:string;member_name:string;member_type:string;task_type?:str
 type Activity={summary:string;actor_user_id:string;created_at:string};
 export default function PackContactCard({task,activity,audience,refresh}:{task:ContactTask;activity:Activity[];audience:"admin"|"manager"|"intern";refresh:()=>Promise<void>}){
  const logs=activity.filter(a=>outreachSummary(a.summary));
- const [draft,setDraft]=useState(()=>outreachDraft({name:task.member_name,memberType:task.member_type,taskType:task.task_type,hasContact:logs.length>0}));
+ const contacted=logs.some(a=>{const r=outreachSummary(a.summary)?.result;return r==="sent"||r==="reply_received";});
+ const [draft,setDraft]=useState(()=>outreachDraft({name:task.member_name,memberType:task.member_type,taskType:task.task_type,hasContact:contacted}));
+ const [draftBusy,setDraftBusy]=useState(false),[draftMode,setDraftMode]=useState<"ai"|"template">("template");
+ async function askScout(){setDraftBusy(true);setError("");try{const r=await fetch("/api/pack-followups/draft",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:task.id})});const j=await r.json();if(!r.ok||typeof j.subject!=="string"||typeof j.body!=="string")throw Error(j.error||"Scout could not prepare a draft.");setDraft({subject:j.subject.slice(0,180),body:j.body.slice(0,3000)});setDraftMode(j.mode==="ai"?"ai":"template");}catch(e){setError(e instanceof Error?e.message:"Scout is unavailable.");}finally{setDraftBusy(false);}}
  const [panel,setPanel]=useState<"email"|"log"|"schedule"|null>(null),[channel,setChannel]=useState("email"),[result,setResult]=useState("sent"),[note,setNote]=useState(""),[date,setDate]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const email=task.member_contact_email;
  const links=email?emailComposeLinks(email,draft.subject,draft.body):null;
@@ -37,11 +40,11 @@ export default function PackContactCard({task,activity,audience,refresh}:{task:C
    <button type="button" disabled={task.status==="cancelled"} onClick={()=>toggle("schedule")} className={control+" bg-indigo-100 text-indigo-900 disabled:opacity-50"}><CalendarDays size={15}/> Next follow-up</button>
   </div>
   {panel==="email"&&links&&<div className="space-y-3 rounded-xl border bg-white p-3">
-   <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="font-bold text-slate-900">Personalized email draft</h5><button type="button" onClick={()=>setDraft(outreachDraft({name:task.member_name,memberType:task.member_type,taskType:task.task_type,hasContact:logs.length>0}))} className={control+" bg-violet-100 text-violet-900"}><Sparkles size={15}/> Refresh suggested draft</button></div>
+   <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="font-bold text-slate-900">Personalized email draft</h5><button type="button" disabled={draftBusy} onClick={()=>void askScout()} className={control+" bg-violet-100 text-violet-900"}><Sparkles size={15}/> {draftBusy?"Scout is writing…":"Ask Scout to draft"}</button></div>
    <label className="block text-xs font-bold text-slate-700">Subject<input value={draft.subject} maxLength={180} onChange={e=>setDraft(d=>({...d,subject:e.target.value}))} className="mt-1 w-full rounded-lg border p-2 text-sm"/></label>
    <label className="block text-xs font-bold text-slate-700">Email<textarea rows={8} value={draft.body} maxLength={3000} onChange={e=>setDraft(d=>({...d,body:e.target.value}))} className="mt-1 w-full rounded-lg border p-2 text-sm"/></label>
    <div className="flex flex-wrap gap-2"><a href={links.outlook} target="_blank" rel="noreferrer" className={control+" bg-blue-700 !text-white"}>Open Outlook draft</a><a href={links.mail} className={control+" border text-slate-800"}>Open email app</a><button type="button" onClick={()=>{setChannel("email");setPanel("log");}} className={control+" border text-slate-800"}>Log after sending</button></div>
-   <p className="text-xs text-slate-600">Review the recipient and message in your SitGuru mailbox before sending. Opening a draft does not send or log an email. Suggested text is template-based.</p>
+   <p className="text-xs text-slate-600">Review the recipient and message in your SitGuru mailbox before sending. Opening a draft does not send or log an email. {draftMode==="ai"?"Scout AI generated this draft from the member category and outreach outcome.":"Suggested text is template-based."}</p>
   </div>}
   {panel==="log"&&<form onSubmit={e=>{e.preventDefault();void save({action:"outreach",channel,result,summary:note});}} className="grid gap-2 rounded-xl border bg-white p-3 sm:grid-cols-2">
    <label className="text-xs font-bold">Channel<select value={channel} onChange={e=>setChannel(e.target.value)} className="mt-1 w-full rounded-lg border p-2"><option value="email">Email</option><option value="sitguru">SitGuru message</option><option value="phone">Phone</option><option value="other">Other</option></select></label>
