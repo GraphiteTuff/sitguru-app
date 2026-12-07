@@ -50,7 +50,7 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
  }
  useEffect(()=>{if(!allowed&&current.current)stop();},[allowed]);
  useEffect(()=>{
-  if(!visible){document.documentElement.style.removeProperty("--sg-podcast-player-lift");setHeight(0);return;}
+  if(!visible){document.documentElement.style.removeProperty("--sg-podcast-player-lift");return;}
   const measure=()=>{const value=bar.current?.getBoundingClientRect().height||64;setHeight(value);document.documentElement.style.setProperty("--sg-podcast-player-lift",Math.ceil(value+12)+"px");};
   measure();const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
   if(bar.current)observer?.observe(bar.current);
