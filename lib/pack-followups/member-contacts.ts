@@ -28,7 +28,7 @@ export async function attachFollowUpContacts<T extends Task>(tasks:T[]){
     const candidate=expected===task.source_type?sources.get(task.source_type+":"+task.source_record_id):undefined;
     const row=candidate&&(!task.member_user_id||(candidate.user_id??candidate.owner_user_id)===task.member_user_id)?candidate:undefined;
     // A verified source is authoritative, even when its email is missing.
-    const email=validContactEmail(row?row.email:task.member_email);
+    const email=validContactEmail(row?row.email:!task.source_type&&!task.source_record_id?task.member_email:null);
     const slug=row?.is_public&&task.member_type==="guru"&&typeof row.slug==="string"&&/^[a-zA-Z0-9_-]+$/.test(row.slug)?row.slug:null;
     return {...task,member_contact_email:email,member_contact_location:row?[row.city,row.state].filter(Boolean).join(", "):"",member_profile_url:slug?"/guru/"+encodeURIComponent(slug):null};
   });
