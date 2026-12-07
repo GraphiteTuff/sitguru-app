@@ -1,8 +1,9 @@
 "use client";
 import {useState} from "react";
 import {Mail,MessageCircle,UserRound,CalendarDays,NotebookPen,Sparkles} from "lucide-react";
+import {followupKey} from "@/lib/pack-crm/types";
 import {emailComposeLinks,outreachDraft,outreachSummary} from "@/lib/pack-followups/outreach";
-type ContactTask={id:string;member_name:string;member_type:string;task_type?:string;member_contact_email?:string|null;member_contact_location?:string;member_profile_url?:string|null;member_email:string|null;status:string};
+type ContactTask={id:string;crm_relationship_key?:string|null;source_type?:string|null;source_record_id?:string|null;member_name:string;member_type:string;task_type?:string;member_contact_email?:string|null;member_contact_location?:string;member_profile_url?:string|null;member_email:string|null;status:string};
 type Activity={summary:string;actor_user_id:string;created_at:string};
 export default function PackContactCard({task,activity,audience,refresh}:{task:ContactTask;activity:Activity[];audience:"admin"|"manager"|"intern";refresh:()=>Promise<void>}){
  const logs=activity.filter(a=>outreachSummary(a.summary));
@@ -34,6 +35,7 @@ export default function PackContactCard({task,activity,audience,refresh}:{task:C
   </div>
   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
    <button type="button" disabled={!links} onClick={()=>toggle("email")} className={control+" bg-emerald-700 !text-white disabled:opacity-50"}><Mail size={15}/> Compose email</button>
+   {followupKey(task)&&<a href={"/"+audience+"/pack-crm?key="+encodeURIComponent(followupKey(task)!)} className={control+" bg-emerald-100 text-emerald-900"}><UserRound size={15}/> CRM relationship</a>}
    <a href={"/"+audience+"/messages"} className={control+" bg-sky-100 text-sky-900"}><MessageCircle size={15}/> Open messaging</a>
    {task.member_profile_url&&<a href={task.member_profile_url} target="_blank" rel="noreferrer" className={control+" bg-violet-100 text-violet-900"}><UserRound size={15}/> View Guru profile</a>}
    <button type="button" onClick={()=>toggle("log")} className={control+" bg-amber-100 text-amber-900"}><NotebookPen size={15}/> Log contact</button>
