@@ -42,7 +42,7 @@ export default async function AdminPeoplePaymentsPage({
   const count = (status: string) =>
     allItems.filter((item) => item.period.status === status).length;
 
-  const submitted = count("submitted");
+  const submitted = allItems.filter(item=>item.period.status==="manager_approved"||(item.period.status==="submitted"&&!item.isIntern)).length;
   const ready = allItems.filter((item) =>
     ["approved", "ready_for_payment", "processing"].includes(item.period.status),
   ).length;
@@ -55,7 +55,7 @@ export default async function AdminPeoplePaymentsPage({
         variant="desk"
         kicker="Admin HQ · HR & Financials"
         title="Team Hours & Payments"
-        detail="One central finance workspace for managers and paid interns. Review recorded hours, approve submitted pay periods, track payments due, and reconcile confirmed bank transfers."
+        detail="One central finance workspace for managers and all interns. Review recorded hours, approve submitted pay periods, track payments due, and reconcile confirmed bank transfers."
         action={
           <div className="flex flex-wrap gap-2">
             <Link
@@ -74,7 +74,7 @@ export default async function AdminPeoplePaymentsPage({
         <TeamHoursTracking team={team} items={allItems} person={person} avatars={avatars} />
         <section aria-label="Payment status summary" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            { label: "Submitted for review", value: submitted, href: "#approvals", tone: "bg-amber-50 border-amber-200 text-amber-950" },
+            { label: "Ready for Admin review", value: submitted, href: "#approvals", tone: "bg-amber-50 border-amber-200 text-amber-950" },
             { label: "Ready for payment", value: ready, href: "#payment-queue", tone: "bg-blue-50 border-blue-200 text-blue-950" },
             { label: "Needs correction", value: corrections, href: "#corrections", tone: "bg-orange-50 border-orange-200 text-orange-950" },
             { label: "Paid periods", value: paid, href: "#paid-history", tone: "bg-emerald-50 border-emerald-200 text-emerald-950" },

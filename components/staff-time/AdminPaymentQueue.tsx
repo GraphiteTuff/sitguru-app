@@ -21,6 +21,7 @@ export type QueueItem = {
   entries?: StaffTimeEntry[];
   payment?: StaffPaymentRecord | null;
   recoveredByAdmin?: boolean;
+  isIntern?: boolean;
 };
 
 export default function AdminPaymentQueue({
@@ -40,7 +41,8 @@ export default function AdminPaymentQueue({
   const ready = items.filter((item) =>
     ["approved", "ready_for_payment", "processing"].includes(item.period.status),
   );
-  const submitted = items.filter((item) => item.period.status === "submitted");
+  const submitted = items.filter((item) => ["submitted","manager_approved"].includes(item.period.status));
+  const finalized = items.filter((item) => item.period.status === "finalized");
   const corrections = items.filter((item) => item.period.status === "needs_correction");
   const paidPeriods = items.filter((item) => item.period.status === "paid");
   const showHours = mode === "all" || mode === "hours";
@@ -65,7 +67,7 @@ export default function AdminPaymentQueue({
       <GrowthCard>
         <h2 className="text-lg font-black text-slate-950">Team Hours Approvals</h2>
         <p className="mt-1 text-sm font-semibold text-slate-600">
-          Submitted contractor and eligible paid-intern periods appear here. Review entries, approve, or request corrections.
+          Staff submissions and intern periods appear here. Interns require assigned-manager approval before Admin finalization.
         </p>
         <div className="mt-4 space-y-3">
           {submitted.map((item) => (
@@ -94,18 +96,18 @@ export default function AdminPaymentQueue({
               <p className="mt-2 text-xs font-semibold text-slate-600">{item.recoveredByAdmin ? "Administratively received" : "Submitted"}: {item.period.submittedAt ? new Date(item.period.submittedAt).toLocaleString("en-US", { timeZone: "America/New_York" }) : "Timestamp unavailable"} · {item.engagement.paymentCadence} cadence</p>
               {item.recoveredByAdmin ? <p className="mt-1 text-xs font-semibold text-amber-900">Previously saved work was administratively received for review at the founder&apos;s request. The original submission wasn&apos;t confirmed by the system; see audit history.</p> : null}
               {item.entries?.length ? <details className="mt-3 rounded-xl border border-amber-200 bg-white/75 p-3"><summary className="cursor-pointer text-sm font-black text-slate-800">Review {item.entries.length} time entries</summary><ul className="mt-2 space-y-2">{item.entries.map((entry) => <li key={entry.id} className="border-t border-slate-200 py-2 text-xs text-slate-700"><strong>{entry.workedOn} · {formatHours(entry.hours)} hrs · {staffCategoryLabel(entry.categorySlug)}</strong><p className="mt-1">{entry.description}</p></li>)}</ul></details> : <p className="mt-2 text-sm font-semibold text-amber-900">No time entry details found. Verify before approving.</p>}
-{canAct ? (
+{canAct && (!item.isIntern || item.period.status === "manager_approved") ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 <form action={approvePaymentPeriod}>
                   <input type="hidden" name="periodId" value={item.period.id} />
                   <button
                     type="submit"
-                    disabled={!item.entries?.length || item.period.totalHours <= 0 || item.period.amountCents <= 0}
-                    title={!item.entries?.length || item.period.totalHours <= 0 || item.period.amountCents <= 0 ? "Verify submitted time entries and an active rate before approval" : "Approve hours for payment"}
+                    disabled={!item.entries?.length || item.period.totalHours <= 0 || (item.engagement.employmentClassification === "unpaid_intern" ? item.period.amountCents !== 0 : item.period.amountCents <= 0)}
+                    title={!item.entries?.length || item.period.totalHours <= 0 || (item.engagement.employmentClassification === "unpaid_intern" ? item.period.amountCents !== 0 : item.period.amountCents <= 0) ? "Verify submitted time entries and an active rate before approval" : "Approve hours for payment"}
                     className="inline-flex min-h-11 items-center rounded-2xl px-4 text-sm font-black !text-white disabled:cursor-not-allowed disabled:opacity-50"
                     style={{ background: "#0D5C3A" }}
                   >
-                    Approve
+                    {item.engagement.employmentClassification === "unpaid_intern" ? "Finalize Hours" : "Approve"}
                   </button>
                 </form>
                 <form action={returnPaymentPeriod} className="flex min-w-[16rem] flex-1 flex-wrap gap-2">
@@ -124,7 +126,7 @@ export default function AdminPaymentQueue({
                   </button>
                 </form>
               </div>
-              ) : <p className="mt-3 text-xs font-semibold text-slate-500">Read-only. Authorized Finance or HR administrators can approve or request corrections.</p>}
+              ) : <p className="mt-3 text-xs font-semibold text-slate-500">{item.isIntern && item.period.status === "submitted" ? "Awaiting assigned-manager approval." : "Read-only. Authorized Finance or HR administrators can approve or request corrections."}</p>}
             </article>
           ))}
           {!submitted.length ? (
@@ -253,6 +255,7 @@ export default function AdminPaymentQueue({
         </GrowthCard>
       ) : null}
 
+      {showHours && finalized.length ? <GrowthCard><h2 className="text-lg font-black text-slate-950">Finalized · No Payment Required</h2><ul className="mt-3 space-y-2">{finalized.map(item=><li key={item.period.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm"><InternName name={item.engagement.displayName} src={avatars[item.engagement.userId]}/><span>{formatPeriodLabel({start:item.period.periodStart,end:item.period.periodEnd})} · {formatHours(item.period.totalHours)} hrs · $0.00</span><StatusChip status="finalized" label="Finalized"/></li>)}</ul></GrowthCard>:null}
       <div id="corrections" className="scroll-mt-28" />
       {showHours && corrections.length ? (
         <GrowthCard>

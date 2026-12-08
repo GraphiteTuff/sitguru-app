@@ -7,7 +7,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAdminIdentity } from "@/lib/admin/access";
 import { mapEngagement } from "@/lib/staff-time/mappers";
 import { formatHours, formatUsdFromCents } from "@/lib/staff-time/money";
-import { publishStaffTimeEvent, publishManagerTimesheetReceipt, SITGURU_DOMAIN_EVENTS } from "@/lib/realtime/publish-staff-time";
+import { publishLiveSignals, stableEventId } from "@/lib/realtime/publish-live-signal";
 
 function bounce(path: string, kind: "ok" | "error", message: string): never {
   const [base, search] = path.split("?");
@@ -46,16 +46,23 @@ export async function submitPaidInternPeriod(formData: FormData) {
     const hoursLabel = formatHours(Number(period.total_hours));
     const amountLabel = formatUsdFromCents(Number(period.amount_cents));
     const submittedAt = String(period.submitted_at);
-    await publishStaffTimeEvent({engagement,eventType:SITGURU_DOMAIN_EVENTS.TIME_PERIOD_SUBMITTED,resourceType:"staff_payment_periods",resourceId:String(period.id),scope:"payments",actorUserId:user.id,notify:true,notifyTitle:"Review "+engagement.displayName+"'s submitted hours",notifyBody:hoursLabel+" hours · "+amountLabel+" · "+period.period_start+" through "+period.period_end,notifyHref:"/admin/hr/people/payments?person="+encodeURIComponent(user.id)+"#period-"+period.id,resourceVersion:submittedAt});
-    await publishManagerTimesheetReceipt({engagement,periodId:String(period.id),periodStart:String(period.period_start),periodEnd:String(period.period_end),hoursLabel,amountLabel,submittedAt,href:"/intern/time#period-"+period.id});
+    const {data:intern,error:internError}=await supabaseAdmin.from("internship_interns").select("manager_user_id").eq("user_id",user.id).single();
+    if(internError||!intern?.manager_user_id) throw new Error("Assigned manager unavailable");
+    const managerId=String(intern.manager_user_id);
+    const {data:eligibility}=await supabaseAdmin.from("internship_staff_eligibility").select("can_manage_interns").eq("user_id",managerId).maybeSingle();
+    if(!eligibility?.can_manage_interns) throw new Error("Assigned manager unavailable");
+    const paths=["/manager/intern-hours","/intern/time","/admin/hr/people/payments"];
+    await publishLiveSignals({eventType:"time.period.intern_submitted",eventId:stableEventId([String(period.id),submittedAt,"manager"]),recipientUserIds:[managerId],actorUserId:user.id,scope:"payments",resourceType:"staff_payment_periods",resourceId:String(period.id),notify:true,notifyTitle:"Review "+engagement.displayName+"'s hours",notifyBody:hoursLabel+" hours · "+amountLabel+" · "+period.period_start+" through "+period.period_end,notifyHref:"/manager/intern-hours",paths});
+    await publishLiveSignals({eventType:"time.period.intern_submission_confirmed",eventId:stableEventId([String(period.id),submittedAt,"receipt"]),recipientUserIds:[user.id],actorUserId:null,scope:"payments",resourceType:"staff_payment_periods",resourceId:String(period.id),notify:true,notifyTitle:"Your hours were submitted",notifyBody:"Your timesheet is awaiting manager review.",notifyHref:"/intern/time#period-"+period.id,paths});
   } catch {
     console.warn("[paid-intern] submission saved; receipt notification failed");
   }
   revalidatePath("/intern/time");
+  revalidatePath("/manager/intern-hours");
   revalidatePath("/admin/hr/people/payments");
   revalidatePath("/admin/hr");
   revalidatePath("/admin/growth/preview/" + user.id);
-  bounce("/intern/time","ok","Hours submitted for payment review. Academic hours remain separate.");
+  bounce("/intern/time","ok","Hours submitted to your manager for review.");
 }
 
 /** Record an explicit HR decision, never infer worker classification from a pay rate or title. */
@@ -85,4 +92,26 @@ export async function confirmPaidInternContractor(formData: FormData) {
   revalidatePath("/admin/hr/people/payments");
   revalidatePath("/intern/time");
   bounce(back,"ok","Contractor classification recorded. The intern may now submit eligible hours for payment review.");
+}
+
+/** Founder/HR must explicitly configure zero-rate timekeeping; never infer from a missing rate. */
+export async function configureUnpaidInternTimekeeping(formData:FormData) {
+  const actor=await getAdminIdentity();
+  if(!actor?.canAccessAdmin||(!actor.isSuperUser&&!["founder","owner","hr_admin"].includes(actor.role))) redirect("/admin");
+  const back="/admin/hr/onboarding";
+  const internId=String(formData.get("internId")||"");
+  if(!/^[0-9a-f-]{36}$/i.test(internId)||formData.get("confirmUnpaid")!=="yes") bounce(back,"error","Confirm the selected unpaid internship.");
+  const {data:intern,error}=await supabaseAdmin.from("internship_interns").select("id,user_id,status,approval_status,notes,updated_at").eq("id",internId).maybeSingle();
+  if(error||!intern||intern.approval_status!=="approved"||!["active","accepted","approved","awaiting_onboarding"].includes(intern.status)) bounce(back,"error","Choose an approved intern.");
+  if(intern.user_id){
+    const {data:existing,error:engagementError}=await supabaseAdmin.from("staff_engagements").select("id,employment_classification").eq("user_id",intern.user_id).maybeSingle();
+    if(engagementError||(existing&&existing.employment_classification!=="unpaid_intern")) bounce(back,"error","Existing compensation must be reviewed separately; it was not changed.");
+  }
+  const now=new Date().toISOString();
+  const {data:saved,error:saveError}=await supabaseAdmin.from("internship_interns").update({unpaid_timekeeping:true,updated_at:now,notes:[intern.notes,"Zero-rate timekeeping explicitly confirmed by "+actor.id+" on "+now].filter(Boolean).join("\n")}).eq("id",intern.id).eq("updated_at",intern.updated_at).select("id").maybeSingle();
+  if(saveError||!saved) bounce(back,"error","Configuration could not be saved. Refresh and retry.");
+  revalidatePath(back);
+  revalidatePath("/manager/intern-hours");
+  revalidatePath("/intern/time");
+  bounce(back,"ok","Unpaid timekeeping configured at $0.00/hr. The ledger activates when the linked intern signs in.");
 }

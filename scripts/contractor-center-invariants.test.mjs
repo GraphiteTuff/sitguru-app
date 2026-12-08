@@ -8,7 +8,7 @@ test("HR payments is the only contractor workflow and uses all contractor status
   const page = source("app/admin/hr/people/payments/page.tsx");
   assert.match(page, /listContractorPeriods/);
   assert.match(page, /AdminPaymentQueue/);
-  assert.match(page, /Submitted for review/);
+  assert.match(page, /Ready for Admin review/);
   assert.match(page, /Ready for payment/);
   assert.doesNotMatch(page, /Saved drafts|#drafts/);
 });

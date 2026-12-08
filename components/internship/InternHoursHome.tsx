@@ -53,6 +53,7 @@ export default function InternHoursHome({
   timerActive,
   weekNumber,
   overage,
+  unifiedSubmission = false,
 }: {
   dashboard: HoursDashboard;
   categories: { slug: string; name: string }[];
@@ -60,6 +61,7 @@ export default function InternHoursHome({
   timerActive: boolean;
   weekNumber: number;
   overage: string;
+  unifiedSubmission?: boolean;
 }) {
   const [logOpen, setLogOpen] = useState(false);
   const [logDate, setLogDate] = useState(dashboard.todayKey);
@@ -371,7 +373,7 @@ export default function InternHoursHome({
             <a href="#hours-progress" className="flex items-center gap-2 rounded-2xl bg-[#EFF6FF] px-3 py-3 text-sm font-bold text-[#1D4ED8]"><span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white"><BarChart3 size={16} /></span>View Progress</a>
             <button type="button" onClick={downloadReport} className="flex items-center gap-2 rounded-2xl bg-[#FFF7ED] px-3 py-3 text-left text-sm font-bold text-[#C2410C]"><span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white"><Download size={16} /></span>Export Hours Report</button>
           </div>
-          {!preview && dashboard.draftsThisWeek > 0 ? (
+          {!preview && !unifiedSubmission && dashboard.draftsThisWeek > 0 ? (
             <form action={submitInternWeek} className="mt-3 grid gap-2">
               <input type="hidden" name="weekNumber" value={weekNumber} />
               <textarea name="reflection" rows={2} placeholder="Weekly reflection" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />

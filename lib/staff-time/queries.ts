@@ -245,14 +245,15 @@ export type StaffPaymentQueueItem = {
   entries: StaffTimeEntry[];
   payment: StaffPaymentRecord | null;
   recoveredByAdmin: boolean;
+  isIntern: boolean;
 };
 
 const ATTENTION_STATUSES = [
-  "submitted", "approved", "ready_for_payment", "processing", "needs_correction",
+  "submitted", "manager_approved", "approved", "ready_for_payment", "processing", "needs_correction",
 ] as const;
 const CONTRACTOR_STATUSES = [
-  "submitted", "approved", "ready_for_payment", "processing",
-  "needs_correction", "paid",
+  "submitted", "manager_approved", "approved", "ready_for_payment", "processing",
+  "needs_correction", "paid", "finalized",
 ] as const;
 
 /**
@@ -266,7 +267,7 @@ async function queryPaymentPeriodQueue(
 ): Promise<StaffPaymentQueueItem[]> {
   // Query contractors FIRST: a global 200-period limit could silently hide
   // Ava's submitted period behind unrelated draft records.
-  const engagementQuery = supabaseAdmin.from("staff_engagements").select("*").eq("employment_classification", "contractor");
+  const engagementQuery = supabaseAdmin.from("staff_engagements").select("*").in("employment_classification", ["contractor","unpaid_intern"]);
   if (person) engagementQuery.eq("user_id",person);
   const { data: engagementRows, error: engagementError } = await engagementQuery;
   if (engagementError) {
@@ -281,6 +282,13 @@ async function queryPaymentPeriodQueue(
   );
   const ids = [...engagementById.keys()];
   if (!ids.length) return [];
+  const internUsers = new Set<string>();
+  const users = [...engagementById.values()].map(e=>e.userId);
+  for(let n=0;n<users.length;n+=100){
+    const {data,error}=await supabaseAdmin.from("internship_interns").select("user_id").in("user_id",users.slice(n,n+100));
+    if(error) throw new Error("Could not verify intern approval scope.");
+    for(const row of data||[]) internUsers.add(String(row.user_id));
+  }
 
   const periods: StaffPaymentPeriod[] = [];
   // The central desk has no historical-period cap. Stable pagination avoids the
@@ -298,7 +306,7 @@ async function queryPaymentPeriodQueue(
   if (!periods.length) return [];
 
   const reviewIds = periods
-    .filter((period) => ["submitted", "needs_correction"].includes(period.status))
+    .filter((period) => ["submitted", "manager_approved", "needs_correction"].includes(period.status))
     .map((period) => period.id);
   const entriesByPeriod = new Map<string, StaffTimeEntry[]>();
   if (reviewIds.length) {
@@ -350,6 +358,7 @@ async function queryPaymentPeriodQueue(
       entries: entriesByPeriod.get(period.id) || [],
       payment: paymentByPeriod.get(period.id) || null,
       recoveredByAdmin: recoveredPeriodIds.has(period.id),
+      isIntern: internUsers.has(engagement.userId),
     };
   });
 }

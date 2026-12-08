@@ -58,6 +58,7 @@ function refreshStaffPaths() {
   revalidatePath("/admin/growth/payments");
   revalidatePath("/manager", "layout");
   revalidatePath("/manager/my-time");
+  revalidatePath("/manager/intern-hours");
   revalidatePath("/manager/payments");
   revalidatePath("/admin/hr/people");
   revalidatePath("/admin/hr/people/payments");
@@ -411,7 +412,7 @@ export async function approvePaymentPeriod(formData: FormData) {
     .eq("id", periodId)
     .maybeSingle();
   if (!periodRow) bounce("/admin/hr/people/payments", "error", "Period not found.");
-  if (String(periodRow.status) !== "submitted") {
+  if (!["submitted","manager_approved"].includes(String(periodRow.status))) {
     bounce("/admin/hr/people/payments", "error", "Only submitted periods can be approved.");
   }
 
@@ -427,9 +428,10 @@ export async function approvePaymentPeriod(formData: FormData) {
 
   const totals = await recalculatePeriod(periodId);
   const submittedEntries = await listPeriodEntries(periodId);
-  if (!totals || totals.totalHours <= 0 || totals.amountCents <= 0 || submittedEntries.length === 0) {
+  const noPayment = engagement.employmentClassification === "unpaid_intern";
+  if (!totals || totals.totalHours <= 0 || (noPayment ? totals.amountCents !== 0 : totals.amountCents <= 0) || submittedEntries.length === 0) {
     bounce("/admin/hr/people/payments", "error",
-      "Approval requires submitted time entries and a valid positive calculated amount.");
+      "Approval requires submitted time entries and a valid configured amount.");
   }
   if (submittedEntries.some((entry) => entry.status !== "submitted")) {
     bounce("/admin/hr/people/payments", "error", "All hours must have been submitted before approval.");
@@ -453,10 +455,10 @@ export async function approvePaymentPeriod(formData: FormData) {
     actorLabel: actor.email,
     notify: true,
     notifyTitle: "Your hours were reviewed and approved by Admin",
-    notifyBody: `${formatHours(totals.totalHours)} hours · ${formatUsdFromCents(totals.amountCents)} are ready for payment.`,
+    notifyBody: noPayment ? `${formatHours(totals.totalHours)} hours finalized; no payment required.` : `${formatHours(totals.totalHours)} hours · ${formatUsdFromCents(totals.amountCents)} are ready for payment.`,
     notifyHref: (await isInternEngagement(engagement.userId)) ? `/intern/time#period-${periodId}` : `/manager/payments#period-${periodId}`,
   });
-  await publishStaffTimeEvent({
+  if (!noPayment) await publishStaffTimeEvent({
     engagement,
     eventType: SITGURU_DOMAIN_EVENTS.PAYMENT_READY,
     resourceType: "staff_payment_periods",
@@ -468,7 +470,7 @@ export async function approvePaymentPeriod(formData: FormData) {
   });
 
   refreshStaffPaths();
-  bounce("/admin/hr/people/payments", "ok", "Approved · Ready for Payment.");
+  bounce("/admin/hr/people/payments", "ok", noPayment ? "Finalized · No Payment Required." : "Approved · Ready for Payment.");
 }
 
 export async function returnPaymentPeriod(formData: FormData) {
@@ -486,7 +488,7 @@ export async function returnPaymentPeriod(formData: FormData) {
     .select("*")
     .eq("id", periodId)
     .maybeSingle();
-  if (!periodRow || String(periodRow.status) !== "submitted") {
+  if (!periodRow || !["submitted","manager_approved"].includes(String(periodRow.status))) {
     bounce("/admin/hr/people/payments", "error", "Only submitted periods can be returned.");
   }
   const engagement = await findEngagementById(String(periodRow.engagement_id));

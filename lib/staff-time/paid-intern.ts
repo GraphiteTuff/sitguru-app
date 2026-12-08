@@ -21,7 +21,7 @@ async function readPages<T>(fetchPage:(from:number,to:number)=>PromiseLike<{data
 const completedStatuses = new Set(["draft", "returned", "submitted", "manager_recommended", "founder_approved", "locked"]);
 
 export async function loadPaidInternPayroll(userId: string, internId: string) {
-  // Call only after checking self-ownership or privileged HR authorization.
+  // Call only after checking self-ownership, assigned manager scope or privileged HR authorization.
   const { data: row, error } = await supabaseAdmin.from("staff_engagements")
     .select("*").eq("user_id", userId).eq("status", "active").maybeSingle();
   if (error) throw new Error("Could not load paid engagement");
@@ -79,12 +79,12 @@ export async function loadPaidInternPayroll(userId: string, internId: string) {
     if (!snapshot || Number(snapshot.hours) !== Number(item.duration_hours) || String(snapshot.worked_on) !== workedOn) group.uncopied += 1;
     if ((engagement.startOn && workedOn < engagement.startOn) || (engagement.endOn && workedOn > engagement.endOn)) group.outsideDates = true;
     const rate = rateForWorkDate(rates, workedOn);
-    if (!rate || rate.hourlyRateCents <= 0) { group.missingRate = true; continue; }
+    if (!rate || (engagement.employmentClassification === "unpaid_intern" ? rate.hourlyRateCents !== 0 : rate.hourlyRateCents <= 0)) { group.missingRate = true; continue; }
     const rateGroup = group.rateGroups.get(rate.id) || { hours: 0, cents: rate.hourlyRateCents };
     rateGroup.hours += hours;
     group.rateGroups.set(rate.id, rateGroup);
   }
-  const eligible = engagement.employmentClassification === "contractor" && engagement.currency === "USD" && ["weekly", "biweekly"].includes(engagement.paymentCadence);
+  const eligible = ["contractor","unpaid_intern"].includes(engagement.employmentClassification) && engagement.currency === "USD" && ["weekly", "biweekly"].includes(engagement.paymentCadence);
   const periodsView = [...groups.values()].sort((a,b) => b.start.localeCompare(a.start)).map((group) => {
       const period = byStart.get(group.start);
       const status = period?.status || "draft";
