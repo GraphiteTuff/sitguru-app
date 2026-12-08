@@ -6,6 +6,7 @@ import InternHeroBanner from "@/components/internship/InternHeroBanner";
 import { InternName } from "@/components/portal/PersonFace";
 import InternHoursHome from "@/components/internship/InternHoursHome";
 import { createClient } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAdminIdentity } from "@/lib/admin/access";
 import { isGrowthOnlyRole } from "@/lib/admin/growth-paths";
 import { requirementIsPending } from "@/lib/internship/hours";
@@ -101,6 +102,16 @@ export default async function InternTimePage({
     }),
     today,
   });
+  // Only the authenticated intern can activate an explicitly HR-configured zero-rate engagement.
+  // This RPC never overwrites an existing paid engagement.
+  if (!preview && intern.userId === user.id) {
+    const {data:config,error:configError}=await supabaseAdmin.from("internship_interns").select("unpaid_timekeeping").eq("id",intern.id).eq("user_id",user.id).single();
+    if(configError) throw new Error("Intern compensation configuration unavailable.");
+    if(config?.unpaid_timekeeping){
+      const {data:created,error:setupError}=await supabaseAdmin.rpc("ensure_unpaid_intern_engagement",{p_actor_id:user.id,p_intern_id:intern.id});
+      if(setupError||created!==true) console.warn("[intern-hours] explicit zero-rate setup requires HR review");
+    }
+  }
   const payroll = !preview && intern.userId === user.id ? await loadPaidInternPayroll(user.id, intern.id) : null;
   const timer = running.find((entry) => entry.timerActive) || record?.entries.find((entry) => entry.timerActive);
 
@@ -123,6 +134,7 @@ export default async function InternTimePage({
         categories={categories}
         preview={preview}
         timerActive={Boolean(timer)}
+        unifiedSubmission={Boolean(payroll)}
         weekNumber={week}
         overage={record?.overage.exceeds ? record.overage.message : ""}
       />
