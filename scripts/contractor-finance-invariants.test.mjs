@@ -15,7 +15,9 @@ test("Admin Finance separates read-only drafts from the payable ledger", () => {
   assert.doesNotMatch(tracking, /\.insert\(|\.update\(|\.rpc\(/);
   const financeStatuses = query.slice(query.indexOf("const CONTRACTOR_STATUSES"), query.indexOf("async function queryPaymentPeriodQueue"));
   assert.doesNotMatch(financeStatuses, /"draft"/);
-  assert.match(query, /\.eq\("employment_classification", "contractor"\)/);
+  assert.ok(query.includes('.in("employment_classification", ["contractor","unpaid_intern"])'));
+  assert.match(query, /manager_approved/);
+  assert.match(query, /finalized/);
 });
 
 test("Contractor finance transitions are all server-authorized atomic RPC calls", () => {
@@ -64,5 +66,5 @@ test("payment desk uses stored member avatars without altering the payment ledge
   assert.match(lookup, /\.in\("user_id",batch\)/);
   assert.doesNotMatch(lookup, /\.insert\(|\.update\(|\.upsert\(|\.rpc\(/);
   assert.match(tracking, /src=\{avatars\[e.userId\]\}/);
-  assert.equal(queue.split('src={avatars[item.engagement.userId]}').length-1,4);
+  assert.equal(queue.split('src={avatars[item.engagement.userId]}').length-1,5);
 });
