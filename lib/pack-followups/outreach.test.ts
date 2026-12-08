@@ -29,3 +29,8 @@ test("activity parsing distinguishes contact outcomes from ordinary notes",()=>{
  assert.equal(outreachSummary("Task reassigned"),null);
  assert.equal(outreachSummary("Outreach | email | opened | Draft only"),null);
 });
+
+test("outreach greets members with capitalized names",()=>{
+ assert.match(outreachDraft({name:"jayden Fulton turner",memberType:"guru"}).body,/^Hi Jayden,/);
+ assert.match(outreachDraft({name:"elenitsa vayos",memberType:"pet_parent"}).body,/^Hi Elenitsa,/);
+});

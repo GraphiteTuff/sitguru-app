@@ -1,3 +1,4 @@
+import { formatDisplayName } from "@/lib/gurus/display-name";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -1681,8 +1682,8 @@ function getAmbassadorName(ambassador: AmbassadorSummaryRow) {
   const fullName = asString(ambassador.full_name);
   const email = asString(ambassador.email);
 
-  if (displayName && !/^sitguru(\s|$)/i.test(displayName)) return displayName;
-  if (fullName && !/^sitguru(\s|$)/i.test(fullName)) return fullName;
+  if (displayName && !/^sitguru(\s|$)/i.test(displayName)) return formatDisplayName(displayName);
+  if (fullName && !/^sitguru(\s|$)/i.test(fullName)) return formatDisplayName(fullName);
   if (email.includes("@")) {
     const local = email
       .split("@")[0]

@@ -1,3 +1,4 @@
+import { formatDisplayName } from "@/lib/gurus/display-name";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -408,7 +409,7 @@ function getGuruName(guru: GuruRow, profile?: ProfileRow | null) {
     asTrimmedString(profile?.name) ||
     combinedName;
 
-  if (directName) return directName;
+  if (directName) return formatDisplayName(directName);
 
   return (
     getCleanEmailNameFallback(asTrimmedString(guru.email)) ||

@@ -1,3 +1,4 @@
+import { formatDisplayName } from "../gurus/display-name";
 /**
  * Canonical display helpers for SitGuru identity and role labels.
  *
@@ -70,7 +71,10 @@ export function displayNameFallback(
   displayName: string | null | undefined,
   fallback = 'SitGuru User',
 ): string {
-  return displayName?.trim() || fallback;
+  const name = displayName?.trim();
+  if (!name) return fallback;
+  // Do not alter contact identifiers or URLs used as a last-resort display label.
+  return /[@:/]/.test(name) ? name : formatDisplayName(name, fallback);
 }
 
 export function emailFallback(

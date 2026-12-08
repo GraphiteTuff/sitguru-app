@@ -1,3 +1,4 @@
+import { formatDisplayName } from "@/lib/gurus/display-name";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const IMPORT_DAYS=30;
@@ -31,7 +32,7 @@ function normalizeRows(rows:Candidate[]){
 async function readCandidates(cutoff:string){
   const db=createSupabaseAdminClient();
   const [gurus,profiles,partners,roles]=await Promise.all([
-    db.from("gurus").select("id,user_id,created_at,full_name,display_name,name,email,admin_status,application_status").gte("created_at",cutoff).order("created_at",{ascending:false}).limit(600),
+    db.from("gurus").select("id,user_id,created_at,full_name,display_name,name,email,admin_status,application_status,is_archived,is_demo,is_test_account").gte("created_at",cutoff).order("created_at",{ascending:false}).limit(600),
     db.from("profiles").select("id,user_id,created_at,full_name,first_name,last_name,email,account_type").gte("created_at",cutoff).order("created_at",{ascending:false}).limit(600),
     db.from("partners").select("id,owner_user_id,created_at,business_name,contact_name,email,status").gte("created_at",cutoff).order("created_at",{ascending:false}).limit(600),
     db.from("user_roles").select("user_id,role").in("role",["customer","pet_parent"]).limit(5000)
@@ -45,8 +46,8 @@ async function readCandidates(cutoff:string){
     if(!name||!row.id)continue;
     const bookable=["bookable","approved"].includes(clean(row.application_status).toLowerCase());
     const suspended=["suspended","rejected","blocked"].includes(clean(row.application_status).toLowerCase());
-    if(suspended)continue;
-    candidates.push({source:"gurus",sourceId:row.id,userId:row.user_id||null,category:"guru",name,email:clean(row.email)||null,registeredAt:row.created_at,priority:bookable?3:1});
+    if(suspended||row.is_archived||row.is_demo||row.is_test_account||clean(row.application_status).toLowerCase()==="archived")continue;
+    candidates.push({source:"gurus",sourceId:row.id,userId:row.user_id||null,category:"guru",name:formatDisplayName(name),email:clean(row.email)||null,registeredAt:row.created_at,priority:bookable?3:1});
   }
   for(const row of profiles.data||[]){
     const type=clean(row.account_type).toLowerCase();
@@ -54,7 +55,7 @@ async function readCandidates(cutoff:string){
     if(type!=="customer"&&type!=="pet_parent"&&!(row.user_id&&parentIds.has(row.user_id)))continue;
     const name=clean(row.full_name)||[clean(row.first_name),clean(row.last_name)].filter(Boolean).join(" ");
     if(!name||!row.id)continue;
-    candidates.push({source:"profiles",sourceId:row.id,userId:row.user_id||null,category:"pet_parent",name,email:clean(row.email)||null,registeredAt:row.created_at,priority:2});
+    candidates.push({source:"profiles",sourceId:row.id,userId:row.user_id||null,category:"pet_parent",name:formatDisplayName(name),email:clean(row.email)||null,registeredAt:row.created_at,priority:2});
   }
   for(const row of partners.data||[]){
     if(["rejected","archived","inactive"].includes(clean(row.status).toLowerCase()))continue;

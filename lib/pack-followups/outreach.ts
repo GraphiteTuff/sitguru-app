@@ -1,6 +1,7 @@
+import { formatDisplayName } from "../gurus/display-name";
 export type OutreachDraftInput={name:string;memberType:string;taskType?:string|null;hasContact?:boolean};
 export function outreachDraft(input:OutreachDraftInput){
- const greeting=input.name.trim().split(/\s+/)[0]||"there";
+ const greeting=(input.memberType==="partner"||input.memberType==="creator"?input.name.trim():formatDisplayName(input.name,"")).split(/\s+/)[0]||"there";
  const type=input.memberType;
  const subject=input.hasContact?"Checking in from SitGuru":type==="guru"?"Welcome to the SitGuru Pack!":type==="partner"?"Welcome to the SitGuru community!":"Welcome to SitGuru!";
  const intro=input.hasContact?"I wanted to check in and see how things are going since our last outreach.":type==="guru"?"Welcome to the SitGuru Pack! We're excited to have you as part of our local pet care community.":type==="partner"?"We're excited to have you as part of our SitGuru partner community.":"We're excited to welcome you to SitGuru!";
