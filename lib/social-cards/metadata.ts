@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import {guruFirstName} from "@/lib/guru-match/public-intro";
 export const SOCIAL_SITE = "https://www.sitguru.com";
-export const SOCIAL_CARD_VERSION = "friendly-20261203-v3-qr";
+export const SOCIAL_CARD_VERSION = "friendly-20261207-v4-profile";
 export type SocialCardKind = "guru" | "partner" | "spotlight" | "partner-referral" | "guru-match";
 export type SocialCardFormat = "landscape" | "portrait";
 export type PublicSocialCard = {
   kind: SocialCardKind; slug: string; name: string; eyebrow: string; location: string;
   detail: string; title: string; description: string; callToAction: string; footer: string;
-  pageUrl: string; qrUrl: string; photos: string[]; spotlightImagePath?: string; services?: string[]; experienceYears?: number | null; isDemo?: boolean; community?: boolean;
+  pageUrl: string; qrUrl: string; photos: string[]; spotlightImagePath?: string; services?: string[]; experienceYears?: number | null; isDemo?: boolean; community?: boolean; profileOnly?: boolean;
 };
 /** Use the public-facing first name, never an internal or legal-name lookup. */
 export function guruMeetCta(name:string){
