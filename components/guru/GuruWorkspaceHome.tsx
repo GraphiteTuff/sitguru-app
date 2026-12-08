@@ -289,7 +289,7 @@ export default function GuruWorkspaceHome({
               {requests.slice(0, 3).map((visit) => (
                 <li key={visit.id} className="rounded-2xl border border-emerald-100 bg-[#F9FEFB] p-3.5">
                   <div className="flex items-center gap-3">
-                    <Portrait src={visit.petPhotoUrl} name={visit.petName} />
+                    <GuruDashboardPortrait urls={visit.petPhotoUrl ? [visit.petPhotoUrl] : []} name={visit.petName} />
                     <div className="min-w-0 flex-1">
                       <h3 className="text-lg font-black leading-tight text-slate-950">{visit.petName}</h3>
                       <p className="mt-1 text-sm font-semibold text-slate-700">{visit.service}</p>
@@ -318,7 +318,7 @@ export default function GuruWorkspaceHome({
               {upcoming.slice(0, 3).map((visit) => (
                 <li key={visit.id} className="rounded-2xl border border-emerald-100 bg-[#F9FEFB] p-3.5">
                   <div className="flex items-center gap-3">
-                    <Portrait src={visit.petPhotoUrl} name={visit.petName} />
+                    <GuruDashboardPortrait urls={visit.petPhotoUrl ? [visit.petPhotoUrl] : []} name={visit.petName} />
                     <div className="min-w-0 flex-1">
                       <h3 className="text-lg font-black text-slate-950">{visit.petName}</h3>
                       <p className="mt-1 text-sm font-semibold text-slate-700">{visit.service}</p>
