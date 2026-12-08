@@ -1,6 +1,7 @@
 "use client";
 
 import {createContext,useContext,useEffect,useRef,useState,type CSSProperties,type ReactNode} from "react";
+import YouTubeSoundPlayer from "./YouTubeSoundPlayer";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {ChevronDown,ChevronUp,Headphones,LoaderCircle,Pause,Play,RotateCcw,RotateCw,Share2,X} from "lucide-react";
@@ -118,9 +119,10 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
     onEnded={()=>{setPlaying(false);setBuffering(false);if(current.current)savePosition(current.current.id,0);}}
     onError={()=>{if(current.current?.audioUrl){setBuffering(false);setPlaying(false);setError("This audio could not be loaded. Try again or open episode details.");}}}/>
   {visible&&episode&&<>
+   {expanded&&youtubeId&&<style>{`[data-floating-action-stack]{display:none}`}</style>}
    <style>{`@keyframes sg-podcast-title-scroll{0%,20%{transform:translateX(0)}80%,100%{transform:translateX(var(--sg-title-shift,0px))}} .sg-podcast-marquee{animation:sg-podcast-title-scroll 7s ease-in-out infinite alternate;} @media(prefers-reduced-motion:reduce){.sg-podcast-marquee{animation:none;}}`}</style>
    <div aria-hidden="true" style={{height:height||64}}/>
-   <aside ref={bar} aria-label="SitGuru podcast player" className={"fixed left-0 right-0 z-[60] border-t border-[#DDD6FE] bg-[#FAF8FF] shadow-[0_-4px_20px_rgba(76,29,149,.12)] "+(dock?"bottom-[calc(6rem+env(safe-area-inset-bottom,0px)+var(--sg-chrome-bottom,0px))] md:bottom-0":"bottom-[var(--sg-chrome-bottom,0px)] md:bottom-0")} style={{paddingBottom:dock?undefined:"env(safe-area-inset-bottom,0px)"}}>
+   <aside data-video-expanded={Boolean(expanded&&youtubeId)} ref={bar} aria-label="SitGuru podcast player" className={"fixed left-0 right-0 z-[60] border-t border-[#DDD6FE] bg-[#FAF8FF] shadow-[0_-4px_20px_rgba(76,29,149,.12)] "+(dock?"bottom-[calc(6rem+env(safe-area-inset-bottom,0px)+var(--sg-chrome-bottom,0px))] md:bottom-0":"bottom-[var(--sg-chrome-bottom,0px)] md:bottom-0")} style={{paddingBottom:dock?undefined:"env(safe-area-inset-bottom,0px)"}}>
     {native&&<div className="relative h-3"><div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-violet-200"><div className="h-full bg-[#7C3AED]" style={{width:progress+"%"}}/></div><input aria-label="Seek through episode" aria-valuetext={clock(position)+" of "+clock(duration)} type="range" min={0} max={duration||1} step={0.1} value={Math.min(position,duration||1)} disabled={!canSeek} onChange={e=>seek(Number(e.target.value))} className="absolute inset-x-0 top-0 h-3 w-full cursor-pointer opacity-0 focus-visible:opacity-100"/></div>}
     <div className="mx-auto flex min-h-[52px] max-w-7xl items-center gap-2 px-3 pb-1 sm:gap-3 sm:px-6">
      <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-violet-100 text-violet-800">
@@ -145,7 +147,8 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
        <span>If playback pauses, tap Play in the video.</span>
        <a className="font-bold text-violet-800 underline" href={`https://www.youtube.com/watch?v=${youtubeId}`} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
      </div>}
-     {!native&&providerSrc&&<iframe key={episode.id} title={episode.title+" provider playback controls"} src={providerSrc} className={"block w-full rounded-xl border-0 "+(spotify?"h-[152px]":youtubeId?"aspect-video max-h-[240px]":"h-[180px]")} allow={youtubeId?"autoplay; encrypted-media; fullscreen; picture-in-picture":"encrypted-media; fullscreen; picture-in-picture"} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>}
+     {!native&&youtubeId&&<YouTubeSoundPlayer key={episode.id} id={youtubeId} title={episode.title} autoPlay/>}
+     {!native&&!youtubeId&&providerSrc&&<iframe key={episode.id} title={episode.title+" provider playback controls"} src={providerSrc} className={"block w-full rounded-xl border-0 "+(spotify?"h-[152px]":youtubeId?"aspect-video max-h-[240px]":"h-[180px]")} allow={youtubeId?"autoplay; encrypted-media; fullscreen; picture-in-picture":"encrypted-media; fullscreen; picture-in-picture"} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>}
      {native&&<div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#0F2744]"><label>Speed <select value={speed} onChange={e=>{const v=Number(e.target.value);if(audio.current)audio.current.playbackRate=v;setSpeed(v);}} className="rounded-lg border border-violet-200 bg-white p-2">{[.75,1,1.25,1.5,1.75,2].map(v=><option key={v} value={v}>{v}×</option>)}</select></label><label className="flex items-center gap-2">Volume <input aria-label="Volume" type="range" min={0} max={1} step={.05} value={volume} onChange={e=>{const v=Number(e.target.value);if(audio.current)audio.current.volume=v;setVolume(v);}} className="w-24 accent-violet-700"/></label></div>}
      <h2 className="mt-2 text-sm font-extrabold !text-[#0F2744]">{episode.title}</h2>
      {episode.summary&&<p className="mt-1 text-xs leading-5 text-slate-700">{episode.summary}</p>}

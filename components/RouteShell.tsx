@@ -175,7 +175,8 @@ export default function RouteShell({ children }: { children: ReactNode }) {
     shouldShowCustomerBottomNav &&
     !(pathname === "/customer" || pathname?.startsWith("/customer/"));
 
-  const floatingControls = shouldShowRogueChat ? (
+  const videoDetail = /^\/reads\/(podcasts|videos)\/[^/]+\/?$/.test(pathname);
+  const floatingControls = videoDetail ? null : shouldShowRogueChat ? (
     <FloatingActionStack aboveBottomNav={shouldShowCustomerBottomNav}>
       <HomepageChatBubble />
     </FloatingActionStack>

@@ -1,9 +1,9 @@
 "use client";
 
+import YouTubeSoundPlayer from "./YouTubeSoundPlayer";
 import { useState } from "react";
 import { Play } from "lucide-react";
 import {
-  youtubeEmbedUrl,
   youtubeThumbnailUrl,
   withYoutubeUtm,
   youtubeWatchUrl,
@@ -20,7 +20,6 @@ export default function YoutubeEmbed({
   contentId?: string;
 }) {
   const [playing, setPlaying] = useState(false);
-  const embed = youtubeEmbedUrl(videoId);
   const watch = withYoutubeUtm(youtubeWatchUrl(videoId), {
     content: contentId || videoId,
   });
@@ -42,15 +41,9 @@ export default function YoutubeEmbed({
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-video overflow-hidden rounded-[1.5rem] border border-emerald-100 bg-slate-950 shadow-lg">
+      <div data-sitguru-video className="relative min-h-0 aspect-video overflow-visible rounded-[1.5rem] border border-emerald-100 bg-slate-950 shadow-lg">
         {playing ? (
-          <iframe
-            title={title}
-            src={`${embed}&autoplay=1`}
-            className="absolute inset-0 h-full w-full"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-          />
+          <YouTubeSoundPlayer id={videoId} title={title} autoPlay/>
         ) : (
           <button
             type="button"
