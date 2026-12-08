@@ -67,6 +67,7 @@ export const MANAGER_PORTAL_SIDEBAR = [
   { href: MANAGER_ROUTES.conversions, label: "Growth & Conversions", match: "prefix" as const, group: "My Growth Work" },
   { href: MANAGER_ROUTES.team, label: "My Team", match: "prefix" as const, group: "Team Management" },
   { href: "/intern/manage", label: "Intern Team", match: "prefix" as const, group: "Team Management" },
+  { href: "/manager/intern-hours", label: "Intern Hours & Approvals", match: "prefix" as const, group: "Team Management" },
   { href: MANAGER_ROUTES.assignments, label: "Assignments", match: "prefix" as const, group: "Team Management" },
   { href: MANAGER_ROUTES.checkIns, label: "Check-Ins", match: "prefix" as const, group: "Team Management" },
   { href: MANAGER_ROUTES.milestones, label: "Milestones", match: "prefix" as const, group: "Team Management" },
