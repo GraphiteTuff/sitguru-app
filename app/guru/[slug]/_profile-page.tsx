@@ -1,3 +1,4 @@
+import { resolveGuruDisplayName } from "@/lib/gurus/display-name";
 import {guruQrScanUrl,isGuruQrOwnerId} from "@/lib/referrals/guru-qr-contract";
 import { guruExperienceCopy } from "@/lib/customer/guru-experience-copy";
 import ReadableProfileText from "@/components/customer/ReadableProfileText";
@@ -601,12 +602,10 @@ function getGuruName(
   const lastName = String(profile?.last_name || "").trim();
   const combinedName = `${firstName} ${lastName}`.trim();
 
-  return (
-    profile?.full_name ||
-    profile?.display_name ||
-    profile?.name ||
-    combinedName ||
-    getDisplayNameFromEmail(profile?.email || fallbackEmail)
+  return resolveGuruDisplayName(
+    { ...profile, first_name: firstName, last_name: lastName },
+    combinedName || getDisplayNameFromEmail(profile?.email || fallbackEmail),
+    true,
   );
 }
 
