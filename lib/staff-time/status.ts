@@ -1,6 +1,8 @@
 export const PAYMENT_PERIOD_STATUSES = [
   "draft",
   "submitted",
+  "manager_approved",
+  "finalized",
   "approved",
   "ready_for_payment",
   "processing",
@@ -19,6 +21,10 @@ export function paymentStatusLabel(status: string): string {
       return "Draft";
     case "submitted":
       return "Submitted";
+    case "manager_approved":
+      return "Manager Approved · Awaiting Admin";
+    case "finalized":
+      return "Finalized · No Payment Required";
     case "approved":
       return "Reviewed by Admin";
     case "ready_for_payment":
@@ -41,12 +47,14 @@ export function paymentStatusTone(
     case "submitted":
     case "needs_correction":
       return "amber";
+    case "manager_approved":
     case "approved":
     case "ready_for_payment":
       return "sky";
     case "processing":
       return "sky";
     case "paid":
+    case "finalized":
       return "emerald";
     default:
       return "neutral";
@@ -56,7 +64,7 @@ export function paymentStatusTone(
 /** Entries editable by the team member. */
 export function canEditTimeEntry(status: string, periodStatus: string): boolean {
   if (status === "locked") return false;
-  if (["approved", "ready_for_payment", "processing", "paid"].includes(periodStatus)) {
+  if (["submitted", "manager_approved", "approved", "ready_for_payment", "processing", "paid", "finalized"].includes(periodStatus)) {
     return false;
   }
   return status === "draft" || periodStatus === "needs_correction" || periodStatus === "draft";
