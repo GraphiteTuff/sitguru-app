@@ -93,3 +93,25 @@ export async function confirmPaidInternContractor(formData: FormData) {
   revalidatePath("/intern/time");
   bounce(back,"ok","Contractor classification recorded. The intern may now submit eligible hours for payment review.");
 }
+
+/** Founder/HR must explicitly configure zero-rate timekeeping; never infer from a missing rate. */
+export async function configureUnpaidInternTimekeeping(formData:FormData) {
+  const actor=await getAdminIdentity();
+  if(!actor?.canAccessAdmin||(!actor.isSuperUser&&!["founder","owner","hr_admin"].includes(actor.role))) redirect("/admin");
+  const back="/admin/hr/onboarding";
+  const internId=String(formData.get("internId")||"");
+  if(!/^[0-9a-f-]{36}$/i.test(internId)||formData.get("confirmUnpaid")!=="yes") bounce(back,"error","Confirm the selected unpaid internship.");
+  const {data:intern,error}=await supabaseAdmin.from("internship_interns").select("id,user_id,status,approval_status,notes,updated_at").eq("id",internId).maybeSingle();
+  if(error||!intern||intern.approval_status!=="approved"||!["active","accepted","approved","awaiting_onboarding"].includes(intern.status)) bounce(back,"error","Choose an approved intern.");
+  if(intern.user_id){
+    const {data:existing,error:engagementError}=await supabaseAdmin.from("staff_engagements").select("id,employment_classification").eq("user_id",intern.user_id).maybeSingle();
+    if(engagementError||(existing&&existing.employment_classification!=="unpaid_intern")) bounce(back,"error","Existing compensation must be reviewed separately; it was not changed.");
+  }
+  const now=new Date().toISOString();
+  const {data:saved,error:saveError}=await supabaseAdmin.from("internship_interns").update({unpaid_timekeeping:true,updated_at:now,notes:[intern.notes,"Zero-rate timekeeping explicitly confirmed by "+actor.id+" on "+now].filter(Boolean).join("\n")}).eq("id",intern.id).eq("updated_at",intern.updated_at).select("id").maybeSingle();
+  if(saveError||!saved) bounce(back,"error","Configuration could not be saved. Refresh and retry.");
+  revalidatePath(back);
+  revalidatePath("/manager/intern-hours");
+  revalidatePath("/intern/time");
+  bounce(back,"ok","Unpaid timekeeping configured at $0.00/hr. The ledger activates when the linked intern signs in.");
+}
