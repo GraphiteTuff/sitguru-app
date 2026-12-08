@@ -64,14 +64,14 @@ export default function MyTimePanel({
 
       <GrowthCard>
         <h2 className="text-lg font-black text-slate-950">Previous Hours & Review Status</h2>
-        <p className="mt-1 text-sm font-semibold text-slate-600">Drafts, submissions, approvals and paid periods stay visible across weeks. Admin HQ sees the same submitted ledger records.</p>
+        <p className="mt-1 text-sm font-semibold text-slate-600">Drafts, submissions, approvals and paid periods stay visible across weeks. Your reviewer sees the same submitted ledger records.</p>
         {priorPeriods.length ? <div className="mt-3 space-y-2">
           {priorPeriods.map((period) => (
             <div id={`period-${period.id}`} key={period.id} className="flex flex-wrap scroll-mt-28 items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
               <div>
                 <p className="text-sm font-black text-slate-900">{formatPeriodLabel({start:period.periodStart,end:period.periodEnd})}</p>
                 <p className="text-xs font-semibold text-slate-600">{formatHours(period.totalHours)} hrs · {formatUsdFromCents(period.amountCents)}</p>
-                {period.status === "submitted" ? <p className="text-xs font-bold text-amber-800">Submitted · Awaiting Admin approval</p> : null}
+                {period.status === "submitted" ? <p className="text-xs font-bold text-amber-800">Submitted · Awaiting review</p> : null}
                 {period.submittedAt ? <p className="text-xs text-slate-500">Submitted {new Date(period.submittedAt).toLocaleDateString("en-US")}</p> : null}
                 {period.approvedAt ? <p className="text-xs font-semibold text-blue-700">Reviewed and approved by Admin {new Date(period.approvedAt).toLocaleDateString("en-US")}</p> : null}
                 {period.paidAt ? <p className="text-xs font-semibold text-emerald-800">Paid · Updated {new Date(period.paidAt).toLocaleDateString("en-US")}</p> : null}
