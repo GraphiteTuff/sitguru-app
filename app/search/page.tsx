@@ -1,5 +1,7 @@
 "use client";
 
+import { resolveGuruDisplayName } from "@/lib/gurus/display-name";
+
 import Link from "next/link";
 import {
   Suspense,
@@ -453,7 +455,7 @@ function getGuruRateDisplay(
 }
 
 function getGuruName(guru: GuruRow) {
-  return guru.display_name || guru.full_name || guru.name || "Guru";
+  return resolveGuruDisplayName(guru);
 }
 
 function parseGuruServiceArea(value?: string | null) {
