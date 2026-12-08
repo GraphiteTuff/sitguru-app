@@ -74,3 +74,13 @@ test("explicit approved metadata maps to recruitment slots without guessing",()=
  assert.equal(resolvePodcastRecruitmentTopic([],["vet-pet-health"]),"vet-pet-health");
  assert.equal(resolvePodcastRecruitmentTopic(["cats"],["unknown"]),null);
 });
+
+test("homepage play uses an available creator pick or the latest playable release",()=>{
+ const latest:HomepageEpisode={id:"new",title:"Latest",show:"WAVE",image:null,duration:null,player:"https://www.youtube.com/embed/12345678901",href:"/new",sponsored:false,featured:false,newEpisode:false,coachT:true,creatorSlug:"coach-t",releasedAt:"2026-12-06"};
+ const older={...latest,id:"old",featured:true,releasedAt:"2026-12-01"};
+ const unavailable={...latest,id:"missing",player:null,releasedAt:"2026-12-07"};
+ const catalog=[older,unavailable,latest];
+ assert.equal(selectHomepageShows(catalog)[0].id,"new");
+ assert.equal(selectHomepageShows(catalog,16,new Map([["coach-t","old"]]))[0].id,"old");
+ assert.equal(selectHomepageShows(catalog,16,new Map([["coach-t","missing"]]))[0].id,"new");
+});

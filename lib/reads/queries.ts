@@ -71,6 +71,24 @@ function tableMissing(error: { message?: string; code?: string } | null) {
   );
 }
 
+/** Public episode candidates for the homepage and the creator's episode picker. */
+export async function homepagePodcastCatalog(creatorSlug?: string) {
+  const client = await publicClient();
+  const items: ReadsContentDetail[] = [];
+  const pageSize = 250;
+  for (let offset = 0; ; offset += pageSize) {
+    let query = client.from("reads_content").select("*, reads_podcasts!inner(*)")
+      .eq("content_type", "podcast").eq("status", "published").eq("visibility", "public")
+      .or(`published_at.is.null,published_at.lte.${new Date().toISOString()}`);
+    if (creatorSlug) query = query.contains("tags", ["creator-network:" + creatorSlug]);
+    const {data, error} = await query.order("id").range(offset, offset + pageSize - 1);
+    if (error) throw new Error("Podcast catalog unavailable");
+    const batch = (data as ContentRow[]).map(mapDetail);
+    items.push(...(creatorSlug ? batch : await hydrateTopics(batch)));
+    if (data.length < pageSize) return items;
+  }
+}
+
 export async function fetchReadsTopics(): Promise<ReadsTopic[]> {
   try {
     const supabase = await publicClient();

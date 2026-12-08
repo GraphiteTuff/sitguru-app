@@ -5,6 +5,9 @@ import {supabaseAdmin as db} from "@/lib/supabase/admin";
 import {getReadsIdentity} from "@/lib/reads/access";
 import {creatorAccess,parseCreatorItem,verifiedUser,publicCreator} from "@/lib/creators/server";
 import {validCreatorSlug,publicHttps,episodeMedia} from "@/lib/creators/model";
+import {homepagePodcastCatalog} from "@/lib/reads/queries";
+import {canPlayEpisode,toHomepageEpisodes} from "@/lib/reads/homepage-podcast";
+import {getPodcastRecruitmentTopic} from "@/lib/reads/podcast-recruitment-topics";
 const studio="/reads/creators/studio",staff="/reads/creators/staff";
 function staffReturn(form:FormData,role?:string){
  const p=form.get("staff_portal");
@@ -71,4 +74,39 @@ export async function toggleCreatorFollow(form:FormData){
  if(form.get("action")==="unfollow"){await db.from("creator_network_follows").delete().eq("creator_slug",slug).eq("user_id",user.id);}
  else{await db.from("creator_network_follows").upsert({creator_slug:slug,user_id:user.id},{onConflict:"creator_slug,user_id",ignoreDuplicates:true});}
  revalidatePath(path);redirect(path);
+}
+
+export async function saveHomepageEpisode(form:FormData) {
+ const access = await creatorAccess();
+ if (!access || access.profile.owner_user_id !== access.user.id) redirect(studio+"?result=restricted");
+ const id = String(form.get("episode") ?? "");
+ if (id) {
+   const owned = toHomepageEpisodes(await homepagePodcastCatalog(access.profile.slug));
+   if (!owned.some(e=>e.id===id && canPlayEpisode(e))) redirect(studio+"?result=invalid");
+ }
+ const {data,error} = await db.from("creator_network_profiles").update({homepage_episode_id:id || null})
+   .eq("slug",access.profile.slug).eq("owner_user_id",access.user.id).eq("active",true).select("slug").maybeSingle();
+ if (error || !data) redirect(studio+"?result=unavailable");
+ revalidatePath(studio);
+ revalidatePath("/api/reads/homepage-listens");
+ redirect(studio+"?result=homepage");
+}
+
+export async function managePodcastCategory(form:FormData){
+ const actor=await getReadsIdentity();
+ const target=staffReturn(form,actor?.staffRole);
+ if(!actor?.canManagePartnerships)redirect(target+"?result=restricted");
+ const topic=getPodcastRecruitmentTopic(form.get("category"));
+ const slug=String(form.get("creator")||""), operation=form.get("operation");
+ if(!topic||!validCreatorSlug(slug)||!await publicCreator(slug))redirect(target+"?result=invalid");
+ const member={category:topic.slug,creator_slug:slug};
+ let error;
+ if(operation==="add")({error}=await db.from("podcast_category_creators").upsert(member,{onConflict:"category,creator_slug"}));
+ else if(operation==="feature")({error}=await db.from("podcast_category_features").upsert(member,{onConflict:"category"}));
+ else if(operation==="remove")({error}=await db.from("podcast_category_creators").delete().match(member));
+ else if(operation==="unfeature")({error}=await db.from("podcast_category_features").delete().match(member));
+ else redirect(target+"?result=invalid");
+ if(error)redirect(target+"?result=unavailable");
+ revalidatePath("/api/reads/homepage-listens");
+ redirect(target+"?result=category#podcast-categories");
 }

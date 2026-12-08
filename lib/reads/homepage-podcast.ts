@@ -15,6 +15,8 @@ export type HomepageEpisode = {
   featured: boolean;
   newEpisode: boolean;
   coachT: boolean;
+  creatorSlug?: string;
+  releasedAt?: string | null;
   topicSlug?: PodcastRecruitmentTopic["slug"] | null;
 };
 export function isCoachTShow(show: string | null | undefined) {
@@ -84,6 +86,8 @@ export function toHomepageEpisodes(podcasts:ReadsContentDetail[]):HomepageEpisod
       audioUrl:publicDirectAudioUrl(item.podcast?.audio_embed_url),
       summary:item.editorial_summary||item.description||null,
       player:playerUrl(item),href:"/reads/podcasts/"+encodeURIComponent(item.slug),
+      creatorSlug:item.tags?.find(t=>/^creator-network:[a-z0-9-]+$/.test(t))?.slice("creator-network:".length),
+      releasedAt:item.podcast?.publish_date || item.published_at,
       sponsored:item.disclosure_label==="sponsored",
       featured:item.featured,
       coachT:isCoachTShow(item.podcast?.show_name),
@@ -93,14 +97,15 @@ export function toHomepageEpisodes(podcasts:ReadsContentDetail[]):HomepageEpisod
 }
 
 /** The homepage is a show-discovery rail, not an episode catalog. */
-export function selectHomepageShows(episodes:HomepageEpisode[],limit=16):HomepageEpisode[]{
-  const seen=new Set<string>();
-  const result:HomepageEpisode[]=[];
-  for(const episode of orderHomepageEpisodes(episodes)){
-    const key=episode.show.normalize("NFKC").trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
-    if(seen.has(key))continue;
-    seen.add(key);result.push(episode);
-    if(result.length>=limit)break;
+export function selectHomepageShows(episodes:HomepageEpisode[], limit=16, picks:ReadonlyMap<string,string> = new Map()):HomepageEpisode[] {
+  const shows = new Map<string,HomepageEpisode>();
+  for (const episode of episodes) {
+    const key = episode.creatorSlug || (episode.coachT ? "coach-t" : episode.show.trim().toLowerCase());
+    const previous = shows.get(key);
+    const rank = (item:HomepageEpisode) => canPlayEpisode(item) ? (picks.get(key) === item.id ? 2 : 1) : 0;
+    const date = (item:HomepageEpisode) => Date.parse(item.releasedAt || "") || 0;
+    if (!previous || rank(episode) > rank(previous) ||
+        (rank(episode) === rank(previous) && date(episode) > date(previous))) shows.set(key,episode);
   }
-  return result;
+  return orderHomepageEpisodes([...shows.values()].sort((a,b)=>(Date.parse(b.releasedAt || "")||0)-(Date.parse(a.releasedAt || "")||0))).slice(0,limit);
 }
