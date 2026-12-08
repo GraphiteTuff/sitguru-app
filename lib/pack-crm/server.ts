@@ -1,4 +1,5 @@
 import "server-only";
+import { formatDisplayName } from "@/lib/gurus/display-name";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {getAdminIdentity} from "@/lib/admin/access";
 import {requireGrowthActor} from "@/lib/admin/growth/workplace";
@@ -31,7 +32,7 @@ export async function crmStaff(me:Staff):Promise<StaffOption[]>{
  db.from("internship_interns").select("user_id,full_name").not("user_id","is",null).in("status",["active","approved","onboarded"]).limit(200)]);
  const map=new Map<string,string>([[me.id,"Me"]]);
  for(const a of admins.data??[])if(a.user_id)map.set(a.user_id,a.email?.toLowerCase()==="ava@sitguru.com"?"Ava Venezia":a.email||"Admin");
- for(const i of interns.data??[])if(i.user_id)map.set(i.user_id,i.full_name||"Team intern");
+ for(const i of interns.data??[])if(i.user_id)map.set(i.user_id,formatDisplayName(i.full_name,"Team Intern"));
  return [...map].map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name));
 }
 export async function loadCrm(me:Staff){
@@ -53,7 +54,7 @@ export async function loadCrm(me:Staff){
  const base:Base[]=[];
  const add=(r:Row,kind:MemberType,table:string,id:string,name:string,mail:unknown,user:unknown,source:string,defaultStage:Stage,photo:string|null,profileUrl:string|null=null,completion:number|null=null)=>{
  if(!id||!name)return;
- base.push({key:sourceKey(table,id),memberType:kind,name,email:validContactEmail(mail),location:location(r.city,r.state),avatar:photo,source,userId:nullable(user),defaultStage,isLead:false,contactAllowed:true,registeredAt:nullable(r.created_at),profileUrl,completion});
+ base.push({key:sourceKey(table,id),memberType:kind,name:kind==="partner"||kind==="creator"?name:formatDisplayName(name),email:validContactEmail(mail),location:location(r.city,r.state),avatar:photo,source,userId:nullable(user),defaultStage,isLead:false,contactAllowed:true,registeredAt:nullable(r.created_at),profileUrl,completion});
  };
  for(let i=0;i<5;i++){if(results[i].error)warnings.push(labels[i]+" source unavailable");else if((results[i].data??[]).length>=CAP)warnings.push(labels[i]+" limited to the latest "+CAP+" records");}
  for(const r of (results[0].data??[]) as Row[])if(nonDemo(r)){
@@ -77,7 +78,7 @@ export async function loadCrm(me:Staff){
  for(const r of results[7].data??[])contact(r.relationship_key,r.created_at);
  const taskKeys=new Map(tasks.map(t=>[t.id,followupKey(t)]));
  for(const r of results[8].data??[]){const key=taskKeys.get(r.followup_id),outcome=outreachSummary(r.summary)?.result;if(key&&outcome&&contactOutcomeIsContact(outcome))contact(key,r.created_at);}
- for(const r of overlays.filter(o=>o.relationship_key.startsWith("lead:")))base.push({key:r.relationship_key,memberType:r.member_type,name:r.lead_name||"Prospect",email:r.contact_permission?validContactEmail(r.lead_email):null,location:location(r.lead_city,r.lead_state),avatar:null,source:r.source_label||"Staff outreach",userId:null,defaultStage:"prospect",isLead:true,contactAllowed:r.contact_permission,registeredAt:null,profileUrl:null,completion:null});
+ for(const r of overlays.filter(o=>o.relationship_key.startsWith("lead:")))base.push({key:r.relationship_key,memberType:r.member_type,name:r.member_type==="partner"||r.member_type==="creator"?r.lead_name||"Prospect":formatDisplayName(r.lead_name,"Prospect"),email:r.contact_permission?validContactEmail(r.lead_email):null,location:location(r.lead_city,r.lead_state),avatar:null,source:r.source_label||"Staff outreach",userId:null,defaultStage:"prospect",isLead:true,contactAllowed:r.contact_permission,registeredAt:null,profileUrl:null,completion:null});
  const records:Relationship[]=base.map(({defaultStage,...r})=>{
  const o=overlayMap.get(r.key);const linked=taskMap.get(r.key)??[];const open=linked.filter(t=>!["done","cancelled"].includes(t.status));
  const ownerId=o?o.owner_user_id:open[0]?.assigned_user_id??linked[0]?.assigned_user_id??null;
