@@ -25,16 +25,16 @@ export default function PaidInternPayrollPanel({ data, adminView = false }: { da
       {!adminView && p.canSubmit ? <form action={submitPaidInternPeriod} className="grid gap-2 rounded-xl bg-emerald-50 p-3">
         <input type="hidden" name="periodStart" value={p.start}/>
         <label className="flex gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" name="confirmHours" value="yes" required/>I confirm the completed work hours for this pay period are accurate.</label>
-        <button className={buttonClass+" bg-[#0D5C3A] !text-white"}>Submit Payment Period · {formatUsdFromCents(p.amountCents)}</button>
+        <button className={buttonClass+" bg-[#0D5C3A] !text-white"}>Submit Hours for Manager Review · {formatUsdFromCents(p.amountCents)}</button>
       </form> : null}
       {adminView && p.status !== "draft" && p.id ? <Link href={adminHref+"#period-"+p.id} className="inline-flex text-sm font-black text-emerald-800 underline">Open in Hours &amp; Payments →</Link> : null}
     </div>
   )]));
   return <section id="my-payments" className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-white p-4">
-      <div><p className="text-xs font-black uppercase tracking-wide text-emerald-800">Paid internship · Compensation</p>
+      <div><p className="text-xs font-black uppercase tracking-wide text-emerald-800">{data.engagement.employmentClassification==="unpaid_intern"?"Unpaid internship · Hours":"Paid internship · Compensation"}</p>
       <h2 className="text-2xl font-black text-slate-950">My Payments &amp; Hours</h2>
-      <p className="text-sm text-slate-600">Payment periods follow the staff ledger. Academic credit and grades are separate.</p></div>
+      <p className="text-sm text-slate-600">Your manager reviews weekly hours first; Admin finalizes them.</p></div>
       <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-900">{data.currentRateCents == null ? "Rate not set" : formatUsdFromCents(data.currentRateCents)+"/hr"} · {data.engagement.paymentCadence} pay</p>
     </div>
     {!data.eligible ? <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-950">HR must confirm the applicable worker classification before contractor payments can be submitted. Recorded hours remain visible. Employee compensation requires the appropriate payroll process.</p> : null}
@@ -46,7 +46,7 @@ export default function PaidInternPayrollPanel({ data, adminView = false }: { da
       </> : <>
         <Link href="#recent-hours" className={buttonClass+" bg-[#0D5C3A] !text-white"}>Log Hours / Work Timer</Link>
         <Link href="#my-payments" className={buttonClass+" border border-emerald-200 text-emerald-900"}>My Payments</Link>
-        <p className="text-xs text-slate-600">Use the internship time tools below. Submit completed weekly periods here for payment approval.</p>
+        <p className="text-xs text-slate-600">Use the internship time tools below. Submit completed weekly periods here for your manager’s review.</p>
       </>
     }/>
   </section>;
