@@ -1,3 +1,4 @@
+import { formatDisplayName } from "@/lib/gurus/display-name";
 import { attachFollowUpContacts } from "@/lib/pack-followups/member-contacts";
 import { attachFollowUpAvatars } from "@/lib/pack-followups/member-avatars";
 import { dispatchPackNotification,packEscalationRecipients } from "@/lib/pack-followups/notifications";
@@ -46,7 +47,7 @@ async function staffOptions(me:Staff):Promise<StaffOption[]>{
  for(const leader of leaders??[]){if(!leader.user_id)continue;map.set(leader.user_id,{id:leader.user_id,name:leader.email?.toLowerCase()==="ava@sitguru.com"?"Ava Venezia":leader.email||"Admin",role:leader.role_key==="social_community_manager"?"manager":"admin"});}
  const {data:interns}=await db.from("internship_interns").select("user_id,full_name,status,manager_user_id").not("user_id","is",null).in("status",["active","approved","onboarded"]).limit(150);
  for(const item of interns??[]){
-   if(item.user_id)map.set(item.user_id,{id:item.user_id,name:item.full_name||"Team Intern",role:"intern"});
+   if(item.user_id)map.set(item.user_id,{id:item.user_id,name:formatDisplayName(item.full_name,"Team Intern"),role:"intern"});
    if(item.manager_user_id)map.set(item.manager_user_id,{id:item.manager_user_id,name:"Ava / Growth Manager",role:"manager"});
  }
  return [...map.values()].sort((a,b)=>a.role.localeCompare(b.role)||a.name.localeCompare(b.name));
@@ -58,7 +59,7 @@ export async function GET(){
  if(me.role==="intern")query=query.or(`assigned_user_id.eq.${me.id},created_by.eq.${me.id}`);
  const {data,error}=await query;
  const team=await staffOptions(me);
- const taskRows=error?[]:await attachFollowUpContacts(await attachFollowUpAvatars(data??[]));
+ const taskRows=error?[]:(await attachFollowUpContacts(await attachFollowUpAvatars(data??[]))).map(task=>({...task,member_name:task.member_type==="guru"||task.member_type==="pet_parent"?formatDisplayName(task.member_name,"Member"):task.member_name}));
  const ids=(data??[]).map(row=>row.id);
  const {data:activity}=ids.length?await createSupabaseAdminClient().from("pack_followup_activity").select("followup_id,actor_user_id,action,summary,created_at").in("followup_id",ids).order("created_at",{ascending:false}).limit(500):{data:[]};
  return NextResponse.json(error?{error:"Follow-ups unavailable. Apply the database migration first."}:{tasks:taskRows,activity:activity??[],actor:me,team},{status:error?503:200,headers});
@@ -72,7 +73,7 @@ export async function POST(request:Request){
  if(!team.some(item=>item.id===parsed.data.assigned_user_id))return NextResponse.json({error:"Select a verified staff member."},{status:400,headers});
  if(me.role==="intern"&&parsed.data.assigned_user_id!==me.id)return NextResponse.json({error:"Interns can create their own follow-ups; ask Ava to reassign tasks."},{status:403,headers});
  const db=createSupabaseAdminClient();
- const {data,error}=await db.from("pack_followups").insert({...parsed.data,created_by:me.id}).select("*").single();
+ const {data,error}=await db.from("pack_followups").insert({...parsed.data,member_name:parsed.data.member_type==="guru"||parsed.data.member_type==="pet_parent"?formatDisplayName(parsed.data.member_name,"Member"):parsed.data.member_name,created_by:me.id}).select("*").single();
  if(data)await db.from("pack_followup_activity").insert({followup_id:data.id,actor_user_id:me.id,action:"created",summary:"Follow-up created"});
  return NextResponse.json(error?{error:"Could not save follow-up"}:{task:data},{status:error?500:201,headers});
 }
