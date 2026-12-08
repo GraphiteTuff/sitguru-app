@@ -28,6 +28,7 @@ import {
 import {
   canPlayPageSound,
   prepareSilentBackgroundVideo,
+  hasVideoAudioSession,
 } from "@/lib/media/ambient-audio-session";
 
 type HeroVideo = {
@@ -641,6 +642,7 @@ function getMessengerInitials(name: string) {
 }
 
 function setHeroAudioSession(audible: boolean) {
+  if (hasVideoAudioSession()) return;
   if (typeof navigator === "undefined") return;
 
   const session = (

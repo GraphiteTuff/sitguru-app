@@ -1,13 +1,16 @@
 "use client";
+import {setVideoAudioSession} from "@/lib/media/ambient-audio-session";
 import {useEffect,useRef,useState} from "react";
 
 type Player={unMute():void;getVolume():number;setVolume(volume:number):void;playVideo():void;destroy():void};
 type YouTubeWindow=Window & {YT?:{Player?:new (frame:HTMLIFrameElement,options:object)=>Player}};
 export default function YouTubeSoundPlayer({id,title,autoPlay=false}:{id:string;title:string;autoPlay?:boolean}){
+ const owner=useRef(Symbol("podcast video"));
  const host=useRef<HTMLDivElement>(null);
  const player=useRef<Player|null>(null);
  const [ready,setReady]=useState(false);
  useEffect(()=>{
+  const key=owner.current;
   const root=host.current;
   if(!root)return;
   const frame=document.createElement("iframe");
@@ -26,13 +29,19 @@ export default function YouTubeSoundPlayer({id,title,autoPlay=false}:{id:string;
    const Constructor=(window as YouTubeWindow).YT?.Player;
    if(!Constructor)return;
    clearInterval(timer);
-   player.current=new Constructor(frame,{events:{onReady:()=>{if(active)setReady(true);}}});
+   player.current=new Constructor(frame,{events:{onReady:()=>{if(active)setReady(true);},
+    onStateChange:({data}:{data:number})=>{
+     if(!active)return;
+     if(data===1)setVideoAudioSession(key,true);
+     if(data===0||data===2)setVideoAudioSession(key,false);
+    },
+    onError:()=>{if(active)setVideoAudioSession(key,false);}}});
   },150);
   const timeout=window.setTimeout(()=>clearInterval(timer),15000);
-  return ()=>{active=false;clearTimeout(timeout);clearInterval(timer);player.current?.destroy();player.current=null;root.replaceChildren();setReady(false);};
+  return ()=>{active=false;setVideoAudioSession(key,false);clearTimeout(timeout);clearInterval(timer);player.current?.destroy();player.current=null;root.replaceChildren();setReady(false);};
  },[id,title,autoPlay]);
  return <div data-sitguru-video><div ref={host} className="relative aspect-video w-full overflow-hidden rounded-xl bg-black"/>
  {ready&&<button type="button" className="my-2 rounded-full bg-violet-700 px-4 py-2 text-sm font-bold !text-white" onClick={()=>{
-  const p=player.current;if(!p)return;p.unMute();if(p.getVolume()===0)p.setVolume(100);p.playVideo();
+  const p=player.current;if(!p)return;setVideoAudioSession(owner.current,true);p.unMute();if(p.getVolume()===0)p.setVolume(100);p.playVideo();
  }}>Play with sound</button>}</div>;
 }

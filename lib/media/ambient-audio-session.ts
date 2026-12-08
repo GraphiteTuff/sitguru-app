@@ -11,7 +11,20 @@ type NavigatorWithAudioSession = Navigator & {
   };
 };
 
+const videoPlayers = new Set<symbol>();
+
+export function hasVideoAudioSession() { return videoPlayers.size > 0; }
+
+export function setVideoAudioSession(owner:symbol, playing:boolean) {
+  if (playing) videoPlayers.add(owner);
+  else if (!videoPlayers.delete(owner)) return;
+  if (typeof navigator === "undefined") return;
+  const session = (navigator as NavigatorWithAudioSession).audioSession;
+  try { if (session) session.type = videoPlayers.size ? "playback" : "ambient"; } catch {}
+}
+
 export function setAmbientAudioSession() {
+  if (hasVideoAudioSession()) return;
   if (typeof navigator === "undefined") return;
 
   const session = (navigator as NavigatorWithAudioSession).audioSession;
