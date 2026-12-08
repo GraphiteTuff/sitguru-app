@@ -1,3 +1,4 @@
+import { formatDisplayName } from "@/lib/gurus/display-name";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -33,7 +34,7 @@ export async function POST(request:Request){
  const existing=await loadCrm(me);
  if(me.role!=="intern"&&a.email&&existing.records.some(r=>r.memberType===a.memberType&&r.email?.toLowerCase()===a.email.toLowerCase()))return reply({error:"A relationship with this email and category already exists."},409);
  const leadKey="lead:"+crypto.randomUUID();
- const {error}=await db.from("pack_crm_relationships").insert({relationship_key:leadKey,member_type:a.memberType,owner_user_id:me.id,stage:"prospect",lead_name:a.name,lead_email:a.email||null,lead_city:a.city||null,lead_state:a.state||null,source_label:a.source,contact_permission:a.contactPermission,created_by:me.id});
+ const {error}=await db.from("pack_crm_relationships").insert({relationship_key:leadKey,member_type:a.memberType,owner_user_id:me.id,stage:"prospect",lead_name:a.memberType==="partner"||a.memberType==="creator"?a.name:formatDisplayName(a.name,"Prospect"),lead_email:a.email||null,lead_city:a.city||null,lead_state:a.state||null,source_label:a.source,contact_permission:a.contactPermission,created_by:me.id});
  if(error)return reply({error:error.code==="23505"?"A prospect already exists for this email and category.":"Could not create prospect."},error.code==="23505"?409:500);
  return reply({key:leadKey},201);
  }
