@@ -77,9 +77,14 @@ test("paid intern submission receipt and review alerts link to the authoritative
   assert.match(action, /submit_paid_intern_period/);
   assert.match(action, /p_actor_id: user.id/);
   assert.match(action, /data !== true/);
-  assert.ok(action.indexOf('data !== true') < action.indexOf('await publishStaffTimeEvent'));
-  assert.ok(action.includes('notifyHref:"/admin/hr/people/payments?person="+encodeURIComponent(user.id)+"#period-"+period.id'));
-  assert.ok(action.includes('href:"/intern/time#period-"+period.id'));
+  assert.ok(action.indexOf('data !== true') < action.indexOf('await publishLiveSignals'));
+  const review = read('lib/staff-time/intern-manager-actions.ts');
+  assert.match(review, /staff_time_manager_review_period/);
+  assert.ok(review.indexOf('data!==true') < review.indexOf('await publishStaffTimeEvent'));
+  assert.ok(action.includes('recipientUserIds:[managerId]'));
+  assert.ok(action.includes('notifyHref:"/manager/intern-hours"'));
+  assert.ok(review.includes('notifyHref:"/admin/hr/people/payments?person="+encodeURIComponent(engagement.userId)+"#period-"+periodId'));
+  assert.ok(action.includes('notifyHref:"/intern/time#period-"+period.id'));
   assert.ok(shared.includes('.eq("user_id",userId).maybeSingle()'));
   assert.ok(shared.includes('notifyHref: (await isInternEngagement(engagement.userId)) ? `/intern/time#period-${periodId}` : "/manager/my-time"'));
   assert.ok(panel.includes('p.id || "unsubmitted-"+p.start'));
