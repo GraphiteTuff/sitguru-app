@@ -104,7 +104,10 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
  },[native,episode?.id]);
  const progress=duration>0?Math.min(100,position/duration*100):0;
  const spotify=episode?.player?.startsWith("https://open.spotify.com/");
- const youtube=episode?.player?.includes("youtube");
+ const youtubeId=episode?.player?.match(/^https:\/\/www\.youtube(?:-nocookie)?\.com\/embed\/([a-zA-Z0-9_-]{11})(?:\?|$)/)?.[1];
+ const providerSrc=youtubeId
+   ? `https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&playsinline=1&controls=1`
+   : episode?.player;
  const canSeek=duration>0;
  return <Context.Provider value={{episode:allowed?episode:null,open}}>
   {children}
@@ -138,7 +141,11 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
     {error&&<div role="alert" className="mx-auto max-w-7xl px-3 pb-2 text-xs text-red-700">{error} <Link href={episode.href} className="font-bold underline">Episode details</Link></div>}
     {/* Keep embed mounted on minimization to preserve provider playback. */}
     <div className={expanded?"mx-auto max-h-[45dvh] max-w-3xl overflow-y-auto border-t border-violet-100 p-3":"h-0 overflow-hidden"} inert={!expanded}>
-     {!native&&episode.player&&<iframe key={episode.id} title={episode.title+" provider playback controls"} src={episode.player} className={"block w-full rounded-xl border-0 "+(spotify?"h-[152px]":youtube?"aspect-video max-h-[240px]":"h-[180px]")} allow="encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>}
+     {!native&&youtubeId&&<div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+       <span>If playback pauses, tap Play in the video.</span>
+       <a className="font-bold text-violet-800 underline" href={`https://www.youtube.com/watch?v=${youtubeId}`} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+     </div>}
+     {!native&&providerSrc&&<iframe key={episode.id} title={episode.title+" provider playback controls"} src={providerSrc} className={"block w-full rounded-xl border-0 "+(spotify?"h-[152px]":youtubeId?"aspect-video max-h-[240px]":"h-[180px]")} allow={youtubeId?"autoplay; encrypted-media; fullscreen; picture-in-picture":"encrypted-media; fullscreen; picture-in-picture"} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>}
      {native&&<div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#0F2744]"><label>Speed <select value={speed} onChange={e=>{const v=Number(e.target.value);if(audio.current)audio.current.playbackRate=v;setSpeed(v);}} className="rounded-lg border border-violet-200 bg-white p-2">{[.75,1,1.25,1.5,1.75,2].map(v=><option key={v} value={v}>{v}×</option>)}</select></label><label className="flex items-center gap-2">Volume <input aria-label="Volume" type="range" min={0} max={1} step={.05} value={volume} onChange={e=>{const v=Number(e.target.value);if(audio.current)audio.current.volume=v;setVolume(v);}} className="w-24 accent-violet-700"/></label></div>}
      <h2 className="mt-2 text-sm font-extrabold !text-[#0F2744]">{episode.title}</h2>
      {episode.summary&&<p className="mt-1 text-xs leading-5 text-slate-700">{episode.summary}</p>}
