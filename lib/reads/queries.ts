@@ -100,6 +100,9 @@ export async function fetchPublishedContent(
       .eq("status", "published")
       .eq("visibility", "public");
 
+    if (filters.format === "podcast") {
+      query = query.or(`published_at.is.null,published_at.lte.${new Date().toISOString()}`);
+    }
     if (filters.format && filters.format !== "all") {
       query = query.eq("content_type", filters.format);
     }
@@ -123,6 +126,7 @@ export async function fetchPublishedContent(
         ascending: false,
       })
       .order("published_at", { ascending: false })
+      .order("id", { ascending: true })
       .range(
         filters.offset || 0,
         (filters.offset || 0) + (filters.limit || 48) - 1,

@@ -21,6 +21,16 @@ type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
+async function fetchPodcastCatalog(filters: {q?: string; audience?: string; topic?: string; featured?: boolean}) {
+  const items = [];
+  const pageSize = 100;
+  for (let offset = 0; ; offset += pageSize) {
+    const batch = await fetchPublishedContent({ ...filters, format: "podcast", limit: pageSize, offset });
+    items.push(...batch);
+    if (batch.length < pageSize) return items;
+  }
+}
+
 export default async function Page({ searchParams }: PageProps) {
   const params = (await searchParams) || {};
   const q = readSearchParam(params, "q");
@@ -31,13 +41,11 @@ export default async function Page({ searchParams }: PageProps) {
   const newOnly = readSearchParam(params, "new") === "1";
 
   const [itemsRaw, topics] = await Promise.all([
-    fetchPublishedContent({
-      format: "podcast",
+    fetchPodcastCatalog({
       q,
       audience,
       topic,
       featured: featuredOnly || undefined,
-      limit: 48,
     }),
     fetchReadsTopics(),
   ]);
