@@ -1,3 +1,4 @@
+import { normalizeRegistrationName, hasFirstAndLastName } from "@/lib/gurus/display-name";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -286,7 +287,7 @@ function getIncomingAmbassadorCode(
 
 function buildFullName(
   metadata: Record<string, unknown>,
-  email: string,
+  _email: string,
 ) {
   const directName = getMetadataString(metadata, [
     "full_name",
@@ -294,15 +295,15 @@ function buildFullName(
     "display_name",
   ]);
 
-  if (directName) return directName;
+  if (hasFirstAndLastName(directName)) return normalizeRegistrationName(directName);
 
   const firstName = getMetadataString(metadata, ["first_name", "given_name"]);
   const lastName = getMetadataString(metadata, ["last_name", "family_name"]);
   const combinedName = [firstName, lastName].filter(Boolean).join(" ").trim();
 
-  if (combinedName) return combinedName;
+  if (hasFirstAndLastName(combinedName)) return normalizeRegistrationName(combinedName);
 
-  return email.split("@")[0]?.replace(/[._-]+/g, " ").trim() || "SitGuru Member";
+  return "";
 }
 
 async function getDatabaseRedirectPath(userId: string) {
@@ -719,11 +720,17 @@ export async function GET(request: Request) {
   if (explicitIntent) {
     const email = cleanText(user.email).toLowerCase();
     const phone = cleanText(user.phone) || getMetadataString(metadata, ["phone"]);
-    const fullName =
+    const fullName = normalizeRegistrationName(
       cleanText(
         requestUrl.searchParams.get("full_name") ||
           requestUrl.searchParams.get("name"),
-      ) || buildFullName(metadata, email);
+      ) || buildFullName(metadata, email),
+    );
+    if (!hasFirstAndLastName(fullName)) {
+      return NextResponse.redirect(buildSignupErrorUrl({
+        requestUrl, intent: explicitIntent, message: "Please enter your real first and last name.",
+      }));
+    }
     const zipCode =
       cleanText(
         requestUrl.searchParams.get("zip_code") ||

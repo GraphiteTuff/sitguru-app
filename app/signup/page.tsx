@@ -1,5 +1,7 @@
 "use client";
 
+import { normalizeRegistrationName, hasFirstAndLastName } from "@/lib/gurus/display-name";
+
 import { useBrowserSnapshot } from "@/hooks/useBrowserSnapshot";
 import Image from "next/image";
 import Link from "next/link";
@@ -156,7 +158,7 @@ function sanitizeNameInput(value: string) {
 }
 
 function getNameParts(value: string) {
-  const cleanName = sanitizeNameInput(value);
+  const cleanName = normalizeRegistrationName(value);
   const parts = cleanName.split(" ").filter(Boolean);
   const firstName = parts[0] || "";
   const lastName = parts.slice(1).join(" ");
@@ -204,10 +206,10 @@ function isValidFullName(value: string) {
   const { cleanName, parts } = getNameParts(value);
 
   if (isLikelyPlaceholderName(cleanName)) return false;
-  if (parts.length < 2) return false;
+  if (!hasFirstAndLastName(cleanName)) return false;
 
   return parts.every((part) => {
-    const lettersOnly = part.replace(/[^a-zA-Z]/g, "");
+    const lettersOnly = part.replace(/[^\p{L}]/gu, "");
     return lettersOnly.length >= 2;
   });
 }
@@ -1628,6 +1630,9 @@ function SignupPageContent() {
                 <input
                   value={fullName}
                   onChange={(event) => setFullName(event.target.value)}
+                  onBlur={() => setFullName(normalizeRegistrationName(fullName))}
+                  required
+                  autoCapitalize="words"
                   className={fieldWithIconClassName}
                   placeholder="First and last name"
                   autoComplete="name"
