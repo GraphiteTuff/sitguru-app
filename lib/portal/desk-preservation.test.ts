@@ -10,9 +10,10 @@ test('Desk identities and established Manager navigation groups are retained',()
   // Preserve the existing displayed Intern brand; do not rename the dashboard.
   assert.equal(INTERN_PORTAL_BRAND.title,'Intern Portal');
   assert.deepEqual([...new Set(MANAGER_PORTAL_SIDEBAR.map(item=>item.group))],['My Manager Portal','My Growth Work','Team Management']);
-  assert.deepEqual(MANAGER_PORTAL_SIDEBAR.filter(item=>item.group==='Team Management').map(item=>item.label),['My Team','Intern Team','Assignments','Check-Ins','Milestones']);
+  assert.deepEqual(MANAGER_PORTAL_SIDEBAR.filter(item=>item.group==='Team Management').map(item=>item.label),['My Team','Intern Team','Intern Hours & Approvals','Assignments','Check-Ins','Milestones']);
 });
 test('new capabilities stay adjacent to approved peers without replacing Intern destinations',()=>{
+  assert.equal(MANAGER_PORTAL_SIDEBAR.filter(item=>item.href==='/manager/intern-hours').length,1);
   const manager=MANAGER_PORTAL_SIDEBAR.map(item=>item.label);
   assert.deepEqual(manager.slice(manager.indexOf('Content Studio'), manager.indexOf('Content Studio') + 3), [
     'Content Studio', 'Reads & Media', 'Community Studio',
