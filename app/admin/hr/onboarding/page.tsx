@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { confirmPaidInternContractor } from "@/lib/staff-time/paid-intern-actions";
+import { confirmPaidInternContractor, configureUnpaidInternTimekeeping } from "@/lib/staff-time/paid-intern-actions";
 import { redirect } from "next/navigation";
 import { GrowthCard, GrowthPageFrame } from "@/components/admin/growth/GrowthPageFrame";
 import { getAdminIdentity } from "@/lib/admin/access";
@@ -49,9 +49,13 @@ export default async function PeopleOnboardingPage({
   // an intern belongs in this HR compensation-onboarding section.
   const paidEngagementByUser = new Map(
     engagements
-      .filter((engagement) => engagement.userId && engagement.status === "active")
+      .filter((engagement) => engagement.userId && engagement.status === "active" && engagement.employmentClassification !== "unpaid_intern")
       .map((engagement) => [engagement.userId, engagement]),
   );
+  const {data:unpaidRows,error:unpaidError}=await supabaseAdmin.from("internship_interns").select("id,unpaid_timekeeping").eq("approval_status","approved");
+  if(unpaidError) throw new Error("Intern timekeeping configuration could not be loaded.");
+  const unpaidIds=new Set((unpaidRows||[]).filter(row=>row.unpaid_timekeeping).map(row=>String(row.id)));
+  const unpaidCandidates=interns.filter(intern=>!paidEngagementByUser.has(intern.userId||"")&&(unpaidRows||[]).some(row=>String(row.id)===intern.id)&&["active","accepted","approved","awaiting_onboarding"].includes(intern.status));
   const paidInterns = await Promise.all(
     interns
       .filter((intern) => intern.userId && paidEngagementByUser.has(intern.userId))
@@ -121,6 +125,14 @@ export default async function PeopleOnboardingPage({
               Assign package
             </button>
           </form>
+        </GrowthCard>
+        <GrowthCard>
+          <h2 className="text-lg font-black text-slate-950">Unpaid Intern Hours · $0.00/hr</h2>
+          <p className="mt-1 text-sm text-slate-600">Configure approved unpaid interns for the same manager and Admin review workflow. No payment or contractor tax paperwork is generated.</p>
+          <div className="mt-3 space-y-2">{unpaidCandidates.map(intern=><div key={intern.id} className="rounded-xl border border-slate-200 p-3">
+            <p className="font-black">{intern.preferredName||intern.fullName}</p>
+            {unpaidIds.has(intern.id)?<p className="text-sm font-bold text-emerald-800">Configured · $0.00/hr</p>:<form action={configureUnpaidInternTimekeeping} className="mt-2 flex flex-wrap items-center gap-2"><input type="hidden" name="internId" value={intern.id}/><label className="flex items-center gap-2 text-sm"><input type="checkbox" required name="confirmUnpaid" value="yes"/>Confirm unpaid internship classification</label><button className="min-h-11 rounded-xl bg-[#0D5C3A] px-3 text-sm font-black !text-white">Set $0.00/hr</button></form>}
+          </div>)}{!unpaidCandidates.length?<p className="text-sm text-slate-500">No approved unpaid candidates.</p>:null}</div>
         </GrowthCard>
         <GrowthCard>
           <h2 className="text-lg font-black text-slate-950">Paid Intern HR Onboarding</h2>
