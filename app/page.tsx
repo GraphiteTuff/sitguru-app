@@ -1,5 +1,7 @@
 "use client";
 
+import { resolveGuruDisplayName } from "@/lib/gurus/display-name";
+
 import { useBrowserSnapshot } from "@/hooks/useBrowserSnapshot";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -417,7 +419,7 @@ function buildSearchHref(searchForm: SearchFormState) {
 }
 
 function getGuruName(guru: Guru) {
-  return guru.display_name || guru.full_name || "Local Pet Guru";
+  return resolveGuruDisplayName(guru, "Local Pet Guru");
 }
 
 function normalizeGuruDisplayName(value: string) {
