@@ -15,6 +15,7 @@ import {
   TRUST_SAFETY_SCREENING_BYPASS,
 } from "@/lib/config/trust-safety";
 import { loadGuruProfileForUser } from "@/lib/gurus/load-guru-profile-for-user";
+import { getGuruDashboardPhotoUrls } from "@/lib/gurus/profile-photo";
 import GuruWorkspaceHome, { type GuruVisitCard } from "@/components/guru/GuruWorkspaceHome";
 
 export const dynamic = "force-dynamic";
@@ -1989,6 +1990,7 @@ export default async function GuruDashboardPage() {
     universityProgress,
     onboardingPacket,
     paymentSetup,
+    { data: accountProfile },
   ] = await Promise.all([
     getGuruBookings(guruProfile, user.id),
     getGuruConversations(guruProfile, user.id),
@@ -1996,6 +1998,7 @@ export default async function GuruDashboardPage() {
     getGuruUniversityProgress(user.id),
     getGuruOnboardingPacketDisplay(user.id),
     getGuruPaymentSetupSummary(user.id, guruProfile),
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
   ]);
 
   const pawReportStats = await getGuruPawReportStats(bookings);
@@ -2004,7 +2007,16 @@ export default async function GuruDashboardPage() {
 
   const name = getGuruName(guruProfile, user.email);
   const welcomeName = getFirstName(name);
-  const imageUrl = getGuruImage(guruProfile);
+  // A role-specific photo is preferred, but a signed-in Guru may have only an
+  // account avatar or a verified sign-in identity photo. Keep readiness separate.
+  const photoUrls = getGuruDashboardPhotoUrls(
+    guruProfile,
+    accountProfile,
+    user.user_metadata,
+    user.app_metadata,
+    ...(user.identities || []).map((identity) => identity.identity_data),
+  );
+  const imageUrl = photoUrls[0] || null;
   const location = getGuruLocation(guruProfile);
   const profileCompletion = calculateProfileCompletion(guruProfile);
   const bookable = isBookable(guruProfile);
@@ -2051,6 +2063,7 @@ export default async function GuruDashboardPage() {
         <GuruWorkspaceHome
           firstName={welcomeName}
           photoUrl={imageUrl || ""}
+          photoFallbackUrls={photoUrls.slice(1)}
           location={location}
           acceptingBookings={bookable}
           requests={requestCards}

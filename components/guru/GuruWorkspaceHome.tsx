@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AskScoutButton from "@/components/guru/AskScoutButton";
+import GuruDashboardPortrait from "@/components/guru/GuruDashboardPortrait";
 import {
   ArrowRight,
   CalendarDays,
@@ -34,6 +35,7 @@ export type GuruVisitCard = {
 type GuruWorkspaceHomeProps = {
   firstName: string;
   photoUrl: string;
+  photoFallbackUrls?: string[];
   location: string;
   acceptingBookings: boolean;
   requests: GuruVisitCard[];
@@ -47,36 +49,6 @@ type GuruWorkspaceHomeProps = {
   activePawReportHref: string | null;
   payoutNeedsAttention: boolean;
 };
-
-function Portrait({
-  src,
-  name,
-  large = false,
-}: {
-  src?: string;
-  name: string;
-  large?: boolean;
-}) {
-  const initials = (name || "Guru").trim().slice(0, 1).toUpperCase();
-  return (
-    <span
-      className={
-        "relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-emerald-100 bg-emerald-50 font-black text-emerald-800 " +
-        (large ? "h-24 w-24 rounded-3xl sm:h-28 sm:w-28" : "h-24 w-24 rounded-2xl")
-      }
-    >
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={name + " profile photo"} className="h-full w-full object-cover object-center" loading="lazy" />
-      ) : (
-        <>
-          <PawPrint className={large ? "h-10 w-10" : "h-9 w-9"} aria-hidden="true" />
-          <span className="sr-only">Photo unavailable for {name || initials}</span>
-        </>
-      )}
-    </span>
-  );
-}
 
 function QuickAction({
   href,
@@ -131,6 +103,7 @@ function StatChip({
 export default function GuruWorkspaceHome({
   firstName,
   photoUrl,
+  photoFallbackUrls = [],
   location,
   acceptingBookings,
   requests,
@@ -146,6 +119,7 @@ export default function GuruWorkspaceHome({
 }: GuruWorkspaceHomeProps) {
   const name = firstName && firstName.toLowerCase() !== "there" ? firstName : "Guru";
   const isProfileReady = profilePercent >= 100;
+  const portraitUrls = [photoUrl, ...photoFallbackUrls].filter(Boolean);
 
   const action =
     activePawReports > 0 && activePawReportHref
@@ -212,7 +186,7 @@ export default function GuruWorkspaceHome({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">
             <span className="shrink-0 rounded-[1.7rem] border-2 border-white/40 bg-white p-1 shadow-lg">
-              <Portrait src={photoUrl} name={name} large />
+              <GuruDashboardPortrait urls={portraitUrls} name={name} large />
             </span>
             <div className="min-w-0">
               <p className="text-[11px] font-black uppercase tracking-[0.18em] !text-[#F7E7B0]">YOUR SITGURU GURU HOME</p>
@@ -379,7 +353,7 @@ export default function GuruWorkspaceHome({
           <h2 className="mt-1 text-xl font-black !text-slate-950">Get more Pet Parent bookings</h2>
           <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">Your public Guru profile is your SitGuru business card. Share it with nearby Pet Parents.</p>
           <div className="mt-4 flex items-center gap-3 rounded-2xl bg-emerald-50 p-3">
-            <Portrait src={photoUrl} name={name} />
+            <GuruDashboardPortrait urls={portraitUrls} name={name} />
             <div className="min-w-0">
               <p className="font-black text-slate-950">{name}</p>
               <p className="text-sm font-semibold text-slate-600">{services.slice(0, 2).join(" · ") || "Pet Care Guru"}</p>
