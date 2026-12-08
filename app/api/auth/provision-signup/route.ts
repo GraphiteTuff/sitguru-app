@@ -1,3 +1,4 @@
+import { normalizeRegistrationName, hasFirstAndLastName } from "@/lib/gurus/display-name";
 import {GURU_QR_CODE_PATTERN,GURU_QR_SOURCE} from "@/lib/referrals/guru-qr-contract";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -1978,6 +1979,18 @@ export async function POST(request: NextRequest) {
         );
       }
     }
+
+    const submittedName = normalizeRegistrationName(body.fullName);
+    const savedName = [metadata.full_name, [cleanText(metadata.first_name || metadata.given_name), cleanText(metadata.last_name || metadata.family_name)].filter(Boolean).join(" "), metadata.name]
+      .map(normalizeRegistrationName).find(hasFirstAndLastName);
+    if (submittedName && !hasFirstAndLastName(submittedName)) {
+      return jsonError("Please enter your real first and last name.", 400);
+    }
+    const registrationName = submittedName || savedName;
+    if (!registrationName) {
+      return jsonError("Please enter your real first and last name.", 400);
+    }
+    body.fullName = registrationName;
 
     const submittedReferralCode = firstText(
       body.referralCode,
