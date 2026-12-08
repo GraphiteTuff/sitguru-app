@@ -33,7 +33,7 @@ export default async function ManagerInternHoursPage({ searchParams }: {
   const person = first(params.person);
   const notice=first(params.ok)||first(params.error);
   const { data: interns, error } = await supabaseAdmin.from("internship_interns")
-    .select("id,user_id,full_name,preferred_name,avatar_url,status,portal_enabled")
+    .select("id,user_id,full_name,preferred_name,avatar_url,status,portal_enabled,unpaid_timekeeping")
     .eq("manager_user_id",actor.id).order("full_name");
   if (error) throw new Error("Assigned interns could not be loaded.");
   const roster = interns || [];
@@ -80,9 +80,9 @@ export default async function ManagerInternHoursPage({ searchParams }: {
       <div className="mt-4 space-y-3">{members.map(({intern,payroll,entries})=>{
         const name=String(intern.preferred_name||intern.full_name);
         return <article key={intern.id} className="rounded-2xl border border-slate-200 p-4">
-          <div className="flex items-center gap-3"><PersonFace name={name} src={String(intern.avatar_url||"")} size="lg"/><div><h3 className="font-black text-[#0F2744]">{name}</h3><p className="text-xs font-semibold text-slate-600">{String(intern.status).replaceAll("_"," ")} · {payroll?.currentRateCents!=null?formatUsdFromCents(payroll.currentRateCents)+"/hr":"Rate not configured in staff ledger"}</p></div></div>
+          <div className="flex items-center gap-3"><PersonFace name={name} src={String(intern.avatar_url||"")} size="lg"/><div><h3 className="font-black text-[#0F2744]">{name}</h3><p className="text-xs font-semibold text-slate-600">{String(intern.status).replaceAll("_"," ")} · {payroll?.currentRateCents!=null?formatUsdFromCents(payroll.currentRateCents)+"/hr":intern.unpaid_timekeeping?"$0.00/hr · Unpaid":"Rate not configured in staff ledger"}</p></div></div>
           {!intern.user_id?<p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-950">Account not linked yet.</p>:null}
-          {payroll ? <div className="mt-3 space-y-2">{payroll.periods.filter(p=>p.hours>0||p.running||p.status!=="draft").map(p=><details key={p.start} className="rounded-xl border border-slate-200 p-3">
+          {payroll ? <div className="mt-3 space-y-2">{payroll.periods.filter(p=>p.hours>0||p.running||p.status!=="draft").map(p=><details id={p.id?"period-"+p.id:undefined} key={p.start} open={p.status==="submitted"||undefined} className="rounded-xl border border-slate-200 p-3">
             <summary className="cursor-pointer text-sm font-black">{formatPeriodLabel({start:p.start,end:p.end})} · {formatHours(p.hours)} hrs · {formatUsdFromCents(p.amountCents)} · {paymentStatusLabel(p.status)}</summary>
             {p.running?<p className="mt-2 text-xs font-bold text-amber-900">Unfinished timer needs correction.</p>:null}
             {p.lateEntries?<p className="mt-2 text-xs font-bold text-amber-900">New or changed hours require Admin reconciliation.</p>:null}
