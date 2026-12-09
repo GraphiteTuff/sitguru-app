@@ -11,7 +11,7 @@ import {isPublicGuruProfilePath} from "@/lib/companions/scout-routes";
 import {canPlayEpisode,type HomepageEpisode} from "@/lib/reads/homepage-podcast";
 import {trackEvent} from "@/lib/analytics/track";
 
-type PlayerContext={episode:HomepageEpisode|null;open:(item:HomepageEpisode,compactOnPlay?:boolean)=>void};
+type PlayerContext={episode:HomepageEpisode|null;open:(item:HomepageEpisode,startCompact?:boolean)=>void};
 const Context=createContext<PlayerContext>({episode:null,open:()=>{}});
 export const useHomepagePodcast=()=>useContext(Context);
 function allowsPlayer(path:string){
@@ -55,20 +55,18 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
     setBuffering(false);setPlaying(false);setError("Tap play to try again. You can also open the episode.");
   });
  }
- const compactWhenPlaying=useRef<string|null>(null);
- function open(item:HomepageEpisode,compactOnPlay=false){
+ function open(item:HomepageEpisode,startCompact=false){
   if(!allowed||!canPlayEpisode(item))return;
   const el=audio.current;
   if(current.current?.id===item.id&&current.current.audioUrl===item.audioUrl){
     if(item.audioUrl&&el&&el.paused)startAudio(el,item.id);
-    else if(!item.audioUrl)setExpanded(true);
+    if(startCompact||!item.audioUrl)setExpanded(!startCompact);
     return;
   }
-  compactWhenPlaying.current=compactOnPlay?item.id:null;
   const previous=current.current;
   if(el){if(previous?.audioUrl&&el.currentTime>0)savePosition(previous.id,el.currentTime);el.pause();el.removeAttribute("src");el.load();}
   current.current=item;tracked.current=null;lastSave.current=0;resume.current=item.audioUrl?savedPosition(item.id):0;
-  setEpisode(item);setExpanded(!item.audioUrl);setPlaying(false);setBuffering(false);setPosition(0);setDuration(0);setSpeed(1);setError("");setShareMessage("");setManualUrl("");
+  setEpisode(item);setExpanded(!startCompact&&!item.audioUrl);setPlaying(false);setBuffering(false);setPosition(0);setDuration(0);setSpeed(1);setError("");setShareMessage("");setManualUrl("");
   if(item.audioUrl&&el){el.src=item.audioUrl;el.playbackRate=1;el.volume=volume;startAudio(el,item.id);}
  }
  function toggle(){const el=audio.current,item=current.current;if(!el||!item?.audioUrl)return;if(el.paused)startAudio(el,item.id);else el.pause();}
@@ -121,13 +119,13 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
        // eslint-disable-next-line @next/next/no-img-element
        <img src={episode.image} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer"/>:<Headphones className="h-5 w-5"/>}
      </span>
-     <button type="button" onClick={()=>{compactWhenPlaying.current=null;setExpanded(x=>!x);}} aria-expanded={expanded} className="min-w-0 flex-1 text-left">
+     <button type="button" onClick={()=>setExpanded(x=>!x)} aria-expanded={expanded} className="min-w-0 flex-1 text-left">
       <span className="block text-[13px] font-extrabold leading-4 !text-[#0F2744]"><EpisodeTitleTicker title={episode.title}/></span>
       <span className="block truncate text-[11px] leading-4 !text-slate-600">{episode.show}{native?" · "+clock(position)+" / "+(duration?clock(duration):"--:--"):" · Provider playback"}</span>
      </button>
      {native?<><button type="button" className={control} aria-label="Rewind 15 seconds" disabled={!canSeek} onClick={()=>skip(-15)}><span className="relative"><RotateCcw className="h-5 w-5"/><span className="absolute inset-0 grid place-items-center text-[7px] font-bold">15</span></span></button>
        <button type="button" onClick={toggle} aria-label={playing?"Pause episode":"Play episode"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#7C3AED] !text-white">{buffering?<LoaderCircle className="h-5 w-5 animate-spin"/>:playing?<Pause className="h-5 w-5 fill-current"/>:<Play className="h-5 w-5 fill-current"/>}</button>
-       <button type="button" className={control+" hidden sm:grid"} aria-label="Skip forward 15 seconds" disabled={!canSeek} onClick={()=>skip(15)}><RotateCw className="h-5 w-5"/></button></>:<button type="button" aria-label={expanded?"Minimize provider player":"Open provider controls"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#7C3AED] !text-white" onClick={()=>{compactWhenPlaying.current=null;setExpanded(v=>!v);}}>{expanded?<ChevronDown className="h-5 w-5"/>:<ChevronUp className="h-5 w-5"/>}</button>}
+       <button type="button" className={control+" hidden sm:grid"} aria-label="Skip forward 15 seconds" disabled={!canSeek} onClick={()=>skip(15)}><RotateCw className="h-5 w-5"/></button></>:<button type="button" aria-label={expanded?"Minimize provider player":"Open provider controls"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#7C3AED] !text-white" onClick={()=>setExpanded(v=>!v)}>{expanded?<ChevronDown className="h-5 w-5"/>:<ChevronUp className="h-5 w-5"/>}</button>}
      <button type="button" className={control+" hidden sm:grid"} aria-label="Share episode" onClick={share}><Share2 className="h-4 w-4"/></button>
      <button type="button" className={control} aria-label="Close and stop podcast" onClick={stop}><X className="h-5 w-5"/></button>
     </div>
@@ -138,7 +136,7 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
        <span>If playback pauses, tap Play in the video.</span>
        <a className="font-bold text-violet-800 underline" href={`https://www.youtube.com/watch?v=${youtubeId}`} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
      </div>}
-     {!native&&youtubeId&&<YouTubeSoundPlayer key={episode.id} id={youtubeId} title={episode.title} showTitle={false} onPlaybackStart={()=>{if(compactWhenPlaying.current===episode.id){compactWhenPlaying.current=null;setExpanded(false);}}} autoPlay/>}
+     {!native&&youtubeId&&<YouTubeSoundPlayer key={episode.id} id={youtubeId} title={episode.title} showTitle={false} autoPlay/>}
      {!native&&!youtubeId&&providerSrc&&<iframe key={episode.id} title={episode.title+" provider playback controls"} src={providerSrc} className={"block w-full rounded-xl border-0 "+(spotify?"h-[152px]":youtubeId?"aspect-video max-h-[240px]":"h-[180px]")} allow={youtubeId?"autoplay; encrypted-media; fullscreen; picture-in-picture":"encrypted-media; fullscreen; picture-in-picture"} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>}
      {native&&<div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#0F2744]"><label>Speed <select value={speed} onChange={e=>{const v=Number(e.target.value);if(audio.current)audio.current.playbackRate=v;setSpeed(v);}} className="rounded-lg border border-violet-200 bg-white p-2">{[.75,1,1.25,1.5,1.75,2].map(v=><option key={v} value={v}>{v}×</option>)}</select></label><label className="flex items-center gap-2">Volume <input aria-label="Volume" type="range" min={0} max={1} step={.05} value={volume} onChange={e=>{const v=Number(e.target.value);if(audio.current)audio.current.volume=v;setVolume(v);}} className="w-24 accent-violet-700"/></label></div>}
      <h2 className="mt-2 text-sm font-extrabold !text-[#0F2744]">{episode.title}</h2>

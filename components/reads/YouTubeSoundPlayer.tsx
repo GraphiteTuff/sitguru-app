@@ -5,9 +5,7 @@ import {useEffect,useRef,useState} from "react";
 
 type Player={getPlayerState():number;unMute():void;getVolume():number;setVolume(volume:number):void;playVideo():void;destroy():void};
 type YouTubeWindow=Window & {YT?:{Player?:new (frame:HTMLIFrameElement,options:object)=>Player}};
-export default function YouTubeSoundPlayer({id,title,autoPlay=false,showTitle=true,onPlaybackStart}:{id:string;title:string;autoPlay?:boolean;showTitle?:boolean;onPlaybackStart?:()=>void}){
- const playbackStart=useRef(onPlaybackStart);
- useEffect(()=>{playbackStart.current=onPlaybackStart;},[onPlaybackStart]);
+export default function YouTubeSoundPlayer({id,title,autoPlay=false,showTitle=true}:{id:string;title:string;autoPlay?:boolean;showTitle?:boolean}){
  const owner=useRef(Symbol("podcast video"));
  const host=useRef<HTMLDivElement>(null);
  const player=useRef<Player|null>(null);
@@ -28,7 +26,7 @@ export default function YouTubeSoundPlayer({id,title,autoPlay=false,showTitle=tr
    const script=document.createElement("script");script.src=api;script.async=true;document.head.appendChild(script);
   }
   let active=true;
-  function started(){setVideoAudioSession(key,true);playbackStart.current?.();}
+  function started(){setVideoAudioSession(key,true);}
   const timer=window.setInterval(()=>{
    const Constructor=(window as YouTubeWindow).YT?.Player;
    if(!Constructor)return;
