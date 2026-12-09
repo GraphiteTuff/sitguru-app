@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import GlobalMessageNotifier from "@/components/GlobalMessageNotifier";
+import { useHomepagePodcast } from "@/components/reads/HomepagePodcastPlayer";
 import FloatingActionStack from "@/components/FloatingActionStack";
 import HomepageChatBubble from "@/components/messaging/HomepageChatBubble";
 import GuruLiveUpdatesBridge from "@/components/gurus/GuruLiveUpdatesBridge";
@@ -22,6 +23,7 @@ import {
 } from "@/lib/companions/scout-routes";
 
 export default function RouteShell({ children }: { children: ReactNode }) {
+  const { episode } = useHomepagePodcast();
   const pathname = usePathname();
 
   const isHomePage = pathname === "/";
@@ -176,7 +178,7 @@ export default function RouteShell({ children }: { children: ReactNode }) {
     !(pathname === "/customer" || pathname?.startsWith("/customer/"));
 
   const videoDetail = /^\/reads\/(podcasts|videos)\/[^/]+\/?$/.test(pathname);
-  const floatingControls = videoDetail ? null : shouldShowRogueChat ? (
+  const floatingControls = videoDetail || episode ? null : shouldShowRogueChat ? (
     <FloatingActionStack aboveBottomNav={shouldShowCustomerBottomNav}>
       <HomepageChatBubble />
     </FloatingActionStack>

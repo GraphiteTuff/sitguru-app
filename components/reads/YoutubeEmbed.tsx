@@ -41,7 +41,7 @@ export default function YoutubeEmbed({
 
   return (
     <div className="space-y-3">
-      <div data-sitguru-video className="relative min-h-0 aspect-video overflow-visible rounded-[1.5rem] border border-emerald-100 bg-slate-950 shadow-lg">
+      <div data-sitguru-video className={playing ? "min-w-0" : "relative aspect-video rounded-[1.5rem] border border-emerald-100 bg-slate-950 shadow-lg"}>
         {playing ? (
           <YouTubeSoundPlayer id={videoId} title={title} autoPlay/>
         ) : (

@@ -1,0 +1,14 @@
+.viewport { display: block; overflow: hidden; }
+.track { display: flex; width: max-content; animation: scroll linear infinite; }
+.copy { flex: none; padding-right: 2.5rem; white-space: nowrap; }
+
+@keyframes scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--period)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track { animation: none; width: auto; }
+  .copy { white-space: normal; padding: 0; }
+  .copy ~ .copy { display: none; }
+}
