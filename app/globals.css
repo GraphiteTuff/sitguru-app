@@ -2573,3 +2573,10 @@ div.homepage-chat-panel__header,
   outline: 3px solid #fde68a;
   outline-offset: 3px;
 }
+
+/* Some companion launchers are portaled directly to the document body. */
+body:has([data-video-expanded], [data-sitguru-video] iframe)
+  :is([data-floating-action-stack], [data-ai-rogue-companion], [data-ai-scout-companion],
+      [data-ai-delilah-companion], [data-ai-taco-companion]) {
+  display: none;
+}
