@@ -82,7 +82,7 @@ export default function HomepageOnTheMic({onTrack}:{onTrack?:(label:string,href:
               {feature?.avatar?<Artwork src={feature.avatar}/>:
               <span className={"grid h-9 w-9 shrink-0 place-items-center rounded-full sm:h-10 sm:w-10 "+style.tone}><Icon aria-hidden="true" className="h-5 w-5"/></span>}
               <span className="min-w-0 flex-1"><span className="block truncate text-[12px] font-black leading-[14px] !text-slate-950" title={topic.label}>{topic.label}</span><span className="block text-[10px] font-semibold leading-3 text-violet-700">{feature?.name||"Explore creators"}</span></span>
-              </Link>{pick&&canPlayEpisode(pick)?<button type="button" onClick={()=>{open(pick);onTrack?.("On the Mic: open player",pick.href);}} aria-label={"Play "+pick.title} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-violet-700 text-white"><Play className="h-4 w-4 fill-current"/></button>:<Link href={href} aria-label={"Browse "+topic.label} className="grid h-11 w-11 place-items-center"><ArrowRight className="h-4 w-4 text-violet-700"/></Link>}</div>;
+              </Link>{pick&&canPlayEpisode(pick)?<button type="button" onClick={()=>{open(pick,true);onTrack?.("On the Mic: open player",pick.href);}} aria-label={"Play "+pick.title} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-violet-700 text-white"><Play className="h-4 w-4 fill-current"/></button>:<Link href={href} aria-label={"Browse "+topic.label} className="grid h-11 w-11 place-items-center"><ArrowRight className="h-4 w-4 text-violet-700"/></Link>}</div>;
           }
           const item=entry.episode;
           const creator = item.creatorSlug || (item.coachT ? COACH_T.slug : null);
@@ -93,7 +93,7 @@ export default function HomepageOnTheMic({onTrack}:{onTrack?:(label:string,href:
               <span className="min-w-0"><span className="line-clamp-2 text-xs font-black leading-tight !text-slate-950">{item.show}</span>
               <span className="block truncate text-[10px] font-semibold text-violet-700">{item.sponsored?"Sponsored · ":""}{item.title}</span></span>
             </Link>
-            {canPlayEpisode(item)&&<button type="button" aria-label={"Play "+item.title} title={"Play "+item.title} onClick={()=>{open(item);onTrack?.("On the Mic: open player",item.href);}} className="grid h-11 w-11 shrink-0 place-items-center rounded-full focus-visible:outline-violet-700">
+            {canPlayEpisode(item)&&<button type="button" aria-label={"Play "+item.title} title={"Play "+item.title} onClick={()=>{open(item,true);onTrack?.("On the Mic: open player",item.href);}} className="grid h-11 w-11 shrink-0 place-items-center rounded-full focus-visible:outline-violet-700">
               <span className={"grid h-8 w-8 place-items-center rounded-full bg-violet-600 text-white "+(active?.id!==item.id?"sitguru-mic-ready":"")}><Play className="h-4 w-4 fill-current" aria-hidden="true"/></span>
             </button>}
           </div>;
