@@ -18,7 +18,7 @@ export default async function MediaDetailActions({item}:{item:ReadsContentDetail
  <h2 className="text-lg font-black !text-[#201a2d]">{video?"Enjoy this video? Share it.":"Stay connected with this contributor"}</h2>
  <ReadingEngagement format={item.content_type} slug={item.slug} initial={states[item.slug]}/><ReadingShare title={item.title} path={path} format={item.content_type}/>
  {!video&&item.person?.biography&&<p className="whitespace-pre-wrap text-sm leading-7 !text-slate-700">{item.person.biography}</p>}
- {official&&<a href={official} target="_blank" rel="noopener noreferrer" className="block text-sm font-bold !text-violet-700">Official website ↗</a>}
+ {video&&item.video?.youtube_channel_id&&/^UC[A-Za-z0-9_-]{22}$/.test(item.video.youtube_channel_id)&&<a href={"https://www.youtube.com/channel/"+item.video.youtube_channel_id} target="_blank" rel="noopener noreferrer" className="block text-sm font-bold !text-violet-700">Original YouTube channel ↗</a>}{official&&<a href={official} target="_blank" rel="noopener noreferrer" className="block text-sm font-bold !text-violet-700">Official website ↗</a>}
  {video?<details id="recommend" className="rounded-xl border border-violet-200 bg-white p-3"><summary className="cursor-pointer text-sm font-bold !text-violet-800">Recommend this video to the pack</summary><ReadingSuggestionForm format="video" signedIn={Boolean(user)} slug={item.slug} title={item.title}/></details>:<Link href="/reads/authors?library=following" className="block text-sm font-bold !text-violet-700">View contributors I follow →</Link>}
  </section>;
 }
