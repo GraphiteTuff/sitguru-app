@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
+import { identifyCrawler,isProductionHost,publicLanding } from "@/lib/ai-search/model";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import {
   isFounderPersonalMarketplaceEmail,
@@ -292,7 +293,14 @@ function rewriteMangledAdminQueryPath(request: NextRequest) {
   return NextResponse.redirect(redirectUrl);
 }
 
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event?: NextFetchEvent) {
+  if (event && request.method === "GET" && isProductionHost(request.nextUrl.hostname)) {
+    const agent=identifyCrawler(request.headers.get("user-agent"));
+    const path=request.nextUrl.pathname;
+    if(agent && (publicLanding(path)||path==="/robots.txt"||path==="/sitemap.xml")) {
+      event.waitUntil(import("@/lib/ai-search/server").then(m=>m.recordCrawlerSignal(agent,path)).catch(()=>{}));
+    }
+  }
   const mangledAdminRedirect = rewriteMangledAdminQueryPath(request);
   if (mangledAdminRedirect) {
     return mangledAdminRedirect;

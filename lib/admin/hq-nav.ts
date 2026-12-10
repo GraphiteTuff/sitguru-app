@@ -102,6 +102,7 @@ export const HQ_NAV_SECTIONS: HqNavSection[] = [
       { label: "Manager Portal", href: "/manager", icon: "briefcase" },
       { label: "Growth Workplace", href: "/admin/growth", icon: "megaphone" },
       { label: "Social Intelligence", href: "/admin/growth/social-intelligence", icon: "chart" },
+      { label: "AI Search Intelligence", href: "/admin/growth/ai-search-intelligence", icon: "insights" },
       { label: "Guru Match & Share", href: "/admin/growth/guru-match", icon: "paw" },
       { label: "Content Studio Hub", href: "/admin/sales-marketing/content", icon: "megaphone" },
       { label: "Admin Toolkit", href: "/admin/toolkit", icon: "book" },

@@ -72,6 +72,7 @@ const ICONS = {
   "Pack Follow-Ups": PawPrint,
   Metrics: BarChart3,
   "Social Intelligence": BarChart3,
+  "AI Search Intelligence": Sparkles,
   Reports: BarChart3,
   "Business Growth Report": BarChart3,
   "Manager Toolkit": Wrench,

@@ -4,6 +4,7 @@ import { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import AiSearchVisitTracker from "@/components/analytics/AiSearchVisitTracker";
 import GlobalMessageNotifier from "@/components/GlobalMessageNotifier";
 import { useHomepagePodcast } from "@/components/reads/HomepagePodcastPlayer";
 import FloatingActionStack from "@/components/FloatingActionStack";
@@ -199,6 +200,7 @@ export default function RouteShell({ children }: { children: ReactNode }) {
   if (isAuthPage) {
     return (
       <>
+        {pathname === "/signup" ? <AiSearchVisitTracker /> : null}
         <main className="site-main min-h-screen">{children}</main>
         {floatingControls}
       </>
@@ -242,6 +244,7 @@ export default function RouteShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <AiSearchVisitTracker />
       <Header />
       <main className="site-main min-h-[70vh]">{children}</main>
       {needsBottomNavSpacer ? (

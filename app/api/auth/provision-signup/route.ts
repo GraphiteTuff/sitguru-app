@@ -2211,6 +2211,17 @@ export async function POST(request: NextRequest) {
       console.warn("Growth Center signup attribution skipped:", growthError);
     }
 
+    // Search attribution is isolated from referral rewards and does not affect provisioning.
+    try {
+      if (isRecentAuthUser(authUser.created_at) && ["pet_parent", "both"].includes(requestedIntent)) {
+        const { COOKIE, isProductionHost } = await import("@/lib/ai-search/model");
+        if (isProductionHost(request.nextUrl.hostname)) {
+          const { recordSearchSignup } = await import("@/lib/ai-search/server");
+          await recordSearchSignup(request.cookies.get(COOKIE)?.value, userId, requestedIntent);
+        }
+      }
+    } catch { /* Acquisition tracking must never block registration. */ }
+
     // Brand Ambassador performance ledger (cookie or submitted code)
     try {
       const { attributeSignupToAmbassador } = await import(

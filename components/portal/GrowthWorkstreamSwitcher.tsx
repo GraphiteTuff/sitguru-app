@@ -15,6 +15,7 @@ const NAV = {
     ["Content Studio", "/manager/campaigns-content", Megaphone],
     ["Social Intelligence", "/manager/metrics?view=social-intelligence", BarChart3],
     ["Growth Intelligence", "/manager/growth-intelligence", TrendingUp],
+    ["AI Search Intelligence", "/manager/ai-search-intelligence", BarChart3],
   ],
   intern: [
     ["Community Studio", "/intern/community-studio", LayoutGrid],
@@ -30,6 +31,7 @@ const NAV = {
     ["Content Studio", "/admin/growth/content", Megaphone],
     ["Social Intelligence", "/admin/growth/social-intelligence", BarChart3],
     ["Growth Intelligence", "/admin/market-growth", TrendingUp],
+    ["AI Search Intelligence", "/admin/growth/ai-search-intelligence", BarChart3],
   ],
 } as const;
 
@@ -40,12 +42,13 @@ function inWorkstream(path: string, role: Role): boolean {
   if (role === "manager")
     return path.startsWith("/manager/community-studio") ||
       path === "/manager/campaigns-content" || path === "/manager/metrics" ||
-      path === "/manager/growth-intelligence";
+      path === "/manager/growth-intelligence" || path === "/manager/ai-search-intelligence";
   return path.startsWith("/intern/community-studio") ||
     ["/intern/content", "/intern/metrics", "/intern/social-intelligence"].includes(path);
 }
 
 function selected(path: string): number {
+  if(path.endsWith("/ai-search-intelligence"))return 6;
   if (path === "/manager/growth-intelligence" || path === "/admin/growth/registration-intelligence" || path === "/admin/market-growth") return 5;
   if (path.endsWith("/guru-match")) return 1;
   if (path.endsWith("/event-match")) return 2;

@@ -8,6 +8,13 @@ on:
       - "lib/guru-match/**"
       - "lib/social-cards/**"
       - "lib/seo/**"
+      - "lib/ai-search/**"
+      - "components/ai-search/**"
+      - "components/analytics/AiSearchVisitTracker.tsx"
+      - "app/api/ai-search/**"
+      - "app/admin/growth/ai-search-intelligence/**"
+      - "app/manager/ai-search-intelligence/**"
+      - "proxy.ts"
       - "lib/gurus/public-search-server.ts"
       - "app/robots.ts"
       - "app/sitemap.ts"
@@ -78,6 +85,8 @@ jobs:
         run: npm run typecheck
       - name: Test public SEO directory and location eligibility
         run: npx tsx --test lib/seo/local-care.test.ts
+      - name: Test AI Search Intelligence attribution and aggregation
+        run: npx tsx --test lib/ai-search/model.test.ts lib/admin/growth/manager-routes.test.ts lib/admin/hq-nav.test.ts
       - name: Test strict Guru matching
         run: npx tsx --test lib/guru-match/matching.test.ts
       - name: Test full social cards and all public services

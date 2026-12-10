@@ -10,7 +10,7 @@ export default function StaffScoutGrowthLauncher(){
   const path=usePathname();
   const params=useSearchParams();
   const [open,setOpen]=useState(false);
-  if(path==="/manager/growth-intelligence"||path==="/manager/messaging")return null;
+  if(path==="/manager/growth-intelligence"||path==="/manager/ai-search-intelligence"||path==="/manager/messaging")return null;
   const period=params.get("registrationPeriod")||"week";
   return <div className="mb-3 rounded-xl border border-emerald-100 bg-white p-2 shadow-sm">
     <button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-bold text-emerald-900">
