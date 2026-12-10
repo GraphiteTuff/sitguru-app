@@ -18,8 +18,8 @@ async function rows(event:string,start:string,end:string){
   return {data,complete:false};
  }catch{return {data,complete:false};}
 }
-export async function loadAiSearchReport(raw:unknown){
- const period=selectPeriod(raw),capturedAt=new Date().toISOString(),window=reportingWindow(period,new Date(capturedAt));
+export async function loadAiSearchReport(raw:unknown,override?:{start:string;end:string}){
+ const period=selectPeriod(raw),capturedAt=new Date().toISOString(),window=override||reportingWindow(period,new Date(capturedAt));
  const [visits,signups,crawls,checks,directory]=await Promise.all([
   rows(EVENTS.visit,window.start,window.end),rows(EVENTS.signup,window.start,window.end),
   rows(EVENTS.crawler,window.start,window.end),rows(EVENTS.observation,window.start,window.end),
