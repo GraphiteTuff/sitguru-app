@@ -1,86 +1,105 @@
 import Link from "next/link";
-import {BookOpen,Headphones,Heart,Search,ArrowRight,Users,PawPrint,Mic,HeartPulse,Stethoscope,Cat,Bone,HandHeart} from "lucide-react";
-import StudioEpisodeRail,{StudioPlayButton} from "@/components/reads/StudioEpisodeRail";
+import type {Metadata} from "next";
+import {BookOpen,Headphones,Heart,Search,ArrowRight,Users,PawPrint,Newspaper,Video,Sparkles} from "lucide-react";
+import StudioEpisodeRail from "@/components/reads/StudioEpisodeRail";
 import StudioEpisodeCard from "@/components/reads/StudioEpisodeCard";
 import StudioEngagement from "@/components/reads/StudioEngagement";
 import StudioCommunityBanner from "@/components/reads/StudioCommunityBanner";
-import {COACH_T} from "@/lib/reads/featured-creator";
-import {HOMEPAGE_RECRUITMENT_TOPICS} from "@/lib/reads/podcast-recruitment-topics";
-import {READS_PODCAST_HERO_IMAGE} from "@/lib/reads/constants";
-import {verifiedUser,publicCreator} from "@/lib/creators/server";
-import {episodeLikeStates,creatorSubscriberState} from "@/lib/reads/studio-engagement";
-import FormatNavCards from "@/components/reads/FormatNavCards";
 import ReadsArtwork from "@/components/reads/ReadsArtwork";
-import ContentCard from "@/components/reads/ContentCard";
 import ServiceCtas from "@/components/reads/ServiceCtas";
 import TeamPickCard from "@/components/reads/TeamPickCard";
 import TrackPageView from "@/components/reads/TrackPageView";
+import {COACH_T} from "@/lib/reads/featured-creator";
+import {READS_HERO_IMAGE,READS_FORMAT_NAV,READS_DISCLOSURE_COPY,READS_SUPPORTING} from "@/lib/reads/constants";
+import {verifiedUser,publicCreator} from "@/lib/creators/server";
+import {episodeLikeStates,creatorSubscriberState} from "@/lib/reads/studio-engagement";
 import {fetchLandingBundle,fetchPublishedContent} from "@/lib/reads/queries";
 import {buildTeamPickRoster} from "@/lib/reads/team-roster";
-import {orderHomepageEpisodes,toHomepageEpisodes,canPlayEpisode} from "@/lib/reads/homepage-podcast";
+import {orderHomepageEpisodes,toHomepageEpisodes} from "@/lib/reads/homepage-podcast";
 import {READS_DEMO_BANNER} from "@/lib/reads/demo-data";
+import type {ReadsContentDetail} from "@/lib/reads/types";
+
 export const dynamic="force-dynamic";
+export const metadata:Metadata={title:"SitGuru Reads & Listens | Overview",description:READS_SUPPORTING,alternates:{canonical:"https://www.sitguru.com/reads"}};
+const formatIcons={book:BookOpen,magazine:Newspaper,podcast:Headphones,video:Video,author:Users,expert:Users,publication:Newspaper,team:Sparkles,guru:PawPrint,pet_parent:Heart};
+const formatTones={book:"#1f6051",magazine:"#884f32",podcast:"#674096",video:"#315b8c",author:"#455d8c",expert:"#455d8c",publication:"#884f32",team:"#8b3c72",guru:"#326e65",pet_parent:"#94485d"};
+const outline="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full border border-white/30 px-4 py-2 text-center text-sm font-bold !text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-violet-300";
+const detailRoutes={book:"books",magazine:"magazines",publication:"magazines",podcast:"podcasts",video:"videos",author:"authors",expert:"authors"};
+function SectionHeading({title,href,label="View all"}:{title:string;href?:string;label?:string}){
+ return <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-l-4 border-[#ff747e] pl-3"><h2 className="min-w-0 text-xl font-extrabold !text-white sm:text-2xl">{title}</h2>{href&&<Link href={href} className="inline-flex items-center gap-1 text-xs font-bold !text-violet-300">{label}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0"/></Link>}</div>;
+}
+function FeaturedTile({label,item,href,format}:{label:string;item:ReadsContentDetail|null;href:string;format:keyof typeof formatIcons}){
+ const Icon=formatIcons[format];
+ return <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-white/10 bg-[#242133] p-4">
+  <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider !text-violet-200"><Icon className="h-4 w-4 shrink-0"/>{label}</p>
+  {item?<Link href={"/reads/"+detailRoutes[item.content_type]+"/"+encodeURIComponent(item.slug)} className="grid min-w-0 grid-cols-[64px_minmax(0,1fr)] items-start gap-3 focus-visible:outline focus-visible:outline-violet-300 sm:grid-cols-[88px_minmax(0,1fr)]">
+   <ReadsArtwork item={item} className="h-24 w-16 sm:h-28 sm:w-[88px]"/>
+   <div className="min-w-0"><h3 className="line-clamp-3 break-words text-base font-bold leading-snug !text-white">{item.title}</h3><p className="mt-1 line-clamp-1 text-xs !text-violet-200">{item.book?.author_name||item.publication?.publication_name||item.person?.credentials||item.podcast?.show_name||""}</p><p className="mt-1 line-clamp-2 text-xs leading-5 !text-slate-300">{item.editorial_summary||item.description}</p>{item.disclosure_label!=="none"&&<p className="mt-1 text-[10px] font-bold !text-amber-200">{READS_DISCLOSURE_COPY[item.disclosure_label]}</p>}</div>
+  </Link>:<p className="text-sm leading-6 !text-slate-300">New recommendations will appear here after editorial review.</p>}
+  <Link href={href} className="mt-auto inline-flex min-h-9 items-center gap-1 text-xs font-bold !text-violet-300">Explore {format==="book"?"books":format==="magazine"?"magazines":format==="video"?"videos":"authors & experts"} <ArrowRight className="h-4 w-4 shrink-0"/></Link>
+ </article>;
+}
 export default async function ReadsLandingPage(){
- const [data,books,podcasts,user,coach]=await Promise.all([fetchLandingBundle(),fetchPublishedContent({format:"book",limit:8}),fetchPublishedContent({format:"podcast",limit:100}),verifiedUser().catch(()=>null),publicCreator(COACH_T.slug).catch(()=>null)]);
- const episodes=orderHomepageEpisodes(toHomepageEpisodes(podcasts));
- const spotlight=episodes.find(x=>x.coachT&&canPlayEpisode(x))||episodes.find(canPlayEpisode)||episodes[0];
+ const [data,books,magazines,videos,authors,experts,podcasts,user,coach]=await Promise.all([
+  fetchLandingBundle(),fetchPublishedContent({format:"book",limit:8}),fetchPublishedContent({format:"magazine",limit:8}),fetchPublishedContent({format:"video",limit:8}),fetchPublishedContent({format:"author",limit:4}),fetchPublishedContent({format:"expert",limit:4}),fetchPublishedContent({format:"podcast",limit:12}),verifiedUser().catch(()=>null),publicCreator(COACH_T.slug).catch(()=>null)
+ ]);
+ const episodes=orderHomepageEpisodes(toHomepageEpisodes(podcasts)).slice(0,4);
  const [likes,subscription]:[Record<string,{count:number|null;active:boolean}>,{count:number|null;active:boolean}]=await Promise.all([episodeLikeStates(episodes.map(e=>e.id),user?.id).catch(()=>({})),coach?creatorSubscriberState(coach.slug,user?.id).catch(()=>({count:null,active:false})):Promise.resolve({count:null,active:false})]);
- const book=data.bookOfTheMonth||books[0]||null;
+ const book=books.find(b=>b.feature_type==="book_of_the_month")||data.bookOfTheMonth||books[0]||null;
+ const magazine=magazines.find(m=>m.feature_type==="magazine_spotlight")||data.magazineSpotlight||magazines[0]||null;
+ const video=videos.find(v=>v.feature_type==="featured_video")||videos[0]||null;
+ const people=[...authors,...experts];
+ const author=people.find(a=>a.feature_type==="featured_author")||data.featuredAuthor||people[0]||null;
  const roster=buildTeamPickRoster(data.team,data.teamPicks).slice(0,5);
- return <>
+ const formats=[...READS_FORMAT_NAV,{href:"/reads/creators",label:"Creator Network",description:"Meet and subscribe to our creator partners.",format:"creator" as const}];
+ const cardById=new Map(podcasts.map(p=>[p.id,p]));
+ return <div className="bg-[#10101b] !text-white">
   <TrackPageView eventName="page_view" metadata={{surface:"landing"}}/>
-  {data.isDemo&&<p className="bg-amber-50 p-2 text-center text-xs text-amber-900">{READS_DEMO_BANNER}</p>}
-  <div className="bg-[#10101b] !text-white">
-   <div className="mx-auto w-full min-w-0 max-w-7xl space-y-7 px-4 py-5 sm:px-6 lg:px-8">
-    <section className="relative isolate overflow-hidden rounded-[26px] border border-violet-400/20 bg-[#1b152e]">
-     <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_35%,#783bb1_0%,#342148_44%,#141320_80%)]"/>
-     <div className="grid min-w-0 items-center lg:grid-cols-[1.04fr_1fr]">
-      <div className="relative z-10 px-5 py-7 sm:p-9">
-       <p className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[.15em] !text-violet-300"><PawPrint className="h-5 w-5"/>SitGuru Reads &amp; Listens — for pet lovers</p>
-       <h1 className="mt-4 text-4xl font-black leading-[1.08] tracking-tight !text-white sm:text-5xl lg:text-[3.15rem]">Discover <span className="!text-[#ff747e]">Pet Podcasts,</span> Pet Parent Stories &amp; Expert Pet Care</h1>
-       <p className="mt-4 max-w-lg text-sm leading-6 !text-slate-200">Listen, learn and connect through pet-focused podcasts, trusted books, creator stories and the people who love pets as much as you do.</p>
-       <div className="mt-5 flex flex-wrap gap-3">{spotlight?<StudioPlayButton episode={spotlight}/>:<Link href="/reads/podcasts" className="inline-flex items-center gap-2 rounded-full bg-[#c83d50] px-5 py-3 text-sm font-bold !text-white"><Headphones className="h-4 w-4"/>Start listening</Link>}<Link href="/reads/creators" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold !text-white hover:bg-white/10"><Users className="h-4 w-4"/>Explore creators</Link></div>
-      </div>
-      <div className="relative isolate flex min-h-[245px] items-end justify-center overflow-hidden p-4 sm:min-h-[310px] lg:self-stretch lg:p-6">
-       <img src={READS_PODCAST_HERO_IMAGE} alt="Pet-friendly podcast studio" className="absolute inset-0 -z-20 h-full w-full object-cover object-center"/>
-       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#171321] via-transparent to-[#241735]/20 lg:bg-gradient-to-r lg:from-[#21172e] lg:via-transparent lg:to-[#21172e]/15"/>
-       <div className="absolute right-4 top-4 flex items-center gap-2 rounded-full border border-violet-300/40 bg-[#242033]/90 px-3 py-2 text-xs font-bold !text-violet-100"><PawPrint className="h-4 w-4"/>Pet Reads &amp; Listens</div>
-       {spotlight&&<div className="relative flex w-full max-w-md items-center gap-3 rounded-2xl border border-violet-300/40 bg-[#242033]/95 p-3 shadow-xl"><div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-violet-900">{spotlight.image?<img src={spotlight.image} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover"/>:<Headphones className="h-6 w-6 text-white"/>}</div><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wider !text-violet-300">Featured listen{spotlight.sponsored?" · Sponsored":""}</p><Link href={spotlight.href} className="line-clamp-2 text-sm font-bold !text-white">{spotlight.title}</Link><p className="truncate text-xs !text-slate-300">{spotlight.show}</p></div><StudioPlayButton episode={spotlight} compact/></div>}
-      </div>
+  {data.isDemo&&<p className="bg-amber-50 p-2 text-center text-xs !text-amber-900">{READS_DEMO_BANNER}</p>}
+  <div className="mx-auto w-full min-w-0 max-w-7xl space-y-7 px-4 py-5 sm:px-6 lg:px-8">
+   <section className="relative isolate overflow-hidden rounded-[26px] border border-violet-400/20 bg-[#1b152e]">
+    <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_35%,#783bb1_0%,#342148_44%,#141320_80%)]"/>
+    <div className="grid min-w-0 items-center lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+     <div className="min-w-0 px-5 py-7 sm:p-9">
+      <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider !text-violet-300"><PawPrint className="h-5 w-5 shrink-0"/>Your pet learning &amp; discovery hub</p>
+      <h1 className="mt-3 text-4xl font-black leading-tight tracking-tight !text-white sm:text-5xl">SitGuru <span className="!text-[#ff747e]">Reads &amp; Listens</span></h1>
+      <p className="mt-3 text-lg font-bold !text-white">Read. Listen. Watch. Learn.</p>
+      <p className="mt-3 max-w-xl text-sm leading-6 !text-slate-200 sm:text-base">Discover curated books, magazines, podcasts, videos, authors and community recommendations for happier pets, informed Pet Parents and confident Gurus.</p>
+      <div className="mt-5 grid gap-2 sm:flex sm:flex-wrap"><Link href="#explore-reads" className="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-[#c83d50] px-5 py-2.5 text-center text-sm font-bold !text-white"><BookOpen className="h-4 w-4 shrink-0"/>Explore Reads &amp; Listens</Link><Link href="/reads/creators" className={outline}><Users className="h-4 w-4 shrink-0"/>Meet our creators</Link></div>
      </div>
-    </section>
-    <form action="/reads/search" className="flex min-w-0 items-center gap-2 rounded-full border border-white/15 bg-[#242334] p-1.5 pl-4"><Search className="h-5 w-5 shrink-0 text-violet-300"/><label htmlFor="reads-hub-search" className="sr-only">Search Reads &amp; Listens</label><input id="reads-hub-search" name="q" className="min-w-0 flex-1 bg-transparent text-sm !text-white outline-none placeholder:!text-slate-400" placeholder="Search books, podcasts, videos and more…"/><button type="submit" className="rounded-full bg-violet-700 px-4 py-2 text-sm font-bold !text-white">Search</button></form>
-    <StudioEpisodeRail title="Featured Episodes" description="Fresh conversations, pet care insights and inspiring stories." entries={episodes.map(episode=><StudioEpisodeCard key={episode.id} episode={episode} likes={likes[episode.id]}/>)} href="/reads/podcasts"/>
-    {coach&&<section className="relative grid min-w-0 gap-4 overflow-hidden rounded-2xl border border-violet-300/20 bg-[radial-gradient(ellipse_at_0%_50%,#59338d_0%,#2d223c_35%,#1c1929_78%)] p-5 sm:grid-cols-[144px_1fr] sm:items-center lg:grid-cols-[190px_1fr_auto] sm:gap-6 sm:p-6">
-     <img src={COACH_T.avatar} alt="Coach T / WAVE official creator artwork" className="mx-auto h-36 w-36 rounded-2xl border border-violet-300/40 bg-[#2d223c] object-contain sm:h-40 sm:w-40"/>
-     <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-[.16em] !text-violet-300">Creator spotlight · Founding partner</p><h2 className="mt-1 text-3xl font-black !text-white">{coach.public_name}</h2><p className="mt-1 text-xs font-bold !text-violet-200">{coach.organization}</p><p className="mt-2 line-clamp-3 text-sm leading-6 !text-slate-300">{coach.bio||COACH_T.mission}</p><div className="mt-4 flex flex-wrap items-center gap-3"><StudioEngagement kind="subscribe" id={coach.slug} initial={subscription}/><Link href={COACH_T.href+"#episode"} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-bold !text-white hover:bg-white/10">View episodes <ArrowRight className="h-4 w-4"/></Link></div></div>
-     <div className="flex items-center justify-center gap-3 border-t border-white/15 pt-3 lg:flex-col lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0"><Headphones className="h-7 w-7 text-violet-300"/><span className="text-2xl font-black !text-white">{episodes.filter(e=>e.coachT).length}</span><span className="text-xs !text-slate-300">Featured episodes</span></div>
-    </section>}
-    <section>
-     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="border-l-4 border-[#ff747e] pl-3"><h2 className="text-xl font-extrabold !text-white sm:text-2xl">Explore Shows &amp; Categories</h2><p className="mt-1 text-xs !text-slate-300 sm:text-sm">Discover SitGuru’s podcast categories.</p></div><Link href="/reads/podcasts" className="text-xs font-bold !text-violet-300">View all podcasts →</Link></div>
-     <div data-reads-scroll-rail className="flex min-w-0 snap-x gap-2 overflow-x-auto pb-2 lg:grid lg:grid-cols-8">
-      {[{slug:"official",label:"SitGuru Originals",href:"/reads/podcasts?segment=original",Icon:Mic},...HOMEPAGE_RECRUITMENT_TOPICS.map((t,index)=>({slug:t.slug,label:t.label,href:"/reads/podcasts/category/"+t.slug,Icon:[HeartPulse,PawPrint,Users,Stethoscope,Cat,Bone,HandHeart][index]||Mic}))].map(({slug,label,href,Icon},index)=>{
-       const art=episodes.find(e=>e.topicSlug===slug&&e.image)?.image;
-       const colors=["#634192","#23665f","#285685","#563f87","#256a72","#88513b","#76612d","#843b66"];
-       return <Link key={slug} href={href} className="relative isolate flex h-36 w-32 shrink-0 snap-start flex-col justify-end overflow-hidden rounded-xl border border-white/15 p-3 transition hover:border-violet-300 lg:w-auto" style={{backgroundColor:colors[index%colors.length]}}>{art&&<img src={art} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 -z-10 h-full w-full object-cover"/>}<span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/25 to-transparent"/><Icon aria-hidden="true" className="mb-2 h-6 w-6 text-white"/><span className="text-sm font-bold leading-tight !text-white">{label}</span><span className="mt-1 text-[10px] !text-slate-200">Explore →</span></Link>;
-      })}
+     <div className="relative isolate min-h-[190px] overflow-hidden sm:min-h-[240px] lg:self-stretch">
+      <img src={READS_HERO_IMAGE} alt="SitGuru pet care community" className="absolute inset-0 -z-20 h-full w-full object-cover object-center"/>
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#171321] via-transparent to-[#241735]/10 lg:bg-gradient-to-r lg:from-[#21172e] lg:via-transparent lg:to-[#21172e]/10"/>
+      <div className="absolute bottom-4 left-4 right-4 flex flex-wrap gap-2">{[{Icon:BookOpen,label:"Read"},{Icon:Headphones,label:"Listen"},{Icon:Video,label:"Watch"}].map(({Icon,label})=>{return <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#242033]/95 px-3 py-2 text-xs font-bold !text-white"><Icon className="h-4 w-4 text-violet-300"/>{label}</span>})}</div>
      </div>
-    </section>
-    <StudioCommunityBanner title="Join the SitGuru community" description="Discover pet care, share your passion and connect with our pack." href="/reads/partner" label="Become a creator partner"/>
-   </div>
-  </div>
-  <div className="bg-[#F8FAF9] text-[#0F2744]"><div className="mx-auto w-full min-w-0 max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">
-   <section><h2 className="mb-2 text-lg font-extrabold !text-[#0F2744]">More from Reads &amp; Listens</h2><FormatNavCards/></section>
-   <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
-    <section className="min-w-0"><h2 className="mb-2 flex items-center gap-2 text-lg font-extrabold !text-[#0F2744]"><BookOpen className="h-5 w-5 text-[#166534]"/>Featured Reading</h2>
-     {book?<article className="flex min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:gap-4 sm:p-4"><ReadsArtwork item={book} className="h-32 w-20 sm:h-36 sm:w-24"/><div className="min-w-0 flex-1"><h3 className="font-extrabold !text-[#0F2744]">{book.title}</h3><p className="mt-1 text-xs font-semibold text-slate-600">{book.book?.author_name}</p><p className="mt-2 line-clamp-3 text-sm leading-5 text-slate-600">{book.editorial_summary||book.description}</p><Link href={"/reads/books/"+encodeURIComponent(book.slug)} className="mt-3 inline-flex text-xs font-bold !text-[#166534]">View recommendation →</Link></div></article>:<p className="rounded-xl border bg-white p-4 text-sm text-slate-600">New books appear after editorial review.</p>}
-    </section>
-    <section className="min-w-0"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="flex min-w-0 items-center gap-2 text-lg font-extrabold !text-[#0F2744]"><Heart className="h-5 w-5 text-[#166534]"/>Our Team Picks</h2><Link href="/reads/team-picks" className="text-xs font-bold !text-[#166534]">View all →</Link></div><div data-reads-team-grid className="grid min-w-0 w-full grid-cols-5 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:gap-3 sm:p-4">{roster.map(x=><div key={x.member.id} data-reads-team-card className="min-w-0"><TeamPickCard member={x.member} pick={x.pick} compact facing/></div>)}</div></section>
-   </div>
-   {([["More Reading",books.filter(x=>x.id!==book?.id),"/reads/books"],["Magazines",data.magazines,"/reads/magazines"],["Watch & Learn",data.videos,"/reads/videos"]] as const).filter(([,rows])=>rows.length>0).map(([heading,rows,href])=><section key={href}><div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-extrabold !text-[#0F2744]">{heading}</h2><Link href={href} className="text-xs font-bold !text-[#166534]">View all →</Link></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{rows.slice(0,4).map(item=><ContentCard key={item.id} item={item} compact variant={item.content_type==="video"?"episode":"cover"}/>)}</div></section>)}
-   <section><h2 className="mb-2 text-lg font-extrabold !text-[#0F2744]">Explore by Topic</h2><div className="flex flex-wrap gap-2">{data.topics.map(topic=><Link key={topic.id} href={"/reads/topics/"+encodeURIComponent(topic.slug)} className="rounded-full border border-[#CFE6D5] bg-white px-3 py-2 text-xs font-bold !text-[#166534]">{topic.name}</Link>)}</div></section>
-   <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#166534] p-4 text-white"><div><h2 className="text-lg font-extrabold !text-white">Share your passion with our pack.</h2><p className="mt-1 text-sm !text-[#E6F3EA]">Authors, publishers, podcasters and pet experts — grow with our community.</p></div><Link href="/reads/partner" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold !text-[#166534]">Become a Featured Partner <ArrowRight className="h-4 w-4"/></Link></section>
+    </div>
+   </section>
+   <form action="/reads/search" className="flex min-w-0 items-center gap-2 rounded-full border border-white/15 bg-[#242334] p-1.5 pl-4"><Search className="h-5 w-5 shrink-0 text-violet-300"/><label htmlFor="reads-hub-search" className="sr-only">Search Reads &amp; Listens</label><input id="reads-hub-search" name="q" className="min-w-0 flex-1 bg-transparent text-sm !text-white outline-none placeholder:!text-slate-400" placeholder="Find books, podcasts, videos and more…"/><button type="submit" className="shrink-0 rounded-full bg-violet-700 px-4 py-2 text-sm font-bold !text-white">Search</button></form>
+   <section id="explore-reads" className="scroll-mt-24">
+    <SectionHeading title="Explore Reads & Listens"/>
+    <nav aria-label="Explore Reads and Listens formats" className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+     {formats.map(item=>{const Icon=item.format==="creator"?Users:formatIcons[item.format];const tone=item.format==="creator"?"#634192":formatTones[item.format];return <Link key={item.href} href={item.href} className="flex min-w-0 flex-col items-start gap-2 rounded-2xl border border-white/10 p-3 hover:border-violet-300 focus-visible:outline focus-visible:outline-violet-300 sm:p-4" style={{backgroundColor:tone}}><span className="grid h-10 w-10 place-items-center rounded-xl bg-black/20"><Icon aria-hidden="true" className="h-5 w-5 !text-white"/></span><span className="text-sm font-extrabold !text-white">{item.format==="author"?"Authors & Experts":item.label}</span><span className="text-xs leading-5 !text-white">{item.description}</span><ArrowRight aria-hidden="true" className="mt-auto h-4 w-4 !text-white"/></Link>})}
+    </nav>
+   </section>
+   <section>
+    <SectionHeading title="Featured Reading & Learning"/>
+    <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"><FeaturedTile label={book?.feature_type==="book_of_the_month"?"Book of the Month":"Featured Book"} item={book} href="/reads/books" format="book"/><FeaturedTile label="Magazine Spotlight" item={magazine} href="/reads/magazines" format="magazine"/><FeaturedTile label="Watch & Learn" item={video} href="/reads/videos" format="video"/><FeaturedTile label="Authors & Experts" item={author} href="/reads/authors" format="author"/></div>
+   </section>
+   <StudioEpisodeRail title="On the Mic — Podcasts" description="A few featured listens. Explore the podcast directory for every show, episode and category." entries={episodes.map(episode=><StudioEpisodeCard key={episode.id} episode={episode} likes={likes[episode.id]} disclosureLabel={cardById.get(episode.id)?.disclosure_label}/>)} href="/reads/podcasts"/>
+   <section>
+    <SectionHeading title="Community Picks" href="/reads/team-picks" label="All Team Picks"/>
+    <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+     <div className="min-w-0 rounded-2xl border border-white/10 bg-[#242133] p-4"><h3 className="text-base font-bold !text-white">Meet the SitGuru team's picks</h3><p className="mt-1 text-xs !text-slate-300">Personal recommendations from the people behind the pack.</p><div data-reads-team-grid className="mt-3 grid min-w-0 w-full grid-cols-5 gap-1 rounded-xl bg-white p-2 sm:gap-3 sm:p-4">{roster.map(x=><div key={x.member.id} data-reads-team-card className="min-w-0"><TeamPickCard member={x.member} pick={x.pick} compact facing/></div>)}</div></div>
+     <div className="grid min-w-0 gap-3"><Link href="/reads/guru-picks" className="flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-[#242133] p-4"><PawPrint className="h-6 w-6 shrink-0 text-emerald-300"/><span className="min-w-0 flex-1"><span className="block text-sm font-bold !text-white">Guru Picks</span><span className="block text-xs !text-slate-300">Recommendations from Pet Gurus</span></span><ArrowRight className="h-4 w-4 shrink-0 text-violet-300"/></Link><Link href="/reads/pet-parent-picks" className="flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-[#242133] p-4"><Heart className="h-6 w-6 shrink-0 text-rose-300"/><span className="min-w-0 flex-1"><span className="block text-sm font-bold !text-white">Pet Parent Picks</span><span className="block text-xs !text-slate-300">Discover community favorites</span></span><ArrowRight className="h-4 w-4 shrink-0 text-violet-300"/></Link></div>
+    </div>
+   </section>
+   {coach&&<section className="grid min-w-0 gap-4 rounded-2xl border border-violet-300/20 bg-[radial-gradient(ellipse_at_0%_50%,#59338d_0%,#2d223c_35%,#1c1929_78%)] p-5 sm:grid-cols-[112px_minmax(0,1fr)] sm:items-center sm:gap-6">
+    <img src={COACH_T.avatar} alt="Coach T / WAVE official creator artwork" className="mx-auto h-28 w-28 rounded-2xl border border-violet-300/40 bg-[#2d223c] object-contain"/>
+    <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wider !text-violet-300">Creator spotlight · Founding partner</p><h2 className="mt-1 text-2xl font-black !text-white">{coach.public_name}</h2><p className="mt-1 text-xs font-bold !text-violet-200">{coach.organization}</p><p className="mt-2 line-clamp-2 text-sm leading-6 !text-slate-300">{coach.bio||COACH_T.mission}</p><div className="mt-3 flex flex-wrap items-center gap-3"><StudioEngagement kind="subscribe" id={coach.slug} initial={subscription}/><Link href={COACH_T.href} className={outline}>View creator</Link><Link href="/reads/creators" className="text-xs font-bold !text-violet-300">All creators →</Link></div></div>
+   </section>}
+   <section><SectionHeading title="Explore by Topic"/><div className="flex flex-wrap gap-2">{data.topics.map(topic=><Link key={topic.id} href={"/reads/topics/"+encodeURIComponent(topic.slug)} className="rounded-full border border-white/20 bg-[#242133] px-3 py-2 text-xs font-bold !text-violet-200 hover:border-violet-300">{topic.name}</Link>)}</div></section>
+   <StudioCommunityBanner title="Share your passion with our pack" description="Authors, publishers, podcasters and pet experts — become a SitGuru Reads & Listens partner." href="/reads/partner" label="Become a featured partner" secondary={{href:"/reads/creators",label:"Creator Network"}}/>
    <ServiceCtas source="reads_landing"/>
-  </div></div>
- </>;
+  </div>
+ </div>;
 }
