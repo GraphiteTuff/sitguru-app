@@ -1,806 +1,91 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { supabaseAdmin } from "@/lib/supabase/admin";
-import { loadMarketDensity } from "@/lib/admin/load-market-density";
-import MarketGrowthBoard from "@/components/admin/MarketGrowthBoard";
+import { Activity, ArrowUpRight, CalendarDays, ChartNoAxesCombined, CircleDollarSign, Globe, HeartHandshake, LayoutDashboard, PawPrint, Search, ShieldCheck, Users } from "lucide-react";
+import type { ReactNode } from "react";
 import { GrowthPageFrame } from "@/components/admin/growth/GrowthPageFrame";
-import { contractorAttentionCounts } from "@/lib/staff-time/attention-counts";
+import MarketGrowthBoard from "@/components/admin/MarketGrowthBoard";
+import ExecutiveBriefing from "@/components/admin/owner-dashboard/ExecutiveBriefing";
+import { loadOwnerDashboard } from "@/lib/admin/owner-dashboard/server";
+import { PERIODS,type Metric } from "@/lib/admin/owner-dashboard/model";
+import { REGISTRATION_TYPES,REGISTRATION_STYLE } from "@/lib/growth-center-v2/registration-intelligence";
+import { HQ_NAV_SECTIONS } from "@/lib/admin/hq-nav";
+import { NAV_SECTION_MODULE } from "@/lib/admin/nav-access";
+import { isAdminPathAllowedForModules } from "@/lib/admin/portal-areas";
 
-export const dynamic = "force-dynamic";
-
-type MetricCard = {
-  label: string;
-  value: string;
-  helper: string;
-  href?: string;
-  tone?: "emerald" | "sky" | "amber" | "rose" | "slate" | "violet";
-};
-
-type ActionCard = {
-  title: string;
-  description: string;
-  href: string;
-  priority: "High" | "Review" | "Monitor";
-};
-
-type CountFilter = {
-  column: string;
-  operator: "eq" | "neq" | "is" | "in" | "gte" | "lte";
-  value: string | number | boolean | null | string[] | number[];
-};
-
-type CountResult = {
-  value: number | null;
-  available: boolean;
-};
-
-const toneClasses: Record<NonNullable<MetricCard["tone"]>, string> = {
-  emerald: "border-emerald-100/80 bg-[#F0FDF4] text-[#166534]",
-  sky: "border-sky-100/80 bg-[#EFF6FF] text-[#1D4ED8]",
-  amber: "border-amber-100/80 bg-[#FFF4ED] text-[#C2410C]",
-  rose: "border-rose-100/80 bg-rose-50 text-rose-900",
-  slate: "border-slate-200/80 bg-white text-[#0F2744]",
-  violet: "border-violet-100/80 bg-[#F5F3FF] text-[#6D28D9]",
-};
-
-const priorityTone: Record<ActionCard["priority"], string> = {
-  High: "bg-rose-100 text-rose-800",
-  Review: "bg-amber-100 text-amber-900",
-  Monitor: "bg-slate-100 text-slate-700",
-};
-
-function formatCount(result: CountResult, fallback = "Review") {
-  return result.available && result.value !== null
-    ? result.value.toLocaleString()
-    : fallback;
+export const dynamic="force-dynamic";
+export const maxDuration=60;
+export const metadata={title:"Executive Command Center | SitGuru Admin HQ",robots:{index:false,follow:false}};
+const tones={blue:"border-blue-100 bg-blue-50 text-blue-800",green:"border-emerald-100 bg-emerald-50 text-emerald-800",violet:"border-violet-100 bg-violet-50 text-violet-800",amber:"border-orange-100 bg-orange-50 text-orange-800",rose:"border-rose-100 bg-rose-50 text-rose-800",teal:"border-teal-100 bg-teal-50 text-teal-800"};
+const color=["#2563eb","#16a34a","#8b5cf6","#ea580c","#0891b2","#db2777","#64748b"];
+const fmt=(n:number|null,unit?:Metric["unit"])=>n===null?"—":unit==="money"?new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(n):n.toLocaleString("en-US",{maximumFractionDigits:1})+(unit==="hours"?" h":unit==="percent"?"%":"");
+function Tile({metric,icon}:{metric:Metric;icon?:ReactNode}){
+ const {label,value,detail,href,unit,prior}=metric;
+ const change=value!==null&&prior!==null&&prior!==undefined?value-prior:null;
+ return <Link href={href} className={"group min-w-0 rounded-2xl border p-3 shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 sm:p-4 "+tones[metric.tone||"blue"]}>
+  <div className="flex items-start justify-between gap-1"><span className="flex min-w-0 items-start gap-1.5 text-xs font-bold leading-5">{icon}{label}</span><ArrowUpRight size={14} className="shrink-0 opacity-60"/></div>
+  <div className="mt-2 break-words text-2xl font-black tracking-tight tabular-nums sm:text-3xl">{fmt(value,unit)}</div>
+  {change!==null&&<span className={"mt-1 block text-xs font-bold "+(change>=0?"text-emerald-800":"text-rose-800")}>{change>0?"+":""}{fmt(change)} vs prior · {prior===0?"no percentage baseline":((change/Math.abs(prior!))*100).toFixed(1)+"%"}</span>}
+  <p className="mt-2 text-xs font-medium leading-5 text-slate-700">{value===null?"Unavailable · ":""}{detail}</p>
+ </Link>;
 }
-
-function numericCount(result: CountResult) {
-  return result.available && result.value !== null ? result.value : 0;
+function Tiles({items}:{items:Metric[]}){return <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 2xl:grid-cols-4">{items.map(item=><Tile key={item.label} metric={item}/>)}</div>;}
+function Panel({title,detail,href,children,icon}:{title:string;detail:string;href?:string;children:ReactNode;icon?:ReactNode}){
+ return <section className="min-w-0 rounded-3xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5"><div className="mb-4 flex flex-wrap items-start justify-between gap-2"><div className="flex min-w-0 gap-2"><span className="h-fit shrink-0 rounded-xl bg-sky-50 p-2 text-blue-700">{icon||<Activity size={19}/>}</span><div className="min-w-0"><h2 className="text-lg font-black tracking-tight text-[#0F2744] sm:text-xl">{title}</h2><p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm">{detail}</p></div></div>{href&&<Link href={href} className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-blue-100 bg-blue-50 px-3 text-xs font-bold !text-blue-800">Full report <ArrowUpRight size={14}/></Link>}</div>{children}</section>;
 }
-
-async function safeCount(
-  table: string,
-  filters: CountFilter[] = [],
-): Promise<CountResult> {
-  try {
-    let query = supabaseAdmin
-      .from(table)
-      .select("*", { count: "exact", head: true });
-
-    for (const filter of filters) {
-      if (filter.operator === "eq")
-        query = query.eq(filter.column, filter.value);
-      if (filter.operator === "neq")
-        query = query.neq(filter.column, filter.value);
-      if (filter.operator === "is")
-        query = query.is(filter.column, filter.value);
-      if (filter.operator === "in" && Array.isArray(filter.value))
-        query = query.in(filter.column, filter.value);
-      if (filter.operator === "gte")
-        query = query.gte(filter.column, filter.value);
-      if (filter.operator === "lte")
-        query = query.lte(filter.column, filter.value);
-    }
-
-    const { count, error } = await query;
-    if (error) return { value: null, available: false };
-    return { value: count ?? 0, available: true };
-  } catch {
-    return { value: null, available: false };
-  }
+function Bars({data,money=false}:{data:{label:string;value:number|null;color?:string}[];money?:boolean}){
+ const max=Math.max(1,...data.map(d=>Math.abs(d.value??0)));
+ if(!data.length)return <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">No measured activity in this selection, or the source is unavailable.</p>;
+ return <div className="space-y-3">{data.map((d,i)=><div key={d.label}><div className="flex justify-between gap-2 text-xs font-semibold text-slate-700"><span>{d.label}</span><span className="shrink-0 font-black tabular-nums">{fmt(d.value,money?"money":undefined)}</span></div><div className="mt-1 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{width:(d.value===null?0:Math.abs(d.value)/max*100)+"%",background:d.color||color[i%color.length]}}/></div></div>)}</div>;
 }
-
-function MetricCardView({ card }: { card: MetricCard }) {
-  const content = (
-    <div
-      className={`h-full rounded-2xl border p-5 shadow-[0_8px_24px_rgba(15,39,68,0.05)] transition hover:-translate-y-0.5 hover:shadow-md ${toneClasses[card.tone || "slate"]}`}
-    >
-      <p className="text-xs font-black uppercase tracking-[0.18em] opacity-70">
-        {card.label}
-      </p>
-      <p className="mt-3 text-3xl font-black tracking-tight">{card.value}</p>
-      <p className="mt-2 text-sm font-semibold leading-6 opacity-75">
-        {card.helper}
-      </p>
-    </div>
-  );
-
-  return card.href ? <Link href={card.href}>{content}</Link> : content;
+function Trend({data}:{data:{day:string;counts:Record<(typeof REGISTRATION_TYPES)[number],number>}[]}){
+ if(!data.length)return <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Registration trend unavailable.</p>;
+ const max=Math.max(1,...data.flatMap(d=>REGISTRATION_TYPES.map(k=>d.counts[k])));
+ const point=(v:number,i:number)=>[45+i/Math.max(1,data.length-1)*535,170-v/max*146];
+ return <div className="min-w-0"><svg role="img" aria-label="Registration trend by member type; data table below" viewBox="0 0 610 205" className="w-full">
+  {[0,.25,.5,.75,1].map(f=><g key={f}><line x1="45" x2="580" y1={170-f*146} y2={170-f*146} stroke="#e2e8f0" strokeDasharray="4 4"/><text x="36" y={174-f*146} textAnchor="end" fontSize="10" fill="#64748b">{Math.round(max*f*10)/10}</text></g>)}
+  {REGISTRATION_TYPES.map(k=><g key={k}><polyline fill="none" stroke={REGISTRATION_STYLE[k].color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" points={data.map((d,i)=>point(d.counts[k],i).join(",")).join(" ")}/>{data.length<=15&&data.map((d,i)=><circle key={d.day} cx={point(d.counts[k],i)[0]} cy={point(d.counts[k],i)[1]} r="3.5" fill={REGISTRATION_STYLE[k].color}/>)}</g>)}
+  {data.filter((_,i)=>i===0||i===data.length-1||i%Math.max(1,Math.ceil(data.length/5))===0).map(d=><text key={d.day} x={point(0,data.indexOf(d))[0]} y="195" textAnchor="middle" fontSize="10" fill="#64748b">{d.day.length===7?d.day:d.day.slice(5)}</text>)}
+ </svg><div className="flex flex-wrap gap-3">{REGISTRATION_TYPES.map(k=><span key={k} className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"><span className="h-2.5 w-2.5 rounded-full" style={{background:REGISTRATION_STYLE[k].color}}/>{REGISTRATION_STYLE[k].label}</span>)}</div>
+ <details className="mt-3 text-xs text-slate-700"><summary className="cursor-pointer font-bold text-blue-800">View chart data</summary><div className="max-h-64 overflow-auto"><table className="mt-2 w-full text-left text-xs"><thead><tr><th scope="col">Date</th>{REGISTRATION_TYPES.map(k=><th scope="col" key={k}>{REGISTRATION_STYLE[k].label}</th>)}</tr></thead><tbody>{data.map(d=><tr key={d.day} className="border-t border-slate-100"><td className="py-1">{d.day}</td>{REGISTRATION_TYPES.map(k=><td key={k}>{d.counts[k]}</td>)}</tr>)}</tbody></table></div></details></div>;
 }
-
-function Section({
-  title,
-  description,
-  children,
-  action,
-}: {
-  title: string;
-  description: string;
-  children: React.ReactNode;
-  action?: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-[1.5rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-5">
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-xl font-black tracking-[-0.03em] text-slate-950">
-            {title}
-          </h2>
-          <p className="mt-1 max-w-3xl text-sm font-semibold leading-6 text-slate-600">
-            {description}
-          </p>
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-export default async function AdminOperationsDashboard() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/admin/login");
-  }
-
-  const nowIso = new Date().toISOString();
-  const todayLabel = new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
-
-  const settled = await Promise.allSettled([
-    safeCount("profiles", [
-      { column: "role", operator: "eq", value: "customer" },
-    ]),
-    safeCount("gurus"),
-    safeCount("gurus", [{ column: "is_public", operator: "eq", value: true }]),
-    safeCount("gurus", [
-      {
-        column: "application_status",
-        operator: "in",
-        value: [
-          "new",
-          "reviewing",
-          "needs_info",
-          "verification_pending",
-          "pending",
-        ],
-      },
-    ]),
-    safeCount("ambassadors", [
-      { column: "status", operator: "eq", value: "active" },
-    ]),
-    safeCount("messages", [
-      { column: "is_read", operator: "eq", value: false },
-      { column: "recipient_role", operator: "eq", value: "admin" },
-    ]),
-    safeCount("bookings", [
-      { column: "start_time", operator: "gte", value: nowIso },
-    ]),
-    safeCount("bookings"),
-    safeCount("bookings", [
-      { column: "selected_payment_option", operator: "neq", value: "" },
-    ]),
-    safeCount("bookings", [
-      { column: "promo_code", operator: "neq", value: "" },
-    ]),
-    safeCount("bookings", [
-      { column: "tip_amount", operator: "gte", value: 0.01 },
-    ]),
-    safeCount("payouts", [
-      {
-        column: "status",
-        operator: "in",
-        value: ["pending", "review", "needs_review", "failed"],
-      },
-    ]),
-    safeCount("gurus", [
-      { column: "stripe_connect_ready", operator: "eq", value: false },
-    ]),
-    safeCount("referral_conflicts", [
-      { column: "status", operator: "neq", value: "resolved" },
-    ]),
-    safeCount("booking_reviews"),
-    safeCount("booking_reviews", [
-      { column: "status", operator: "eq", value: "published" },
-      { column: "is_public", operator: "eq", value: true },
-    ]),
-    safeCount("booking_reviews", [
-      {
-        column: "status",
-        operator: "in",
-        value: ["pending_review", "hidden", "removed"],
-      },
-    ]),
-    loadMarketDensity(),
-    contractorAttentionCounts(),
-    // Do not label the public-listing count as bookable supply.
-    safeCount("gurus", [{ column: "is_bookable", operator: "eq", value: true }]),
-  ]);
-
-  const emptyCount: CountResult = { value: null, available: false };
-  const valueAt = <T,>(index: number, fallback: T): T => {
-    const item = settled[index];
-    return item?.status === "fulfilled" ? (item.value as T) : fallback;
-  };
-
-  const petParents = valueAt(0, emptyCount);
-  const gurus = valueAt(1, emptyCount);
-  const publicGurus = valueAt(2, emptyCount);
-  const bookableGurus = valueAt(19, emptyCount);
-  const pendingGurus = valueAt(3, emptyCount);
-  const activeAmbassadors = valueAt(4, emptyCount);
-  const unreadMessages = valueAt(5, emptyCount);
-  const upcomingBookings = valueAt(6, emptyCount);
-  const recentBookings = valueAt(7, emptyCount);
-  const paymentOptionBookings = valueAt(8, emptyCount);
-  const promoCreditBookings = valueAt(9, emptyCount);
-  const tipBookings = valueAt(10, emptyCount);
-  const payoutsReview = valueAt(11, emptyCount);
-  const stripeIssues = valueAt(12, emptyCount);
-  const pawPerksConflicts = valueAt(13, emptyCount);
-  const totalReviews = valueAt(14, emptyCount);
-  const publishedReviews = valueAt(15, emptyCount);
-  const pendingReviewModeration = valueAt(16, emptyCount);
-  const marketDensity = valueAt(17, {
-    markets: [],
-    summary: {
-      marketCount: 0,
-      launchReady: 0,
-      needsPetParents: 0,
-      needsGurus: 0,
-      noDensity: 0,
-      mappedCount: 0,
-    },
-    issues: ["Market density temporarily unavailable"],
-  } as Awaited<ReturnType<typeof loadMarketDensity>>);
-  const contractorCounts = valueAt(18, {
-    hoursAwaitingApproval: 0,
-    awaitingPayment: 0,
-    needsCorrection: 0,
-    available: false,
-  });
-
-  const contractorHoursCount: CountResult = {
-    value: contractorCounts.hoursAwaitingApproval,
-    available: contractorCounts.available,
-  };
-  const contractorPayablesCount: CountResult = {
-    value: contractorCounts.awaitingPayment,
-    available: contractorCounts.available,
-  };
-
-  const attentionItems = [
-    {
-      label: "Contractor Hours Awaiting Approval",
-      value: contractorHoursCount,
-      href: "/admin/financials/contractor-hours",
-    },
-    {
-      label: "Contractor Payables",
-      value: contractorPayablesCount,
-      href: "/admin/financials/contractor-payments",
-    },
-    {
-      label: "Pending Gurus",
-      value: pendingGurus,
-      href: "/admin/guru-approvals",
-    },
-    {
-      label: "Unread Messages",
-      value: unreadMessages,
-      href: "/admin/messages",
-    },
-    {
-      label: "Payouts Review",
-      value: payoutsReview,
-      href: "/admin/payouts",
-    },
-    {
-      label: "Review Moderation",
-      value: pendingReviewModeration,
-      href: "/admin/reviews?status=moderation",
-    },
-    {
-      label: "Stripe Gaps",
-      value: stripeIssues,
-      href: "/admin/financials/payment-gateway",
-    },
-    {
-      label: "PawPerks Conflicts",
-      value: pawPerksConflicts,
-      href: "/admin/referrals/inventory",
-    },
-  ].filter((item) => numericCount(item.value) > 0 || !item.value.available);
-
-  const needsAttentionCount = attentionItems.reduce(
-    (sum, item) => sum + numericCount(item.value),
-    0,
-  );
-
-  const peopleCards: MetricCard[] = [
-    {
-      label: "Pet Parents",
-      value: formatCount(petParents, "Needs setup"),
-      helper: "Pet Parent accounts and lifecycle",
-      href: "/admin/petparents",
-      tone: "emerald",
-    },
-    {
-      label: "Gurus",
-      value: formatCount(gurus, "Needs setup"),
-      helper: `${formatCount(publicGurus, "—")} listed · ${formatCount(bookableGurus, "—")} bookable · ${formatCount(pendingGurus, "—")} pending`,
-      href: "/admin/gurus",
-      tone: "sky",
-    },
-    {
-      label: "Ambassadors",
-      value: formatCount(activeAmbassadors, "Needs setup"),
-      helper: "Active ambassador growth network",
-      href: "/admin/ambassadors",
-      tone: "violet",
-    },
-    {
-      label: "User Directory",
-      value: "Open",
-      helper: "Search, message, and moderate accounts",
-      href: "/admin/users",
-      tone: "slate",
-    },
-  ];
-
-  const opsCards: MetricCard[] = [
-    {
-      label: "Unread Messages",
-      value: formatCount(unreadMessages, "Review"),
-      helper: "Support and operations threads",
-      href: "/admin/messages",
-      tone: "rose",
-    },
-    {
-      label: "Upcoming Bookings",
-      value: formatCount(
-        upcomingBookings,
-        formatCount(recentBookings, "Review"),
-      ),
-      helper: upcomingBookings.available
-        ? "Scheduled from today forward"
-        : "Recent booking queue",
-      href: "/admin/bookings",
-      tone: "sky",
-    },
-    {
-      label: "Reviews",
-      value: formatCount(totalReviews, "Review"),
-      helper: `${formatCount(publishedReviews, "—")} public · ${formatCount(pendingReviewModeration, "—")} moderation`,
-      href: "/admin/reviews",
-      tone: "violet",
-    },
-    {
-      label: "Payouts Needing Review",
-      value: formatCount(payoutsReview, "Review"),
-      helper: "Pending, failed, or review-needed payouts",
-      href: "/admin/payouts",
-      tone: "amber",
-    },
-    {
-      label: "Payments / Credits",
-      value: formatCount(paymentOptionBookings, "Review"),
-      helper: `${formatCount(promoCreditBookings, "—")} promo · ${formatCount(tipBookings, "—")} tips`,
-      href: "/admin/payments",
-      tone: "emerald",
-    },
-    {
-      label: "Stripe Readiness",
-      value: formatCount(stripeIssues, "Review"),
-      helper: "Gurus with payout readiness gaps",
-      href: "/admin/financials/payment-gateway",
-      tone: "rose",
-    },
-  ];
-
-  const actions: ActionCard[] = [
-    {
-      title: "Social Media Manager",
-      description: "Open the workplace: campaigns, posts, calendar, and Pet Parent signups.",
-      href: "/admin/growth",
-      priority: "High",
-    },
-    {
-      title: "Review Guru Approvals",
-      description: "Approve, request fixes, or send Checkr invites.",
-      href: "/admin/guru-approvals",
-      priority: "High",
-    },
-    {
-      title: "Check messages",
-      description: "Respond to unread admin, booking, and support threads.",
-      href: "/admin/messages",
-      priority: "High",
-    },
-    {
-      title: "Check payouts",
-      description: "Review Guru and partner payout queues before release.",
-      href: "/admin/payouts",
-      priority: "High",
-    },
-    {
-      title: "Open Trust & Safety",
-      description: "Background checks, readiness, disputes, and safety queues.",
-      href: "/admin/background-checks",
-      priority: "High",
-    },
-    {
-      title: "Review Pet Parents",
-      description: "Customer intelligence, lifecycle, and account cleanup.",
-      href: "/admin/petparents",
-      priority: "Review",
-    },
-    {
-      title: "Open User Directory",
-      description: "Search accounts, start threads, and run moderation actions.",
-      href: "/admin/users",
-      priority: "Review",
-    },
-    {
-      title: "Review ratings & reviews",
-      description: "Monitor public trust signals and moderation items.",
-      href: "/admin/reviews",
-      priority: "Review",
-    },
-    {
-      title: "Spend where density exists",
-      description:
-        "Open Market Density before buying ads. Launch Ready markets convert; red markets do not.",
-      href: "/admin/market-growth",
-      priority: "High",
-    },
-    {
-      title: "Programs & growth",
-      description: "Student, community, veterans pathways, SkillBridge, and ambassadors.",
-      href: "/admin/programs",
-      priority: "Monitor",
-    },
-  ];
-
-  const quickLinkGroups = [
-    {
-      title: "People",
-      links: [
-        ["Pet Parents", "/admin/petparents"],
-        ["User Directory", "/admin/users"],
-        ["Gurus", "/admin/gurus"],
-        ["Guru Approvals", "/admin/guru-approvals"],
-        ["Ambassadors", "/admin/ambassadors"],
-        ["HR", "/admin/hr"],
-        ["People & Administration", "/admin/hr/people"],
-        ["Team Payments", "/admin/hr/people/payments"],
-        ["Internship Program", "/admin/internship"],
-        ["Intern Portal Oversight", "/admin/internship/portal"],
-      ],
-    },
-    {
-      title: "Growth & Manager",
-      links: [
-        ["Growth Workspace", "/admin/growth"],
-        ["Manager's Desk", "/intern/manage"],
-        ["My Time (Manager)", "/admin/growth/my-time"],
-        ["My Payments (Manager)", "/admin/growth/payments"],
-        ["Manager Help", "/admin/help/manager"],
-        ["Admin Help Directory", "/admin/help"],
-        ["Messaging", "/admin/messages"],
-      ],
-    },
-    {
-      title: "Marketplace",
-      links: [
-        ["Bookings", "/admin/bookings"],
-        ["Live Walks", "/admin/dashboard/live-walks"],
-        ["Messages", "/admin/messages"],
-        ["Reviews", "/admin/reviews"],
-        ["Payments", "/admin/payments"],
-      ],
-    },
-    {
-      title: "Money",
-      links: [
-        ["Financials", "/admin/financials"],
-        ["Contractor Hours", "/admin/financials/contractor-hours"],
-        ["Contractor Payments", "/admin/financials/contractor-payments"],
-        ["Payouts", "/admin/payouts"],
-        ["Team Member Payments", "/admin/hr/people/payments"],
-        ["Payment Gateway", "/admin/financials/payment-gateway"],
-        ["Commissions", "/admin/commissions"],
-        ["Partner Payouts", "/admin/partners/payouts"],
-      ],
-    },
-    {
-      title: "Growth",
-      links: [
-        ["Social Media Manager", "/admin/growth"],
-        ["Programs", "/admin/programs"],
-        ["Referrals", "/admin/referrals"],
-        ["Sales & Marketing", "/admin/sales-marketing"],
-        ["Market Growth Map", "/admin/market-growth"],
-        ["Partners", "/admin/partners"],
-        ["Analytics", "/admin/analytics"],
-        ["Insights", "/admin/insights"],
-        ["SitGuru University", "/admin/ambassador-training"],
-      ],
-    },
-  ];
-
-  return (
-    <GrowthPageFrame
-      variant="desk"
-      kicker={`Super Admin HQ · ${todayLabel}`}
-      title="Clear queues, then grow where the pack is dense."
-      detail="Hours, approvals, people, messages, payouts, and market density — same desk as Manager and Intern."
-      action={
-        <>
-          <Link
-            href="/admin/action-center"
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-2xl bg-[#2563EB] px-4 text-sm font-black text-white sm:flex-none"
-          >
-            Action Center
-          </Link>
-          <Link
-            href="/admin/financials/contractor-hours"
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 text-sm font-black text-[#0F2744] sm:flex-none"
-          >
-            Contractor Hours
-          </Link>
-        </>
-      }
-    >
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <MetricCardView
-          card={{
-            label: "Hours Awaiting Approval",
-            value: formatCount(contractorHoursCount, "—"),
-            helper: "Manager service logs",
-            href: "/admin/financials/contractor-hours",
-            tone: "amber",
-          }}
-        />
-        <MetricCardView
-          card={{
-            label: "Contractor Payables",
-            value: formatCount(contractorPayablesCount, "—"),
-            helper: "Record ACH after bank pay",
-            href: "/admin/financials/contractor-payments",
-            tone: "sky",
-          }}
-        />
-        <MetricCardView
-          card={{
-            label: "Pending Gurus",
-            value: formatCount(pendingGurus, "—"),
-            helper: "Approvals queue",
-            href: "/admin/guru-approvals",
-            tone: "rose",
-          }}
-        />
-        <MetricCardView
-          card={{
-            label: "Unread Messages",
-            value: formatCount(unreadMessages, "—"),
-            helper: "Support & ops",
-            href: "/admin/messages",
-            tone: "violet",
-          }}
-        />
-        <MetricCardView
-          card={{
-            label: "Needs Attention",
-            value: needsAttentionCount.toLocaleString(),
-            helper: "Open Action Center",
-            href: "/admin/action-center",
-            tone: "rose",
-          }}
-        />
-        <MetricCardView
-          card={{
-            label: "Bookable Gurus",
-            value: formatCount(bookableGurus, "—"),
-            helper: "Live marketplace supply",
-            href: "/admin/gurus",
-            tone: "emerald",
-          }}
-        />
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Link
-          href="/admin/managers"
-          className="rounded-full border border-emerald-100 bg-white px-3 py-2 text-xs font-black text-emerald-800"
-        >
-          Manager Oversight
-        </Link>
-        <Link
-          href="/manager"
-          className="rounded-full border border-emerald-100 bg-white px-3 py-2 text-xs font-black text-emerald-800"
-        >
-          Manager Portal
-        </Link>
-        <Link
-          href="/admin/messages"
-          className="rounded-full border border-emerald-100 bg-white px-3 py-2 text-xs font-black text-emerald-800"
-        >
-          Messages
-        </Link>
-        <Link
-          href="/admin/users"
-          className="rounded-full border border-emerald-100 bg-white px-3 py-2 text-xs font-black text-emerald-800"
-        >
-          User Directory
-        </Link>
-        <Link
-          href="/admin/market-growth"
-          className="rounded-full border border-emerald-100 bg-white px-3 py-2 text-xs font-black text-emerald-800"
-        >
-          Market Growth Map
-        </Link>
-      </div>
-
-        {attentionItems.length > 0 ? (
-          <Section
-            title="Attention Queue"
-            description="Queues with open work. Tap any card to jump straight into review."
-          >
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {attentionItems.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="rounded-3xl border border-rose-100 bg-rose-50 p-4 transition hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-sm"
-                >
-                  <p className="text-xs font-black uppercase tracking-[0.16em] text-rose-700">
-                    {item.label}
-                  </p>
-                  <p className="mt-2 text-2xl font-black text-rose-950">
-                    {formatCount(item.value, "Review")}
-                  </p>
-                  <p className="mt-2 text-sm font-black text-rose-700">
-                    Open queue →
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </Section>
-        ) : null}
-
-        <Section
-          title="People"
-          description="Core SitGuru roles and the User Directory for search, messaging, and moderation."
-        >
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {peopleCards.map((card) => (
-              <MetricCardView key={card.label} card={card} />
-            ))}
-          </div>
-        </Section>
-
-        <Section
-          title="SitGuru Market Density"
-          description="Launch readiness by city and ZIP — Gurus, bookable supply, Pet Parents, Ambassadors, and bookings. Spend where both sides of the marketplace exist."
-          action={
-            <Link
-              href="/admin/market-growth"
-              className="inline-flex min-h-11 items-center rounded-2xl bg-[#0D5C3A] px-4 text-sm font-black text-white"
-            >
-              Open full map
-            </Link>
-          }
-        >
-          <MarketGrowthBoard
-            markets={marketDensity.markets}
-            summary={marketDensity.summary}
-            compact
-          />
-        </Section>
-
-        <Section
-          title="Marketplace & Money"
-          description="Bookings, messaging, reviews, payments, payouts, and Stripe readiness."
-        >
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {opsCards.map((card) => (
-              <MetricCardView key={card.label} card={card} />
-            ))}
-          </div>
-        </Section>
-
-        <Section
-          title="Daily Actions"
-          description="Start here for high-priority SitGuru operating tasks."
-        >
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {actions.map((action) => (
-              <Link
-                key={action.title}
-                href={action.href}
-                className="rounded-3xl border border-slate-200 bg-slate-50 p-5 transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50"
-              >
-                <span
-                  className={`inline-flex rounded-xl px-3 py-1 text-xs font-black ${priorityTone[action.priority]}`}
-                >
-                  {action.priority}
-                </span>
-                <h3 className="mt-4 text-lg font-black text-slate-950">
-                  {action.title}
-                </h3>
-                <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                  {action.description}
-                </p>
-                <p className="mt-4 text-sm font-black text-emerald-700">
-                  Open →
-                </p>
-              </Link>
-            ))}
-          </div>
-        </Section>
-
-        <Section
-          title="Trust & Safety / Readiness"
-          description="Fast paths to verification, Stripe Connect, payout methods, profile completeness, and cleanup queues."
-        >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              ["Guru verification", "/admin/guru-approvals"],
-              ["Background checks", "/admin/background-checks"],
-              ["Payment Gateway readiness", "/admin/financials/payment-gateway"],
-              ["Payout method readiness", "/admin/payouts"],
-              ["Profile completeness", "/admin/gurus?queue=profile-updates"],
-              ["Review moderation", "/admin/reviews?status=moderation"],
-              ["Disputes", "/admin/disputes"],
-              ["Incomplete profiles", "/admin/incomplete-profiles"],
-            ].map(([label, href]) => (
-              <Link
-                key={label}
-                href={href}
-                className="rounded-3xl border border-slate-200 bg-white p-5 text-sm font-black text-slate-900 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50"
-              >
-                {label}
-                <span className="mt-3 block text-emerald-700">Review →</span>
-              </Link>
-            ))}
-          </div>
-        </Section>
-
-        <Section
-          title="Quick Links"
-          description="Jump to detailed Admin areas without crowding the main dashboard."
-        >
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {quickLinkGroups.map((group) => (
-              <div key={group.title}>
-                <p className="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
-                  {group.title}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {group.links.map(([label, href]) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-800 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
-                    >
-                      {label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Section>
-    </GrowthPageFrame>
-  );
+type Props={searchParams?:Promise<Record<string,string|string[]|undefined>>};
+export default async function AdminExecutiveDashboard({searchParams}:Props){
+ const params=await searchParams||{};
+ const val=(key:string)=>typeof params[key]==="string"?params[key] as string:"";
+ const d=await loadOwnerDashboard({period:val("period"),start:val("start"),end:val("end")});
+ if(!d)redirect("/admin/login");
+ const {window:w,executive:e,finance:f}=d;
+ const rangeLabel=w.selection==="all"?"All recorded history":w.startDay+" through "+w.endDay;
+ const links=HQ_NAV_SECTIONS.filter(g=>d.modules[NAV_SECTION_MODULE[g.title]]).map(g=>({...g,items:g.items.filter(i=>i.href!=="/admin"&&(g.title!=="Finance"||d.access.finance)&&(d.access.finance||!["/admin/payments","/admin/payouts","/admin/hr/people/payments"].includes(i.href))&&(d.access.executive||isAdminPathAllowedForModules(i.href,d.modules)))})).filter(g=>g.items.length);
+ const topics=e?[
+  {label:"Business pulse",answer:"Current snapshot: "+e.summary.slice(0,4).map(m=>m.label+": "+fmt(m.value)).join(" · ")+". Counts are eligible membership records, not unique people across roles. Review growth and marketplace activity together.",href:"/admin/growth/intelligence"},
+  {label:"Scout · Guru growth",answer:"Bookable Gurus: "+fmt(e.operations[0].value)+". New Guru registrations: "+fmt(e.growth[0].value)+". Compare supply and demand by market before directing acquisition spend.",href:"/admin/market-growth"},
+  {label:"Rogue · Pet Parent growth",answer:"New Pet Parent registrations: "+fmt(e.growth[1].value)+". AI assistant referrals: "+fmt(e.marketing[6].value)+". Examine actual referral evidence and registration sources; referral visits do not prove AI recommendations.",href:"/admin/growth/ai-search-intelligence"},
+  {label:"Operational priorities",answer:e.attention.filter(m=>m.value!==null&&m.value>0).length?e.attention.filter(m=>m.value!==null&&m.value>0).map(m=>m.label+": "+fmt(m.value)).join(" · ")+". Open these queues before expanding new initiatives.":e.attention.some(m=>m.value===null)?"Some queues are unavailable; open Action Center to verify readiness.":"No open items in the measured queues. Continue monitoring.",href:"/admin/action-center"},
+ ]:[];
+ return <GrowthPageFrame variant="desk" kicker="SITGURU · ADMIN HQ · LEADERSHIP" title={e?"Executive Command Center":"Admin Command Center"} detail="Your business. Your pack. Your performance. One connected snapshot of the areas you are authorized to oversee." action={d.modules.operations?<Link href="/admin/action-center" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black !text-white"><LayoutDashboard size={18}/> Action Center</Link>:undefined}>
+ <div className="rounded-2xl border border-blue-100 bg-white p-3 sm:p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-black uppercase tracking-widest text-blue-700">Reporting period · Eastern Time</p><p className="mt-1 text-sm font-bold text-slate-700">{rangeLabel}</p></div><Link href={"/admin?period="+w.selection+(w.selection==="custom"?"&start="+w.startDay+"&end="+w.endDay:"")+"&refresh="+encodeURIComponent(d.capturedAt)} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-3 text-xs font-bold !text-blue-800">Refresh snapshot</Link></div>
+ <nav aria-label="Dashboard reporting period" className="mt-3 flex flex-wrap gap-2">{PERIODS.filter(([k])=>k!=="custom").map(([k,label])=><Link key={k} href={"/admin?period="+k} aria-current={w.selection===k?"page":undefined} className={"inline-flex min-h-10 items-center rounded-xl border px-3 text-xs font-bold "+(w.selection===k?"border-blue-700 bg-blue-600 !text-white":"border-slate-200 bg-slate-50 !text-slate-700")}>{label}</Link>)}</nav>
+ <form action="/admin" method="get" className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="period" value="custom"/><label className="text-xs font-bold text-slate-700">From<input type="date" name="start" required defaultValue={w.selection==="all"?undefined:w.startDay} className="mt-1 block min-h-10 max-w-full rounded-lg border border-slate-200 bg-white p-2 text-slate-800"/></label><label className="text-xs font-bold text-slate-700">Through<input type="date" name="end" required defaultValue={w.endDay} className="mt-1 block min-h-10 max-w-full rounded-lg border border-slate-200 bg-white p-2 text-slate-800"/></label><button className="min-h-10 rounded-xl bg-slate-100 px-3 text-xs font-bold text-blue-800">Apply dates</button></form>
+ <p className="mt-2 text-xs text-slate-600">Current balances, membership totals, readiness and queues are point-in-time. Other metrics use selected dates. Captured {new Date(d.capturedAt).toLocaleString("en-US",{timeZone:"America/New_York"})} ET.</p>{w.notice&&<p className="mt-2 text-xs font-semibold text-amber-800">{w.notice}</p>}</div>
+ {e&&<>
+ <Panel title="Company at a glance" detail="Current membership and team totals, plus selected-period activity." icon={<PawPrint size={20}/>}><Tiles items={e.summary}/></Panel>
+ <Panel title="Leadership attention" detail="Current queues. A dash is unavailable; do not interpret as zero. Counts may overlap." href="/admin/action-center" icon={<ShieldCheck size={20}/>}><Tiles items={e.attention}/></Panel>
+ <ExecutiveBriefing key={w.start+w.end} topics={topics}/>
+ <Panel title="Growth intelligence" detail="New registrations by role and selected comparison window; not cumulative account totals." href="/admin/growth/intelligence" icon={<ChartNoAxesCombined size={20}/>}><Tiles items={e.growth}/><div className="mt-5"><Trend data={e.trend}/></div></Panel>
+ </>}
+ {f&&<Panel title="Financial intelligence" detail="Owner and finance-authorized only. Actual source-specific records; cash flow, captured bookings and recognized profit are different." href="/admin/financials" icon={<CircleDollarSign size={20}/>}><Tiles items={f.metrics}/><div className="mt-5 grid gap-5 lg:grid-cols-2"><div><h3 className="mb-3 text-sm font-black text-[#0F2744]">Reviewed bank expenses by category</h3>{f.categories===null?<p className="text-sm text-slate-600">Business bank source unavailable.</p>:<Bars money data={f.categories}/>}</div><div><h3 className="mb-3 text-sm font-black text-[#0F2744]">Posted bank cash movement</h3><Bars money data={f.cashFlow}/><p className="mt-3 text-xs text-slate-600">Bank sync: {f.latestBank?new Date(f.latestBank).toLocaleString("en-US",{timeZone:"America/New_York"}):"Unavailable"}. Manual ledger and payroll may overlap posted expenses; not added together.</p><div className="mt-3 flex flex-wrap gap-2">{[["Profit & Loss","/admin/financials/profit-loss"],["Balance Sheet","/admin/financials/balance-sheet"],["Cash Flow","/admin/financials/cash-flow"],["Team Payments","/admin/hr/people/payments"]].map(([label,href])=><Link key={href} href={href} className="rounded-xl border border-blue-100 bg-blue-50 p-2 text-xs font-bold !text-blue-800">{label}</Link>)}</div></div></div></Panel>}
+ {e&&<>
+ <Panel title="Marketing & acquisition" detail="Tracked events, signup attribution and provider snapshots. These measures use different denominators and must not be added together." href="/admin/growth/social-intelligence" icon={<Globe size={20}/>}><Tiles items={e.marketing}/><div className="mt-5 grid gap-5 lg:grid-cols-2"><div><h3 className="mb-3 text-sm font-black text-[#0F2744]">Registration sources</h3><Bars data={e.signupSources.slice(0,12)}/></div><div><h3 className="mb-3 text-sm font-black text-[#0F2744]">Social platform followers · current</h3><Bars data={e.connectors.map(c=>({label:c.label+" · "+c.status.replaceAll("_"," "),value:c.followers}))}/><p className="mt-2 text-xs text-slate-600">Latest available provider data; post metrics captured {e.socialAt?new Date(e.socialAt).toLocaleDateString():"not available"}.</p></div></div></Panel>
+ <Panel title="AI Search Intelligence" detail="Measured signed referral sessions, not rankings, impressions or recommendation counts. Reporting starts when tracking was deployed." href="/admin/growth/ai-search-intelligence" icon={<Search size={20}/>}><Bars data={e.aiRows}/><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{e.aiRows.map(r=><Link key={r.label} href="/admin/growth/ai-search-intelligence" className="rounded-xl bg-slate-50 p-2 text-xs text-slate-700"><span className="font-bold">{r.label}</span><span className="mt-1 block">{fmt(r.signups)} matched registrations</span></Link>)}</div></Panel>
+ <Panel title="Marketplace activity & conversion" detail="Booking counts are based on requests created in the selected window and their current status." href="/admin/bookings" icon={<CalendarDays size={20}/>}><Tiles items={e.operations}/><div className="mt-5"><h3 className="mb-3 text-sm font-black text-[#0F2744]">Tracked homepage → search → booking click</h3>{e.funnel?<><Bars data={[{label:"Homepage sessions",value:e.funnel.home},{label:"Same sessions starting search",value:e.funnel.search},{label:"Same sessions clicking booking CTA",value:e.funnel.click}]}/><p className="mt-3 text-xs text-slate-600">Sequential events in the same recorded session. {e.funnel.coverage.toLocaleString()} of {e.funnel.events.toLocaleString()} relevant events have session IDs. No claim of unique visitors or completed booking conversion.</p></>:<p className="text-sm text-slate-600">Session-level tracking unavailable.</p>}</div></Panel>
+ <Panel title="Market growth & readiness" detail="Current city/ZIP supply and demand. Open the full market report for filters and readiness definitions." href="/admin/market-growth" icon={<Globe size={20}/>}>{e.market&&!e.market.issues.length?<MarketGrowthBoard markets={e.market.markets} summary={e.market.summary} compact/>:<p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Market data is incomplete or unavailable. Open the full market report before making market decisions.</p>}</Panel>
+ <Panel title="People & workforce" detail="Current staff/intern pipeline, and recorded hours worked during the selected period." href="/admin/hr" icon={<Users size={20}/>}><Tiles items={e.workforce}/></Panel>
+ <Panel title="Community, CRM, referrals & media" detail="Relationship queues, referrals, creator network and Reads & Listens engagement." href="/admin/referrals" icon={<HeartHandshake size={20}/>}><Tiles items={e.community}/></Panel>
+ <Panel title="Technology & discovery readiness" detail="Available application signals only. Does not certify infrastructure uptime, security or incident-free operation." href="/admin/website" icon={<Activity size={20}/>}><Tiles items={e.systems}/><div className="mt-3 flex flex-wrap gap-2">{[["Security","/admin/security"],["Audit Trail","/admin/audit-trail"],["Analytics","/admin/analytics"],["Website","/admin/website"]].map(([label,href])=><Link key={href} href={href} className="rounded-xl border border-blue-100 bg-blue-50 p-2 text-xs font-bold !text-blue-800">{label}</Link>)}</div></Panel>
+ </>}
+ {!e&&!f&&<Panel title="Your authorized workspace" detail="Your account does not have company-wide executive or financial reporting permissions. Existing assigned Admin tools remain available."><p className="text-sm text-slate-600">Use the department shortcuts below. Company-wide reporting is reserved for approved leadership roles.</p></Panel>}
+ {(e||f)&&<Panel title="Data quality & coverage" detail="Missing, disconnected and capped sources are not converted into zero. Review the detailed reports to reconcile financial and operational gaps."><div className="flex flex-wrap gap-2">{[...new Set([...(e?.issues||[]),...(f?.issues||[]),...(f&&!f.bankConnected?["Business banking connection unavailable"]:[])])].map(issue=><span key={issue} className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">{issue}</span>)}{!(e?.issues.length||f?.issues.length||f&&!f.bankConnected)&&<p className="text-sm text-slate-600">No loader errors reported; source-specific limitations still apply.</p>}</div></Panel>}
+ <Panel title="Admin tools & detailed reporting" detail="Every existing authorized workspace is still accessible from here and the Admin navigation."><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{links.map(group=><div key={group.title}><h3 className="mb-2 text-xs font-black uppercase tracking-wider text-slate-600">{group.title}</h3><div className="flex flex-wrap gap-1.5">{group.items.map(i=><Link key={i.href} href={i.href} className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold !text-slate-700 hover:bg-blue-50">{i.label}</Link>)}</div></div>)}</div></Panel>
+ </GrowthPageFrame>;
 }
