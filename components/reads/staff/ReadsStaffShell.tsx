@@ -121,6 +121,7 @@ export default function ReadsStaffShell({
           className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 pb-3 sm:px-6 lg:px-8"
         >
           <Link href={role==="admin"?"/admin/creators":role==="manager"?"/manager/creators":"/reads/creators/staff"} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-violet-800 bg-violet-700 px-4 py-2 text-sm font-black !text-white shadow-sm hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">Creator Network <span aria-hidden="true">↗</span></Link>
+          {role!=="intern"&&<Link href={(role==="admin"?ADMIN_READS_BASE:MANAGER_READS_BASE)+"/community"} className="shrink-0 whitespace-nowrap rounded-full border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold !text-violet-800">Reading Community</Link>}
           {items.map((item) => {
             const active = pathname.startsWith(item.href.split("?")[0]);
             return (
