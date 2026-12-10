@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import DetailShell from "@/components/reads/DetailShell";
+import MediaDetailActions from "@/components/reads/MediaDetailActions";
+import {readsArtworkShareUrl} from "@/components/reads/ReadsArtwork";
 import { fetchContentBySlug } from "@/lib/reads/queries";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +18,7 @@ export async function generateMetadata({
   return {
     title: `${item.title} | SitGuru Reads`,
     description: item.editorial_summary || item.description || undefined,
+    openGraph: {title:item.title,description:item.editorial_summary||item.description||undefined,type:"website",url:"https://www.sitguru.com/reads/videos/"+item.slug,images:readsArtworkShareUrl(item)?[readsArtworkShareUrl(item)!]:undefined},
     alternates: {
       canonical: `https://www.sitguru.com/reads/videos/${item.slug}`,
     },
@@ -49,7 +52,7 @@ export default async function VideoDetailPage({ params }: PageProps) {
         backHref="/reads/videos"
         backLabel="All videos"
         eventName="video_play"
-      />
+      ><MediaDetailActions item={item}/></DetailShell>
     </>
   );
 }
