@@ -124,6 +124,7 @@ const publicNavLinks: NavLink[] = [
   { label: "Pet Events", href: "/events" },
   { label: "Reads & Listens", href: "/reads" },
   { label: "Become a Guru", href: "/become-a-guru" },
+  { label: "Why SitGuru?", href: "/why-sitguru" },
   { label: "Programs", href: "/programs" },
   { label: "Ambassadors", href: "/ambassadors" },
   { label: "Help", href: "/help" },
