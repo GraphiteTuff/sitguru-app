@@ -2,10 +2,10 @@
 import {supabaseAdmin as db} from "@/lib/supabase/admin";
 import {verifiedUser} from "@/lib/creators/server";
 import {fetchContentBySlug} from "@/lib/reads/queries";
-import {isReadingItem,readingKey,readingStates,readingSlugPattern,type ReadingFormat,type ReadingKind,type ReadingState} from "@/lib/reads/reading-engagement";
+import {isReadingItem,canFollowReading,readingKey,readingStates,readingSlugPattern,type ReadingFormat,type ReadingKind,type ReadingState} from "@/lib/reads/reading-engagement";
 type Result={ok:true;state:ReadingState}|{ok:false;reason:"login"|"unavailable"};
 export async function setReadingEngagement(format:ReadingFormat,slug:string,kind:ReadingKind,active:boolean):Promise<Result>{
- if(!["book","magazine"].includes(format)||typeof slug!=="string"||!readingSlugPattern.test(slug)||!["like","save","follow"].includes(kind)||typeof active!=="boolean"||(kind==="follow"&&format!=="magazine"))return {ok:false,reason:"unavailable"};
+ if(!["book","magazine","video","author","expert"].includes(format)||typeof slug!=="string"||!readingSlugPattern.test(slug)||!["like","save","follow"].includes(kind)||typeof active!=="boolean"||(kind==="follow"&&!canFollowReading(format)))return {ok:false,reason:"unavailable"};
  try{
   const user=await verifiedUser();if(!user)return {ok:false,reason:"login"};
   const item=await fetchContentBySlug(format,slug);
