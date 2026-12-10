@@ -12,6 +12,8 @@ describe("manager flat routes", () => {
     assert.equal(labels[labels.indexOf("Campus Growth") + 1], "Market Density");
     assert.equal(MANAGER_ROUTES.insights, "/manager/insights");
     assert.equal(MANAGER_ROUTES.growthIntelligence, "/manager/growth-intelligence");
+    assert.equal(MANAGER_ROUTES.aiSearchIntelligence, "/manager/ai-search-intelligence");
+    assert.equal(labels[labels.indexOf("Social Intelligence")+1], "AI Search Intelligence");
     assert.equal(labels[labels.indexOf("Insights") + 1], "Growth Intelligence");
     assert.equal(MANAGER_ROUTES.reads, "/manager/reads");
     assert.equal(MANAGER_ROUTES.creators, "/manager/creators");
@@ -22,6 +24,7 @@ describe("manager flat routes", () => {
   it("includes Live Results and peer intern surfaces", () => {
     const labels = MANAGER_MENU_WIRED.map((item) => item.label);
     for (const label of [
+      "AI Search Intelligence",
       "Live Results",
       "Calendar",
       "Metrics",
