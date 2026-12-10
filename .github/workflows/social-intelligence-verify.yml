@@ -7,6 +7,17 @@ on:
       - "lib/social-intelligence/**"
       - "lib/guru-match/**"
       - "lib/social-cards/**"
+      - "lib/seo/**"
+      - "lib/gurus/public-search-server.ts"
+      - "app/robots.ts"
+      - "app/sitemap.ts"
+      - "app/pet-care/**"
+      - "app/pet-sitters/**"
+      - "app/dog-walkers/**"
+      - "app/dog-boarding/**"
+      - "app/drop-in-visits/**"
+      - "app/doggy-daycare/**"
+      - "components/seo/**"
       - "lib/referrals/**"
       - "app/api/referrals/**"
       - "app/api/auth/provision-signup/**"
@@ -65,6 +76,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Check web TypeScript
         run: npm run typecheck
+      - name: Test public SEO directory and location eligibility
+        run: npx tsx --test lib/seo/local-care.test.ts
       - name: Test strict Guru matching
         run: npx tsx --test lib/guru-match/matching.test.ts
       - name: Test full social cards and all public services
