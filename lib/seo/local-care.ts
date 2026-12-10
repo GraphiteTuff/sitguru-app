@@ -2,6 +2,8 @@
  * Public search eligibility is deliberately narrower than an accessible profile.
  * Never index setup previews, demos, removed/hidden accounts or email-derived URLs.
  */
+import { US_STATES, normalizeUsState, citySlug, titleCity, stateSlug } from "./us-locations";
+
 type SearchProfile = Record<string, unknown>;
 export type DirectoryGuru = {
   slug: string; name: string; city: string; state: string;
@@ -54,7 +56,42 @@ export const LOCAL_LOCATIONS = [
   {slug:"bucks-county-pa",name:"Bucks County, PA",cities:["Quakertown","Doylestown","Perkasie","Sellersville","Bensalem","Newtown","Yardley","New Hope","Warminster","Warrington","Bristol","Langhorne","Morrisville","Richlandtown","Chalfont","Dublin","Telford"],state:"PA",region:true},
   {slug:"lehigh-valley-pa",name:"Lehigh Valley, PA",cities:["Allentown","Bethlehem","Easton","Emmaus","Macungie","Whitehall","Hellertown","Nazareth","Northampton","Catasauqua","Coplay","Slatington","Coopersburg","Bath","Bangor","Fountain Hill"],state:"PA",region:true},
 ] as const;
-export type LocalLocation = (typeof LOCAL_LOCATIONS)[number];
+export type LocalLocation = {slug:string;name:string;cities:readonly string[];state:string;region:boolean;statewide?:boolean};
+export const STATE_LOCATIONS:LocalLocation[]=US_STATES.map(([state,name])=>({slug:stateSlug(state),name,cities:[],state,region:true,statewide:true}));
+
+/** Syntax validation for staff-entered markets and analytics. Not a city gazetteer. */
+export function parseLocalLocation(raw:unknown):LocalLocation|null {
+ if(typeof raw!=="string"||raw.length>90)return null;
+ const existing:LocalLocation|undefined=LOCAL_LOCATIONS.find(l=>l.slug===raw)||STATE_LOCATIONS.find(l=>l.slug===raw);
+ if(existing)return existing;
+ const match=/^([a-z]+(?:-[a-z]+)*)-([a-z]{2})$/.exec(raw);
+ if(!match||citySlug(match[1])!==match[1])return null;
+ const state=normalizeUsState(match[2]);if(!state)return null;
+ const city=titleCity(match[1]);
+ return {slug:raw,name:city+", "+state,cities:[city],state,region:false};
+}
+export function makeCityLocation(city:unknown,state:unknown):LocalLocation|null{
+ const key=citySlug(city),code=normalizeUsState(state);
+ if(!key||!code)return null;
+ return parseLocalLocation(key+"-"+code.toLowerCase());
+}
+/** Enumerate nationwide state markets and actual published provider cities.
+ * Legacy region URLs are retained. No artificial city inventory is generated.
+ */
+export function directoryLocations(gurus:DirectoryGuru[]):LocalLocation[]{
+ const cities=new Map<string,LocalLocation>(LOCAL_LOCATIONS.map(l=>[l.slug,l]));
+ for(const g of gurus){
+  const location=makeCityLocation(g.city,g.state);
+  if(!location||cities.has(location.slug))continue;
+  cities.set(location.slug,{...location,name:g.city.trim()+", "+location.state,cities:[g.city.trim()]});
+ }
+ return [...STATE_LOCATIONS,...[...cities.values()].sort((a,b)=>a.name.localeCompare(b.name))];
+}
+export function resolveDirectoryLocation(slug:string,gurus:DirectoryGuru[]):LocalLocation|null{
+ // Arbitrary unverified city URLs are not served as public SEO landing pages.
+ return directoryLocations(gurus).find(l=>l.slug===slug)??null;
+}
+
 
 export function matchesService(labels: string[], service: LocalService) {
   if (!service.search) return true;
@@ -68,9 +105,9 @@ export function matchesService(labels: string[], service: LocalService) {
   return labels.some(label => (aliases[service.search] || [normalized(service.search)]).includes(normalized(label)));
 }
 export function localGurus(gurus: DirectoryGuru[], service: LocalService, location: LocalLocation) {
-  const states = location.state === "PA" ? ["pa","pennsylvania"] : [normalized(location.state)];
-  const cities = location.cities.map(normalized);
-  return gurus.filter(g => states.includes(normalized(g.state)) && cities.includes(normalized(g.city)) && matchesService(g.services, service));
+  const state=normalizeUsState(location.state);
+  const cities=new Set(location.cities.map(citySlug).filter(Boolean));
+  return gurus.filter(g => state!==null && normalizeUsState(g.state)===state && (location.statewide===true||cities.has(citySlug(g.city))) && matchesService(g.services,service));
 }
 export function localPath(service: LocalService, location: LocalLocation) {
   return "/" + service.path + "/" + location.slug;
@@ -82,7 +119,7 @@ export function localSearchHref(service: LocalService, location: LocalLocation) 
   return "/search?" + query.toString();
 }
 export function indexableLocalPages(gurus: DirectoryGuru[]) {
-  return LOCAL_SERVICES.flatMap(service => LOCAL_LOCATIONS.flatMap(location =>
+  return LOCAL_SERVICES.flatMap(service => directoryLocations(gurus).flatMap(location =>
     localGurus(gurus,service,location).length ? [{service,location,path:localPath(service,location)}] : []
   ));
 }

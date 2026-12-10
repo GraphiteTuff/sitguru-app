@@ -1,0 +1,6 @@
+# Nationwide AI Search Discovery
+- All 50 US states and the District of Columbia have state-level discovery markets. Actual published Guru cities automatically create eligible city/service URLs and sitemap entries. Legacy PA URLs remain compatible.
+- No claim of a provider in every city. Empty state and legacy market routes are noindex, and arbitrary unlisted city routes return 404. Only populated markets enter the sitemap.
+- The existing public eligibility, override and demo/removal checks remain authoritative. SEO source loads paginate separately from ordinary marketplace search; failure or the safety limit returns unavailable, not partial totals. The ordinary search API and matching behavior are unchanged.
+- Admin and Manager AI Search Intelligence show nationwide tracked coverage. Staff can record actual platform checks for any city and valid state, statewide or existing region. City strings are validated for syntax, not against a city gazetteer. Platform checks remain manual, not automated or guaranteed recommendations. The coverage count is tracked markets, not a count of all US cities; state and city supply overlaps.
+- Verify tests: npx tsx --test lib/seo/local-care.test.ts lib/ai-search/model.test.ts. Confirm populated state/city pages, empty noindex, public crawler metadata and the production sitemap after deployment.
