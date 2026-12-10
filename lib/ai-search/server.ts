@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { insertSearchEvent, verifiedSearchEvent } from "./storage";
 import { loadSeoGuruDirectory } from "@/lib/gurus/public-search-server";
 import { LOCAL_LOCATIONS, LOCAL_SERVICES, localGurus, localPath } from "@/lib/seo/local-care";
 import { EVENTS, aggregate, reportingWindow, selectPeriod, validSession, MAX_AGE, isPlatform, publicLanding, type SearchRow } from "./model";
@@ -11,7 +12,7 @@ async function rows(event:string,start:string,end:string){
   for(let offset=0;offset<LIMIT;offset+=1000){
    const {data:page,error}=await supabaseAdmin.from("analytics_events").select("id,session_id,user_id,source,page_path,created_at,metadata,event_name").eq("event_name",event).gte("created_at",start).lt("created_at",end).order("created_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+999);
    if(error)throw Error("read failed");
-   data.push(...(page||[]) as SearchRow[]);
+   data.push(...((page||[]) as SearchRow[]).filter(verifiedSearchEvent));
    if(!page||page.length<1000)return {data,complete:true};
   }
   return {data,complete:false};
@@ -35,11 +36,11 @@ export type AiSearchReport=Awaited<ReturnType<typeof loadAiSearchReport>>;
 export async function recordSearchSignup(session:string|undefined,userId:string,role:string){
  if(!validSession(session)||!["pet_parent","both"].includes(role))return;
  const now=Date.now();
- const {data:visit,error}=await supabaseAdmin.from("analytics_events").select("source,created_at").eq("event_name",EVENTS.visit).eq("session_id",session).gte("created_at",new Date(now-MAX_AGE*1000).toISOString()).order("created_at",{ascending:true}).limit(1).maybeSingle();
- if(error||!visit||!isPlatform(visit.source))return;
- const {data:existing,error:readError}=await supabaseAdmin.from("analytics_events").select("id").eq("event_name",EVENTS.signup).eq("user_id",userId).limit(1);
- if(readError||existing?.length)return;
- await supabaseAdmin.from("analytics_events").insert({event_name:EVENTS.signup,event_type:"acquisition",source:visit.source,session_id:session,user_id:userId,role:"pet_parent",metadata:{attribution:"matched_search_session"}});
+ const {data:visit,error}=await supabaseAdmin.from("analytics_events").select("id,event_name,source,created_at,session_id,user_id,page_path,metadata").eq("event_name",EVENTS.visit).eq("session_id",session).gte("created_at",new Date(now-MAX_AGE*1000).toISOString()).order("created_at",{ascending:true}).limit(1).maybeSingle();
+ if(error||!visit||!isPlatform(visit.source)||!verifiedSearchEvent(visit as SearchRow))return;
+ const {data:existing,error:readError}=await supabaseAdmin.from("analytics_events").select("id,event_name,source,created_at,session_id,user_id,page_path,metadata").eq("event_name",EVENTS.signup).eq("user_id",userId).limit(100);
+ if(readError||((existing||[]) as SearchRow[]).some(verifiedSearchEvent))return;
+ await insertSearchEvent({event_name:EVENTS.signup,event_type:"acquisition",source:visit.source,session_id:session,user_id:userId,role:"pet_parent",metadata:{attribution:"matched_search_session"}});
 }
 
 const recent=new Map<string,number>();
@@ -50,5 +51,5 @@ export async function recordCrawlerSignal(agent:{token:string;platform:string;pu
  if((recent.get(key)||0)>now-60000)return;
  if(recent.size>=512){for(const [k,v] of recent)if(v<=now-60000)recent.delete(k);if(recent.size>=512)return;}
  recent.set(key,now);
- try{await supabaseAdmin.from("analytics_events").insert({event_name:EVENTS.crawler,event_type:"crawl_signal",source:agent.platform,page_path:bucket,metadata:{agent:agent.token,purpose:agent.purpose,verified:false,sampled:true}});}catch{/* Never delay public responses. */}
+ try{await insertSearchEvent({event_name:EVENTS.crawler,event_type:"crawl_signal",source:agent.platform,page_path:bucket,metadata:{agent:agent.token,purpose:agent.purpose,verified:false,sampled:true}});}catch{/* Never delay public responses. */}
 }

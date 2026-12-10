@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { insertSearchEvent } from "@/lib/ai-search/storage";
 import { COOKIE, EVENTS, MAX_AGE, isProductionHost, publicLanding, sourceFor, validSession } from "@/lib/ai-search/model";
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
@@ -14,7 +14,7 @@ export async function POST(req:NextRequest){
  if(!path||!signal)return NextResponse.json({ok:true,tracked:false});
  try{
   const session=randomUUID();
-  const {error}=await supabaseAdmin.from("analytics_events").insert({event_name:EVENTS.visit,event_type:"acquisition",source:signal.platform,session_id:session,page_path:path,metadata:{evidence:signal.evidence}});
+  const {error}=await insertSearchEvent({event_name:EVENTS.visit,event_type:"acquisition",source:signal.platform,session_id:session,page_path:path,metadata:{evidence:signal.evidence}});
   if(error)throw Error("insert failed");
   const response=NextResponse.json({ok:true,tracked:true},{headers:{"Cache-Control":"no-store"}});
   response.cookies.set(COOKIE,session,{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:MAX_AGE});

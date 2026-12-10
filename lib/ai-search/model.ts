@@ -65,7 +65,7 @@ export function identifyCrawler(ua:unknown){
 }
 export function validSession(x:unknown):x is string{return typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);}
 export type SearchRow={id?:string;session_id?:string|null;user_id?:string|null;source?:string|null;page_path?:string|null;created_at:string;metadata?:Record<string,unknown>|null;event_name?:string;};
-export type PlatformStats={id:PlatformId;sessions:number;signups:number;convertedSessions:number;rate:number|null;crawlers:number;checks:number;mentions:number};
+export type PlatformStats={id:PlatformId;sessions:number;signups:number;convertedSessions:number;rate:number|null;crawlers:number;checks:number;mentions:number;competitors:{name:string;mentions:number}[]};
 export type Observation={id:string;platform:PlatformId;location:string;service:string;sitguru:boolean;competitors:string[];at:string};
 export function readObservation(r:SearchRow):Observation|null{
  const m=r.metadata||{},p=r.source;
@@ -74,7 +74,7 @@ export function readObservation(r:SearchRow):Observation|null{
  return {id:r.id||r.created_at,platform:p,location:String(m.location),service:String(m.service),sitguru:m.sitguru,competitors,at:r.created_at};
 }
 export function aggregate(visits:SearchRow[],signups:SearchRow[],crawls:SearchRow[],checks:SearchRow[],complete:boolean){
- const stats=PLATFORMS.map(p=>({id:p.id,sessions:0,signups:0,convertedSessions:0,rate:null,crawlers:0,checks:0,mentions:0} as PlatformStats));
+ const stats=PLATFORMS.map(p=>({id:p.id,sessions:0,signups:0,convertedSessions:0,rate:null,crawlers:0,checks:0,mentions:0,competitors:COMPETITORS.map(name=>({name,mentions:0}))} as PlatformStats));
  const byId=new Map(stats.map(s=>[s.id,s]));
  const sessions=new Map<string,SearchRow>();
  const days=new Map<string,Record<string,number>>();
@@ -102,7 +102,7 @@ export function aggregate(visits:SearchRow[],signups:SearchRow[],crawls:SearchRo
  const agents=new Map<string,number>();
  for(const r of crawls){if(!isPlatform(r.source))continue;const agent=CRAWLERS.find(c=>c.token===r.metadata?.agent&&c.platform===r.source);if(!agent)continue;byId.get(r.source)!.crawlers++;agents.set(agent.token,(agents.get(agent.token)||0)+1);}
  const observations=checks.map(readObservation).filter((x):x is Observation=>x!==null).sort((a,b)=>b.at.localeCompare(a.at));
- for(const r of observations){const s=byId.get(r.platform)!;s.checks++;if(r.sitguru)s.mentions++;}
+ for(const r of observations){const s=byId.get(r.platform)!;s.checks++;if(r.sitguru)s.mentions++;for(const c of s.competitors)if(r.competitors.includes(c.name))c.mentions++;}
  for(const s of stats)if(complete&&s.sessions)s.rate=100*s.convertedSessions/s.sessions;
  return {stats,days:[...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,counts])=>({date,counts})),topPages:[...pages].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([path,count])=>({path,count})),agents:CRAWLERS.map(c=>({...c,count:agents.get(c.token)||0})),observations:observations.slice(0,100),competitors:COMPETITORS.map(name=>({name,mentions:observations.filter(o=>o.competitors.includes(name)).length})),checks:observations.length,sitguruMentions:observations.filter(o=>o.sitguru).length};
 }
