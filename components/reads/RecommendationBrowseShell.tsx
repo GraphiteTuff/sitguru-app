@@ -1,228 +1,57 @@
 import Link from "next/link";
-import ReadsPageHero from "@/components/reads/ReadsPageHero";
-import ReadsNewsletterCta from "@/components/reads/ReadsNewsletterCta";
-import TeamPickCard from "@/components/reads/TeamPickCard";
-import TrackPageView from "@/components/reads/TrackPageView";
-import {
-  RECOMMENDATION_SOURCE_COPY,
-  type ReadsCategoryConfig,
-  type ReadsRecommendationSource,
-} from "@/lib/reads/category-config";
-import { buildTeamPickRoster } from "@/lib/reads/team-roster";
-import type { ReadsTeamMember, ReadsTeamPick } from "@/lib/reads/types";
-
-export type CommunityRecommendationCard = {
-  id: string;
-  quote: string;
-  submitterDisplayName: string;
-  submitterRoleLabel: string;
-  contentTitle: string;
-  contentHref: string;
-  contentType: string;
-  status: string;
+import {BookOpen,Newspaper,Headphones,Video,PawPrint,Heart,Users,Star,ArrowRight} from "lucide-react";
+import EditorialHero,{EditorialHeading,editorialButton,editorialOutline} from "./EditorialHero";
+import TeamPickCard from "./TeamPickCard";
+import ReadingShare from "./ReadingShare";
+import ReadingSuggestionForm from "./ReadingSuggestionForm";
+import ReadsBrowseControls from "./ReadsBrowseControls";
+import TrackPageView from "./TrackPageView";
+import {buildTeamPickRoster} from "@/lib/reads/team-roster";
+import {readsTeamAvatar,readsTeamFirstName} from "@/lib/reads/team";
+import {verifiedUser} from "@/lib/creators/server";
+import {memberSource,publishedMemberPicks} from "@/lib/reads/reading-suggestions";
+import {isReadingItem,readingStates,type ReadingStates} from "@/lib/reads/reading-engagement";
+import ReadingEngagement from "./ReadingEngagement";
+import type {ReadsCategoryConfig,ReadsRecommendationSource} from "@/lib/reads/category-config";
+import type {ReadsContentDetail,ReadsTeamMember,ReadsTeamPick} from "@/lib/reads/types";
+export type CommunityRecommendationCard={id:string;quote:string;submitterDisplayName:string;submitterRoleLabel:string;contentTitle:string;contentHref:string;contentType:string;status:string};
+const copy={
+ team:{eyebrow:"Behind the pack",title:"SitGuru Team Picks",description:"Get to know the people behind SitGuru through their favorite books, magazines, podcasts and videos. Personally selected by our team.",tone:"#7d4b32",accent:"bg-[#fff5e8]",action:"Explore staff favorites",heading:"From our team's shelves",empty:"Our team is preparing more personal recommendations."},
+ guru:{eyebrow:"From the professionals",title:"Guru Picks",description:"Discover resources recommended by verified SitGuru pet-care providers. Learn what helps our Gurus care for pets with confidence.",tone:"#235f59",accent:"bg-[#e8f6f2]",action:"Explore Guru recommendations",heading:"Recommended by Gurus",empty:"Be the first verified Guru to recommend a favorite resource."},
+ pet_parent:{eyebrow:"Real life with pets",title:"Pet Parent Picks",description:"Find new favorites through the experiences of fellow Pet Parents. Share what made a difference for you and your pets.",tone:"#94455b",accent:"bg-[#fdf0f5]",action:"Discover community favorites",heading:"Shared by Pet Parents",empty:"Be the first Pet Parent to share a favorite with the pack."}
 };
-
-export default function RecommendationBrowseShell({
-  config,
-  source,
-  teamPicks = [],
-  members = [],
-  communityPicks = [],
-  searchParams,
-}: {
-  config: ReadsCategoryConfig;
-  source: ReadsRecommendationSource;
-  teamPicks?: ReadsTeamPick[];
-  members?: ReadsTeamMember[];
-  communityPicks?: CommunityRecommendationCard[];
-  searchParams?: Record<string, string | undefined>;
-}) {
-  const copy = RECOMMENDATION_SOURCE_COPY[source];
-  const q = searchParams?.q || "";
-  const format = searchParams?.format || "";
-  const person = searchParams?.person || "";
-  const roster = buildTeamPickRoster(members, teamPicks).filter((item) =>
-    person ? item.member.slug === person : true,
-  );
-
-  return (
-    <div>
-      <ReadsPageHero kind={config.key} title={config.label} description={source==="team"?"Handpicked reads, podcasts, videos and resources from the SitGuru team.":source==="guru"?"Recommendations from our trusted Pet Gurus.":"Real recommendations from fellow Pet Parents in our community."}/>
-
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <TrackPageView
-          eventName={source === "team" ? "team_pick_view" : "page_view"}
-          metadata={{ surface: "recommendation_lane", source }}
-        />
-
-        <section className="rounded-xl border border-emerald-100 bg-white p-3 shadow-sm sm:p-4">
-          <div className="grid min-w-0 grid-cols-3 gap-1 sm:gap-2">
-            {(
-              [
-                ["team", "Team Picks", "/reads/team-picks", "SitGuru staff"],
-                ["guru", "Guru Picks", "/reads/guru-picks", "Registered Gurus"],
-                [
-                  "pet_parent",
-                  "Pet Parent Picks",
-                  "/reads/pet-parent-picks",
-                  "Pet Parent community",
-                ],
-              ] as const
-            ).map(([key, label, href, who]) => (
-              <Link
-                key={key}
-                href={href}
-                className={`min-w-0 break-words rounded-2xl border px-1.5 py-2 text-center transition sm:rounded-full sm:px-3 ${
-                  source === key
-                    ? "border-[#0D5C3A] bg-[#0D5C3A] text-white"
-                    : "border-emerald-100 bg-[#F4F7FB] text-[#0F2744] hover:border-[#0D5C3A]/35"
-                }`}
-              >
-                <p className="text-sm font-black">{label}</p>
-                <p
-                  className={`mt-1 text-xs font-semibold ${
-                    source === key ? "text-white/80" : "text-slate-500"
-                  }`}
-                >
-                  From {who}
-                </p>
-              </Link>
-            ))}
-          </div>
-
-          <form action={config.href} className="mt-3 flex flex-wrap gap-2">
-            <label className="sr-only" htmlFor={`${config.key}-search`}>
-              Search {config.label}
-            </label>
-            <input
-              id={`${config.key}-search`}
-              name="q"
-              defaultValue={q}
-              placeholder={config.searchPlaceholder}
-              className="min-w-[140px] flex-1 rounded-full border border-emerald-200 bg-white px-4 py-2.5 text-sm font-semibold"
-            />
-            {source === "team" ? (
-              <select
-                name="person"
-                defaultValue={person}
-                className="rounded-full border border-emerald-200 bg-white px-3 py-2.5 text-sm font-semibold"
-                aria-label="Filter by teammate"
-              >
-                <option value="">All teammates</option>
-                {members.map((member) => (
-                  <option key={member.id} value={member.slug}>
-                    {member.full_name.split(" ")[0]}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-            <select
-              name="format"
-              defaultValue={format}
-              className="rounded-full border border-emerald-200 bg-white px-3 py-2.5 text-sm font-semibold"
-              aria-label="Filter by format"
-            >
-              <option value="">All formats</option>
-              <option value="book">Books</option>
-              <option value="magazine">Magazines</option>
-              <option value="podcast">Podcasts</option>
-              <option value="video">Videos</option>
-            </select>
-            <button
-              type="submit"
-              className="rounded-full bg-[#0D5C3A] px-4 py-2.5 text-sm font-black text-white"
-            >
-              Filter
-            </button>
-          </form>
-        </section>
-
-        {source === "team" ? (
-          <section className="mt-8">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-2xl font-black text-[#0F2744]">
-                {config.featuredHeading}
-              </h2>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
-                {roster.filter((item) => item.pick).length} published recommendations
-              </p>
-            </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {roster.filter(item=>item.pick||(!q&&!format)).map((item) => (
-                <TeamPickCard
-                  key={item.member.id}
-                  member={item.member}
-                  pick={item.pick}
-                  facing
-                />
-              ))}
-            </div>
-            {!roster.some(item=>item.pick) ? (
-              <p className="mt-8 rounded-2xl border border-dashed border-emerald-200 bg-white p-8 text-center text-sm font-semibold text-slate-600">
-                {config.emptyHint}
-              </p>
-            ) : null}
-          </section>
-        ) : (
-          <section className="mt-8">
-            <h2 className="text-2xl font-black text-[#0F2744]">
-              {config.featuredHeading}
-            </h2>
-            <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {communityPicks.map((pick) => (
-                <article
-                  key={pick.id}
-                  className="flex h-full flex-col rounded-xl border border-emerald-100 bg-white p-5 shadow-sm"
-                >
-                  <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#166534]">
-                    {copy.submitterLabel}
-                  </p>
-                  <h3 className="mt-2 text-lg font-black text-[#0F2744]">
-                    {pick.submitterDisplayName}
-                  </h3>
-                  <p className="text-xs font-semibold text-slate-500">
-                    {pick.submitterRoleLabel}
-                  </p>
-                  <p className="mt-4 text-base font-black text-[#0F2744]">
-                    {pick.contentTitle}
-                  </p>
-                  <p className="mt-1 text-xs font-bold uppercase tracking-[0.12em] text-slate-400">
-                    {pick.contentType}
-                  </p>
-                  <blockquote className="mt-3 flex-1 rounded-2xl bg-[#f7f4ee] px-4 py-3 text-sm leading-6 text-slate-700">
-                    “{pick.quote}”
-                  </blockquote>
-                  <Link
-                    href={pick.contentHref}
-                    className="mt-4 inline-flex rounded-full bg-[#0D5C3A] px-4 py-2 text-sm font-bold text-white"
-                  >
-                    View recommendation
-                  </Link>
-                </article>
-              ))}
-            </div>
-            {!communityPicks.length ? (
-              <div className="mt-8 rounded-xl border border-dashed border-emerald-200 bg-white p-8 text-center">
-                <p className="text-sm font-semibold text-slate-600">
-                  {config.emptyHint}
-                </p>
-                <p className="mt-3 text-sm font-semibold text-slate-500">
-                  Meanwhile, explore staff-curated{" "}
-                  <Link
-                    href="/reads/team-picks"
-                    className="font-black text-[#0D5C3A] underline"
-                  >
-                    Team Picks
-                  </Link>
-                  .
-                </p>
-              </div>
-            ) : null}
-          </section>
-        )}
-
-        <ReadsNewsletterCta />
-      </div>
-    </div>
-  );
+const formatOptions=[{label:"Books",value:"book",Icon:BookOpen},{label:"Magazines",value:"magazine",Icon:Newspaper},{label:"Podcasts",value:"podcast",Icon:Headphones},{label:"Videos",value:"video",Icon:Video}];
+const pathFor=(p:ReadsContentDetail)=>"/reads/"+(({book:"books",magazine:"magazines",publication:"magazines",podcast:"podcasts",video:"videos",author:"authors",expert:"authors"})[p.content_type])+"/"+encodeURIComponent(p.slug);
+const contentKey=(p:ReadsContentDetail)=>p.content_type+":"+p.slug;
+function Avatar({member}:{member:ReadsTeamMember}){const image=readsTeamAvatar(member);return <span className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-violet-200 bg-violet-100 !text-violet-800 sm:h-20 sm:w-20">{image?<img src={image} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer"/>:<span className="text-xl font-black">{readsTeamFirstName(member.full_name).slice(0,1)}</span>}</span>;}
+export default async function RecommendationBrowseShell({config,source,teamPicks=[],members=[],communityPicks=[],searchParams}:{config:ReadsCategoryConfig;source:ReadsRecommendationSource;teamPicks?:ReadsTeamPick[];members?:ReadsTeamMember[];communityPicks?:CommunityRecommendationCard[];searchParams?:Record<string,string|undefined>}){
+ const tone=copy[source],isTeam=source==="team",user=await verifiedUser().catch(()=>null);
+ const format=searchParams?.format,q=searchParams?.q,person=searchParams?.person;
+ const [suggestions,role]=await Promise.all([source==="team"?Promise.resolve([]):publishedMemberPicks(source,format,q).catch(()=>null),user?memberSource(user.id).catch(()=> "member" as const):Promise.resolve("member" as const)]);
+ const roster=buildTeamPickRoster(members,teamPicks).filter(r=>!person||r.member.slug===person);
+ const featured=roster.filter(r=>r.pick).slice(0,3);
+ const allPicks=teamPicks.filter(p=>p.content).filter(p=>!person||p.team_member?.slug===person||members.some(m=>m.slug===person&&m.id===p.team_member_id));
+ const states:Record<string,ReadingStates>={};
+ const content=allPicks.flatMap(p=>p.content?[p.content as ReadsContentDetail]:[]).filter(isReadingItem);
+ await Promise.all((["book","magazine","video","author","expert"] as const).map(async f=>{const found=await readingStates(content.filter(p=>p.content_type===f),user?.id).catch(()=>({} as Record<string,ReadingStates>));for(const [slug,state] of Object.entries(found))states[f+":"+slug]=state;}));
+ const Icon=isTeam?Star:source==="guru"?PawPrint:Heart;
+ const available=source==="team"?allPicks.length:communityPicks.length+(suggestions?.length||0);
+ return <div className={tone.accent}><TrackPageView eventName={isTeam?"team_pick_view":"page_view"} metadata={{surface:"recommendation_lane",source}}/>
+ <EditorialHero eyebrow={tone.eyebrow} title={tone.title} description={tone.description} tone={tone.tone} action={{href:"#discover-picks",label:tone.action}} secondary={isTeam?{href:"/reads/books#share-a-read",label:"Share your own favorite"}:{href:"#recommend",label:"Share a recommendation"}}>
+ {isTeam?<div className="rounded-2xl border border-white/15 bg-[#242133] p-5"><p className="text-xs font-bold uppercase tracking-wider !text-violet-200">Meet our team</p><div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">{members.filter(m=>m.is_active!==false).slice(0,10).map(m=><Link key={m.id} href={config.href+"?person="+encodeURIComponent(m.slug)+"#discover-picks"} className="flex min-w-0 flex-col items-center gap-2 text-center"><Avatar member={m}/><span className="break-words text-xs font-bold !text-white">{readsTeamFirstName(m.full_name)}</span></Link>)}</div><p className="mt-4 text-xs !text-slate-200">Get to know the pack, one favorite at a time.</p></div>:<div className="space-y-3 rounded-2xl border border-white/15 bg-[#242133] p-5"><div className="flex items-center gap-3"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-violet-800 !text-white"><Icon className="h-7 w-7"/></span><div className="min-w-0"><h2 className="text-xl font-black !text-white">{source==="guru"?"Care with confidence":"A little inspiration for every pet home"}</h2><p className="mt-1 text-xs !text-slate-200">Real recommendations, reviewed by SitGuru.</p></div></div><div className="grid grid-cols-2 gap-2">{formatOptions.map(({label,value,Icon})=><Link key={value} href={config.href+"?format="+value+"#discover-picks"} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-white/10 p-3 text-xs font-bold !text-white"><Icon className="h-5 w-5 shrink-0 text-violet-200"/>{label}</Link>)}</div></div>}
+ </EditorialHero>
+ <main className="mx-auto w-full min-w-0 max-w-7xl space-y-7 px-4 py-6 sm:px-6 lg:px-10">
+ <nav aria-label="Recommendation communities" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">{([{s:"team",name:"Team Picks",href:"/reads/team-picks",Icon:Star},{s:"guru",name:"Guru Picks",href:"/reads/guru-picks",Icon:PawPrint},{s:"pet_parent",name:"Pet Parent Picks",href:"/reads/pet-parent-picks",Icon:Heart}]).map(n=><Link key={n.s} href={n.href} aria-current={source===n.s?"page":undefined} className={source===n.s?editorialButton:editorialOutline}><n.Icon className="h-4 w-4 shrink-0"/>{n.name}</Link>)}</nav>
+ <section id="discover-picks" className="scroll-mt-24 space-y-4"><EditorialHeading title={tone.heading} description={available+" listed recommendations"+(format||person||q?" matching your filters":"")}/><ReadsBrowseControls config={config} searchParams={searchParams}/>
+ {isTeam&&<div data-reads-scroll-rail className="flex min-w-0 gap-2 overflow-x-auto pb-1"><Link href={config.href+(format?"?format="+encodeURIComponent(format):"")} className={!person?editorialButton:editorialOutline}>Everyone</Link>{members.filter(m=>m.is_active!==false).map(m=><Link key={m.id} href={config.href+"?"+new URLSearchParams({person:m.slug,...(format?{format}:{}),...(q?{q}:{})}).toString()} className={(person===m.slug?editorialButton:editorialOutline)+" shrink-0"}>{readsTeamFirstName(m.full_name)}</Link>)}</div>}
+ {isTeam?<>{!person&&!q&&!format&&featured.length>0&&<div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">{featured.map(({member,pick})=><div key={member.id} className="space-y-2 rounded-2xl border border-violet-100 bg-white p-3"><TeamPickCard member={member} pick={pick} facing/>{pick?.content&&<ReadingShare title={pick.content.title} path={pathFor(pick.content as ReadsContentDetail)} format={pick.content.content_type}/>}</div>)}</div>}
+ {allPicks.length?<div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">{allPicks.filter(p=>person||q||format||!featured.some(r=>r.pick?.id===p.id)).map(p=>{const item=p.content as ReadsContentDetail;return <div key={p.id} className="min-w-0 space-y-3 rounded-2xl border border-violet-100 bg-white p-3"><TeamPickCard pick={p} member={members.find(m=>m.id===p.team_member_id)} facing/>{isReadingItem(item)&&<ReadingEngagement format={item.content_type} slug={item.slug} initial={states[contentKey(item)]}/>}<ReadingShare title={item.title} path={pathFor(item)} format={item.content_type}/></div>;})}</div>:<p className="rounded-xl border border-dashed border-violet-200 bg-white p-5 text-sm !text-slate-700">{q||format||person?"No picks match these filters.":tone.empty}</p>}
+ {!q&&!format&&!person&&roster.some(r=>!r.pick)&&<div className="rounded-2xl border border-violet-100 bg-white p-4"><p className="mb-3 text-sm font-bold !text-slate-800">More picks coming soon</p><div className="flex flex-wrap gap-4">{roster.filter(r=>!r.pick).map(({member})=><div key={member.id} className="flex items-center gap-2"><Avatar member={member}/><p className="text-sm font-semibold !text-slate-700">{readsTeamFirstName(member.full_name)}</p></div>)}</div></div>}
+ </>:<><div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">{communityPicks.map(p=><article key={p.id} className="space-y-3 rounded-2xl border border-violet-100 bg-white p-4"><div className="flex items-center gap-2"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-100 text-violet-800"><Icon className="h-5 w-5"/></span><div className="min-w-0"><p className="break-words text-sm font-bold !text-[#201a2d]">{p.submitterDisplayName}</p><p className="text-xs !text-slate-600">{p.submitterRoleLabel}</p></div></div><p className="text-xs font-bold uppercase !text-violet-700">{p.contentType}</p><h3 className="font-black !text-[#201a2d]">{p.contentTitle}</h3><p className="text-sm leading-6 !text-slate-700">“{p.quote}”</p><Link href={p.contentHref} className="block text-sm font-bold !text-violet-700">View recommendation →</Link><ReadingShare title={p.contentTitle} path={p.contentHref} format={p.contentType}/></article>)}
+ {(suggestions||[]).map(p=><article key={p.id} className="space-y-3 rounded-2xl border border-violet-100 bg-white p-4"><div className="flex items-center gap-2"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-100 text-violet-800"><Icon className="h-5 w-5"/></span><div className="min-w-0"><p className="break-words text-sm font-bold !text-[#201a2d]">{p.display_name}</p><p className="text-xs !text-slate-600">{source==="guru"?"Verified Guru at submission":"Pet Parent member"}</p></div></div><p className="text-xs font-bold uppercase !text-violet-700">{p.content_type}</p><h3 className="break-words font-black !text-[#201a2d]">{p.title}</h3><p className="line-clamp-3 text-sm leading-6 !text-slate-700">{p.recommendation}</p><Link href={"/reads/community/"+p.id} className="block text-sm font-bold !text-violet-700">Read recommendation →</Link><ReadingShare title={p.title} path={"/reads/community/"+p.id} format={p.content_type}/></article>)}</div>
+ {suggestions===null?<p className="rounded-xl bg-white p-4 text-sm !text-slate-700">Community submissions are temporarily unavailable.</p>:!available&&<p className="rounded-xl border border-dashed border-violet-200 bg-white p-5 text-sm !text-slate-700">{q||format?"No approved recommendations match your filters.":tone.empty}</p>}</>}
+ </section>
+ {!isTeam&&<section id="recommend" className="scroll-mt-24 grid min-w-0 gap-4 rounded-2xl border border-violet-100 bg-[#ede6f8] p-4 sm:p-6 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]"><div><h2 className="text-2xl font-black !text-[#201a2d]">What would you recommend?</h2><p className="mt-2 text-sm leading-6 !text-slate-700">Share a favorite book, magazine, podcast or video. Tell us why it helped you. Approved recommendations are credited to your chosen public display name.</p><p className="mt-3 text-xs font-semibold !text-violet-800">{source==="guru"?"This lane is reserved for verified, active Gurus.":"This lane is reserved for registered Pet Parent accounts."}</p></div>{user&&role!==source?<div className="rounded-xl bg-white p-4"><p className="text-sm !text-slate-700">Your current account does not qualify for this recommendation lane. You can still contribute to the public Books, Magazines or Videos community.</p><Link href="/reads/books#share-a-read" className={editorialButton+" mt-3"}>Share a favorite</Link></div>:<ReadingSuggestionForm format={format==="magazine"||format==="video"||format==="podcast"?format:"book"} signedIn={Boolean(user)} source={source} chooseFormat/>}</section>}
+ <section className="grid min-w-0 gap-3 rounded-2xl bg-[#282239] p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><div><h2 className="text-xl font-black !text-white">Discover more with the pack</h2><p className="mt-2 text-sm !text-slate-200">Find books, magazines, podcasts, videos and people worth following.</p></div><Link href="/reads" className={editorialButton}>Explore Reads &amp; Listens <ArrowRight className="h-4 w-4"/></Link></section>
+ </main></div>;
 }
