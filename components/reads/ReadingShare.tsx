@@ -8,7 +8,7 @@ export default function ReadingShare({title,path,format,dark=false}:{title:strin
  const caption=title+" — discovered on SitGuru Reads & Listens";
  const u=encodeURIComponent(url+"?utm_source=community_share&utm_medium=social&utm_campaign=reads"),t=encodeURIComponent(caption);
  const hrefs=[["Facebook","https://www.facebook.com/sharer/sharer.php?u="+u],["LinkedIn","https://www.linkedin.com/sharing/share-offsite/?url="+u],["X","https://twitter.com/intent/tweet?text="+t+"&url="+u],["WhatsApp","https://wa.me/?text="+t+"%20"+u],["Email","mailto:?subject="+t+"&body="+t+"%0A"+u]];
- const track=(channel:string)=>{void trackEvent({eventName:"reads_share_intent",eventType:"reads",source:"reads_listen",metadata:{format,path,channel}});};
+ const track=(channel:string)=>{void trackEvent({eventName:"reads_share_intent",eventType:"reads",source:"reads_listen",metadata:{format,path,channel}});void fetch("/api/reads/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventName:"reading_share_intent",contentType:format,pagePath:path,metadata:{channel}}),keepalive:true}).catch(()=>{});};
  const cls="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-bold "+(dark?"border-white/25 !text-white hover:bg-white/10":"border-violet-200 !text-violet-800 bg-white hover:bg-violet-50");
  async function share(){
   if(navigator.share){try{await navigator.share({title:caption,text:caption,url:url+"?utm_source=community_share&utm_medium=native&utm_campaign=reads"});track("native");return;}catch(e){if(e instanceof Error&&e.name==="AbortError")return;}}
