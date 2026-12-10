@@ -31,8 +31,8 @@ export async function submitReadingSuggestion(form:FormData):Promise<{ok:boolean
 }
 export async function moderateReadingSuggestion(id:string,status:"published"|"declined"){
  const staff=await getReadsIdentity();if(!staff?.canPublish||!staff.canReview||!/^[0-9a-f-]{36}$/i.test(id)||!["published","declined"].includes(status))return {ok:false,message:"Not authorized."};
- const {data,error}=await db.from("reads_reading_suggestions").update({status,reviewed_by:staff.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","submitted").select("id").maybeSingle();
+ const {data,error}=await db.from("reads_reading_suggestions").update({status,reviewed_by:staff.id,reviewed_at:new Date().toISOString()}).eq("id",id).in("status",status==="published"?["submitted"]:["submitted","published"]).select("id").maybeSingle();
  if(error||!data)return {ok:false,message:"Unable to update; the recommendation may already have been reviewed."};
- for(const path of ["/reads/books","/reads/magazines","/manager/reads/community","/admin/growth/reads/community"])revalidatePath(path);
+ for(const path of ["/reads/books","/reads/magazines","/manager/reads/community","/admin/growth/reads/community","/reads/community/"+id])revalidatePath(path);
  return {ok:true,message:status==="published"?"Recommendation published.":"Recommendation declined."};
 }
