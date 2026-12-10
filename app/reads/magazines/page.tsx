@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import CategoryBrowseShell from "@/components/reads/CategoryBrowseShell";
+import ReadingBrowseShell from "@/components/reads/ReadingBrowseShell";
 import { READS_CATEGORY_CONFIG } from "@/lib/reads/category-config";
 import { featuredFirst, filterBySegment } from "@/lib/reads/browse-filters";
 import { readSearchParam } from "@/lib/reads/page-search";
@@ -29,6 +29,7 @@ export default async function Page({ searchParams }: PageProps) {
   const topic = readSearchParam(params, "topic");
   const featuredOnly = readSearchParam(params, "featured") === "1";
   const segment = readSearchParam(params, "segment");
+  const library = readSearchParam(params, "library");
 
   const [itemsRaw, topics, teamPicks] = await Promise.all([
     fetchPublishedContent({
@@ -52,7 +53,7 @@ export default async function Page({ searchParams }: PageProps) {
     null;
 
   return (
-    <CategoryBrowseShell
+    <ReadingBrowseShell
       config={READS_CATEGORY_CONFIG.magazines}
       items={items}
       featured={featured.length ? featured : items.slice(0, 4)}
@@ -63,8 +64,8 @@ export default async function Page({ searchParams }: PageProps) {
       )}
       teamPicks={teamPicks}
       spotlight={spotlight}
-      cardVariant="cover"
       searchParams={{
+        library,
         q,
         audience,
         topic,
