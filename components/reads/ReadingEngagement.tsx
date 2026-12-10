@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState,useTransition} from "react";
+import {useState,useTransition} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import Link from "next/link";
 import {Bookmark,Heart,Bell,Check} from "lucide-react";
@@ -11,7 +11,9 @@ export default function ReadingEngagement({format,slug,initial,dark=false}:{form
  const [states,setStates]=useState<ReadingStates>(initial||{like:unknown,save:unknown,follow:canFollow(format)?unknown:null});
  const [pending,startTransition]=useTransition();const [message,setMessage]=useState("");const [login,setLogin]=useState(false);
  const router=useRouter(),path=usePathname()||"/reads";
- useEffect(()=>{setStates(initial||{like:unknown,save:unknown,follow:canFollow(format)?unknown:null});},[initial,format,slug]);
+ const initialKey=JSON.stringify([format,slug,initial]);
+ const [previousKey,setPreviousKey]=useState(initialKey);
+ if(previousKey!==initialKey){setPreviousKey(initialKey);setStates(initial||{like:unknown,save:unknown,follow:canFollow(format)?unknown:null});}
  const actions:ReadingKind[]=canFollow(format)?["like","save","follow"]:["like","save"];
  function toggle(kind:ReadingKind){
   const current=states[kind];if(!current||pending)return;

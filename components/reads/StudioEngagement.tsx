@@ -1,5 +1,5 @@
 "use client";
-import {useState,useEffect,useTransition} from "react";
+import {useState,useTransition} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import Link from "next/link";
 import {Heart,UserRoundPlus,Check} from "lucide-react";
@@ -12,7 +12,9 @@ export default function StudioEngagement({kind,id,initial,theme="dark"}:{kind:"l
  const [login,setLogin]=useState(false);
  const path=usePathname()||"/reads";
  const router=useRouter();
- useEffect(()=>{setState(initial)},[initial.count,initial.active,id]);
+ const initialKey=JSON.stringify([id,kind,initial.count,initial.active]);
+ const [previousKey,setPreviousKey]=useState(initialKey);
+ if(previousKey!==initialKey){setPreviousKey(initialKey);setState(initial);}
  const label=kind==="like"?(state.active?"Unlike episode":"Like episode"):(state.active?"Subscribed":"Subscribe free");
  const Icon=kind==="like"?Heart:state.active?Check:UserRoundPlus;
  const light=theme==="light";

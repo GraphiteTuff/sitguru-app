@@ -64,7 +64,7 @@ export async function LocalCarePage({servicePath,params}: LocalCareParams & {ser
         <div className="mt-3 flex flex-wrap gap-3">{nearby.map(l=><Link key={l.slug} className="rounded-full border border-emerald-200 px-4 py-2 font-semibold text-emerald-800" href={localPath(service,l)}>{l.name}</Link>)}</div></section>}
       <section className="mt-9 rounded-2xl bg-slate-50 p-6">
         <h2 className="text-xl font-bold text-slate-900">How to choose local care</h2>
-        <p className="mt-3 text-slate-700">Review each Guru's services, ask about your pet's routine, confirm dates and coverage, and agree on pricing before requesting a booking. Visit the public profile for service details and available contact or booking options.</p>
+        <p className="mt-3 text-slate-700">Review each Guru&apos;s services, ask about your pet&apos;s routine, confirm dates and coverage, and agree on pricing before requesting a booking. Visit the public profile for service details and available contact or booking options.</p>
         <Link href="/help" className="mt-3 inline-flex font-bold text-emerald-800">Visit the Help Center</Link>
       </section>
       {gurus.length>0 && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>}
