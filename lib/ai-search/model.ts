@@ -1,4 +1,4 @@
-import { LOCAL_LOCATIONS, LOCAL_SERVICES } from "@/lib/seo/local-care";
+import { parseLocalLocation, LOCAL_SERVICES } from "@/lib/seo/local-care";
 
 export const PLATFORMS = [
   {id:"chatgpt",name:"ChatGPT",color:"#0F766E",kind:"AI assistant",hosts:["chatgpt.com","chat.openai.com"],tags:["chatgpt","chatgpt.com","openai"]},
@@ -42,7 +42,7 @@ export function publicLanding(path:unknown):string|null {
   if(typeof path!=="string"||path.length>180)return null;
   if(["/","/search","/find-care","/pet-care","/signup","/become-a-guru","/reads","/about"].includes(path))return path;
   const parts=path.split("/");
-  if(parts.length===3&&LOCAL_SERVICES.some(s=>s.path===parts[1])&&LOCAL_LOCATIONS.some(l=>l.slug===parts[2]))return path;
+  if(parts.length===3&&LOCAL_SERVICES.some(s=>s.path===parts[1])&&parseLocalLocation(parts[2])!==null)return path;
   if(/^\/guru\/[a-z0-9][a-z0-9-]{1,119}$/i.test(path)&&!/^\/guru\/(login|signup|dashboard|settings|profile|application|messages|bookings|walk|success-center|register)$/i.test(path))return "/guru/[profile]";
   if(/^\/reads\/(books|magazines|podcasts|videos|authors|team-picks|guru-picks|pet-parent-picks|partner|creators)(\/[a-z0-9-]+)?$/i.test(path))return "/reads/"+parts[2];
   return null;
@@ -69,7 +69,7 @@ export type PlatformStats={id:PlatformId;sessions:number;signups:number;converte
 export type Observation={id:string;platform:PlatformId;location:string;service:string;sitguru:boolean;competitors:string[];at:string};
 export function readObservation(r:SearchRow):Observation|null{
  const m=r.metadata||{},p=r.source;
- if(!isPlatform(p)||!LOCAL_LOCATIONS.some(l=>l.slug===m.location)||!LOCAL_SERVICES.some(s=>s.path===m.service)||typeof m.sitguru!=="boolean")return null;
+ if(!isPlatform(p)||!parseLocalLocation(m.location)||!LOCAL_SERVICES.some(s=>s.path===m.service)||typeof m.sitguru!=="boolean")return null;
  const competitors=Array.isArray(m.competitors)?COMPETITORS.filter(c=>(m.competitors as unknown[]).includes(c)):[];
  return {id:r.id||r.created_at,platform:p,location:String(m.location),service:String(m.service),sitguru:m.sitguru,competitors,at:r.created_at};
 }

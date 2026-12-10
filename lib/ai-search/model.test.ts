@@ -34,3 +34,12 @@ test("conversion matches unique sessions and verified identity-linked signup row
  assert.equal(aggregate([visit],[signup],[],[],false).stats[0].rate,null);
  assert.equal(readObservation({created_at:date,source:"chatgpt",metadata:{location:"quakertown-pa",service:"pet-sitters",sitguru:true,competitors:["Rover","invalid"]}})?.competitors.length,1);
 });
+
+test("nationwide landing signals and staff observations accept valid state codes",()=>{
+ assert.equal(publicLanding("/pet-sitters/jacksonville-fl"),"/pet-sitters/jacksonville-fl");
+ assert.equal(publicLanding("/dog-walkers/us-state-ak"),"/dog-walkers/us-state-ak");
+ assert.equal(publicLanding("/pet-sitters/dallas-xx"),null);
+ const event={created_at:"2026-12-10T12:00:00Z",source:"gemini",metadata:{location:"honolulu-hi",service:"pet-sitters",sitguru:false,competitors:[]}};
+ assert.equal(readObservation(event)?.location,"honolulu-hi");
+ assert.equal(readObservation({...event,metadata:{...event.metadata,location:"unlisted-city-xx"}}),null);
+});
