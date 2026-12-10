@@ -21,7 +21,7 @@ export async function memberSource(userId:string):Promise<MemberSource>{
   db.from("profiles").select("role,is_active").eq("id",userId).maybeSingle()
  ]);
  if(!guru.error&&guru.data)return "guru";
- if(!profile.error&&profile.data?.is_active!==false&&["customer","pet_parent"].includes(String(profile.data?.role)))return "pet_parent";
+ if(!profile.error&&profile.data&&profile.data.is_active!==false&&["customer","pet_parent"].includes(String(profile.data?.role)))return "pet_parent";
  return "member";
 }
 export async function reviewReadingSuggestions():Promise<ReadingSuggestion[]>{
