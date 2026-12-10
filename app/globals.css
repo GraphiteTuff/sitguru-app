@@ -657,16 +657,7 @@ p {
   border: 1px solid rgba(219, 232, 239, 0.95);
 }
 
-/* ADMIN DARK TYPOGRAPHY ONLY */
-.admin-theme h1,
-.admin-theme h2,
-.admin-theme h3 {
-  color: #f8fafc;
-}
-
-.admin-theme p {
-  color: #cbd5f5;
-}
+/* Admin uses the shared light desk typography below. */
 
 .admin-theme .subtle-text {
   color: #94a3b8;
@@ -752,7 +743,7 @@ p {
 }
 
 /* HEADER OVERRIDE */
-.admin-theme header {
+.admin-theme header[data-admin-portal-chrome="true"] {
   background: #020617 !important;
   border-bottom: 1px solid #1e293b !important;
 }
@@ -1004,17 +995,17 @@ body[data-sitguru-more-open] [data-rogue-admin-dock] {
 }
 /* =========================================
    SITGURU ADMIN LIGHT HQ OVERRIDE
-   New cream / green admin portal
+   Shared Manager Desk light palette
 ========================================= */
 
 .admin-theme {
-  background: #f9faf5 !important;
-  color: #23352d !important;
+  background: #f4f7fb !important;
+  color: #0f2744 !important;
 }
 
-.admin-theme header {
+.admin-theme header[data-admin-portal-chrome="true"] {
   background: rgba(255, 255, 255, 0.96) !important;
-  border-bottom: 1px solid #edf3ee !important;
+  border-bottom: 1px solid #e2e8f0 !important;
   box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04) !important;
 }
 
@@ -1024,7 +1015,7 @@ body[data-sitguru-more-open] [data-rogue-admin-dock] {
 .admin-theme h4,
 .admin-theme h5,
 .admin-theme h6 {
-  color: #23352d !important;
+  color: #0f2744 !important;
 }
 
 /* Dark hero / gradient surfaces need light headings despite the admin default. */
@@ -1059,16 +1050,14 @@ body[data-sitguru-more-open] [data-rogue-admin-dock] {
   color: #e5f7f0;
 }
 
-.admin-theme p {
-  color: inherit;
-}
+/* Paragraph utilities retain their own foreground colors, as in Manager. */
 
 .admin-theme .panel,
 .admin-theme .panel-soft,
 .admin-theme .muted-panel {
   background: rgba(255, 255, 255, 0.96) !important;
-  border: 1px solid #e3ece5 !important;
-  color: #23352d !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f2744 !important;
   box-shadow:
     0 1px 2px rgba(15, 23, 42, 0.035),
     0 14px 38px rgba(15, 23, 42, 0.055) !important;
@@ -1076,8 +1065,8 @@ body[data-sitguru-more-open] [data-rogue-admin-dock] {
 
 .admin-theme .glass {
   background: rgba(255, 255, 255, 0.86) !important;
-  border: 1px solid #e3ece5 !important;
-  color: #23352d !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f2744 !important;
 }
 
 .admin-theme .input,
@@ -1085,7 +1074,7 @@ body[data-sitguru-more-open] [data-rogue-admin-dock] {
 .admin-theme .textarea {
   background: rgba(255, 255, 255, 0.98) !important;
   border: 1px solid #d3e4ec !important;
-  color: #23352d !important;
+  color: #0f2744 !important;
 }
 
 .admin-theme .input::placeholder,
@@ -2029,7 +2018,7 @@ div.homepage-chat-panel__header,
   box-shadow: none !important;
 }
 
-/* Beat `.admin-theme header { background: white !important }` if nested. */
+/* Beat `.admin-theme header[data-admin-portal-chrome="true"] { background: white !important }` if nested. */
 .admin-theme .homepage-chat-panel__header,
 .admin-theme header.homepage-chat-panel__header,
 .admin-theme div.homepage-chat-panel__header,
@@ -2579,4 +2568,70 @@ body:has([data-video-expanded], [data-sitguru-video] iframe)
   :is([data-floating-action-stack], [data-ai-rogue-companion], [data-ai-scout-companion],
       [data-ai-delilah-companion], [data-ai-taco-companion]) {
   display: none;
+}
+
+/* Admin HQ page titles use the Manager Desk visual language. Keep public
+   previews, embedded workspaces, dialogs and intentionally dark surfaces
+   independent. The Manager and Intern routes never receive these selectors. */
+.admin-theme [data-admin-page-content="true"] h1:not(:where([role="dialog"] *, .public-page *, [data-admin-preview] *, [data-companion-header] *)) {
+  font-family: var(--font-sans), var(--sitguru-font-sans) !important;
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 640px) {
+  .admin-theme [data-admin-page-content="true"] h1:not(:where([role="dialog"] *, .public-page *, [data-admin-preview] *, [data-companion-header] *)) {
+    font-size: 2.25rem;
+  }
+}
+
+/* The common workplace frame retains all actions but adopts the same
+   soft blue/lavender surface used by the Manager Desk. */
+.admin-theme [data-admin-page-content="true"] [data-growth-page-hero="true"] {
+  background: #eff6ff !important;
+  background: linear-gradient(115deg, #eff6ff, #ffffff 55%, #f5f3ff) !important;
+  border-color: #dbeafe !important;
+  color: #0f2744 !important;
+}
+.admin-theme [data-growth-page-hero="true"] [data-growth-page-kicker] {
+  color: #1d4ed8 !important;
+}
+.admin-theme [data-growth-page-hero="true"] h1 {
+  color: #0f2744 !important;
+}
+.admin-theme [data-growth-page-hero="true"] [data-growth-page-detail] {
+  color: #475569 !important;
+}
+/* Legacy white-on-green frame actions become blue desk actions. The
+   already-light desk frame keeps its own primary/secondary controls. */
+.admin-theme [data-growth-page-hero="true"][data-growth-hero-variant="green"] [data-growth-page-actions] :is(a, button) {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+}
+.admin-theme [data-growth-page-hero="true"] [data-growth-page-actions] :is(a, button):focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+/* Explicit light desk headers have the same contrast and readable sizing
+   as the shared Manager header, even inside the legacy Admin theme. */
+.admin-theme [data-admin-desk-hero="true"] {
+  background: linear-gradient(115deg, #eff6ff, #ffffff 55%, #f5f3ff);
+  color: #0f2744;
+}
+.admin-theme [data-admin-desk-hero="true"] h1 {
+  color: #0f2744 !important;
+}
+.admin-theme [data-admin-desk-hero="true"] p {
+  color: #475569;
+}
+.admin-theme [data-admin-desk-hero="true"] [data-desk-kicker] {
+  color: #1d4ed8;
+}
+.admin-theme [data-admin-desk-hero="true"] a:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 3px;
 }

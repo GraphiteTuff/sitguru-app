@@ -1,4 +1,4 @@
-/** Shared Manager Desk + Intern Portal visual tokens (mockup palette). */
+/** Shared Manager Desk, Intern Portal and Admin HQ visual tokens. Keep new Admin page headers aligned with DeskPageHero and this palette. */
 
 export const DESK_LOGO = "/images/portal/sitguru-wordmark.jpg";
 export const DESK_BANNER = "/images/portal/real-support-banner.png";
