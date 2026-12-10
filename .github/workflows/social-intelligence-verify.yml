@@ -4,6 +4,10 @@ on:
   pull_request:
     branches: [sitguru-main]
     paths:
+      - "lib/admin/owner-dashboard/**"
+      - "components/admin/owner-dashboard/**"
+      - "app/admin/page.tsx"
+      - "lib/growth-center-v2/load-registration-intelligence.ts"
       - "lib/social-intelligence/**"
       - "lib/guru-match/**"
       - "lib/social-cards/**"
@@ -83,6 +87,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Check web TypeScript
         run: npm run typecheck
+      - name: Test executive dashboard access, reporting dates and metric integrity
+        run: npx tsx --test lib/admin/owner-dashboard/model.test.ts
       - name: Test public SEO directory and location eligibility
         run: npx tsx --test lib/seo/local-care.test.ts
       - name: Test AI Search Intelligence attribution and aggregation
