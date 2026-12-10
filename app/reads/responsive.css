@@ -48,3 +48,19 @@
   [data-reads-studio-cta] { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); }
   [data-reads-studio-cta-actions] { justify-items: stretch; }
 }
+
+/* Editorial Creator Network: bounded portrait collage, stacked on narrow phones. */
+[data-creator-network] { overflow-wrap: break-word; }
+[data-creator-network-headline] { font-family: Georgia, "Times New Roman", serif; }
+[data-creator-network-collage] { grid-template-columns: minmax(0,1fr); }
+[data-creator-network-pet] { width: min(100%, 300px); height: 185px; margin-inline: auto; }
+[data-creator-network-portrait] { display: none; }
+@media (min-width: 600px) {
+  [data-creator-network-collage] { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  [data-creator-network-pet] { width: 100%; height: clamp(230px, 27vw, 340px); }
+  [data-creator-network-portrait] { display: block; }
+  [data-creator-network-feature] { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  [data-creator-network] [data-creator-network-headline] { font-size: clamp(2.5rem, 4.3vw, 4rem); line-height: 1.06; }
+}
