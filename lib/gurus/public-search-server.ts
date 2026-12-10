@@ -1067,7 +1067,29 @@ function overrideToStandaloneGuru(override: PublicSearchOverrideRow): GuruRow {
   };
 }
 
-async function loadPublicSearchOverrides() {
+/** SEO coverage must not silently stop at the interactive search's legacy row cap.
+ * Keep its existing behavior separate; a capped or unreadable required source fails closed.
+ */
+async function loadAllSeoRows(tableName:string,overridesOnly=false):Promise<Record<string,unknown>[]> {
+ const records:Record<string,unknown>[]=[];
+ const pageSize=500,maxRows=20000;
+ for(let offset=0;offset<maxRows;offset+=pageSize){
+  let query=supabaseAdmin.from(tableName).select("*").order("id",{ascending:true}).range(offset,offset+pageSize-1);
+  if(overridesOnly)query=query.eq("target_role","guru");
+  const {data,error}=await query;
+  if(error){
+   if(tableName==="public_guru_search_profiles"&&offset===0&&["42P01","PGRST205"].includes(error.code))return [];
+   throw new Error("Nationwide public directory source unavailable: "+tableName);
+  }
+  const batch=(data||[]) as unknown as Record<string,unknown>[];
+  records.push(...batch);
+  if(batch.length<pageSize)return records;
+ }
+ throw new Error("Nationwide public directory source exceeded safe reporting limit: "+tableName);
+}
+
+async function loadPublicSearchOverrides(strict=false) {
+  if(strict)return (await loadAllSeoRows("sitguru_public_search_overrides",true)) as unknown as PublicSearchOverrideRow[];
   const { data, error } = await supabaseAdmin
     .from("sitguru_public_search_overrides")
     .select("*")
@@ -1332,8 +1354,9 @@ function normalizeGuruForPublicSearch(guru: GuruRow) {
 async function loadGuruRowsFromTable(
   tableName: string,
   overrideMap: Map<string, PublicSearchOverrideRow>,
+  strict=false,
 ): Promise<{ rows: GuruRow[]; result: SourceLoadResult }> {
-  const { data, error } = await supabaseAdmin
+  const { data, error } = strict ? {data:await loadAllSeoRows(tableName),error:null} : await supabaseAdmin
     .from(tableName)
     .select("*")
     .limit(500);
@@ -1468,14 +1491,14 @@ export async function GET(request: NextRequest) {
 }
 
 /** Shared public search source, including administrative overrides and removal checks. */
-async function loadVisiblePublicSearchRows() {
-    const overrides = await loadPublicSearchOverrides();
+async function loadVisiblePublicSearchRows(strict=false) {
+    const overrides = await loadPublicSearchOverrides(strict);
     const overrideMap = buildOverrideMap(overrides);
     const sourceResults: SourceLoadResult[] = [];
     let guruRows: GuruRow[] = [];
 
     for (const tableName of SEARCH_SOURCE_TABLES) {
-      const { rows, result } = await loadGuruRowsFromTable(tableName, overrideMap);
+      const { rows, result } = await loadGuruRowsFromTable(tableName, overrideMap, strict);
       sourceResults.push(result);
       guruRows = [...guruRows, ...rows];
     }
@@ -1496,7 +1519,7 @@ async function loadVisiblePublicSearchRows() {
 
 /** Only publish a narrow projection of genuinely public, location-ready, non-demo profiles. */
 export const loadSeoGuruDirectory = cache(async (): Promise<DirectoryGuru[]> => {
-  const { visibleGurus, sourceResults } = await loadVisiblePublicSearchRows();
+  const { visibleGurus, sourceResults } = await loadVisiblePublicSearchRows(true);
   // A database outage must not turn into persistent empty/noindex pages.
   if (!sourceResults.some(source => !source.error)) throw new Error("Public Guru sources unavailable");
   const bySlug = new Map<string, DirectoryGuru>();

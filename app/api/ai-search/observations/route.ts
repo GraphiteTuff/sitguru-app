@@ -3,7 +3,7 @@ import { getAdminIdentity } from "@/lib/admin/access";
 import { canUseGrowthPortal } from "@/lib/admin/growth/access";
 import { insertSearchEvent } from "@/lib/ai-search/storage";
 import { COMPETITORS,EVENTS,isPlatform,isProductionHost } from "@/lib/ai-search/model";
-import { LOCAL_LOCATIONS,LOCAL_SERVICES } from "@/lib/seo/local-care";
+import { locationFromSlug,LOCAL_SERVICES } from "@/lib/seo/local-care";
 export const dynamic="force-dynamic";
 export async function POST(req:NextRequest){
  if(req.headers.get("origin")!==req.nextUrl.origin||req.headers.get("sec-fetch-site")==="cross-site")return NextResponse.json({error:"Origin not allowed"},{status:403});
@@ -11,7 +11,7 @@ export async function POST(req:NextRequest){
  if(!actor||!canUseGrowthPortal(actor))return NextResponse.json({error:"Growth portal access required"},{status:403});
  if(!isProductionHost(req.nextUrl.hostname))return NextResponse.json({error:"Search observations can only be saved on the production site."},{status:403});
  const b=await req.json().catch(()=>null);
- if(!isPlatform(b?.platform)||!LOCAL_LOCATIONS.some(l=>l.slug===b?.location)||!LOCAL_SERVICES.some(s=>s.path===b?.service)||typeof b?.sitguru!=="boolean"||!Array.isArray(b?.competitors))return NextResponse.json({error:"Complete all search check fields."},{status:400});
+ if(!isPlatform(b?.platform)||!locationFromSlug(b?.location)||!LOCAL_SERVICES.some(s=>s.path===b?.service)||typeof b?.sitguru!=="boolean"||!Array.isArray(b?.competitors))return NextResponse.json({error:"Complete all search check fields."},{status:400});
  const competitors=COMPETITORS.filter(c=>b.competitors.includes(c));
  try{
   const {error}=await insertSearchEvent({event_name:EVENTS.observation,event_type:"manual_search_check",source:b.platform,user_id:actor.id,metadata:{location:b.location,service:b.service,sitguru:b.sitguru,competitors,evidence:"staff_observed"}});

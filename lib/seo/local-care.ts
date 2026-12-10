@@ -41,7 +41,43 @@ export const LOCAL_SERVICES = [
   { path: "doggy-daycare", title: "Doggy daycare", search: "Doggy Day Care", description: "Explore daytime care options for your dog." },
 ] as const;
 export type LocalService = (typeof LOCAL_SERVICES)[number];
-export const LOCAL_LOCATIONS = [
+export type LocalLocation = {slug:string;name:string;cities:readonly string[];state:string;region:boolean};
+export const US_STATES:Readonly<Record<string,string>>={
+ AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"
+};
+export function stateCode(value:unknown):string|null{
+ const key=clean(value).toUpperCase();
+ if(Object.hasOwn(US_STATES,key))return key;
+ return Object.keys(US_STATES).find(code=>US_STATES[code].toUpperCase()===key)||null;
+}
+export function cityKey(value:unknown):string|null{
+ const raw=clean(value);
+ if(raw.length<2||raw.length>80||!/^[\p{L}\p{M}][\p{L}\p{M} .’'-]*$/u.test(raw))return null;
+ const slug=raw.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+ return /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)?slug:null;
+}
+export function cityLocation(city:unknown,state:unknown):LocalLocation|null{
+ const code=stateCode(state),key=cityKey(city);
+ if(!code||!key)return null;
+ const slug=key+"-"+code.toLowerCase();
+ const legacy=LOCAL_LOCATIONS.find(l=>l.slug===slug);
+ if(legacy)return legacy;
+ const name=clean(city).replace(/\s+/g," ").replace(/\b\p{L}/gu,c=>c.toUpperCase());
+ return {slug,name:name+", "+code,cities:[name],state:code,region:false};
+}
+/** Accept a syntactically valid city/state key for reporting, not proof of a real city or local supply. */
+export function locationFromSlug(value:unknown):LocalLocation|null{
+ if(typeof value!=="string"||value.length>90)return null;
+ const legacy=LOCAL_LOCATIONS.find(l=>l.slug===value);
+ if(legacy)return legacy;
+ const match=/^([a-z][a-z0-9]*(?:-[a-z0-9]+)*)-([a-z]{2})$/.exec(value);
+ if(!match||!Object.hasOwn(US_STATES,match[2].toUpperCase()))return null;
+ const city=match[1].split("-").map(word=>word[0].toUpperCase()+word.slice(1)).join(" ");
+ const location=cityLocation(city,match[2]);
+ return location?.slug===value?location:null;
+}
+/** Preserve existing URLs and discover new cities only from eligible public listings. */
+export const LOCAL_LOCATIONS:readonly LocalLocation[] = [
   {slug:"quakertown-pa",name:"Quakertown, PA",cities:["Quakertown"],state:"PA",region:false},
   {slug:"doylestown-pa",name:"Doylestown, PA",cities:["Doylestown"],state:"PA",region:false},
   {slug:"perkasie-pa",name:"Perkasie, PA",cities:["Perkasie"],state:"PA",region:false},
@@ -53,8 +89,13 @@ export const LOCAL_LOCATIONS = [
   {slug:"philadelphia-pa",name:"Philadelphia, PA",cities:["Philadelphia"],state:"PA",region:false},
   {slug:"bucks-county-pa",name:"Bucks County, PA",cities:["Quakertown","Doylestown","Perkasie","Sellersville","Bensalem","Newtown","Yardley","New Hope","Warminster","Warrington","Bristol","Langhorne","Morrisville","Richlandtown","Chalfont","Dublin","Telford"],state:"PA",region:true},
   {slug:"lehigh-valley-pa",name:"Lehigh Valley, PA",cities:["Allentown","Bethlehem","Easton","Emmaus","Macungie","Whitehall","Hellertown","Nazareth","Northampton","Catasauqua","Coplay","Slatington","Coopersburg","Bath","Bangor","Fountain Hill"],state:"PA",region:true},
-] as const;
-export type LocalLocation = (typeof LOCAL_LOCATIONS)[number];
+];
+export function nationwideLocations(gurus:DirectoryGuru[],observed:readonly string[]=[]):LocalLocation[]{
+ const bySlug=new Map(LOCAL_LOCATIONS.map(l=>[l.slug,l]));
+ for(const g of gurus){const l=cityLocation(g.city,g.state);if(l&&!bySlug.has(l.slug))bySlug.set(l.slug,l);}
+ for(const slug of observed){const l=locationFromSlug(slug);if(l&&!bySlug.has(l.slug))bySlug.set(l.slug,l);}
+ return [...bySlug.values()].sort((a,b)=>a.state.localeCompare(b.state)||a.name.localeCompare(b.name));
+}
 
 export function matchesService(labels: string[], service: LocalService) {
   if (!service.search) return true;
@@ -68,9 +109,8 @@ export function matchesService(labels: string[], service: LocalService) {
   return labels.some(label => (aliases[service.search] || [normalized(service.search)]).includes(normalized(label)));
 }
 export function localGurus(gurus: DirectoryGuru[], service: LocalService, location: LocalLocation) {
-  const states = location.state === "PA" ? ["pa","pennsylvania"] : [normalized(location.state)];
-  const cities = location.cities.map(normalized);
-  return gurus.filter(g => states.includes(normalized(g.state)) && cities.includes(normalized(g.city)) && matchesService(g.services, service));
+  const cities = new Set(location.cities.map(cityKey).filter(Boolean));
+  return gurus.filter(g => stateCode(g.state)===location.state && cities.has(cityKey(g.city)) && matchesService(g.services, service));
 }
 export function localPath(service: LocalService, location: LocalLocation) {
   return "/" + service.path + "/" + location.slug;
@@ -82,7 +122,7 @@ export function localSearchHref(service: LocalService, location: LocalLocation) 
   return "/search?" + query.toString();
 }
 export function indexableLocalPages(gurus: DirectoryGuru[]) {
-  return LOCAL_SERVICES.flatMap(service => LOCAL_LOCATIONS.flatMap(location =>
+  return LOCAL_SERVICES.flatMap(service => nationwideLocations(gurus).flatMap(location =>
     localGurus(gurus,service,location).length ? [{service,location,path:localPath(service,location)}] : []
   ));
 }

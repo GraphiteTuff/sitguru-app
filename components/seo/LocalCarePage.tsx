@@ -2,19 +2,20 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SITE_CONFIG } from "@/lib/config/site";
-import { LOCAL_LOCATIONS, LOCAL_SERVICES, localGurus, localPath, localSearchHref, type LocalLocation, type LocalService } from "@/lib/seo/local-care";
+import { nationwideLocations, LOCAL_SERVICES, localGurus, localPath, localSearchHref, type LocalLocation, type LocalService } from "@/lib/seo/local-care";
 import { loadSeoGuruDirectory } from "@/lib/gurus/public-search-server";
 
 export type LocalCareParams = {params: Promise<{location:string}>};
-function resolve(servicePath: string, locationSlug: string): {service:LocalService;location:LocalLocation} {
+function resolve(servicePath: string, locationSlug: string, directory: Awaited<ReturnType<typeof loadSeoGuruDirectory>>): {service:LocalService;location:LocalLocation} {
   const service = LOCAL_SERVICES.find(s => s.path === servicePath);
-  const location = LOCAL_LOCATIONS.find(l => l.slug === locationSlug);
+  const location = nationwideLocations(directory).find(l => l.slug === locationSlug);
   if (!service || !location) notFound();
   return {service,location};
 }
 export async function localCareMetadata(servicePath:string, {params}: LocalCareParams): Promise<Metadata> {
-  const {service,location} = resolve(servicePath,(await params).location);
-  const gurus = localGurus(await loadSeoGuruDirectory(),service,location);
+  const directory=await loadSeoGuruDirectory();
+  const {service,location} = resolve(servicePath,(await params).location,directory);
+  const gurus = localGurus(directory,service,location);
   const url = SITE_CONFIG.productionOrigin + localPath(service,location);
   const title = service.title + " in " + location.name;
   const description = service.description + " Explore public SitGuru profiles in " + location.name + " and contact providers about availability.";
@@ -24,11 +25,11 @@ export async function localCareMetadata(servicePath:string, {params}: LocalCareP
 }
 
 export async function LocalCarePage({servicePath,params}: LocalCareParams & {servicePath:string}) {
-  const {service,location}=resolve(servicePath,(await params).location);
   const directory = await loadSeoGuruDirectory();
+  const {service,location}=resolve(servicePath,(await params).location,directory);
   const gurus = localGurus(directory,service,location);
   const related = LOCAL_SERVICES.filter(s => s.path!==service.path && localGurus(directory,s,location).length>0);
-  const nearby = LOCAL_LOCATIONS.filter(l => l.slug!==location.slug && !l.region && localGurus(directory,service,l).length>0);
+  const nearby = nationwideLocations(directory).filter(l => l.state===location.state && l.slug!==location.slug && !l.region && localGurus(directory,service,l).length>0).slice(0,24);
   const url = SITE_CONFIG.productionOrigin+localPath(service,location);
   const title=service.title+" in "+location.name;
   const schema={"@context":"https://schema.org","@type":"CollectionPage",name:title,url,mainEntity:{"@type":"ItemList",itemListElement:gurus.map((g,i)=>({"@type":"ListItem",position:i+1,name:g.name,url:SITE_CONFIG.productionOrigin+"/guru/"+g.slug}))}};
@@ -55,12 +56,12 @@ export async function LocalCarePage({servicePath,params}: LocalCareParams & {ser
             <Link href={"/guru/"+g.slug} className="mt-4 inline-flex font-bold text-emerald-800 underline underline-offset-4">View services and profile</Link>
           </article>)}
         </div> : <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 text-slate-700">
-          No matching published Guru profiles are listed here yet. You can still search nearby locations for other providers or check back as the community grows.
+          No matching published Guru profiles are listed here yet. You can still search nearby locations for other providers or check back as the nationwide community grows.
         </div>}
       </section>
       {related.length>0 && <section className="mt-9"><h2 className="text-xl font-bold text-slate-900">Other care in {location.name}</h2>
         <div className="mt-3 flex flex-wrap gap-3">{related.map(s=><Link key={s.path} className="rounded-full border border-emerald-200 px-4 py-2 font-semibold text-emerald-800" href={localPath(s,location)}>{s.title}</Link>)}</div></section>}
-      {nearby.length>0 && <section className="mt-9"><h2 className="text-xl font-bold text-slate-900">Explore other Pennsylvania locations</h2>
+      {nearby.length>0 && <section className="mt-9"><h2 className="text-xl font-bold text-slate-900">Explore other locations in {location.state}</h2>
         <div className="mt-3 flex flex-wrap gap-3">{nearby.map(l=><Link key={l.slug} className="rounded-full border border-emerald-200 px-4 py-2 font-semibold text-emerald-800" href={localPath(service,l)}>{l.name}</Link>)}</div></section>}
       <section className="mt-9 rounded-2xl bg-slate-50 p-6">
         <h2 className="text-xl font-bold text-slate-900">How to choose local care</h2>

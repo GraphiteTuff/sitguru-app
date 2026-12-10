@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { insertSearchEvent, verifiedSearchEvent } from "./storage";
 import { loadSeoGuruDirectory } from "@/lib/gurus/public-search-server";
-import { LOCAL_LOCATIONS, LOCAL_SERVICES, localGurus, localPath } from "@/lib/seo/local-care";
+import { nationwideLocations, US_STATES, LOCAL_SERVICES, localGurus, localPath } from "@/lib/seo/local-care";
 import { EVENTS, aggregate, reportingWindow, selectPeriod, validSession, MAX_AGE, isPlatform, publicLanding, type SearchRow } from "./model";
 
 const LIMIT=12000;
@@ -27,8 +27,10 @@ export async function loadAiSearchReport(raw:unknown,override?:{start:string;end
  ]);
  const complete=visits.complete&&signups.complete;
  const report=aggregate(visits.data,signups.data,crawls.data,checks.data,complete);
- const coverage=directory===null?null:LOCAL_LOCATIONS.map(location=>({slug:location.slug,name:location.name,services:LOCAL_SERVICES.map(service=>({label:service.title,path:localPath(service,location),count:localGurus(directory,service,location).length}))}));
- return {...report,period,window,capturedAt,complete:{visits:visits.complete,signups:signups.complete,crawls:crawls.complete,checks:checks.complete},coverage,publicProfiles:directory?.length??null,eligiblePages:coverage?.reduce((n,l)=>n+l.services.filter(s=>s.count>0).length,0)??null,totalPages:LOCAL_LOCATIONS.length*LOCAL_SERVICES.length};
+ const tracked=directory===null?null:nationwideLocations(directory,report.observations.map(o=>o.location));
+ const coverage=directory===null||tracked===null?null:tracked.map(location=>({slug:location.slug,name:location.name,state:location.state,services:LOCAL_SERVICES.map(service=>({label:service.title,path:localPath(service,location),count:localGurus(directory,service,location).length}))}));
+ const stateCoverage=coverage===null?null:Object.entries(US_STATES).sort((a,b)=>a[1].localeCompare(b[1])).map(([code,name])=>({code,name,tracked:coverage.filter(l=>l.state===code).length,active:coverage.filter(l=>l.state===code&&l.services.some(s=>s.count>0)).length}));
+ return {...report,period,window,capturedAt,complete:{visits:visits.complete,signups:signups.complete,crawls:crawls.complete,checks:checks.complete},coverage,stateCoverage,publicProfiles:directory?.length??null,eligiblePages:coverage?.reduce((n,l)=>n+l.services.filter(s=>s.count>0).length,0)??null,totalPages:coverage===null?null:coverage.length*LOCAL_SERVICES.length};
 }
 export type AiSearchReport=Awaited<ReturnType<typeof loadAiSearchReport>>;
 
