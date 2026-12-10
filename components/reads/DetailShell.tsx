@@ -27,7 +27,7 @@ export default function DetailShell({
   children?: React.ReactNode;
 }) {
   const videoId = item.content_type==="podcast"?null:item.video?.youtube_video_id;
-  const externalLink=["podcast","author","expert"].includes(item.content_type)?null:publicExternalUrl(item.book?.purchase_url||item.external_url);
+  const externalLink=["podcast","author","expert"].includes(item.content_type)?null:publicExternalUrl(item.book?.purchase_url||item.publication?.website_url||item.external_url);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
