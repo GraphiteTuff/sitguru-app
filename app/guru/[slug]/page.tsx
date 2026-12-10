@@ -1,10 +1,9 @@
-import ProfilePage, { getGuruSocialCardData } from "./_profile-page";
-import { publicSocialMetadata } from "@/lib/social-cards/metadata";
+import ProfilePage, { getGuruSeoMetadata } from "./_profile-page";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}) {
-  return publicSocialMetadata(await getGuruSocialCardData((await params).slug));
+  return getGuruSeoMetadata((await params).slug);
 }
 
 export default ProfilePage;

@@ -22,6 +22,7 @@ const serviceLinks = [
 
 const findCareLinks = [
   { label: "Find a Guru", href: "/search", featured: true },
+  { label: "Local Pet Care by City", href: "/pet-care" },
   { label: "Dog Walking", href: "/search?service=Dog%20Walking" },
   { label: "Pet Sitting", href: "/search?service=Pet%20Sitting" },
   { label: "Drop-In Visits", href: "/search?service=Drop-In%20Visits" },
