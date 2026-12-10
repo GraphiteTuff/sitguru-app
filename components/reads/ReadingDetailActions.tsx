@@ -6,7 +6,7 @@ import ReadingShare from "./ReadingShare";
 import ReadingSuggestionForm from "./ReadingSuggestionForm";
 import ReadsArtwork from "./ReadsArtwork";
 export default async function ReadingDetailActions({item}:{item:ReadsContentDetail}){
- if(!isReadingItem(item))return null;
+ if(!isReadingItem(item)||!(item.content_type==="book"||item.content_type==="magazine"))return null;
  const user=await verifiedUser().catch(()=>null);
  const states=await readingStates([item],user?.id).catch(()=>({} as Record<string,ReadingStates>));
  const format=item.content_type,path="/reads/"+(format==="book"?"books":"magazines")+"/"+encodeURIComponent(item.slug);
