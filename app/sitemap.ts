@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
-import { getAppOrigin } from "@/lib/config/site";
+import { SITE_CONFIG } from "@/lib/config/site";
+import { loadSeoGuruDirectory } from "@/lib/gurus/public-search-server";
+import { indexableLocalPages } from "@/lib/seo/local-care";
 import {
   allHelpPaths,
   HELP_SEO_CONFIG,
@@ -7,8 +9,9 @@ import {
   helpHubPaths,
 } from "@/lib/help/config";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = getAppOrigin();
+export const dynamic = "force-dynamic";
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = SITE_CONFIG.productionOrigin;
   const now = new Date();
 
   const core: MetadataRoute.Sitemap = [
@@ -142,5 +145,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
+  const directory = await loadSeoGuruDirectory();
+  byUrl.set(baseUrl + "/pet-care", {url:baseUrl+"/pet-care",changeFrequency:"weekly",priority:0.9});
+  for (const page of indexableLocalPages(directory)) {
+    const url = baseUrl + page.path;
+    byUrl.set(url,{url,changeFrequency:"weekly",priority:0.85});
+  }
+  for (const guru of directory) {
+    const url = baseUrl + "/guru/" + guru.slug;
+    byUrl.set(url,{url,changeFrequency:"weekly",priority:0.8});
+  }
   return Array.from(byUrl.values());
 }

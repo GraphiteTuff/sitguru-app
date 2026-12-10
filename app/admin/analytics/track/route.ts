@@ -41,6 +41,10 @@ export async function POST(req: NextRequest) {
     const bookingId = safeString(body?.bookingId);
     const sessionId = safeString(body?.sessionId);
 
+    // Reserved server-only reporting events may not be submitted through the generic collector.
+    if (eventName.toLowerCase().startsWith("ai_search_")) {
+      return NextResponse.json({error:"Reserved analytics event."},{status:403});
+    }
     if (!eventName) {
       return NextResponse.json(
         { error: "Missing eventName." },

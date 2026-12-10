@@ -5,6 +5,9 @@ import ReadableProfileText from "@/components/customer/ReadableProfileText";
 import {profileTextPreview} from "@/lib/customer/profile-text";
 import GuruPublicPoster from "@/components/guru/GuruPublicPoster";
 import { cache } from "react";
+import { publicDirectoryIdentity } from "@/lib/seo/local-care";
+import { publicSocialMetadata } from "@/lib/social-cards/metadata";
+import type { Metadata } from "next";
 import { SOCIAL_SITE, safeSocialSlug, guruMeetCta, socialCardPath, type PublicSocialCard } from "@/lib/social-cards/metadata";
 import { isUsablePublicPhotoUrl } from "@/lib/guru-gallery/universal";
 import LifeWithPetsGallery from "@/components/guru/LifeWithPetsGallery";
@@ -4324,6 +4327,27 @@ export async function getGuruSocialCardData(raw: string): Promise<PublicSocialCa
     callToAction:guruMeetCta(name),footer:demo?"Demo profile — not available for booking.":"See services and profile details.",
     pageUrl:url,qrUrl:guruQrScanUrl(slug,!demo&&isGuruQrOwnerId(profile.user_id)),photos:demo?(demoPortraits.has(demoSlug)?["/images/demo/"+demoSlug+".png"]:[]):photos,
   };
+}
+
+/** Search indexing is narrower than public sharing. Keep private previews noindex. */
+export async function getGuruSeoMetadata(raw: string): Promise<Metadata> {
+  const slug=cleanIdentifier(raw);
+  const card=await getGuruSocialCardData(slug);
+  const metadata=publicSocialMetadata(card);
+  if(!card || card.isDemo) return {...metadata,robots:{index:false,follow:false}};
+  const profile=await loadPublicGuruProfile(slug);
+  const identity=profile ? publicDirectoryIdentity(profile) : null;
+  if(!identity || !isPubliclyVisibleGuruProfile(profile) || isRemovedGuruAccount(profile)) {
+    return {...metadata,robots:{index:false,follow:false}};
+  }
+  const url=SOCIAL_SITE+"/guru/"+identity.slug;
+  const location=identity.city+", "+identity.state;
+  const title=identity.name+" – Pet Care Guru in "+location+" | SitGuru";
+  const description="Meet "+identity.name+", a SitGuru pet care provider in "+location+". Explore services and profile details, and check current availability.";
+  return {...metadata,title:{absolute:title},description,alternates:{canonical:url},
+    robots:{index:true,follow:true},
+    openGraph:{...metadata.openGraph,title,description,url},
+    twitter:{...metadata.twitter,title,description}};
 }
 
 export default async function GuruSlugPage({ params }: PageProps) {

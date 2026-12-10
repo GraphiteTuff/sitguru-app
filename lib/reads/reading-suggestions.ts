@@ -28,3 +28,6 @@ export async function reviewReadingSuggestions():Promise<ReadingSuggestion[]>{
  const {data,error}=await db.from("reads_reading_suggestions").select(cols).order("created_at",{ascending:false}).limit(200);
  if(error)throw new Error("Review queue unavailable");return (data||[]) as ReadingSuggestion[];
 }
+
+/** Rolling 30-day reporting window for the server-side community review. */
+export function readingReviewSince():string{return new Date(Date.now()-30*86400000).toISOString();}

@@ -1,0 +1,20 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { PLATFORMS,COMPETITORS } from "@/lib/ai-search/model";
+import { LOCAL_LOCATIONS,LOCAL_SERVICES } from "@/lib/seo/local-care";
+export default function SearchObservationForm(){
+ const router=useRouter();
+ const [platform,setPlatform]=useState("chatgpt"),[location,setLocation]=useState("quakertown-pa"),[service,setService]=useState("pet-sitters"),[result,setResult]=useState(""),[competitors,setCompetitors]=useState<string[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ const [confirmed,setConfirmed]=useState(false);
+ const query=(LOCAL_SERVICES.find(s=>s.path===service)?.title||"Pet care")+" in "+(LOCAL_LOCATIONS.find(l=>l.slug===location)?.name||"");
+ async function save(e:React.FormEvent){e.preventDefault();if(busy||!confirmed||!result)return;setBusy(true);setMessage("");try{const r=await fetch("/api/ai-search/observations",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({platform,location,service,sitguru:result==="yes",competitors})});const b=await r.json();if(!r.ok)throw Error(b.error||"Save failed.");setMessage("Search check recorded.");setResult("");setCompetitors([]);setConfirmed(false);router.refresh();}catch(e){setMessage(e instanceof Error?e.message:"Could not save.");}finally{setBusy(false);}}
+ const input="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900";
+ return <form onSubmit={save} className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-slate-900"><h3 className="font-black">Record an actual search check</h3><p className="text-sm text-slate-600">Run this query on the selected platform, then record only what you actually observed. Repeat using the same wording.</p>
+ <div className="grid gap-3 sm:grid-cols-3"><label className="text-xs font-bold">Platform<select className={input} value={platform} onChange={e=>{setPlatform(e.target.value);setConfirmed(false);}}>{PLATFORMS.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label className="text-xs font-bold">Market<select className={input} value={location} onChange={e=>{setLocation(e.target.value);setConfirmed(false);}}>{LOCAL_LOCATIONS.map(l=><option key={l.slug} value={l.slug}>{l.name}</option>)}</select></label><label className="text-xs font-bold">Service<select className={input} value={service} onChange={e=>{setService(e.target.value);setConfirmed(false);}}>{LOCAL_SERVICES.map(s=><option key={s.path} value={s.path}>{s.title}</option>)}</select></label></div>
+ <div className="rounded-xl bg-indigo-50 p-3 text-sm font-bold text-indigo-900">Query: {query}</div><label className="block text-xs font-bold">Did SitGuru appear?<select className={input} required value={result} onChange={e=>setResult(e.target.value)}><option value="">Select result</option><option value="yes">Yes, mentioned or linked</option><option value="no">No mention found</option></select></label>
+ <fieldset><legend className="text-xs font-bold">Competitors actually observed</legend><div className="mt-2 flex flex-wrap gap-3">{COMPETITORS.map(c=><label key={c} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"><input type="checkbox" checked={competitors.includes(c)} onChange={e=>setCompetitors(old=>e.target.checked?[...old,c]:old.filter(x=>x!==c))}/>{c}</label>)}</div></fieldset>
+ <label className="flex items-start gap-2 text-sm font-semibold"><input className="mt-1" type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I ran this specific query and reviewed the actual response.</label>
+ <button disabled={busy||!confirmed||!result} type="submit" className="rounded-xl bg-indigo-700 px-5 py-3 text-sm font-bold !text-white disabled:opacity-40">{busy?"Saving…":"Save observed result"}</button>{message&&<p role="status" className="text-sm font-bold text-slate-700">{message}</p>}
+ </form>;
+}

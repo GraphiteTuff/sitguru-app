@@ -6,12 +6,15 @@ import {
   isActiveAdminPath,
 } from "@/lib/admin/hq-nav";
 
-test("HQ nav includes Overview, Action Center, and contractor finance routes", () => {
+test("HQ nav includes Overview, Action Center, canonical team payments and AI search", () => {
   const hrefs = allHqNavHrefs();
   assert.ok(hrefs.includes("/admin"));
   assert.ok(hrefs.includes("/admin/action-center"));
-  assert.ok(hrefs.includes("/admin/financials/contractor-hours"));
-  assert.ok(hrefs.includes("/admin/financials/contractor-payments"));
+  // Legacy contractor finance URLs redirect into the one canonical payment desk.
+  assert.ok(hrefs.includes("/admin/hr/people/payments"));
+  assert.ok(!hrefs.includes("/admin/financials/contractor-hours"));
+  assert.ok(!hrefs.includes("/admin/financials/contractor-payments"));
+  assert.ok(hrefs.includes("/admin/growth/ai-search-intelligence"));
   assert.ok(hrefs.includes("/admin/managers"));
   assert.ok(hrefs.includes("/manager"));
   assert.ok(hrefs.includes("/admin/creators"));
