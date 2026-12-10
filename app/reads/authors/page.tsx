@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import ReadsPodcastSpotlight from "@/components/reads/ReadsPodcastSpotlight";
-import { COACH_T } from "@/lib/reads/featured-creator";
-import CategoryBrowseShell from "@/components/reads/CategoryBrowseShell";
+import MediaDiscoveryShell from "@/components/reads/MediaDiscoveryShell";
 import { READS_CATEGORY_CONFIG } from "@/lib/reads/category-config";
 import { featuredFirst, filterBySegment } from "@/lib/reads/browse-filters";
 import { readSearchParam } from "@/lib/reads/page-search";
@@ -30,6 +28,7 @@ export default async function AuthorsPage({ searchParams }: PageProps) {
   const audience = readSearchParam(params, "audience");
   const featuredOnly = readSearchParam(params, "featured") === "1";
   const segment = readSearchParam(params, "segment");
+  const library = readSearchParam(params, "library");
 
   const [authors, experts, topics, teamPicks] = await Promise.all([
     fetchPublishedContent({
@@ -65,15 +64,15 @@ export default async function AuthorsPage({ searchParams }: PageProps) {
     null;
 
   return (
-    <CategoryBrowseShell
+    <MediaDiscoveryShell
       config={READS_CATEGORY_CONFIG.authors}
       items={items}
       featured={featured.length ? featured : items.slice(0, 4)}
       topics={topics}
       teamPicks={teamPicks.slice(0, 3)}
       spotlight={spotlight}
-      extras={(!q||[COACH_T.displayName,COACH_T.name,COACH_T.featureLabel,"War2Wisdom"].join(" ").toLowerCase().includes(q.toLowerCase()))&&(!audience&&!segment)?<section><h2 className="mb-2 text-lg font-extrabold !text-[#0F2744]">Founding Creator</h2><ReadsPodcastSpotlight/></section>:null}
       searchParams={{
+        library,
         q,
         audience,
         featured: featuredOnly ? "1" : undefined,
