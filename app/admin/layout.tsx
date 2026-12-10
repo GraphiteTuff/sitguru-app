@@ -1033,7 +1033,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </aside>
 
         <div className={`flex min-w-0 flex-col overflow-x-hidden ${isMessagesWorkspace ? "h-dvh min-h-0" : ""}`}>
-          <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur">
+          <header data-admin-portal-chrome="true" className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur">
             {/* Mirror the Manager Portal chrome; Admin HQ retains its own
                 role switching, live notifications and permission-scoped routes. */}
             <div className="flex min-h-[4.75rem] items-center gap-3 px-3 py-2 sm:px-5 lg:px-6">
@@ -1070,6 +1070,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           )}
 
           <main
+            data-admin-page-content="true"
             className={
               isMessagesWorkspace
                 ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"

@@ -27,10 +27,12 @@ export function GrowthPageFrame({
             ? "overflow-hidden rounded-[1.25rem] border border-sky-100 bg-gradient-to-r from-[#EFF6FF] via-white to-[#F5F3FF] p-3.5 shadow-sm sm:rounded-[1.75rem] sm:p-7"
             : "public-dark-section overflow-hidden rounded-[1.25rem] border border-emerald-100 p-3.5 shadow-sm sm:rounded-[1.75rem] sm:p-7"
         }
+        data-growth-page-hero="true"
+        data-growth-hero-variant={variant}
         data-brand-green={desk ? undefined : true}
         style={desk ? undefined : { background: "#0D5C3A" }}
       >
-        <p className={`text-[10px] font-black uppercase tracking-[0.24em] sm:text-xs ${desk ? "text-[#2563EB]" : "!text-white"}`}>
+        <p data-growth-page-kicker className={`text-[10px] font-black uppercase tracking-[0.24em] sm:text-xs ${desk ? "text-[#2563EB]" : "!text-white"}`}>
           {kicker}
         </p>
         <div className="mt-2 flex flex-col gap-3 sm:mt-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
@@ -39,12 +41,12 @@ export function GrowthPageFrame({
               {title}
             </h1>
             {detail ? (
-              <p className={`mt-2 max-w-2xl text-sm font-semibold leading-5 sm:mt-3 sm:leading-6 line-clamp-2 sm:line-clamp-none ${desk ? "text-slate-600" : "!text-white/90"}`}>
+              <p data-growth-page-detail className={`mt-2 max-w-2xl text-sm font-semibold leading-5 sm:mt-3 sm:leading-6 line-clamp-2 sm:line-clamp-none ${desk ? "text-slate-600" : "!text-white/90"}`}>
                 {detail}
               </p>
             ) : null}
           </div>
-          {action ? <div className="flex shrink-0 flex-wrap gap-2">{action}</div> : null}
+          {action ? <div data-growth-page-actions className="flex shrink-0 flex-wrap gap-2">{action}</div> : null}
         </div>
       </section>
       {children}
