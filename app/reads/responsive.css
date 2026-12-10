@@ -37,3 +37,14 @@
     font-size: 16px;
   }
 }
+
+/* The studio CTA must keep text on a full-width track at phone widths. */
+[data-reads-studio-cta] { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 1rem; }
+[data-reads-studio-cta-copy], [data-reads-studio-cta-actions] { min-width: 0; max-width: 100%; overflow-wrap: break-word; }
+[data-reads-studio-cta-copy] h2 > span { min-width: 0; overflow-wrap: break-word; }
+[data-reads-studio-cta-actions] { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+[data-reads-studio-cta-actions] a { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: break-word; }
+@media (min-width: 768px) {
+  [data-reads-studio-cta] { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); }
+  [data-reads-studio-cta-actions] { justify-items: stretch; }
+}

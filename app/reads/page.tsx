@@ -1,8 +1,9 @@
 import Link from "next/link";
-import {BookOpen,Headphones,Heart,Search,ArrowRight,Users,PawPrint,Mic,HeartPulse,Stethoscope,Cat,Bone,HandHeart,AudioLines} from "lucide-react";
+import {BookOpen,Headphones,Heart,Search,ArrowRight,Users,PawPrint,Mic,HeartPulse,Stethoscope,Cat,Bone,HandHeart} from "lucide-react";
 import StudioEpisodeRail,{StudioPlayButton} from "@/components/reads/StudioEpisodeRail";
 import StudioEpisodeCard from "@/components/reads/StudioEpisodeCard";
 import StudioEngagement from "@/components/reads/StudioEngagement";
+import StudioCommunityBanner from "@/components/reads/StudioCommunityBanner";
 import {COACH_T} from "@/lib/reads/featured-creator";
 import {HOMEPAGE_RECRUITMENT_TOPICS} from "@/lib/reads/podcast-recruitment-topics";
 import {READS_PODCAST_HERO_IMAGE} from "@/lib/reads/constants";
@@ -65,7 +66,7 @@ export default async function ReadsLandingPage(){
       })}
      </div>
     </section>
-    <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-gradient-to-r from-[#5936a7] via-[#4c286e] to-[#ae395a] p-5 sm:p-6"><div className="min-w-0 flex-1"><h2 className="flex items-center gap-2 text-xl font-black !text-white"><PawPrint className="h-6 w-6"/>Join the SitGuru community</h2><p className="mt-1 text-sm !text-slate-100">Discover pet care, share your passion and connect with our pack.</p></div><AudioLines className="hidden h-10 w-10 text-violet-200 sm:block"/><Link href="/reads/partner" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-bold !text-[#522d81]">Become a creator partner <ArrowRight className="h-4 w-4"/></Link></section>
+    <StudioCommunityBanner title="Join the SitGuru community" description="Discover pet care, share your passion and connect with our pack." href="/reads/partner" label="Become a creator partner"/>
    </div>
   </div>
   <div className="bg-[#F8FAF9] text-[#0F2744]"><div className="mx-auto w-full min-w-0 max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">

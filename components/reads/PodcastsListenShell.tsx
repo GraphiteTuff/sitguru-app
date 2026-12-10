@@ -1,9 +1,10 @@
 import Link from "next/link";
-import {Headphones,ArrowRight,ChevronDown,PawPrint,Mic,HeartPulse,Stethoscope,Cat,Bone,HeartHandshake,Users,AudioLines} from "lucide-react";
+import {Headphones,ArrowRight,ChevronDown,PawPrint,Mic,HeartPulse,Stethoscope,Cat,Bone,HeartHandshake,Users} from "lucide-react";
 import ReadsBrowseControls from "@/components/reads/ReadsBrowseControls";
 import StudioEpisodeRail,{StudioPlayButton} from "@/components/reads/StudioEpisodeRail";
 import StudioEpisodeCard from "@/components/reads/StudioEpisodeCard";
 import StudioEngagement from "@/components/reads/StudioEngagement";
+import StudioCommunityBanner from "@/components/reads/StudioCommunityBanner";
 import TrackPageView from "@/components/reads/TrackPageView";
 import {READS_CATEGORY_CONFIG} from "@/lib/reads/category-config";
 import {READS_PODCAST_HERO_IMAGE} from "@/lib/reads/constants";
@@ -96,7 +97,7 @@ export default async function PodcastsListenShell({items,topics,searchParams,fea
    </section>
    {topics.length>0&&<section><h2 className="mb-3 text-xl font-bold !text-white">Listen by Topic</h2><div className="flex flex-wrap gap-2">{topics.map(t=><Link key={t.id} href={"/reads/podcasts?topic="+encodeURIComponent(t.slug)} className="rounded-full border border-white/20 bg-[#242133] px-3 py-2 text-xs font-bold !text-violet-200 hover:border-violet-300">{t.name}</Link>)}</div></section>}
    <details className="group rounded-2xl border border-white/10 bg-[#242133] p-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><span><span className="block text-lg font-extrabold !text-white">Find a home for your podcast</span><span className="mt-1 block text-sm !text-slate-300">Choose your category to submit a show for editorial review.</span></span><ChevronDown className="h-5 w-5 shrink-0 text-violet-300 group-open:rotate-180"/></summary><div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3">{PODCAST_RECRUITMENT_TOPICS.map(topic=><Link key={topic.slug} href={podcastRecruitmentHref(topic)} aria-label={"Submit a podcast in "+topic.label} className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#30283e] p-3 hover:border-violet-300"><Headphones className="h-5 w-5 shrink-0 text-violet-300"/><span className="min-w-0 flex-1"><span className="block text-sm font-bold !text-white">{topic.label}</span><span className="mt-1 block text-xs leading-4 !text-slate-300">{topic.description}</span></span><ArrowRight className="h-4 w-4 shrink-0 text-violet-300"/></Link>)}</div></details>
-   <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-gradient-to-r from-[#5936a7] via-[#4c286e] to-[#ae395a] p-5 sm:p-6"><div className="min-w-0 flex-1"><h2 className="flex items-center gap-2 text-xl font-black !text-white"><PawPrint className="h-6 w-6"/>Share your voice with the pack</h2><p className="mt-1 text-sm !text-slate-100">Host a podcast? Submit your show or public RSS feed for editorial review.</p></div><AudioLines className="hidden h-10 w-10 text-violet-200 sm:block"/><Link href="/reads/partner?type=podcast" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-bold !text-[#522d81]">Share Your Podcast <ArrowRight className="h-4 w-4"/></Link><Link href="/reads/team-picks" className={outline}>Team Picks</Link></section>
+   <StudioCommunityBanner title="Share your voice with the pack" description="Host a podcast? Submit your show or public RSS feed for editorial review." href="/reads/partner?type=podcast" label="Share Your Podcast" secondary={{href:"/reads/team-picks",label:"Team Picks"}}/>
   </main>
  </div>;
 }

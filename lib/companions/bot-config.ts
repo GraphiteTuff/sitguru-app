@@ -76,6 +76,11 @@ export function getBotConfig(options: {
   const mode = options.mode ?? "auto";
   const currentPath = normalizePath(options.currentPath);
 
+  // Reads media surfaces are distraction-free, including nested public-parent layouts.
+  if (currentPath === "/reads" || matchesRoutePrefix(currentPath, ["/reads/podcasts", "/reads/videos", "/reads/creators"])) {
+    return { shouldRender: false, variant: null, surface: null };
+  }
+
   // Explicit layout modes (public never implies Guru auth).
   if (mode === "public-guru") {
     return { shouldRender: true, variant: "scout", surface: "public-guru" };
