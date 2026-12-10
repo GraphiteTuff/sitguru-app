@@ -23,6 +23,7 @@ export default function TrackPageView({
       pagePath:
         typeof window !== "undefined" ? window.location.pathname : undefined,
       metadata,
+      utm:typeof window!=="undefined"?{source:new URLSearchParams(window.location.search).get("utm_source")?.slice(0,100),medium:new URLSearchParams(window.location.search).get("utm_medium")?.slice(0,100),campaign:new URLSearchParams(window.location.search).get("utm_campaign")?.slice(0,100)}:undefined,
     });
   }, [eventName, contentId, contentType, metadata]);
 
