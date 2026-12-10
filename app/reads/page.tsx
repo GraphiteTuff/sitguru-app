@@ -68,7 +68,7 @@ export default async function ReadsLandingPage(){
     <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-gradient-to-r from-[#5936a7] via-[#4c286e] to-[#ae395a] p-5 sm:p-6"><div className="min-w-0 flex-1"><h2 className="flex items-center gap-2 text-xl font-black !text-white"><PawPrint className="h-6 w-6"/>Join the SitGuru community</h2><p className="mt-1 text-sm !text-slate-100">Discover pet care, share your passion and connect with our pack.</p></div><AudioLines className="hidden h-10 w-10 text-violet-200 sm:block"/><Link href="/reads/partner" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-bold !text-[#522d81]">Become a creator partner <ArrowRight className="h-4 w-4"/></Link></section>
    </div>
   </div>
-  <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+  <div className="bg-[#F8FAF9] text-[#0F2744]"><div className="mx-auto w-full min-w-0 max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">
    <section><h2 className="mb-2 text-lg font-extrabold !text-[#0F2744]">More from Reads &amp; Listens</h2><FormatNavCards/></section>
    <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
     <section className="min-w-0"><h2 className="mb-2 flex items-center gap-2 text-lg font-extrabold !text-[#0F2744]"><BookOpen className="h-5 w-5 text-[#166534]"/>Featured Reading</h2>
@@ -80,6 +80,6 @@ export default async function ReadsLandingPage(){
    <section><h2 className="mb-2 text-lg font-extrabold !text-[#0F2744]">Explore by Topic</h2><div className="flex flex-wrap gap-2">{data.topics.map(topic=><Link key={topic.id} href={"/reads/topics/"+encodeURIComponent(topic.slug)} className="rounded-full border border-[#CFE6D5] bg-white px-3 py-2 text-xs font-bold !text-[#166534]">{topic.name}</Link>)}</div></section>
    <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#166534] p-4 text-white"><div><h2 className="text-lg font-extrabold !text-white">Share your passion with our pack.</h2><p className="mt-1 text-sm !text-[#E6F3EA]">Authors, publishers, podcasters and pet experts — grow with our community.</p></div><Link href="/reads/partner" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold !text-[#166534]">Become a Featured Partner <ArrowRight className="h-4 w-4"/></Link></section>
    <ServiceCtas source="reads_landing"/>
-  </div>
+  </div></div>
  </>;
 }
