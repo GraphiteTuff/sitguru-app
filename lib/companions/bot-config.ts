@@ -77,7 +77,7 @@ export function getBotConfig(options: {
   const currentPath = normalizePath(options.currentPath);
 
   // Reads media surfaces are distraction-free, including nested public-parent layouts.
-  if (currentPath === "/reads" || matchesRoutePrefix(currentPath, ["/reads/podcasts", "/reads/videos", "/reads/creators", "/reads/books", "/reads/magazines", "/reads/community"])) {
+  if (currentPath === "/reads" || matchesRoutePrefix(currentPath, ["/reads/podcasts", "/reads/videos", "/reads/creators", "/reads/books", "/reads/magazines", "/reads/community", "/reads/authors", "/reads/team-picks", "/reads/guru-picks", "/reads/pet-parent-picks", "/reads/partner"])) {
     return { shouldRender: false, variant: null, surface: null };
   }
 

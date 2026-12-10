@@ -5,9 +5,9 @@ import TurnstileWidget from "@/components/TurnstileWidget";
 import ActionFeedback, {
   type ActionFeedbackState,
 } from "@/components/reads/ActionFeedback";
-import { READS_PARTNER_TYPES } from "@/lib/reads/types";
+import { READS_PARTNER_TYPES, type ReadsPartnerType } from "@/lib/reads/types";
 
-export default function PartnerForm() {
+export default function PartnerForm({initialType="author"}:{initialType?:ReadsPartnerType}={}) {
   const [feedback, setFeedback] = useState<ActionFeedbackState>({
     status: "idle",
   });
@@ -75,7 +75,7 @@ export default function PartnerForm() {
   return (
     <form
       onSubmit={onSubmit}
-      className="space-y-4 rounded-[1.75rem] border border-emerald-100 bg-white p-6 shadow-sm sm:p-8"
+      className="space-y-4 rounded-[1.75rem] border border-violet-100 bg-white p-6 shadow-sm sm:p-8"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Name" name="name" required />
@@ -88,7 +88,7 @@ export default function PartnerForm() {
             name="partner_type"
             required
             className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-semibold"
-            defaultValue="author"
+            defaultValue={initialType}
           >
             {READS_PARTNER_TYPES.map((type) => (
               <option key={type} value={type}>
@@ -156,7 +156,7 @@ export default function PartnerForm() {
       <button
         type="submit"
         disabled={busy}
-        className="inline-flex rounded-full bg-[#0D5C3A] px-5 py-3 text-sm font-black text-white transition hover:brightness-105 disabled:opacity-60"
+        className="inline-flex rounded-full bg-violet-700 px-5 py-3 text-sm font-black text-white transition hover:brightness-105 disabled:opacity-60"
       >
         {busy ? "Submitting…" : "Become a Featured Partner"}
       </button>
