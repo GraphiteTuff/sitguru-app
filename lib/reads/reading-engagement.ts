@@ -5,21 +5,22 @@ import {fetchContentBySlug,fetchPublishedContent} from "./queries";
 import {isPublishedPublic} from "./public-presentation";
 import type {ReadsContentDetail} from "./types";
 
-export type ReadingFormat="book"|"magazine";
+export type ReadingFormat="book"|"magazine"|"video"|"author"|"expert";
+export function canFollowReading(format:ReadingFormat){return ["magazine","author","expert"].includes(format);}
 export type ReadingKind="like"|"save"|"follow";
 export type ReadingState={count:number|null;active:boolean};
 export type ReadingStates={like:ReadingState;save:ReadingState;follow:ReadingState|null};
 export const emptyReadingState:ReadingState={count:null,active:false};
 export const readingSlugPattern=/^[a-z0-9][a-z0-9-]{0,254}$/i;
 export function isReadingItem(item:ReadsContentDetail|null|undefined):item is ReadsContentDetail & {content_type:ReadingFormat}{
- return Boolean(item&&["book","magazine"].includes(item.content_type)&&readingSlugPattern.test(item.slug)&&isPublishedPublic(item)&&(!item.id.startsWith("demo-")||item.id==="demo-book-the-forever-dog"));
+ return Boolean(item&&["book","magazine","video","author","expert"].includes(item.content_type)&&readingSlugPattern.test(item.slug)&&isPublishedPublic(item)&&(!item.id.startsWith("demo-")||item.id==="demo-book-the-forever-dog"));
 }
 export function publicationKey(item:ReadsContentDetail){
  const name=item.publication?.publication_name?.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
  return "publication:"+createHash("sha256").update(name?"name:"+name:"slug:"+item.slug).digest("hex");
 }
 export function readingKey(item:ReadsContentDetail,kind:ReadingKind){
- return kind==="follow"?publicationKey(item):item.content_type+":"+item.slug;
+ return kind==="follow"&&item.content_type==="magazine"?publicationKey(item):item.content_type+":"+item.slug;
 }
 export async function readingStates(items:ReadsContentDetail[],userId?:string|null):Promise<Record<string,ReadingStates>>{
  const allowed=items.filter(isReadingItem);
@@ -35,11 +36,11 @@ export async function readingStates(items:ReadsContentDetail[],userId?:string|nu
  return Object.fromEntries(allowed.map(item=>[item.slug,{
   like:counts.get("like|"+readingKey(item,"like"))||emptyReadingState,
   save:counts.get("save|"+readingKey(item,"save"))||emptyReadingState,
-  follow:item.content_type==="magazine"?counts.get("follow|"+publicationKey(item))||emptyReadingState:null
+  follow:canFollowReading(item.content_type)?counts.get("follow|"+readingKey(item,"follow"))||emptyReadingState:null
  }]));
 }
 export async function readingLibrary(format:ReadingFormat,kind:"save"|"follow",userId:string):Promise<ReadsContentDetail[]>{
- if(kind==="follow"&&format!=="magazine")return [];
+ if(kind==="follow"&&!canFollowReading(format))return [];
  const entries:{target_key:string;content_slug:string}[]=[];
  for(let offset=0;;offset+=100){
   const {data,error}=await db.from("reads_reading_engagement").select("target_key,content_slug").eq("user_id",userId).eq("kind",kind).eq("content_type",format).order("created_at",{ascending:false}).order("target_key").range(offset,offset+99);
@@ -48,7 +49,7 @@ export async function readingLibrary(format:ReadingFormat,kind:"save"|"follow",u
   if(!data||data.length<100)break;
  }
  if(!entries.length)return [];
- if(kind==="follow"){
+ if(kind==="follow"&&format==="magazine"){
   const keys=new Set(entries.map(e=>e.target_key));const found:ReadsContentDetail[]=[];
   for(let offset=0;;offset+=100){
    const batch=await fetchPublishedContent({format:"magazine",limit:100,offset});
