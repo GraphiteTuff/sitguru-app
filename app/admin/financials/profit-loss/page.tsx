@@ -223,6 +223,12 @@ const STATEMENT_CATEGORY_PRESETS = [
   },
   {
     section: "operating_expenses",
+    label: "Contractor Payments / Contract Labor",
+    sourceType: "plaid",
+    categoryMatch: "Contractor Payments / Contract Labor",
+  },
+  {
+    section: "operating_expenses",
     label: "Software / SaaS",
     sourceType: "plaid",
     categoryMatch: "Software / SaaS",
@@ -284,6 +290,11 @@ const STATEMENT_CATEGORY_PRESETS = [
 ] as const;
 
 const MANUAL_EXPENSE_CATEGORIES = [
+  {
+    value: "Contractor Payments / Contract Labor",
+    label: "Contractor Payments / Contract Labor",
+    section: "Operating Expenses",
+  },
   {
     value: "Software / SaaS",
     label: "Software / SaaS",
