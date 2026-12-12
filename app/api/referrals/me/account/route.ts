@@ -19,11 +19,12 @@ export async function POST(request: NextRequest) {
     const profile = await supabaseAdmin.from("profiles").select("role,first_name,full_name,referral_code").eq("id", userId).maybeSingle();
     if (profile.error) throw profile.error;
     const role = String(profile.data?.role || "").toLowerCase();
-    if (!["customer", "pet_parent", "pet_owner"].includes(role)) return reply({ error: "Pet Parent account required." }, 403);
     const readExisting = () => supabaseAdmin.from("referral_profiles").select(fields).eq("user_id", userId).maybeSingle();
     const existing = await readExisting();
     if (existing.error) throw existing.error;
     if (existing.data) return reply({ referral: existing.data });
+    // PetPerks invite sharing is available from both Pet Parent and Guru portals.
+    if (!["customer", "pet_parent", "pet_owner", "guru", "ambassador"].includes(role)) return reply({ error: "Member account required." }, 403);
 
     const preferred = await supabaseAdmin.from("pawperks_account_referral_codes")
       .select("code,user_id").eq("user_id", userId).eq("status", "active").in("owner_type", ["customer", "pet_parent"])
