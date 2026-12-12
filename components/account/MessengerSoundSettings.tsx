@@ -12,6 +12,13 @@ export default function MessengerSoundSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [browserPermission, setBrowserPermission] = useState<NotificationPermission | "unsupported">("unsupported");
+  useEffect(() => { if (typeof Notification !== "undefined") setBrowserPermission(Notification.permission); }, []);
+  async function enableBrowserAlerts() {
+    if (typeof Notification === "undefined") return;
+    try { setBrowserPermission(await Notification.requestPermission()); }
+    catch { setNotice("Browser alerts are not available on this device."); }
+  }
   useEffect(() => {
     let alive = true;
     void supabase.auth.getUser().then(({data}) => {
@@ -59,6 +66,8 @@ export default function MessengerSoundSettings() {
           ))}
         </div>
         <p className="mt-4 text-xs leading-5 text-slate-500">Your choice follows your SitGuru account across browsers. Sounds play while SitGuru is open, subject to browser audio permissions. Phone push alerts use your device settings. Silent mode does not disable visual alerts or email.</p>
+        {browserPermission === "default" && <button type="button" onClick={() => void enableBrowserAlerts()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-200 px-4 py-2 text-sm font-bold text-emerald-800"><Bell size={17}/> Enable browser alerts</button>}
+        {browserPermission === "denied" && <p className="mt-3 text-xs text-slate-500">Browser alerts are blocked. You can allow them in your browser’s site settings.</p>}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => void save()} disabled={saving || sound === saved} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0d5c3a] px-4 py-2 text-sm font-bold !text-white disabled:opacity-50"><Check size={17}/>{saving ? "Saving…" : "Save sound"}</button>
           {notice && <span role="status" className="text-sm text-slate-700">{notice}</span>}
