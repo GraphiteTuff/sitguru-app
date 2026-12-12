@@ -2479,24 +2479,29 @@ async function createInternalThread(formData: FormData) {
   }
 
   const actualSenderId = senderId === "sitguru-support" ? user.id : senderId || user.id;
-  const notificationDelivery = recipientContact.userId && recipientContact.userId !== actualSenderId
-    ? await notifyMessageRecipient({
-        userId: recipientContact.userId,
-        senderId: actualSenderId,
-        messageId: insertedMessage?.id,
-        conversationId,
-        messageText: body,
-        senderName,
-        recipientName: recipientContact.name || recipientLabel,
-        createdAt: now,
-        href: normalizeRole(recipientContact.role) === "admin" ? `/admin/messages?c=${encodeURIComponent(conversationId)}` : undefined,
-        source: "admin_compose",
-      })
-    : { notificationCreated: false, emailSent: false };
+  const notificationTargets = isExternalDelivery ? [] : recipientContact.userId
+    ? [{ userId: recipientContact.userId, role: recipientContact.role, name: recipientContact.name || recipientLabel }]
+    : department ? uniqueParticipants.map(member => ({ userId: asString(member.user_id), role: member.role, name: "" })) : [];
+  const deliveries = await Promise.all(notificationTargets.filter(member => member.userId && member.userId !== actualSenderId).map(member => notifyMessageRecipient({
+    userId: member.userId,
+    senderId: actualSenderId,
+    messageId: insertedMessage?.id,
+    conversationId,
+    messageText: body,
+    senderName,
+    recipientName: member.name,
+    createdAt: now,
+    href: normalizeRole(member.role) === "admin" ? `/admin/messages?c=${encodeURIComponent(conversationId)}` : undefined,
+    source: "admin_compose",
+  })));
+  const notificationDelivery = {
+    notificationCreated: deliveries.length > 0 && deliveries.every(item => item.notificationCreated),
+    emailSent: deliveries.length > 0 && deliveries.every(item => item.emailSent),
+  };
   const notificationSent = notificationDelivery.notificationCreated;
 
   // Keep explicit outbound email delivery separate from private Messenger notices.
-  const emailSent = isExternalDelivery || !recipientContact.userId
+  const emailSent = isExternalDelivery || (!recipientContact.userId && !department)
     ? await sendRecipientEmail({
         toEmail: recipientContact.email || recipientEmail || ambassadorEmail,
         recipientName: recipientContact.name || recipientLabel,
