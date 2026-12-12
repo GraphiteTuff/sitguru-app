@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { sendSitGuruEmail } from "@/lib/email/resend";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { allocateShortMemberCode } from "@/lib/referrals/allocate-short-code";
 import {
   ambassadorTypeForApplication,
   isAmbassadorProgram,
@@ -45,25 +46,6 @@ export type AmbassadorApprovalResult =
 
 function clean(value: string | null | undefined) {
   return String(value || "").trim();
-}
-
-function referralSeed(name: string) {
-  const letters = name.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 6) || "PACK";
-  const suffix = Math.floor(1000 + Math.random() * 9000);
-  return `${letters}${suffix}`;
-}
-
-async function uniqueReferralCode(name: string) {
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    const code = referralSeed(name);
-    const { data } = await supabaseAdmin
-      .from("ambassadors")
-      .select("id")
-      .eq("referral_code", code)
-      .maybeSingle();
-    if (!data?.id) return code;
-  }
-  return referralSeed(`${name}${Date.now()}`);
 }
 
 async function profileForEmail(email: string) {
@@ -221,7 +203,7 @@ export async function approveAmbassadorProgramApplication(input: {
     existing.login_enabled === true;
 
   if (!existing) {
-    const referralCode = await uniqueReferralCode(name);
+    const referralCode = await allocateShortMemberCode(name);
     const { data: created, error: insertError } = await supabaseAdmin
       .from("ambassadors")
       .insert({
