@@ -92,19 +92,11 @@ export default function GuruReferralsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState('');
 
-  const referralCode =
-    firstString(profileRecord, [
-      'guru_referral_code',
-      'referral_code',
-      'invite_code',
-    ]) || buildFallbackCode(profileRecord, user?.email);
-
-  const referralLink =
-    firstString(profileRecord, [
-      'guru_referral_url',
-      'referral_url',
-      'referral_link',
-    ]) || `https://www.sitguru.com/signup?ref=${encodeURIComponent(referralCode)}`;
+  const savedCode = firstString(profileRecord, ['referral_code']);
+  const referralCode = /^[A-Z]{1,4}-[0-9]{3,6}$/.test(savedCode) && savedCode.length === 8 ? savedCode : '';
+  const referralLink = referralCode
+    ? 'https://www.sitguru.com/signup?role=guru&type=guru&source=guru_referral&ref=' + encodeURIComponent(referralCode)
+    : '';
 
   const accountId = user?.id;
   const fetchLoadReferrals = useCallback(
@@ -196,6 +188,7 @@ export default function GuruReferralsScreen() {
   );
 
   async function copyValue(value: string, label: string) {
+    if (!value) { Alert.alert('Referral code needed', 'Your registered referral code is not available yet. Refresh your profile and try again.'); return; }
     try {
       const clipboard = (
         globalThis as unknown as {
@@ -226,7 +219,7 @@ export default function GuruReferralsScreen() {
     try {
       await Share.share({
         title: 'Join me on SitGuru',
-        message: `Become a SitGuru Pet Care Guru with my referral code ${referralCode}: ${referralLink}`,
+        message: `Become a SitGuru Pet Care Guru with my referral code ${referralCode || 'Not assigned'}: ${referralLink || 'Available when your code is assigned'}`,
         url: referralLink,
       });
     } catch {
@@ -1005,15 +998,6 @@ function firstDate(record: RecordRow, keys: string[]) {
     }
   }
   return null;
-}
-
-function buildFallbackCode(profile: RecordRow, email?: string | null) {
-  const name =
-    firstString(profile, ['first_name', 'full_name', 'display_name']) ||
-    email?.split('@')[0] ||
-    'GURU';
-
-  return `${name.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}-GURU`;
 }
 
 function currency(value: number) {
