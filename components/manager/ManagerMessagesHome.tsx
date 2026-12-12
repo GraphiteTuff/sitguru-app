@@ -180,10 +180,18 @@ export default function ManagerMessagesHome({
     };
   }, [refreshInbox]);
 
+  // Honor a new notification link even when the inbox is already open.
+  useEffect(() => {
+    if (!initialConversationId || !conversations.some(item => item.id === initialConversationId)) return;
+    setSelectedId(initialConversationId);
+    setShowMobileThread(true);
+    setNewConversation(false);
+  }, [initialConversationId, conversations]);
+
   // Mark read only after the user opens a conversation. Do not auto-mark the first
   // inbox item on mobile while its chat pane remains hidden.
   useEffect(() => {
-    if (!selected || selected.id.startsWith("new-") || !(selected.unreadCount || 0)) return;
+    if (!showMobileThread || document.visibilityState !== "visible" || !selected || selected.id.startsWith("new-") || !(selected.unreadCount || 0)) return;
     if (reading.current.has(selected.id)) return;
     reading.current.add(selected.id);
     void fetch("/api/messages/read", {
@@ -195,7 +203,7 @@ export default function ManagerMessagesHome({
       if (!response.ok) return;
       setThreads(current => current.map(item => item.id === selected.id ? { ...item, unreadCount: 0 } : item));
     }).catch(() => undefined).finally(() => { reading.current.delete(selected.id); });
-  }, [selected?.id, selected?.unreadCount]);
+  }, [selected?.id, selected?.unreadCount, showMobileThread]);
 
   useEffect(() => {
     if (!selectedId || selectedId.startsWith("new-")) return;
