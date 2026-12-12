@@ -77,11 +77,14 @@ export default function DeskChatDock({
   /** Lift the FAB above WebappBottomNav so More stays tappable on phone. */
   aboveBottomNav = false,
   aboveBottomNavUntil = "xl",
+  hideMobileLauncher = false,
 }: {
   mode?: "manager" | "intern";
   aboveBottomNav?: boolean;
   /** Admin bottom nav disappears at lg; Manager and Intern at xl. */
   aboveBottomNavUntil?: "lg" | "xl";
+  /** On dense mobile reporting pages, the Messages tab remains the entry point. Alerts still appear. */
+  hideMobileLauncher?: boolean;
 }) {
   useBrowserChromeInset();
   const audiences = mode === "intern" ? INTERN_AUDIENCES : MANAGER_AUDIENCES;
@@ -522,7 +525,7 @@ export default function DeskChatDock({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-lg"
+        className={`pointer-events-auto relative ${hideMobileLauncher && !open ? (aboveBottomNavUntil === "lg" ? "hidden lg:flex" : "hidden xl:flex") : "flex"} h-14 w-14 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-lg`}
         aria-label={open ? "Close chat" : "Open chat"}
       >
         {open ? <X size={22} /> : <MessageCircle size={22} />}

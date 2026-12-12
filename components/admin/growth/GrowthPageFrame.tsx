@@ -32,16 +32,16 @@ export function GrowthPageFrame({
         data-brand-green={desk ? undefined : true}
         style={desk ? undefined : { background: "#0D5C3A" }}
       >
-        <p data-growth-page-kicker className={`text-[10px] font-black uppercase tracking-[0.24em] sm:text-xs ${desk ? "text-[#2563EB]" : "!text-white"}`}>
+        <p data-growth-page-kicker className={`text-[10px] font-black uppercase tracking-[0.24em] sm:text-xs ${desk ? "text-[#2563EB]" : "text-white"}`}>
           {kicker}
         </p>
         <div className="mt-2 flex flex-col gap-3 sm:mt-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div className="min-w-0">
-            <h1 className={`break-words text-xl font-black leading-tight tracking-tight sm:text-3xl md:text-4xl ${desk ? "text-[#0F2744]" : "!text-white"}`}>
+            <h1 className={`break-words text-xl font-black leading-tight tracking-tight sm:text-3xl md:text-4xl ${desk ? "text-[#0F2744]" : "text-white"}`}>
               {title}
             </h1>
             {detail ? (
-              <p data-growth-page-detail className={`mt-2 max-w-2xl text-sm font-semibold leading-5 sm:mt-3 sm:leading-6 line-clamp-2 sm:line-clamp-none ${desk ? "text-slate-600" : "!text-white/90"}`}>
+              <p data-growth-page-detail className={`mt-2 max-w-2xl text-sm font-semibold leading-5 sm:mt-3 sm:leading-6 ${desk ? "text-slate-600" : "text-white/90"}`}>
                 {detail}
               </p>
             ) : null}

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {MANAGER_PORTAL_BRAND,MANAGER_PORTAL_SIDEBAR} from '../admin/growth/manager-portal';
 import {INTERN_PORTAL_BRAND,INTERN_PORTAL_SIDEBAR,INTERN_PORTAL_MOBILE_MORE} from '../internship/intern-portal-nav';
@@ -37,4 +38,22 @@ test('shared Desk enhancements do not grant Admin or another interns access',()=
   assert.equal(canReadPrivateInternRecord({actor:'manager',actorUserId:'manager-a',managerUserId:'manager-b',targetInternId:'intern-a'}),false);
   assert.equal(canReadPrivateInternRecord({actor:'intern',actorInternId:'intern-a',targetInternId:'intern-b'}),false);
   assert.equal(canReadPrivateInternRecord({actor:'intern',actorInternId:'intern-a',targetInternId:'intern-a'}),true);
+});
+
+test('referral command center uses readable light hero and non-overlapping mobile tools',()=>{
+  const read=(path:string)=>readFileSync(path,'utf8');
+  const frame=read('components/admin/growth/GrowthPageFrame.tsx');
+  const page=read('app/admin/referrals/page.tsx');
+  const admin=read('app/admin/layout.tsx');
+  const manager=read('components/manager/ManagerPortalShell.tsx');
+  const rogue=read('components/admin/RogueFloatingAssistant.tsx');
+  const dock=read('components/messaging/DeskChatDock.tsx');
+  assert.match(page,/<GrowthPageFrame\s+variant="desk"/);
+  assert.doesNotMatch(frame,/desk \? "[^"]+" : "!text-white/);
+  assert.match(admin,/hideMobileLauncher=\{isReferralWorkspace\}/);
+  assert.match(admin,/<RogueFloatingAssistant inlineOnMobile \/>/);
+  assert.match(manager,/hideMobileLauncher=\{pathname === "\/manager\/referrals"/);
+  assert.match(rogue,/inlineOnMobile && !open \? "hidden lg:flex"/);
+  assert.match(dock,/hideMobileLauncher && !open/);
+  assert.match(dock,/\{alert \? \(/);
 });
