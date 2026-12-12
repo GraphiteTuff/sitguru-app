@@ -1784,7 +1784,7 @@ function SearchPageContent() {
   const [zipFilter, setZipFilter] = useState(initialZip);
   const [cityFilter, setCityFilter] = useState(initialCity);
   const [stateFilter, setStateFilter] = useState(initialState);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(() => (searchParams.get("q") || "").slice(0, 200));
 
   const [zipLookup, setZipLookup] = useState<ZipLookupResult | null>(null);
   const [guruZipLookupsByZip, setGuruZipLookupsByZip] = useState<
