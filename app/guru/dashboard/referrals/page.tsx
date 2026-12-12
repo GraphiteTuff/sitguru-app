@@ -29,6 +29,7 @@ type GuruRow = {
   full_name?: string | null;
   name?: string | null;
   email?: string | null;
+  referral_code?: string | null;
 };
 
 type ReferralRow = {
@@ -113,17 +114,6 @@ function safeDateLabel(value?: string | null) {
     month: "short",
     day: "numeric",
   });
-}
-
-function makeReferralCode(name: string, userId: string) {
-  const cleanName = name
-    .replace(/@.*/, "")
-    .replace(/[^a-zA-Z0-9]/g, "")
-    .toUpperCase()
-    .slice(0, 8);
-  const base = cleanName.length >= 3 ? cleanName : "GURU";
-  const suffix = userId.replace(/-/g, "").slice(0, 5).toUpperCase();
-  return `${base}${suffix}`;
 }
 
 function buildGuruReferralUrl(code: string, origin: string) {
@@ -373,7 +363,7 @@ export default function GuruDashboardReferralsPage() {
 
         const guruResponse = await supabase
           .from("gurus")
-          .select("id, user_id, display_name, full_name, name, email")
+          .select("id, user_id, display_name, full_name, name, email, referral_code")
           .eq("user_id", user.id)
           .maybeSingle();
 
@@ -386,15 +376,13 @@ export default function GuruDashboardReferralsPage() {
             guru?.email,
             user.email,
           ) || "Guru";
-        const generatedCode = makeReferralCode(resolvedName, user.id);
+        const profileResponse = await supabase.from("profiles").select("referral_code").eq("id", user.id).maybeSingle();
+        const generatedCode = firstText(guru?.referral_code, profileResponse.data?.referral_code);
         const siteOrigin =
           typeof window !== "undefined"
             ? window.location.origin
             : "https://sitguru.com";
-        const generatedReferralUrl = buildGuruReferralUrl(
-          generatedCode,
-          siteOrigin,
-        );
+        const generatedReferralUrl = generatedCode ? buildGuruReferralUrl(generatedCode, siteOrigin) : "";
 
         if (!mounted) return;
 
@@ -411,7 +399,7 @@ export default function GuruDashboardReferralsPage() {
         let campaignRows =
           ((campaignResponse.data || []) as CampaignRow[]) || [];
 
-        if (!campaignResponse.error && campaignRows.length === 0) {
+        if (!campaignResponse.error && campaignRows.length === 0 && generatedCode) {
           const insertPayload: Record<string, unknown> = {
             guru_user_id: user.id,
             campaign_name: "Default Referral Link",
@@ -431,13 +419,14 @@ export default function GuruDashboardReferralsPage() {
           if (!createdCampaign.error && createdCampaign.data) {
             campaignRows = [createdCampaign.data as CampaignRow];
           }
-        } else if (campaignRows[0] && !asText(campaignRows[0].referral_url)) {
+        } else if (campaignRows[0] && !asText(campaignRows[0].referral_url) && campaignRows[0].referral_code) {
+          const campaignUrl = buildGuruReferralUrl(campaignRows[0].referral_code, siteOrigin);
           await supabase
             .from("guru_referral_campaigns")
-            .update({ referral_url: generatedReferralUrl })
+            .update({ referral_url: campaignUrl })
             .eq("id", campaignRows[0].id);
           campaignRows = [
-            { ...campaignRows[0], referral_url: generatedReferralUrl },
+            { ...campaignRows[0], referral_url: campaignUrl },
           ];
         }
 
