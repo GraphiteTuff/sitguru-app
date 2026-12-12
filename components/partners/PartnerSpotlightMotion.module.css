@@ -1,0 +1,97 @@
+/* Small layered movements preserve the original card dimensions and reading area. */
+.stack {
+  position: relative;
+  isolation: isolate;
+  --layer-back: #effaf4;
+  --layer-middle: #e3f3ec;
+  --layer-line: #b8e1cf;
+  --indicator: #075b41;
+  --tilt: .55deg;
+  --reverse-tilt: -.4deg;
+}
+.stack[data-tone="wave"] {
+  --layer-back: #f7f1fb;
+  --layer-middle: #efe4f8;
+  --layer-line: #d9c3ee;
+  --indicator: #6d28d9;
+}
+.backLayer, .middleLayer {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 1.6rem;
+  border: 1px solid var(--layer-line);
+  transition: transform 320ms ease, background-color 320ms ease, border-color 320ms ease;
+}
+.backLayer {
+  z-index: -2;
+  inset: -10px 12px 12px 18px;
+  background: var(--layer-back);
+  transform: rotate(.65deg);
+}
+.middleLayer {
+  z-index: -1;
+  inset: -5px 6px 6px 9px;
+  background: var(--layer-middle);
+  transform: rotate(-.4deg);
+}
+.stack[data-tone="wave"] .backLayer { transform: rotate(-.65deg); }
+.stack[data-tone="wave"] .middleLayer { transform: rotate(.4deg); }
+.surface {
+  transform-origin: center;
+  transition: box-shadow 260ms ease;
+}
+.stack[data-stacked="true"][data-tone="wellness"] .surface {
+  animation: rockWellness 780ms cubic-bezier(.22,.68,.32,1) both;
+}
+.stack[data-stacked="true"][data-tone="wave"] .surface {
+  animation: rockWave 780ms cubic-bezier(.22,.68,.32,1) both;
+}
+@keyframes rockWellness {
+  0% { transform: rotate(0deg); }
+  26% { transform: rotate(var(--tilt)); }
+  55% { transform: rotate(var(--reverse-tilt)); }
+  78% { transform: rotate(.16deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes rockWave {
+  0% { transform: rotate(0deg); }
+  26% { transform: rotate(calc(-1 * var(--tilt))); }
+  55% { transform: rotate(calc(-1 * var(--reverse-tilt))); }
+  78% { transform: rotate(-.16deg); }
+  100% { transform: rotate(0deg); }
+}
+.slide[data-active="false"] { visibility: hidden; pointer-events: none; }
+.slide[data-active="true"] { animation: reveal 320ms ease-out both; }
+@keyframes reveal {
+  from { opacity: .4; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.indicator {
+  display: block;
+  width: .625rem;
+  height: .625rem;
+  border-radius: 9999px;
+  background: #cbd5e1;
+  transition: width 220ms ease, background-color 220ms ease;
+}
+.indicator[data-active="true"] { width: 1.3rem; background: var(--indicator); }
+.action { transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease; }
+.action:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .stack:hover .surface { box-shadow: 0 12px 32px -16px rgba(15, 23, 42, .27); }
+  .stack:hover .backLayer { transform: translateY(-3px) rotate(1.3deg); }
+  .stack:hover .middleLayer { transform: translateY(-2px) rotate(-.8deg); }
+  .stack[data-tone="wave"]:hover .backLayer { transform: translateY(-3px) rotate(-1.3deg); }
+  .stack[data-tone="wave"]:hover .middleLayer { transform: translateY(-2px) rotate(.8deg); }
+  .action:hover { transform: translateY(-1px); }
+}
+@media (max-width: 639px) {
+  .stack { --tilt: .4deg; --reverse-tilt: -.28deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack .surface, .stack .slide, .stack .backLayer, .stack .middleLayer, .stack .action, .stack .indicator {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
