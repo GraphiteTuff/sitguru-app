@@ -37,5 +37,7 @@ export function isUnresolvedFunding(row: BankRow): boolean {
      label.includes("pos adjustment"));
 }
 export function bankTransactionType(row: BankRow): string {
-  return isUnresolvedFunding(row) ? "uncategorized" : norm(row.sitguru_category_type) || "uncategorized";
+  if (isUnresolvedFunding(row)) return "uncategorized";
+  if (norm(row.sitguru_category) === "owner draw") return "owner_draw";
+  return norm(row.sitguru_category_type) || "uncategorized";
 }
