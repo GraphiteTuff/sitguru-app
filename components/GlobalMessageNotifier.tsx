@@ -5,10 +5,7 @@ import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MessageCircle, Volume2, X } from "lucide-react";
-import {
-  canPlayPageSound,
-  setAmbientAudioSession,
-} from "@/lib/media/ambient-audio-session";
+import { SOUND_METADATA_KEY, cacheMessengerSound, getMessengerSound, playMessengerSound } from "@/lib/notifications/messenger-sounds";
 
 type MessageAlert = {
   id: string;
@@ -78,51 +75,12 @@ function getSafeRoleLabel(role: string) {
   return "SitGuru User";
 }
 
-/** Modern “You’ve Got Mail” — short two-note chime, never blocks the toast. */
-function playYouveGotMailChime() {
-  try {
-    if (!canPlayPageSound()) return;
-
-    setAmbientAudioSession();
-
-    const AudioContextClass =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-
-    if (!AudioContextClass) return;
-
-    const audioContext = new AudioContextClass();
-    const now = audioContext.currentTime;
-
-    const ding = (freq: number, start: number, dur: number, peak: number) => {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      oscillator.type = "triangle";
-      oscillator.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(peak, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-      oscillator.connect(gain);
-      gain.connect(audioContext.destination);
-      oscillator.start(start);
-      oscillator.stop(start + dur + 0.02);
-    };
-
-    ding(880, now, 0.22, 0.07);
-    ding(1175, now + 0.16, 0.28, 0.09);
-  } catch {
-    // Audio should never block the message alert.
-  }
-}
-
 export default function GlobalMessageNotifier() {
   const pathname = usePathname();
   const [userId, setUserId] = useState<string | null>(null);
   const [activeAlert, setActiveAlert] = useState<MessageAlert | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isHidden, setIsHidden] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
 
   const originalTitleRef = useRef<string>("");
   const lastAlertIdRef = useRef<string>("");
@@ -158,14 +116,11 @@ export default function GlobalMessageNotifier() {
 
       lastAlertIdRef.current = alert.id;
       try { window.localStorage.setItem(`${STORAGE_KEY}:${activeUserRef.current}`, alert.id); } catch { /* Private browsing may block storage. */ }
+      if (!options?.fromBroadcast && !document.hidden) void playMessengerSound(getMessengerSound(activeUserRef.current));
       if (alert.conversationId === currentThreadRef.current) return;
 
       setActiveAlert(alert);
       setIsHidden(false);
-
-      if (soundEnabled && !options?.fromBroadcast) {
-        playYouveGotMailChime();
-      }
 
       if (!options?.fromBroadcast) {
         publishAlertAcrossTabs(alert);
@@ -174,16 +129,17 @@ export default function GlobalMessageNotifier() {
       if (!options?.fromBroadcast && document.hidden && "Notification" in window && Notification.permission === "granted") {
         try {
           new Notification("You've Got Mail", {
-            body: `${alert.senderName}: ${alert.preview}`,
+            body: "You have a new message in SitGuru Messenger.",
             icon: "/images/sitguru-message-avatar.jpg",
             tag: `sitguru-mail-${alert.conversationId || alert.id}`,
           });
+          notification.onclick = () => { window.focus(); if (alert.href.startsWith("/") && !alert.href.startsWith("//")) window.location.assign(alert.href); notification.close(); };
         } catch {
           // Native browser notifications are optional.
         }
       }
     },
-    [publishAlertAcrossTabs, soundEnabled],
+    [publishAlertAcrossTabs],
   );
 
   const fetchAlerts = useCallback(async () => {
@@ -206,7 +162,7 @@ export default function GlobalMessageNotifier() {
       const alerts = Array.isArray(data.alerts) ? data.alerts : [];
       const newestAlert = alerts[0];
 
-      if (!newestAlert?.id) return;
+      if (!newestAlert?.id) { setActiveAlert(null); return; }
 
       let storedLastAlertId = "";
       try { storedLastAlertId = cleanText(window.localStorage.getItem(`${STORAGE_KEY}:${requestUser}`)); } catch { /* Storage is optional. */ }
@@ -234,8 +190,16 @@ export default function GlobalMessageNotifier() {
       }
     };
     originalTitleRef.current = document.title;
-    void supabase.auth.getUser().then(({data}) => syncUser(data.user?.id || null));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => syncUser(session?.user?.id || null));
+    void supabase.auth.getUser().then(({data}) => {
+      if (!alive) return;
+      if (data.user) cacheMessengerSound(data.user.id, data.user.user_metadata?.[SOUND_METADATA_KEY]);
+      syncUser(data.user?.id || null);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!alive) return;
+      if (session?.user) cacheMessengerSound(session.user.id, session.user.user_metadata?.[SOUND_METADATA_KEY]);
+      syncUser(session?.user?.id || null);
+    });
     return () => { alive = false; subscription.unsubscribe(); };
   }, []);
 
@@ -246,7 +210,7 @@ export default function GlobalMessageNotifier() {
     const channel = supabase.channel(`sitguru-message-alerts:${userId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `recipient_id=eq.${userId}` }, refresh)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, refresh)
-      .subscribe();
+      .subscribe(status => { if (status === "SUBSCRIBED") refresh(); });
     const interval = window.setInterval(refresh, POLL_INTERVAL_MS);
     window.addEventListener("focus", refresh);
     window.addEventListener("sitguru:messages-refresh", refresh);
@@ -301,18 +265,6 @@ export default function GlobalMessageNotifier() {
     }
   }, [showAlert, userId]);
 
-  async function requestBrowserNotifications() {
-    if (!("Notification" in window)) return;
-
-    try {
-      if (Notification.permission === "default") {
-        await Notification.requestPermission();
-      }
-    } catch {
-      // Browser notification permission is optional.
-    }
-  }
-
   if (!visibleAlert) return null;
 
   return (
@@ -361,17 +313,9 @@ export default function GlobalMessageNotifier() {
               Open Message
             </Link>
 
-            <button
-              type="button"
-              onClick={() => {
-                setSoundEnabled((current) => !current);
-                void requestBrowserNotifications();
-              }}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-[#0F2744] transition hover:bg-[#EEF2F6]"
-            >
-              <Volume2 size={16} />
-              {soundEnabled ? "Chime On" : "Chime Off"}
-            </button>
+            <Link href="/account/settings#messenger-sounds" onClick={() => setIsHidden(true)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#0F2744]">
+              <Volume2 size={16} /> Sounds
+            </Link>
           </div>
         </div>
       </div>
