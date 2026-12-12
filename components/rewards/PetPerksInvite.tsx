@@ -36,6 +36,7 @@ export default function PetPerksInvite({ portal }: { portal: "Guru" | "Pet Paren
       if (!active) return;
       setName(profile.first_name || profile.full_name?.split(" ")[0] || "");
       setStats(rewards);
+      if (!rewards) { setError(true); return; }
       const image = await QRCode.toDataURL(rewards.referral_link, { width: 512, margin: 4 });
       if (active) setQr(image);
     }
