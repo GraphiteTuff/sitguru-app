@@ -1926,7 +1926,7 @@ function GuruAcademyCard({ progress }: { progress: GuruUniversityProgress }) {
               {progress.academyButtonLabel}
             </Link>
             <Link
-              href="/guru/dashboard/success-center"
+              href="/guru/success-center"
               className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-2 text-sm font-black !text-emerald-900 transition hover:bg-emerald-100"
             >
               Guru Success Center
