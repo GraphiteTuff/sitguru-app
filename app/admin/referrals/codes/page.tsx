@@ -33,6 +33,7 @@ import {
   GrowthPageFrame,
 } from "@/components/admin/growth/GrowthPageFrame";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { allocateShortMemberCode } from "@/lib/referrals/allocate-short-code";
 import { getAdminIdentity } from "@/lib/admin/access";
 
 export const dynamic = "force-dynamic";
@@ -318,16 +319,6 @@ function normalizeCode(value: unknown) {
     .replace(/[^A-Z0-9-_]/g, "")
     .replace(/--+/g, "-")
     .replace(/^[-_]+|[-_]+$/g, "");
-}
-
-function generateCode(seed: string) {
-  const cleanSeed = normalizeCode(seed)
-    .replace(/[^A-Z0-9]/g, "")
-    .slice(0, 14);
-
-  const random = Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(2, 7);
-
-  return `${cleanSeed || "SITGURU"}-${random}`;
 }
 
 function money(value: unknown) {
@@ -843,7 +834,7 @@ async function createReferralCode(formData: FormData) {
 
   const code =
     rawCode ||
-    generateCode(
+    await allocateShortMemberCode(
       [
         ownerName,
         issuedToName,
@@ -855,6 +846,7 @@ async function createReferralCode(formData: FormData) {
         .join(" "),
     );
 
+  if (!/^[A-Z0-9-]{8}$/.test(code)) throw new Error("Referral codes must be exactly eight characters.");
   const landingPath =
     emptyToNull(formData.get("landing_path")) ||
     (programType.includes("guru")
@@ -893,7 +885,7 @@ async function createReferralCode(formData: FormData) {
 
   const { data, error } = await supabaseAdmin
     .from("referral_codes")
-    .upsert(payload, { onConflict: "code" })
+    .insert({ ...payload, normalized_code: code })
     .select("id")
     .single();
 
