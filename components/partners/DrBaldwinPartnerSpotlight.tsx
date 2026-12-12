@@ -116,7 +116,7 @@ function SpotlightCard({ slide, onTrack }: { slide: Slide; onTrack: Props["onTra
 
 // Both cards occupy the same full-width grid cell with matching portrait/artwork frames.
 // The inactive slide is invisible and inert, reserving a stable carousel height.
-const ROTATION_MS = 12_000;
+const ROTATION_MS = 6_000;
 
 export default function DrBaldwinPartnerSpotlight({ onTrack }: Props) {
   const [item, setItem] = useState<HomepagePartnerSpotlight | null>(null);
