@@ -31,3 +31,10 @@ test("Legacy owner draws stay distinct from contributions and vendor credits ret
   assert.equal(bankAmount("100.50")+bankAmount("-20.50"),80);
   assert.equal(bankAmount("invalid"),0);
 });
+
+
+test("An incomplete newer connection cannot hide an existing usable connection",()=>{
+  const items=[{item_id:"usable",plaid_environment:"production",created_at:"2026-11-12"},{item_id:"empty",plaid_environment:"production",created_at:"2026-12-12"}];
+  const accounts=[{item_id:"usable",account_id:"checking",name:"Business checking",subtype:"checking",plaid_environment:"production",iso_currency_code:"USD"}];
+  assert.deepEqual(selectActiveBusinessAccounts(accounts,items,"production").map((row)=>row.account_id),["checking"]);
+});
