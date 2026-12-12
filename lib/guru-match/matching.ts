@@ -1,3 +1,5 @@
+import { formatDisplayName } from "../gurus/display-name";
+import { isPubliclyVisibleGuruProfile, type GuruPublicVisibilityFields } from "../gurus/public-visibility";
 /** Strict local, service and pet compatibility matching for staff outreach. */
 export const GURU_MATCH_SERVICES = [
   { key: "dog_walking", label: "Dog Walking" },
@@ -28,7 +30,7 @@ export type GuruDirectoryEntry = {
   id: string; name: string; slug: string; city: string; state: string;
   photoUrl: string | null; serviceKeys: ServiceKey[]; serviceRadiusMiles: number;
   /** Staff can share either a verified Guru card or safe SitGuru discovery card. */
-  canPromote: boolean; canFeatureGuru: boolean; promotionKind: "guru"|"community"; reason: string;
+  canPromote: boolean; canFeatureGuru: boolean; profileOnly: boolean; promotionKind: "guru"|"community"; reason: string;
 };
 
 export const KNOWN_CITY_COORDINATES: Record<string, [number, number]> = {
@@ -97,28 +99,38 @@ function guruNotReady(guru:GuruCandidate) {
   if (!/^[a-z0-9][a-z0-9-]{0,120}$/i.test(clean(guru.slug))) return "Public profile link missing";
   return "";
 }
+/** A personal introduction may be shared for an intentionally public setup-in-progress listing.
+ * Never make booking eligibility or a service claim depend on this display permission. */
+export function canSharePersonalProfile(guru:GuruCandidate){
+  return guru.is_public===true && guru.is_public_visible!==false && guru.is_active!==false &&
+    guru.is_archived!==true && guru.is_test_account!==true && guru.is_demo!==true &&
+    isPubliclyVisibleGuruProfile(guru as unknown as GuruPublicVisibilityFields) &&
+    /^[a-z0-9][a-z0-9-]{0,120}$/i.test(clean(guru.slug)) &&
+    Boolean(clean(guru.display_name||guru.full_name||guru.name));
+}
+export function canBookGuruPromotion(guru:GuruCandidate){
+  return canSharePersonalProfile(guru) && guru.is_bookable===true && clean(guru.status).toLowerCase()==="active";
+}
+export const PROFILE_ONLY_SERVICE_KEY="profile_only";
 export function buildGuruDirectory(gurus:GuruCandidate[], services:ServiceRow[]):GuruDirectoryEntry[] {
   return gurus.map(guru=>{
     const keys=serviceKeys(guru,services);
-    const notReady=guruNotReady(guru);
-    const names=clean(guru.display_name || guru.full_name || guru.name).split(/\s+/).filter(Boolean);
-    const name=names.length>1?`${names[0]} ${names[names.length-1][0]}.`:names[0]||`Incomplete Guru profile (${guru.id.slice(0,8)})`;
+    const name=formatDisplayName(clean(guru.display_name || guru.full_name || guru.name),`Incomplete Guru profile (${guru.id.slice(0,8)})`);
     const photo=clean(guru.profile_photo_url || guru.avatar_url || guru.photo_url || guru.image_url);
     const serviceOptions=GURU_MATCH_SERVICES.map(s=>s.key).filter(k=>keys.has(k));
-    // A bookable public Guru can be shared without claiming any particular
-    // service when no service selections are configured yet.
-    const canFeatureGuru=!notReady;
     const canPromote=guru.is_public===true && guru.is_archived!==true &&
       Boolean(clean(guru.service_city||guru.city)) && /^[A-Z]{2}$/.test(clean(guru.service_state||guru.state).toUpperCase());
+    const canFeatureGuru=canPromote&&canSharePersonalProfile(guru);
+    const profileOnly=canFeatureGuru&&(!canBookGuruPromotion(guru)||keys.size===0);
     return {
       id:guru.id,name,slug:clean(guru.slug),
       city:clean(guru.service_city || guru.city),state:clean(guru.service_state || guru.state).toUpperCase(),
       photoUrl:photo.startsWith("https://")?photo:null,
       serviceKeys:serviceOptions,
       serviceRadiusMiles:num(guru.service_radius_miles)??0,
-      canPromote,canFeatureGuru,promotionKind:canFeatureGuru?"guru" as const:"community" as const,
+      canPromote,canFeatureGuru,profileOnly,promotionKind:canFeatureGuru?"guru" as const:"community" as const,
       reason:!canPromote?"Public listing or location unavailable":
-        canFeatureGuru?"Guru profile ready":
+        profileOnly?"Personalized profile card · no booking claim":canFeatureGuru?"Guru profile ready":
         "SitGuru discovery card · no booking claim",
     };
   }).sort((a,b)=>Number(b.canPromote)-Number(a.canPromote)||a.name.localeCompare(b.name));

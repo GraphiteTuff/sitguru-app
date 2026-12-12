@@ -31,8 +31,9 @@ export default async function SharedGuruLanding({
   const prefetch=Boolean(requestHeaders.get("next-router-prefetch")||requestHeaders.get("purpose")==="prefetch");
   if(!crawler&&!prefetch)await logPublicShareEvent(share.id,via==="qr"?"qr_open":"link_open",deliveryEventSource(via));
   const community=share.promotionType==="community";
+  const profileOnly=share.profileOnly;
   const firstName=community?"":share.guru.firstName;
-  const label=share.service_key==="custom_care"?"Pet care":GURU_MATCH_SERVICES.find(s=>s.key===share.service_key)?.label||"Pet care";
+  const label=profileOnly?"Profile introduction":share.service_key==="custom_care"?"Pet care":GURU_MATCH_SERVICES.find(s=>s.key===share.service_key)?.label||"Pet care";
   return (
     <main className="min-h-screen bg-[#F4F7FB] px-4 py-8 text-[#0F2744] sm:py-12">
       <div className="mx-auto w-full max-w-xl overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white shadow-[0_18px_50px_rgba(15,39,68,0.12)]">
@@ -41,7 +42,7 @@ export default async function SharedGuruLanding({
             <PawPrint size={16}/> SITGURU · LOCAL PET CARE
           </p>
           <h1 className="mt-3 text-2xl font-black !text-white sm:text-3xl">{community?"Find pet care with SitGuru":`Meet ${firstName}, your local Guru`}</h1>
-          <p className="mt-2 text-sm font-medium !text-emerald-50">{community?"Browse pet care options and confirm availability before booking.":"Find care closer to home, with the flexibility your pets deserve."}</p>
+          <p className="mt-2 text-sm font-medium !text-emerald-50">{community?"Browse pet care options and confirm availability before booking.":profileOnly?"Get to know this member of the SitGuru community.":"Find care closer to home, with the flexibility your pets deserve."}</p>
         </div>
         <div className="space-y-4 p-5 sm:p-7">
           {!community&&<div className="flex items-center gap-4">
@@ -63,11 +64,13 @@ export default async function SharedGuruLanding({
             <p className="mt-2 text-sm text-slate-700">SitGuru helps Pet Parents discover pet care providers. Availability and services vary by provider. This is a community discovery link, not a booking offer from any specific Guru.</p>
           </div>}
           <div className="rounded-xl border border-[#D1EADD] bg-[#F0FDF4] p-4">
-            <p className="flex items-center gap-2 text-sm font-bold"><ShieldCheck size={18}/> {community?"Explore SitGuru care options.":"See services, experience and availability on SitGuru."}</p>
+            <p className="flex items-center gap-2 text-sm font-bold"><ShieldCheck size={18}/> {community?"Explore SitGuru care options.":profileOnly?"This is a profile introduction, not a booking offer.":"See services, experience and availability on SitGuru."}</p>
             {community ? (
               <p className="mt-1 text-xs text-slate-600">
                 Compare providers and verify their availability and services before booking.
               </p>
+            ) : profileOnly ? (
+              <p className="mt-2 text-sm text-slate-700">View the public profile and check back for service and booking updates.</p>
             ) : (
               <div className="mt-3 border-t border-[#D1EADD] pt-3">
                 <p className="text-lg font-black leading-snug text-[#0F2744]">
@@ -83,7 +86,7 @@ export default async function SharedGuruLanding({
             className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-3 font-black !text-white hover:bg-[#1D4ED8]">
             {community?"Find local pet care":`View ${firstName}’s profile`} <ArrowRight size={18}/>
           </Link>
-          {!community&&<Link prefetch={false} href={`/go/guru-match/${share.code}?intent=inquiry&via=${encodeURIComponent(via)}`}
+          {!community&&!profileOnly&&<Link prefetch={false} href={`/go/guru-match/${share.code}?intent=inquiry&via=${encodeURIComponent(via)}`}
             className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D1EADD] bg-[#F0FDF4] px-4 py-3 font-black text-[#0D5C3A] hover:bg-[#DCFCE7]">
             <HeartHandshake size={18}/> Explore booking with {firstName}
           </Link>}
@@ -94,6 +97,7 @@ export default async function SharedGuruLanding({
             cardHref={socialCardPath("guru-match",share.code,"portrait")}
             qrHref={"/api/guru-match/qr/"+encodeURIComponent(share.code)}
             community={community}
+            profileOnly={profileOnly}
           />
           <p className="text-center text-sm font-bold text-[#0D5C3A]">Trusted Pet Care. Simplified.</p>
         </div>

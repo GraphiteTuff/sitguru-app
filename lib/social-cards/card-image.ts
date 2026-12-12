@@ -79,7 +79,7 @@ async function removeBlackPadding(photo:Buffer):Promise<Buffer>{
 export async function renderPublicSocialCard(card:PublicSocialCard,format:SocialCardFormat,photo:Buffer|null):Promise<Buffer>{
   const portrait=format==="portrait",width=portrait?1080:1200,height=portrait?1350:630;
   const isGuru=card.kind==="guru"||(card.kind==="guru-match"&&!card.community);
-  const services=allCardServices(card);
+  const services=card.profileOnly?[]:allCardServices(card);
   const rows=services.length?services:[card.detail||"Explore local pet care"];
   const logo=portrait?{x:54,y:33,w:487,h:153}:{x:38,y:17,w:266,h:73};
   const frame=portrait?{x:42,y:217,w:558,h:600,r:53}:{x:30,y:103,w:321,h:300,r:33};
@@ -130,10 +130,10 @@ export async function renderPublicSocialCard(card:PublicSocialCard,format:Social
     {value:name1,left:633,top:name2?223:244,size:name1.length>16?53:84,color:cream,bold:true,maxWidth:403,maxHeight:name2?67:100},
     {value:name2,left:633,top:290,size:54,color:cream,bold:true,maxWidth:403,maxHeight:61},
     {value:card.location,left:686,top:366,size:31,color:cream,bold:true,maxWidth:336,maxHeight:36},
-    {value:isGuru?"SERVICES":card.community?"LOCAL CARE":"SPECIALTY",left:753,top:432,size:25,color:deep,bold:true,maxWidth:164,maxHeight:30},
+    {value:card.profileOnly?"PROFILE":isGuru?"SERVICES":card.community?"LOCAL CARE":"SPECIALTY",left:753,top:432,size:25,color:deep,bold:true,maxWidth:164,maxHeight:30},
     ...serviceTextLayers(rows,true),
-    {value:"Reliable care for",left:102,top:859,size:54,color:deep,bold:true,maxWidth:551,maxHeight:66},
-    {value:"happier pets!",left:102,top:922,size:57,color:deep,bold:true,maxWidth:450,maxHeight:65},
+    {value:card.profileOnly?"Meet your local":"Reliable care for",left:102,top:859,size:54,color:deep,bold:true,maxWidth:551,maxHeight:66},
+    {value:card.profileOnly?"pet care community!":"happier pets!",left:102,top:922,size:57,color:deep,bold:true,maxWidth:450,maxHeight:65},
     {value:card.isDemo?"Demo profile — not bookable":experience||(isGuru?"Get to know your local Guru":"Meet our pet care community"),left:126,top:1024,size:32,color:deep,bold:true,maxWidth:493,maxHeight:39},
     {value:cta,left:80,top:1112,size:37,color:cream,bold:true,maxWidth:538,maxHeight:45},
     {value:card.isDemo?"Explore this demonstration profile.":card.footer,left:75,top:1183,size:26,color:"#39554A",maxWidth:600,maxHeight:45},
@@ -144,10 +144,10 @@ export async function renderPublicSocialCard(card:PublicSocialCard,format:Social
     {value:card.eyebrow,left:365,top:32,size:30,color:gold,bold:true,maxWidth:735,maxHeight:43},
     {value:card.name,left:378,top:94,size:64,color:cream,bold:true,maxWidth:776,maxHeight:74},
     {value:card.location,left:430,top:181,size:29,color:cream,bold:true,maxWidth:700,maxHeight:34},
-    {value:isGuru?"SERVICES":card.community?"LOCAL CARE":"SPECIALTY",left:708,top:215,size:18,color:deep,bold:true,maxWidth:134,maxHeight:21},
+    {value:card.profileOnly?"PROFILE":isGuru?"SERVICES":card.community?"LOCAL CARE":"SPECIALTY",left:708,top:215,size:18,color:deep,bold:true,maxWidth:134,maxHeight:21},
     ...serviceTextLayers(rows,false),
-    {value:"Reliable care for",left:75,top:441,size:34,color:deep,bold:true,maxWidth:365,maxHeight:41},
-    {value:"happier pets!",left:75,top:480,size:35,color:deep,bold:true,maxWidth:340,maxHeight:41},
+    {value:card.profileOnly?"Meet your local":"Reliable care for",left:75,top:441,size:34,color:deep,bold:true,maxWidth:365,maxHeight:41},
+    {value:card.profileOnly?"pet care community!":"happier pets!",left:75,top:480,size:35,color:deep,bold:true,maxWidth:340,maxHeight:41},
     {value:card.isDemo?"Demo profile — not bookable":experience||(isGuru?"Meet your local Guru":"Meet our community"),left:91,top:536,size:22,color:deep,bold:true,maxWidth:350,maxHeight:29},
     {value:cta,left:500,top:506,size:34,color:cream,bold:true,maxWidth:450,maxHeight:39},
     {value:card.isDemo?"Explore this demonstration profile.":card.footer,left:484,top:559,size:22,color:"#39554A",maxWidth:492,maxHeight:29},
