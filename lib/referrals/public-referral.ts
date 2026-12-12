@@ -43,8 +43,8 @@ export async function resolvePublicReferral(raw: string): Promise<PublicReferral
       .select("canonical_code_id").eq("normalized_alias_code", value.toUpperCase()).eq("status", "active").maybeSingle();
     if (alias?.canonical_code_id) {
       const { data: canonical } = await supabaseAdmin.from("pawperks_account_referral_codes")
-        .select("legacy_referral_code_id,code").eq("id", alias.canonical_code_id).maybeSingle();
-      if (canonical) {
+        .select("legacy_referral_code_id,code,status").eq("id", alias.canonical_code_id).maybeSingle();
+      if (canonical?.status === "active") {
         const query = supabaseAdmin.from("referral_codes").select(columns).eq("status", "active");
         const { data } = await (canonical.legacy_referral_code_id
           ? query.eq("id", canonical.legacy_referral_code_id)
