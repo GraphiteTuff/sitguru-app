@@ -803,13 +803,13 @@ const statementExportLinks = [
 ];
 
 const rangeFilters = [
+  { label: "All Time", value: "all" },
   { label: "Today", value: "today" },
   { label: "Last 7 days", value: "week" },
   { label: "Last month", value: "month" },
   { label: "Last 3 months", value: "quarter" },
   { label: "Last 12 months", value: "annual" },
   { label: "YTD", value: "ytd" },
-  { label: "All time", value: "all" },
 ];
 
 const segmentFilters = [
@@ -2815,6 +2815,11 @@ export default function AdminFinancialsPage() {
               <div className="flex flex-wrap items-center gap-2"><a href="#finance-tools" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 text-xs font-bold !text-blue-800 hover:bg-blue-50"><Search size={16} aria-hidden="true"/> Find a report</a><button type="button" onClick={()=>setRefreshKey((value)=>value+1)} disabled={loading} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-xs font-bold !text-white hover:bg-blue-700 disabled:opacity-60"><RefreshCw size={16} aria-hidden="true" className={loading?"animate-spin":""}/>{loading?"Refreshing…":"Refresh data"}</button></div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs font-semibold text-slate-700">Auto refresh<select value={autoRefreshSeconds} onChange={e=>setAutoRefreshSeconds(Number(e.target.value))} className="min-h-10 rounded-xl border border-blue-200 bg-white px-2 text-xs text-slate-900"><option value={0}>Manual</option><option value={30}>30 sec</option><option value={60}>1 min</option><option value={300}>5 min</option></select></label><a href="#financial-visuals" className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-violet-100 px-3 text-xs font-bold !text-violet-800"><BarChart3 size={16}/> Explore charts</a><span className="text-[11px] text-slate-600">Refreshes stored records while visible.</span></div>
+            <div id="finance-period" className="mt-4 scroll-mt-4 rounded-2xl border border-blue-200 bg-white p-3 sm:p-4">
+              <div className="mb-2 flex items-center justify-between gap-2"><p className="text-xs font-bold uppercase tracking-wide text-slate-700">Reporting period</p><span className="text-xs font-bold text-blue-800" aria-live="polite">{periodLabel}</span></div>
+              <div role="group" aria-label="Reporting period" className="flex flex-wrap gap-2">{rangeFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={range===filter.value} onClick={()=>setRange(filter.value)} className={"min-h-11 rounded-xl border px-3 py-2 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 "+(range===filter.value?"border-blue-700 bg-blue-600 !text-white shadow-sm":filter.value==="all"?"border-violet-300 bg-violet-100 !text-violet-900 hover:bg-violet-200":"border-slate-200 bg-white !text-slate-700 hover:bg-blue-50")}>{filter.label}</button>)}</div>
+              {range==="all"&&<p className="mt-2 text-[11px] leading-4 text-slate-600">All available recorded dates. Stored balances remain current snapshots; trend charts may show recent months only.</p>}
+            </div>
             <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
               <FinanceSummaryTile href="/admin/financials/plaid" tone="blue" icon={Landmark} label="Recorded bank balance" value={bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"—"} detail={bankReady&&bank.currentBalanceAvailable?(stale?"Stored balance · verify":"Latest stored balance"):"Balance unavailable"}/>
               <FinanceSummaryTile href="/admin/financials/plaid" tone="teal" icon={Wallet} label="Available bank cash" value={bankReady&&bank.availableBalanceAvailable?formatCurrency(bank.availableCashBalance):"—"} detail="Not an additional asset"/>
@@ -2838,7 +2843,7 @@ export default function AdminFinancialsPage() {
 
         <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-violet-700">Operating snapshot</p><h2 className="mt-1 text-2xl font-black">Financial performance</h2><p className="mt-1 text-sm text-slate-600">{overview.filters.startDate||overview.filters.endDate?`${overview.filters.startDate||"Beginning"} – ${overview.filters.endDate||"Present"}`:"All available dates"} · {segmentLabel} · USD</p></div></div>
-          <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Reporting period">{rangeFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={range===filter.value} onClick={()=>setRange(filter.value)} className={"rounded-xl border px-3 py-2 text-xs font-bold "+(range===filter.value?"border-blue-700 bg-blue-600 !text-white":"border-slate-200 bg-white text-slate-700 hover:bg-blue-50")}>{filter.label}</button>)}</div>
+          <p className="mt-3 text-xs font-semibold text-blue-800">Reporting period: {periodLabel} <a href="#finance-period" className="ml-2 underline">Change period</a></p>
           <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Financial area">{segmentFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={segment===filter.value} onClick={()=>setSegment(filter.value)} className={"rounded-full px-3 py-1.5 text-xs font-semibold "+(segment===filter.value?"bg-violet-700 !text-white":"bg-violet-50 text-violet-900 hover:bg-violet-100")}>{filter.label}</button>)}</div>
           <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">Provisional totals · source records may overlap. Reconcile before accounting use.</p>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">{visibleKpis.map((kpi)=><FinanceSummaryTile key={kpi.label} href={kpiLinks[kpi.label]||"/admin/financials/reports"} tone={kpi.tone==="red"?"rose":kpiColors[kpi.label]||"blue"} icon={kpiIcons[kpi.label]||CircleDollarSign} label={kpi.label==="Net Margin"?"Provisional net margin":kpi.label} value={ready?(kpi.label==="Cash Balance"?(bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"Unavailable"):kpi.label==="Net Margin"?kpi.value:formatCurrency(kpi.rawValue)):"—"} detail={kpi.label==="Cash Balance"?"Stored snapshot, not period activity":kpi.helper}/>)}</div>
