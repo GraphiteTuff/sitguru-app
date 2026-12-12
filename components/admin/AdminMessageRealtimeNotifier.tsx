@@ -26,6 +26,7 @@ type AdminMessageRealtimeNotifierProps = {
   currentUserId: string;
   latestMessageId?: string | null;
   initialUnreadCount?: number;
+  selectedConversationId?: string;
 };
 
 function normalizeText(value?: string | null) {
@@ -77,12 +78,17 @@ export default function AdminMessageRealtimeNotifier({
   currentUserId,
   latestMessageId,
   initialUnreadCount = 0,
+  selectedConversationId,
 }: AdminMessageRealtimeNotifierProps) {
   const router = useRouter();
   const [alertMessage, setAlertMessage] = useState<RealtimeMessagePayload | null>(null);
-  const [unreadPulseCount, setUnreadPulseCount] = useState(initialUnreadCount);
+  const [connected, setConnected] = useState(false);
   const browserPermission = useBrowserSnapshot(
     () => typeof Notification !== "undefined" && Notification.permission === "granted",
+    false,
+  );
+  const canRequestBrowserAlerts = useBrowserSnapshot(
+    () => typeof Notification !== "undefined" && Notification.permission === "default",
     false,
   );
   const [permissionOverride, setNotificationsEnabled] = useState<boolean | null>(null);
@@ -123,6 +129,8 @@ export default function AdminMessageRealtimeNotifier({
 
     const conversationId = normalizeText(message.conversation_id);
 
+    // Some mobile browsers expose Notification but do not support its constructor.
+    try {
     const notification = new Notification("New SitGuru Message", {
       body: `${getSenderLabel(message)}: ${getMessageText(message).slice(0, 110)}`,
       tag: conversationId || normalizeText(message.id) || "sitguru-message",
@@ -135,6 +143,9 @@ export default function AdminMessageRealtimeNotifier({
         window.location.href = `/admin/messages/${encodeURIComponent(conversationId)}`;
       }
     };
+    } catch {
+      // Realtime inbox updates still work when OS alerts are unavailable.
+    }
   }
 
   function refreshAdminInboxSoon() {
@@ -151,8 +162,12 @@ export default function AdminMessageRealtimeNotifier({
   async function enableBrowserNotifications() {
     if (typeof window === "undefined" || !("Notification" in window)) return;
 
-    const permission = await Notification.requestPermission();
-    setNotificationsEnabled(permission === "granted");
+    try {
+      const permission = await Notification.requestPermission();
+      setNotificationsEnabled(permission === "granted");
+    } catch {
+      setNotificationsEnabled(false);
+    }
   }
 
 
@@ -188,100 +203,61 @@ export default function AdminMessageRealtimeNotifier({
           }
 
           setAlertMessage(nextMessage);
-          setUnreadPulseCount((count) => count + 1);
           playSoftAlert();
           sendBrowserNotification(nextMessage);
           refreshAdminInboxSoon();
         },
       )
-      .subscribe();
+      .subscribe((status) => setConnected(status === "SUBSCRIBED"));
 
     return () => {
       supabase.removeChannel(channel);
     };
   }, [currentUserId]);
 
+  const visibleAlert = alertMessage && alertMessage.conversation_id !== selectedConversationId
+    ? alertMessage
+    : null;
+
   return (
-    <div className="fixed bottom-5 right-5 z-[95] flex w-[min(390px,calc(100vw-2rem))] flex-col items-end gap-3">
-      <div className="flex items-center gap-2 rounded-full border border-emerald-200 bg-white/95 px-3 py-2 text-xs font-black text-emerald-900 shadow-lg shadow-slate-900/10 backdrop-blur">
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-70" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-600" />
-        </span>
-        Live Admin Message Alerts
-        {unreadPulseCount > 0 ? (
-          <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] text-white">
-            {unreadPulseCount}
-          </span>
-        ) : null}
+    <div className="shrink-0 border-b border-slate-200 bg-[#F8FAFC]">
+      <div className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1 sm:px-4">
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600" role="status">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${connected ? "bg-emerald-600" : "bg-slate-400"}`} />
+          {connected ? "Live" : "Connecting"}
+          {initialUnreadCount > 0 ? (
+            <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-emerald-800">{initialUnreadCount} unread</span>
+          ) : null}
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          {!notificationsEnabled && canRequestBrowserAlerts && permissionOverride === null ? (
+            <button
+              type="button"
+              onClick={enableBrowserNotifications}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+              aria-label="Enable browser message alerts"
+            >
+              <Bell size={14} />
+              <span>Enable alerts</span>
+            </button>
+          ) : null}
+          <Link href="/admin/messages?view=history" className="inline-flex min-h-9 items-center rounded-lg px-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">
+            History
+          </Link>
+        </div>
       </div>
-
-      {!notificationsEnabled ? (
-        <button
-          type="button"
-          onClick={enableBrowserNotifications}
-          className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-black text-amber-900 shadow-sm transition hover:bg-amber-100"
-        >
-          <Bell size={14} />
-          Enable browser alerts
-        </button>
-      ) : null}
-
-      {alertMessage ? (
-        <section className="w-full overflow-hidden rounded-[26px] border border-emerald-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.22)]">
-          <div className="bg-gradient-to-br from-emerald-800 via-emerald-700 to-sky-600 p-4 text-white">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15">
-                  <MessageCircle size={22} />
-                </div>
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-50">
-                    {isHomepageMessenger(alertMessage) ? "Homepage Visitor" : "New Message"}
-                  </p>
-                  <h2 className="text-lg font-black leading-tight text-white">
-                    {getSenderLabel(alertMessage)}
-                  </h2>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setAlertMessage(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
-                aria-label="Dismiss message alert"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          </div>
-
-          <div className="p-4">
-            <p className="line-clamp-4 rounded-2xl bg-emerald-50 p-3 text-sm font-semibold leading-6 text-slate-700">
-              {getMessageText(alertMessage)}
-            </p>
-
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              <Link
-                href={alertHref}
-                className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-emerald-700 px-4 py-2 text-sm font-black text-white shadow-sm transition hover:bg-emerald-800"
-              >
-                Open Chat
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAlertMessage(null);
-                  router.refresh();
-                }}
-                className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-emerald-200 bg-white px-4 py-2 text-sm font-black text-emerald-800 shadow-sm transition hover:bg-emerald-50"
-              >
-                Mark Seen
-              </button>
-            </div>
-          </div>
-        </section>
+      {visibleAlert ? (
+        <div className="flex min-w-0 items-center gap-2 border-t border-emerald-100 bg-emerald-50 px-3 py-1.5 sm:px-4" role="status">
+          <MessageCircle size={18} className="shrink-0 text-emerald-700" />
+          <Link href={alertHref} onClick={() => setAlertMessage(null)} className="min-w-0 flex-1 py-1">
+            <p className="truncate text-xs font-bold text-emerald-900">{isHomepageMessenger(visibleAlert) ? "Visitor" : "New message"} · {getSenderLabel(visibleAlert)}</p>
+            <p className="truncate text-xs text-slate-600">{getMessageText(visibleAlert)}</p>
+          </Link>
+          <Link href={alertHref} onClick={() => setAlertMessage(null)} className="shrink-0 rounded-lg px-2 py-2 text-xs font-bold text-emerald-800">Open</Link>
+          <button type="button" onClick={() => setAlertMessage(null)} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-white" aria-label="Dismiss message alert">
+            <X size={16} />
+          </button>
+        </div>
       ) : null}
     </div>
   );
