@@ -1,3 +1,4 @@
+import { selectActiveBusinessAccounts, bankTransactionType, bankAmount, isUnresolvedFunding } from "@/lib/admin/financials/reporting-integrity";
 import Link from "next/link";
 import ProfitLossExportActions from "@/components/admin/financials/ProfitLossExportActions";
 import { revalidatePath } from "next/cache";
@@ -64,6 +65,8 @@ type PlaidAccountRow = {
   current_balance?: number | null;
   available_balance?: number | null;
   iso_currency_code?: string | null;
+  plaid_environment?: string | null;
+  is_business_account?: boolean | null;
   created_at?: string | null;
   updated_at?: string | null;
 };
@@ -223,6 +226,12 @@ const STATEMENT_CATEGORY_PRESETS = [
   },
   {
     section: "operating_expenses",
+    label: "Contractor Payments / Contract Labor",
+    sourceType: "plaid",
+    categoryMatch: "Contractor Payments / Contract Labor",
+  },
+  {
+    section: "operating_expenses",
     label: "Software / SaaS",
     sourceType: "plaid",
     categoryMatch: "Software / SaaS",
@@ -284,6 +293,11 @@ const STATEMENT_CATEGORY_PRESETS = [
 ] as const;
 
 const MANUAL_EXPENSE_CATEGORIES = [
+  {
+    value: "Contractor Payments / Contract Labor",
+    label: "Contractor Payments / Contract Labor",
+    section: "Operating Expenses",
+  },
   {
     value: "Software / SaaS",
     label: "Software / SaaS",
@@ -791,25 +805,12 @@ async function voidManualExpense(formData: FormData) {
   revalidatePath("/admin/financials/profit-loss");
 }
 
-function isBusinessCheckingOrSavings(account: PlaidAccountRow) {
-  const name = `${account.name || ""} ${account.official_name || ""}`.toLowerCase();
-  const subtype = String(account.subtype || "").toLowerCase();
-
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
-}
-
 function getTransactionCategory(transaction: PlaidTransactionRow) {
   return asTrimmedString(transaction.sitguru_category) || "Uncategorized";
 }
 
 function getTransactionType(transaction: PlaidTransactionRow) {
-  return (
-    asTrimmedString(transaction.sitguru_category_type).toLowerCase() ||
-    "uncategorized"
-  );
+  return bankTransactionType(transaction);
 }
 
 function getTransactionSection(transaction: PlaidTransactionRow) {
@@ -835,6 +836,7 @@ function isProfitLossTransaction(transaction: PlaidTransactionRow) {
   return (
     !transaction.is_excluded_from_reports &&
     !transaction.removed_at &&
+    !transaction.pending &&
     isReviewedForReports(transaction) &&
     type === "expense"
   );
@@ -844,12 +846,12 @@ function isNeedsReview(transaction: PlaidTransactionRow) {
   return (
     !transaction.is_excluded_from_reports &&
     !transaction.removed_at &&
-    getReviewStatus(transaction) === "needs_review"
+    (getReviewStatus(transaction) === "needs_review" || isUnresolvedFunding(transaction))
   );
 }
 
 function getProfitLossAmount(transaction: PlaidTransactionRow) {
-  return Math.abs(toNumber(transaction.amount));
+  return getTransactionType(transaction) === "income" ? -bankAmount(transaction.amount) : bankAmount(transaction.amount);
 }
 
 function getDisplayAmount(transaction: PlaidTransactionRow) {
@@ -1736,6 +1738,7 @@ async function getProfitLossData(periodKey: PeriodKey): Promise<ProfitLossData> 
 
   const [
     accountsResult,
+    itemsResult,
     transactionsResult,
     expensesResult,
     statementLinesResult,
@@ -1749,10 +1752,11 @@ async function getProfitLossData(periodKey: PeriodKey): Promise<ProfitLossData> 
       supabaseAdmin
         .from("admin_plaid_accounts")
         .select(
-          "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, created_at, updated_at",
+          "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, is_business_account, created_at, updated_at",
         )
         .eq("plaid_environment", plaidEnvironment)
         .order("created_at", { ascending: false }),
+      supabaseAdmin.from("admin_plaid_items").select("item_id, plaid_environment, created_at").eq("plaid_environment", plaidEnvironment),
       supabaseAdmin
         .from("admin_plaid_transactions")
         .select(
@@ -1866,9 +1870,7 @@ async function getProfitLossData(periodKey: PeriodKey): Promise<ProfitLossData> 
     );
   }
 
-  const accounts = ((accountsResult.data || []) as PlaidAccountRow[]).filter(
-    isBusinessCheckingOrSavings,
-  );
+  const accounts = selectActiveBusinessAccounts((accountsResult.data || []) as PlaidAccountRow[], itemsResult.data || [], plaidEnvironment);
 
   const allowedAccountIds = new Set(accounts.map((account) => account.account_id));
 
