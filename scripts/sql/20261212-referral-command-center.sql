@@ -1331,6 +1331,17 @@ end;
 $function$
 ;
 
+-- Register current personal share codes for the existing /r link and QR
+-- tracking routes. Never replace a prior registry row or payout.
+insert into public.referral_codes(owner_user_id,owner_type,ambassador_id,code,normalized_code,slug,owner_name,campaign_type,program_type,status,source)
+select c.user_id,case when c.ambassador_id is not null then 'ambassador' when c.guru_id is not null then 'guru' else 'pet_parent' end,
+ c.ambassador_id,c.code,c.code,lower(c.code),c.owner_display_name,
+ case when c.ambassador_id is not null then 'ambassador' when c.guru_id is not null then 'guru_referral' else 'customer_referral' end,
+ case when c.ambassador_id is not null then 'ambassador_referral' when c.guru_id is not null then 'guru_referral' else 'pet_parent_referral' end,
+ 'active','member_primary_registry'
+from public.pawperks_account_referral_codes c
+where c.member_primary and c.status='active' and not exists(select 1 from public.referral_codes r where r.code=c.code);
+
 -- Service-only account-level view. Historical program codes remain in the
 -- same identity group, never displayed as additional personal codes.
 create or replace view public.sitguru_referral_identity_directory with (security_invoker=true) as
