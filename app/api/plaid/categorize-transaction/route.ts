@@ -7,6 +7,7 @@ const allowedCategoryTypes = new Set([
   "expense",
   "transfer",
   "owner_equity",
+  "owner_draw",
   "liability",
   "ignore",
   "uncategorized",
