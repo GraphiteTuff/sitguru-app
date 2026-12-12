@@ -173,7 +173,7 @@ function getThreadHref({
   currentUserRole: string;
 }) {
   if (currentUserRole === "admin") {
-    return `/admin/messages/${encodeURIComponent(conversationId)}`;
+    return `/admin/messages?c=${encodeURIComponent(conversationId)}`;
   }
 
   return `/messages/${encodeURIComponent(conversationId)}`;
