@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { resolveAdminIdentityForUser } from "@/lib/admin/access";
+import { canReadAdminMessages } from "@/lib/admin/messaging-access";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +24,7 @@ type MessageRow = {
   conversation_id?: string | null;
   sender_id?: string | null;
   recipient_id?: string | null;
+  recipient_role?: string | null;
   sender_role?: string | null;
   sender_role_snapshot?: string | null;
   sender_name_snapshot?: string | null;
@@ -41,14 +44,8 @@ type ConversationParticipantRow = {
   last_read_at?: string | null;
 };
 
-const SUPER_ADMIN_EMAILS = new Set(["jason@sitguru.com", "nette@sitguru.com"]);
-
 function asString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function cleanEmail(value: unknown) {
-  return asString(value).toLowerCase();
 }
 
 function normalizeRole(role?: string | null) {
@@ -90,16 +87,12 @@ function normalizeRole(role?: string | null) {
   return value;
 }
 
-function getProfileRole(profile?: ProfileRow | null, email?: string | null) {
+function getProfileRole(profile?: ProfileRow | null) {
   const normalized = normalizeRole(
     profile?.role || profile?.user_role || profile?.account_type || profile?.type,
   );
 
   if (normalized) return normalized;
-
-  if (SUPER_ADMIN_EMAILS.has(cleanEmail(email || profile?.email))) {
-    return "admin";
-  }
 
   return "user";
 }
@@ -226,7 +219,9 @@ export async function GET() {
       .maybeSingle();
 
     const currentProfile = (currentProfileResult.data || null) as ProfileRow | null;
-    const currentUserRole = getProfileRole(currentProfile, user.email);
+    const identity = await resolveAdminIdentityForUser(user);
+    const currentUserRole = getProfileRole(currentProfile);
+    const canUseAdminInbox = canReadAdminMessages(identity);
 
     const participantRows = await safeRows<ConversationParticipantRow>(
       supabaseAdmin
@@ -248,21 +243,24 @@ export async function GET() {
       })
       .filter(Boolean);
 
-    if (participantConversationIds.length === 0) {
-      return NextResponse.json({
-        alerts: [],
-        unreadCount: 0,
-      });
-    }
-
-    const recentMessages = await safeRows<MessageRow>(
-      supabaseAdmin
-        .from("messages")
-        .select("*")
-        .in("conversation_id", participantConversationIds)
-        .order("created_at", { ascending: false })
-        .limit(200),
-    );
+    // Explicitly addressed messages also belong to this authenticated user,
+    // including older threads with missing conversation participant records.
+    const messageColumns = "id,conversation_id,sender_id,recipient_id,sender_role,sender_role_snapshot,sender_name_snapshot,recipient_role,content,body,status,read_at,is_read,is_deleted,created_at";
+    const incoming = () => supabaseAdmin.from("messages").select(messageColumns)
+      .or("is_read.eq.false,is_read.is.null")
+      .or("is_deleted.eq.false,is_deleted.is.null")
+      .is("read_at", null)
+      .or("status.is.null,status.not.in.(read,archived)")
+      .order("created_at", { ascending: false });
+    const [directMessages, participantMessages] = await Promise.all([
+      safeRows<MessageRow>(incoming().eq("recipient_id", user.id).limit(200)),
+      participantConversationIds.length
+        ? safeRows<MessageRow>(incoming().in("conversation_id", participantConversationIds).is("recipient_id", null).limit(200))
+        : Promise.resolve([] as MessageRow[]),
+    ]);
+    const recentMessages = Array.from(new Map(
+      [...directMessages, ...participantMessages].map(message => [message.id, message]),
+    ).values()).sort((a, b) => asString(b.created_at).localeCompare(asString(a.created_at)));
 
     const unreadMessages = recentMessages.filter((message) =>
       isUnreadMessageForUser(
@@ -319,12 +317,13 @@ export async function GET() {
         createdAt: asString(message.created_at),
         href: getThreadHref({
           conversationId,
-          currentUserRole,
+          currentUserRole: canUseAdminInbox && (normalizeRole(message.recipient_role) === "admin" || participantRows.some(row => row.conversation_id === conversationId && normalizeRole(row.role) === "admin")) ? "admin" : currentUserRole === "admin" ? "user" : currentUserRole,
         }),
       };
     });
 
     return NextResponse.json({
+      userId: user.id,
       alerts,
       unreadCount: unreadMessages.length,
     });
