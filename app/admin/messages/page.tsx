@@ -3410,6 +3410,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
     return <AllMessagesView pageParam={params.page} thread={params.conversationId} />;
   }
   const canDeleteMessages = Boolean(adminIdentity.isSuperUser);
+  if (composeIntent && !canWriteAdminMessages(adminIdentity)) redirect("/admin/messages");
 
   if (
     composeIntent?.recipientId &&
