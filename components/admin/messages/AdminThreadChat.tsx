@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } f
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, MoreHorizontal, Paperclip, Send, Trash2 } from "lucide-react";
 import AdminQueueCardActions from "@/components/admin/AdminQueueCardActions";
-import { useVisualViewportInset } from "@/lib/hooks/use-visual-viewport-inset";
 import type { AdminChatMessage, AdminSelectedThread } from "./types";
 
 function initials(name: string) {
@@ -53,13 +52,14 @@ export default function AdminThreadChat({
   thread,
   inboxHref,
   canDelete = false,
+  canReply = true,
 }: {
   thread: AdminSelectedThread;
   inboxHref: string;
   canDelete?: boolean;
+  canReply?: boolean;
 }) {
   const router = useRouter();
-  const keyboardInset = useVisualViewportInset();
   const [draft, setDraft] = useState("");
   const [showTools, setShowTools] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -186,7 +186,20 @@ export default function AdminThreadChat({
     const node = scrollerRef.current;
     if (!node) return;
     node.scrollTop = node.scrollHeight;
-  }, [messages.length, thread.id, keyboardInset]);
+  }, [messages.length, thread.id]);
+
+  useEffect(() => {
+    const node = scrollerRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    let previousHeight = node.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const distance = node.scrollHeight - node.scrollTop - previousHeight;
+      if (distance < 100 || document.activeElement === inputRef.current) node.scrollTop = node.scrollHeight;
+      previousHeight = node.clientHeight;
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const input = inputRef.current;
@@ -198,7 +211,7 @@ export default function AdminThreadChat({
   async function handleSend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = draft.trim();
-    if ((body.length < 1 && media.length === 0) || pending) return;
+    if (!canReply || (body.length < 1 && media.length === 0) || pending) return;
 
     setPending(true);
     setError("");
@@ -237,6 +250,7 @@ export default function AdminThreadChat({
       const payload = (await response.json().catch(() => null)) as {
         ok?: boolean;
         error?: string;
+        message?: { id?: string | null };
       } | null;
 
       if (!response.ok || !payload?.ok) {
@@ -248,6 +262,11 @@ export default function AdminThreadChat({
         return;
       }
 
+      const confirmedId = payload.message?.id;
+      // Reconcile the optimistic bubble with the persisted ID so the refresh cannot duplicate it.
+      setOptimistic((current) => confirmedId
+        ? current.map((item) => item.id === optimisticId ? { ...item, id: confirmedId } : item)
+        : current.filter((item) => item.id !== optimisticId));
       router.refresh();
     } catch {
       setOptimistic((current) => current.filter((item) => item.id !== optimisticId));
@@ -257,14 +276,13 @@ export default function AdminThreadChat({
       setError("Message could not be sent.");
     } finally {
       setPending(false);
-      window.requestAnimationFrame(() => inputRef.current?.focus());
+      // Do not reopen the mobile keyboard after a request finishes.
     }
   }
 
   return (
     <section
       className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white"
-      style={{ paddingBottom: keyboardInset }}
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-2 py-2 sm:gap-3 sm:px-4">
         <a
@@ -436,9 +454,9 @@ export default function AdminThreadChat({
         )}
       </div>
 
-      <form
+      {canReply ? <form
         onSubmit={handleSend}
-        className="relative z-10 shrink-0 border-t border-slate-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4"
+        className="relative z-10 shrink-0 border-t border-slate-200 bg-white px-3 pt-2 pb-[max(0.5rem,var(--admin-chat-safe-bottom,env(safe-area-inset-bottom)))] sm:px-4"
       >
         <div className="mx-auto w-full max-w-3xl">
           {error ? (
@@ -527,7 +545,7 @@ export default function AdminThreadChat({
             </button>
           </div>
         </div>
-      </form>
+      </form> : <p className="shrink-0 border-t border-slate-200 p-4 text-sm text-slate-500">You have read-only access to this conversation.</p>}
     </section>
   );
 }

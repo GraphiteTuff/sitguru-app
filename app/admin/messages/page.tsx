@@ -28,7 +28,8 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { getAdminIdentity } from "@/lib/admin/access";
+import { getAdminIdentity, resolveAdminIdentityForUser } from "@/lib/admin/access";
+import { canReadAdminMessages, canWriteAdminMessages } from "@/lib/admin/messaging-access";
 import { mergeAdminBcc } from "@/lib/email/admin-bcc";
 import AdminMessageRealtimeNotifier from "@/components/admin/AdminMessageRealtimeNotifier";
 import AdminQueueCardActions from "@/components/admin/AdminQueueCardActions";
@@ -1980,7 +1981,7 @@ function buildQueueActionRedirect(params: {
   return queryString ? `/admin/messages?${queryString}` : "/admin/messages";
 }
 
-async function getAdminActionUser() {
+async function getAdminActionUser(superAdminOnly = false) {
   const supabase = await createClient();
 
   const {
@@ -1992,13 +1993,15 @@ async function getAdminActionUser() {
     redirect("/admin/login");
   }
 
+  const identity = await resolveAdminIdentityForUser(user);
+  if (!canWriteAdminMessages(identity) || (superAdminOnly && !identity?.isSuperUser)) redirect("/admin");
   return user;
 }
 
 async function archiveConversationThread(formData: FormData) {
   "use server";
 
-  await getAdminActionUser();
+  await getAdminActionUser(true);
 
   const conversationId = String(formData.get("conversationId") || "").trim();
 
@@ -2037,7 +2040,7 @@ async function archiveConversationThread(formData: FormData) {
 async function deleteConversationThread(formData: FormData) {
   "use server";
 
-  await getAdminActionUser();
+  await getAdminActionUser(true);
 
   const conversationId = String(formData.get("conversationId") || "").trim();
 
@@ -2065,7 +2068,7 @@ async function deleteConversationThread(formData: FormData) {
 async function clearAllAdminMessageCenter(formData: FormData) {
   "use server";
 
-  await getAdminActionUser();
+  await getAdminActionUser(true);
 
   const confirmation = String(formData.get("confirmation") || "").trim();
 
@@ -2247,6 +2250,9 @@ async function createInternalThread(formData: FormData) {
   if (error || !user) {
     redirect("/admin/login");
   }
+
+  const identity = await resolveAdminIdentityForUser(user);
+  if (!canWriteAdminMessages(identity)) redirect("/admin");
 
   const rawThreadType = String(formData.get("threadType") || "internal").trim();
   const recipientId = String(formData.get("recipientId") || "").trim();
@@ -3399,10 +3405,12 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
 
   const adminIdentity = await getAdminIdentity();
   if (!adminIdentity?.canAccessAdmin) redirect("/admin/login");
+  if (!canReadAdminMessages(adminIdentity)) redirect("/admin");
   if (params.view === "history") {
     return <AllMessagesView pageParam={params.page} thread={params.conversationId} />;
   }
   const canDeleteMessages = Boolean(adminIdentity.isSuperUser);
+  if (composeIntent && !canWriteAdminMessages(adminIdentity)) redirect("/admin/messages");
 
   if (
     composeIntent?.recipientId &&
@@ -4046,6 +4054,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
         selectedThread={selectedThread}
         composeOpen={Boolean(composeIntent)}
         canDelete={canDeleteMessages}
+        canReply={canWriteAdminMessages(adminIdentity)}
         inboxHref={buildInboxHref({ filter: activeFilter, query: params.q })}
         composeHref="/admin/messages?threadType=internal&messageCategory=direct"
         noticeSlot={

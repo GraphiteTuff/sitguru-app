@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useVisualViewportBounds } from "@/hooks/useVisualViewportBounds";
 import { ChevronDown, ChevronUp, LogOut, Settings, UserRound, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { clearCompanionSessionOnLogout } from "@/lib/chat/clear-companion-session";
@@ -55,6 +56,7 @@ export function SiteAccountMenu({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
+  const menuViewport = useVisualViewportBounds(open);
   const [account, setAccount] = useState<LoadedAccount | null>(null);
 
   useEffect(() => {
@@ -123,14 +125,10 @@ export function SiteAccountMenu({
       );
 
       const firstLast = `${profile?.first_name || ""} ${profile?.last_name || ""}`.trim();
+      const rawName = firstLast || profile?.full_name || profile?.display_name || profile?.name || email || "My Account";
+      const name = String(rawName).includes("@") ? String(rawName) : String(rawName).replace(/(^|[\s-])\p{L}/gu, (part) => part.toUpperCase());
       setAccount({
-        name:
-          profile?.display_name ||
-          profile?.full_name ||
-          profile?.name ||
-          firstLast ||
-          email ||
-          "My Account",
+        name,
         email,
         avatarUrl: normalizePetParentAvatarUrl(
           resolvePetParentAvatarUrl(profile, { ...(user.user_metadata || {}), ...(user.app_metadata || {}) }),
@@ -297,7 +295,7 @@ export function SiteAccountMenu({
       }).filter((target) => target.id !== "intern" && target.id !== "guru")
     : [];
 
-  function renderMenuContent() {
+  function renderMenuContent(includeLogout = true) {
     return (
       <>
           <div className="bg-[linear-gradient(135deg,#ecfdf5_0%,#eff6ff_100%)] p-5">
@@ -345,7 +343,7 @@ export function SiteAccountMenu({
                 Settings
               </Link>
             ) : null}
-            <button
+            {includeLogout ? <button
               type="button"
               role="menuitem"
               onClick={handleLogout}
@@ -353,7 +351,7 @@ export function SiteAccountMenu({
             >
               <LogOut className="h-5 w-5" />
               Log Out
-            </button>
+            </button> : null}
           </div>
       </>
     );
@@ -441,7 +439,8 @@ export function SiteAccountMenu({
           </div>
           {typeof document !== "undefined" ? createPortal(
             <div
-              className="fixed inset-0 z-[10050] flex items-start justify-center bg-slate-950/40 px-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-[max(1rem,env(safe-area-inset-top,0px))] backdrop-blur-[2px] xl:hidden"
+              className="fixed inset-x-0 top-0 z-[10050] flex min-h-0 items-center justify-center overflow-hidden bg-slate-950/40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-[max(0.75rem,env(safe-area-inset-top,0px))] backdrop-blur-[2px] xl:hidden"
+              style={{ height: menuViewport ? `${menuViewport.height}px` : "100dvh", top: menuViewport?.top ?? 0 }}
               onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}
             >
               <div
@@ -449,7 +448,7 @@ export function SiteAccountMenu({
                 role="dialog"
                 aria-modal="true"
                 aria-label="SitGuru profile and role switcher"
-                className="flex max-h-full w-full max-w-[26rem] flex-col overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white shadow-[0_22px_55px_rgba(15,23,42,0.25)]"
+                className="flex min-h-0 max-h-full w-full max-w-[26rem] flex-col overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white shadow-[0_22px_55px_rgba(15,23,42,0.25)]"
               >
                 <div className="flex shrink-0 items-center justify-between border-b border-emerald-100 bg-white px-4 py-3">
                   <p className="text-sm font-bold text-emerald-900">My SitGuru Account</p>
@@ -463,7 +462,12 @@ export function SiteAccountMenu({
                   </button>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                  {renderMenuContent()}
+                  {renderMenuContent(false)}
+                </div>
+                <div className="shrink-0 border-t border-slate-100 bg-white px-3 py-3">
+                  <button type="button" onClick={handleLogout} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
+                    <LogOut className="h-5 w-5" /> Log Out
+                  </button>
                 </div>
               </div>
             </div>,

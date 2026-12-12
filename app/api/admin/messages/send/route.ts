@@ -1,15 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { resolveAdminIdentityForUser } from "@/lib/admin/access";
+import { canWriteAdminMessages } from "@/lib/admin/messaging-access";
 
 export const dynamic = "force-dynamic";
-
-type ProfileRow = {
-  id?: string | null;
-  email?: string | null;
-  role?: string | null;
-  account_type?: string | null;
-};
 
 type ConversationRow = {
   id: string;
@@ -50,53 +45,11 @@ function isAdminRole(role?: string | null) {
   );
 }
 
-function isAdminProfile(profile?: ProfileRow | null) {
-  if (!profile) return false;
-
-  return isAdminRole(profile.role) || isAdminRole(profile.account_type);
-}
-
 function getMissingColumnFromError(message?: string) {
   if (!message) return "";
 
   const match = message.match(/Could not find the '([^']+)' column/i);
   return match?.[1] || "";
-}
-
-async function getCurrentAdminProfile({
-  userId,
-  email,
-}: {
-  userId: string;
-  email?: string | null;
-}) {
-  const byId = await supabaseAdmin
-    .from("profiles")
-    .select("id, email, role, account_type")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (!byId.error && byId.data && isAdminProfile(byId.data as ProfileRow)) {
-    return byId.data as ProfileRow;
-  }
-
-  if (email) {
-    const byEmail = await supabaseAdmin
-      .from("profiles")
-      .select("id, email, role, account_type")
-      .eq("email", email)
-      .maybeSingle();
-
-    if (
-      !byEmail.error &&
-      byEmail.data &&
-      isAdminProfile(byEmail.data as ProfileRow)
-    ) {
-      return byEmail.data as ProfileRow;
-    }
-  }
-
-  return null;
 }
 
 async function insertMessageWithColumnFallback(payload: Record<string, unknown>) {
@@ -340,17 +293,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
 
-    const adminProfile = await getCurrentAdminProfile({
-      userId: user.id,
-      email: user.email,
-    });
-
-    if (!adminProfile) {
+    const identity = await resolveAdminIdentityForUser(user);
+    if (!canWriteAdminMessages(identity)) {
       return NextResponse.json(
-        {
-          error:
-            "Admin access required. Your logged-in user must match a public.profiles row with role='admin' or account_type='admin'.",
-        },
+        { error: "Your account does not have permission to send Admin HQ messages." },
         { status: 403 }
       );
     }
@@ -409,7 +355,7 @@ export async function POST(req: NextRequest) {
       participants: safeParticipants,
       conversation: safeConversation,
       senderId,
-      adminProfileId: adminProfile.id,
+      adminProfileId: senderId,
     });
 
     const topic =

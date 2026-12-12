@@ -65,6 +65,7 @@ export default function AdminInboxWorkspace({
   inboxHref,
   composeHref,
   canDelete = false,
+  canReply = true,
 }: {
   threads: AdminInboxThread[];
   filters: AdminInboxFilter[];
@@ -79,8 +80,9 @@ export default function AdminInboxWorkspace({
   inboxHref: string;
   composeHref: string;
   canDelete?: boolean;
+  canReply?: boolean;
 }) {
-  const showThreadPane = Boolean(composeOpen || selectedThread);
+  const showThreadPane = Boolean((canReply && composeOpen) || selectedThread);
   const selectedUnreadCount =
     threads.find((thread) => thread.id === selectedThreadId)?.unreadCount || 0;
   const displayFilters = filters.map((filter) => {
@@ -240,14 +242,14 @@ export default function AdminInboxWorkspace({
                 Messages
               </h1>
             </div>
-            <Link
+            {canReply ? (<Link
               href={composeHref}
               className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0D5C3A] px-3.5 text-sm font-black text-white shadow-sm"
               title="New message"
             >
               <Plus size={18} />
               New
-            </Link>
+            </Link>) : null}
           </div>
 
           <form
@@ -489,7 +491,7 @@ export default function AdminInboxWorkspace({
             showThreadPane ? "flex" : "hidden md:flex"
           }`}
         >
-          {composeOpen && composeSlot ? (
+          {canReply && composeOpen && composeSlot ? (
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4 md:p-5">
               <div className="mx-auto w-full max-w-3xl">{composeSlot}</div>
             </div>
@@ -499,6 +501,7 @@ export default function AdminInboxWorkspace({
               thread={selectedThread}
               inboxHref={inboxHref}
               canDelete={canDelete}
+              canReply={canReply}
             />
           ) : (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
@@ -511,13 +514,13 @@ export default function AdminInboxWorkspace({
               <p className="mt-2 max-w-md text-sm font-semibold text-slate-500">
                 Check conversations to delete, or open a thread to reply.
               </p>
-              <Link
+              {canReply ? (<Link
                 href={composeHref}
                 className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#0D5C3A] px-5 text-sm font-black text-white"
               >
                 <Plus size={16} />
                 New message
-              </Link>
+              </Link>) : null}
             </div>
           )}
         </div>
