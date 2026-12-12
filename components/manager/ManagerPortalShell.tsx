@@ -29,6 +29,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { PortalDeskProfileLive } from "@/components/portal/PortalDeskProfile";
+import { useDeskMessageAlert } from "@/hooks/useDeskMessageAlert";
 import DeskSearch from "@/components/portal/DeskSearch";
 import WebappBottomNav from "@/components/portal/WebappBottomNav";
 import {
@@ -99,6 +100,7 @@ export default function ManagerPortalShell({
   const pathname = usePathname() || GROWTH_MANAGER_BASE;
   const searchParams = useSearchParams();
   const socialMode = searchParams.get("view") === "social-intelligence";
+  const messageAlert = useDeskMessageAlert("/manager/messages", true, unreadMessages);
 
   return (
     <div className={`min-h-dvh w-full max-w-full overflow-x-clip ${DESK_UI.pageBg} text-[#0F2744]`}>
@@ -131,7 +133,7 @@ export default function ManagerPortalShell({
                     </p>
                   ) : null}
                   <Link
-                    href={item.href}
+                    href={item.label === "Messaging" ? messageAlert.href : item.href}
                     className={
                       active
                         ? `flex min-h-10 items-center gap-3 rounded-2xl px-3 text-sm font-bold ${DESK_UI.sidebarActive}`
@@ -140,9 +142,9 @@ export default function ManagerPortalShell({
                   >
                     <Icon size={17} className="shrink-0 opacity-90" />
                     <span className="flex-1">{item.label}</span>
-                    {item.label === "Messaging" && unreadMessages > 0 ? (
+                    {item.label === "Messaging" && messageAlert.count > 0 ? (
                       <span className="rounded-full bg-[#F05A4A] px-2 py-0.5 text-[10px] font-black !text-white">
-                        {unreadMessages > 9 ? "9+" : unreadMessages}
+                        {messageAlert.count > 9 ? "9+" : messageAlert.count}
                       </span>
                     ) : null}
                   </Link>
@@ -205,8 +207,8 @@ export default function ManagerPortalShell({
 
               <PortalDeskProfileLive
                 title={MANAGER_PORTAL_BRAND.kicker}
-                notifications={unreadMessages}
-                notificationsHref={MANAGER_PORTAL_BRAND.messagesPath}
+                notifications={messageAlert.count}
+                notificationsHref={messageAlert.href}
               />
             </div>
           </header>

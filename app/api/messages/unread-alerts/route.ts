@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveAdminIdentityForUser } from "@/lib/admin/access";
 import { canReadAdminMessages } from "@/lib/admin/messaging-access";
 import { staffInboxPathForUser, messengerThreadHref } from "@/lib/messaging/staff-recipient-href";
+import { isUnreadIncomingForRecipient } from "@/lib/messaging/incoming-unread";
 
 export const dynamic = "force-dynamic";
 
@@ -131,41 +132,6 @@ function getPreview(message?: MessageRow | null) {
   return body.length > 160 ? `${body.slice(0, 157)}...` : body;
 }
 
-function isUnreadMessageForUser(
-  message: MessageRow,
-  currentUserId: string,
-  lastReadAt?: string | null,
-) {
-  const status = asString(message.status).toLowerCase();
-
-  if (!message.id) return false;
-  if (message.is_deleted === true) return false;
-  if (!message.conversation_id) return false;
-  if (message.sender_id === currentUserId) return false;
-
-  if (message.recipient_id && message.recipient_id !== currentUserId) {
-    return false;
-  }
-
-  if (message.is_read === true || status === "read" || status === "archived") {
-    return false;
-  }
-
-  if (message.read_at) return false;
-
-  if (lastReadAt && message.created_at) {
-    const created = new Date(message.created_at).getTime();
-    const readAt = new Date(lastReadAt).getTime();
-    if (Number.isFinite(created) && Number.isFinite(readAt) && created <= readAt) {
-      return false;
-    }
-  }
-
-  if (message.is_read === false) return true;
-
-  return !message.read_at && status !== "read" && status !== "archived";
-}
-
 function getThreadHref({
   conversationId,
   currentUserRole,
@@ -265,7 +231,7 @@ export async function GET() {
     ).values()).sort((a, b) => asString(b.created_at).localeCompare(asString(a.created_at)));
 
     const unreadMessages = recentMessages.filter((message) =>
-      isUnreadMessageForUser(
+      Boolean(message.conversation_id) && isUnreadIncomingForRecipient(
         message,
         user.id,
         lastReadByConversation.get(asString(message.conversation_id)) || null,
