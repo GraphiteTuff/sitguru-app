@@ -3355,7 +3355,7 @@ async function AllMessagesView({ pageParam, thread }: { pageParam?: string; thre
     return "/admin/messages?" + params.toString();
   }
   return (
-    <main className="mx-auto w-full max-w-4xl p-5 text-slate-900">
+    <main className="mx-auto min-h-0 w-full max-w-4xl flex-1 overflow-y-auto p-5 text-slate-900">
       <Link href="/admin/messages" className="text-emerald-800 underline">Message center</Link>
       <h1 className="my-4 text-3xl font-bold">{thread ? "Conversation history" : "All messages"}</h1>
       {thread && <Link href="/admin/messages?view=history" className="text-emerald-800 underline">View all messages</Link>}
