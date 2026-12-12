@@ -1061,9 +1061,9 @@ begin
   end if;
 
   -- -------------------------------------------------------------------------
-  -- BEST-EFFORT REFERRAL CODE
-  -- Any error here is logged and isolated. It cannot roll back the valid
-  -- profile, role, Guru, or Ambassador workspace created above.
+  -- REQUIRED REGISTERED REFERRAL CODE
+  -- Legacy compatibility writes are isolated, then the final invariant
+  -- requires successful registration before provisioning reports success.
   -- -------------------------------------------------------------------------
   begin
     v_code_table := to_regclass('public.pawperks_account_referral_codes');
@@ -1100,63 +1100,15 @@ begin
       if v_referral_code is null and v_code_lookup_column is not null then
         v_candidate_code := public.sitguru_allocate_member_code(v_referral_name);
 
-        perform public.sitguru_upsert_known_columns(
-          v_code_table,
-          jsonb_strip_nulls(
-            jsonb_build_object(
-              'account_id', p_user_id,
-              'user_id', p_user_id,
-              'profile_id', p_user_id,
-              'code', v_candidate_code,
-              'normalized_code', upper(v_candidate_code),
-              'code_normalized', lower(v_candidate_code),
-              'owner_type',
-                case
-                  when v_intent = 'pet_parent' then 'pet_parent'
-                  when v_intent = 'guru' then 'guru'
-                  when v_intent = 'ambassador' then 'ambassador'
-                  else 'multi_role'
-                end,
-              'primary_role', v_profile_role,
-              'owner_display_name', v_full_name,
-              'owner_email', nullif(v_email, ''),
-              'program_context', 'pawperks',
-              'program_type', 'account_referral',
-              'campaign_type', 'member_referral',
-              'program', 'pawperks',
-              'status', 'active',
-              'is_default', true,
-              'source', 'signup',
-              'metadata', jsonb_build_object(
-                'role', v_profile_role,
-                'intent', v_intent,
-                'signup_source', v_source
-              ),
-              'created_at', v_now,
-              'updated_at', v_now
-            )
-          ),
-          array['code'],
-          array[
-            'normalized_code',
-            'code_normalized',
-            'user_id',
-            'account_id',
-            'profile_id',
-            'owner_type',
-            'primary_role',
-            'owner_display_name',
-            'owner_email',
-            'program_context',
-            'program_type',
-            'campaign_type',
-            'program',
-            'status',
-            'is_default',
-            'source',
-            'metadata',
-            'updated_at'
-          ]
+        -- Never upsert ownership by a newly allocated code. If a concurrent
+        -- writer acquired the candidate, retry the whole provisioning request.
+        insert into public.pawperks_account_referral_codes(
+          code,normalized_code,user_id,profile_id,owner_type,primary_role,
+          owner_display_name,owner_email,program_context,program_type,campaign_type,status,is_default
+        ) values (
+          v_candidate_code,v_candidate_code,p_user_id,p_user_id,
+          case v_intent when 'pet_parent' then 'pet_parent' when 'guru' then 'guru' when 'ambassador' then 'ambassador' else 'multi_role' end,
+          v_profile_role,v_full_name,nullif(v_email,''),'pawperks','account_referral','member_referral','active',true
         );
 
         v_referral_code := v_candidate_code;
@@ -1226,6 +1178,17 @@ begin
           sqlerrm;
     end;
   end if;
+
+  -- A successful signup must have a registered, same-owner member code.
+  if v_referral_code is null or length(v_referral_code)<>8 or not exists(
+    select 1 from public.pawperks_account_referral_codes c
+    where c.code=v_referral_code and c.status='active' and c.user_id=p_user_id
+  ) then raise exception 'SitGuru could not register a personal referral code; retry provisioning' using errcode='40001'; end if;
+  if v_intent in ('pet_parent','both') and not exists(
+    select 1 from public.referral_profiles r
+    join public.pawperks_account_referral_codes c on c.normalized_code=public.normalize_sitguru_referral_code(r.referral_code)
+    where r.user_id=p_user_id and c.user_id=p_user_id and c.status='active' and length(r.referral_code)=8
+  ) then raise exception 'SitGuru could not register the Pet Parent referral profile; retry provisioning' using errcode='40001'; end if;
 
   v_requires_email_verification :=
     v_auth_email <> ''
