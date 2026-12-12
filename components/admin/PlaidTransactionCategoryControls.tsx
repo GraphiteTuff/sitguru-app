@@ -45,6 +45,11 @@ const categoryOptions = [
     section: "Sales & Marketing",
   },
   {
+    label: "Contractor Payments / Contract Labor",
+    type: "expense",
+    section: "Operating Expenses",
+  },
+  {
     label: "Software / SaaS",
     type: "expense",
     section: "Operating Expenses",
