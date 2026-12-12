@@ -115,7 +115,7 @@ export default function GuruReferralsScreen() {
         setRefreshing(false);
       });
   },
-    [accountId],
+    [accountId, setData, setMessage, setLoading, setRefreshing],
   );
 
   const loadReferrals = useCallback((showRefresh = false) => {

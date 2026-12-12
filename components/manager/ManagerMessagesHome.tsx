@@ -132,6 +132,16 @@ export default function ManagerMessagesHome({
     setPreviousConversations(conversations);
     setThreads(initialSort(conversations));
   }
+  const linkedConversation = conversations.some(item => item.id === initialConversationId) ? initialConversationId : "";
+  const [previousLinkedConversation, setPreviousLinkedConversation] = useState(linkedConversation);
+  if (previousLinkedConversation !== linkedConversation) {
+    setPreviousLinkedConversation(linkedConversation);
+    if (linkedConversation) {
+      setSelectedId(linkedConversation);
+      setShowMobileThread(true);
+      setNewConversation(false);
+    }
+  }
   const selected = threads.find(item => item.id === selectedId) || null;
   const unreadThreads = threads.filter(item => (item.unreadCount || 0) > 0).length;
   const unreadMessages = threads.reduce((sum, item) => sum + (item.unreadCount || 0), 0);
@@ -180,13 +190,7 @@ export default function ManagerMessagesHome({
     };
   }, [refreshInbox]);
 
-  // Honor a new notification link even when the inbox is already open.
-  useEffect(() => {
-    if (!initialConversationId || !conversations.some(item => item.id === initialConversationId)) return;
-    setSelectedId(initialConversationId);
-    setShowMobileThread(true);
-    setNewConversation(false);
-  }, [initialConversationId, conversations]);
+  // Deep-link selection is synchronized with incoming props before render.
 
   // Mark read only after the user opens a conversation. Do not auto-mark the first
   // inbox item on mobile while its chat pane remains hidden.
