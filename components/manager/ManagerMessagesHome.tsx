@@ -82,7 +82,7 @@ function isAnnouncement(item: Conversation) {
   return /announce|broadcast/i.test(item.typeLabel + " " + item.fullSubject);
 }
 function initialSort(items: Conversation[]) {
-  return [...items].sort((a, b) => Date.parse(b.updatedAt || "") - Date.parse(a.updatedAt || ""));
+  return [...items].sort((a, b) => Number(Boolean(b.unreadCount)) - Number(Boolean(a.unreadCount)) || (Date.parse(b.updatedAt || "") || 0) - (Date.parse(a.updatedAt || "") || 0));
 }
 
 export default function ManagerMessagesHome({
@@ -206,6 +206,7 @@ export default function ManagerMessagesHome({
     }).then(response => {
       if (!response.ok) return;
       setThreads(current => current.map(item => item.id === selected.id ? { ...item, unreadCount: 0 } : item));
+      window.dispatchEvent(new Event("sitguru:messages-refresh"));
     }).catch(() => undefined).finally(() => { reading.current.delete(selected.id); });
   }, [selected?.id, selected?.unreadCount, showMobileThread]);
 

@@ -5,7 +5,7 @@ import {
   staffAvatarFallback,
 } from "@/lib/messaging/staff-avatars";
 import { resolvePetParentAvatarUrl } from "@/lib/pet-parent-avatar";
-import { messageNeedsAttention } from "@/lib/messaging/mark-conversation-read";
+import { isUnreadIncomingForRecipient } from "@/lib/messaging/incoming-unread";
 import { canAccessConversation, visibleMessage, type StaffActor } from "@/lib/messaging/staff-policy";
 
 function text(value: unknown) {
@@ -29,10 +29,11 @@ export async function loadStaffInbox(userId: string, founder: boolean, audience:
   const actor: StaffActor = audience;
   const { data: memberships } = await supabaseAdmin
     .from("conversation_participants")
-    .select("conversation_id,user_id")
+    .select("conversation_id,user_id,last_read_at")
     .eq("user_id", userId)
     .limit(80);
   const memberIds = ((memberships || []) as Record<string, unknown>[]).map((row) => text(row.conversation_id)).filter(Boolean);
+  const lastReadByConversation = new Map(((memberships || []) as Record<string, unknown>[]).map(row => [text(row.conversation_id), text(row.last_read_at)]));
   // Filter to this user's real conversations in SQL first. A global 80-row
   // limit before filtering silently hides older assigned team conversations.
   const scoped = founder && actor !== "intern"
@@ -80,7 +81,7 @@ export async function loadStaffInbox(userId: string, founder: boolean, audience:
   const { data: messages } = ids.length
     ? await supabaseAdmin
         .from("messages")
-        .select("id,conversation_id,sender_id,body,content,visibility,sender_name_snapshot,deleted_at,media_urls,media_mime_types,created_at,is_read,read_at,status")
+        .select("id,conversation_id,sender_id,recipient_id,body,content,visibility,sender_name_snapshot,deleted_at,is_deleted,media_urls,media_mime_types,created_at,is_read,read_at,status")
         .in("conversation_id", ids)
         .order("created_at", { ascending: false })
         .limit(1200)
@@ -152,14 +153,22 @@ export async function loadStaffInbox(userId: string, founder: boolean, audience:
         updatedAt: text(row.updated_at),
         unreadCount: ((messages || []) as Record<string, unknown>[])
           .filter((message) => text(message.conversation_id) === id)
-          .filter((message) => messageNeedsAttention({
+          .filter(message => text(message.visibility) === "participant" && (
+            text(message.recipient_id) === userId ||
+            memberIds.includes(id) ||
+            text(row.started_by_user_id) === userId ||
+            text(row.assigned_user_id) === userId
+          ))
+          .filter((message) => isUnreadIncomingForRecipient({
             id: text(message.id),
             sender_id: text(message.sender_id),
+            recipient_id: text(message.recipient_id),
             is_read: message.is_read === true,
             read_at: text(message.read_at) || null,
             status: text(message.status),
-            is_deleted: Boolean(message.deleted_at),
-          }, userId))
+            is_deleted: Boolean(message.deleted_at) || message.is_deleted === true,
+            created_at: text(message.created_at),
+          }, userId, lastReadByConversation.get(id)))
           .length,
         messages: ((messages || []) as Record<string, unknown>[])
           .filter((message) => text(message.conversation_id) === id)

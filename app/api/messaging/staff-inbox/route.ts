@@ -14,7 +14,7 @@ function respond(body: unknown, status = 200) {
 }
 
 /** The Manager and Intern web inbox use exactly the same role-scoped data. */
-export async function GET() {
+export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return respond({ error: "Sign in to SitGuru." }, 401);
@@ -28,6 +28,9 @@ export async function GET() {
   }
   try {
     const inbox = await loadStaffInbox(user.id, isManager && Boolean(admin?.isSuperUser), isManager ? (admin?.isSuperUser ? "founder" : "growth") : "intern");
+    if (new URL(request.url).searchParams.get("summary") === "1") {
+      return respond({ conversations: inbox.conversations.map(({ id, unreadCount, updatedAt }) => ({ id, unreadCount, updatedAt })) });
+    }
     return respond({ ...inbox, fetchedAt: new Date().toISOString() });
   } catch {
     return respond({ error: "The message list could not be refreshed. Try again." }, 503);

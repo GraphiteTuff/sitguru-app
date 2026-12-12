@@ -26,6 +26,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { PortalDeskProfileLive } from "@/components/portal/PortalDeskProfile";
+import { useDeskMessageAlert } from "@/hooks/useDeskMessageAlert";
 import DeskSearch from "@/components/portal/DeskSearch";
 import WebappBottomNav from "@/components/portal/WebappBottomNav";
 import {
@@ -87,6 +88,7 @@ export default function InternPortalShell({
   const pathname = process.env.NODE_ENV === "development" && localVerification ? "/intern" : currentPathname;
   const searchParams = useSearchParams();
   const search = searchParams?.toString() ? `?${searchParams.toString()}` : "";
+  const messageAlert = useDeskMessageAlert("/intern/messages", assigned && onboarded && !localVerification, unreadMessages);
 
   if (!isInternPortalChromePath(pathname)) {
     return <>{children}</>;
@@ -121,7 +123,7 @@ export default function InternPortalShell({
                 return (
                   <Link
                     key={item.id}
-                    href={item.href}
+                    href={item.id === "messages" ? messageAlert.href : item.href}
                     aria-current={active ? "page" : undefined}
                     className={
                       active
@@ -131,9 +133,9 @@ export default function InternPortalShell({
                   >
                     <Icon size={17} className="shrink-0 opacity-90" />
                     <span className="flex-1">{item.label}</span>
-                    {item.id === "messages" && unreadMessages > 0 ? (
+                    {item.id === "messages" && messageAlert.count > 0 ? (
                       <span className="rounded-full bg-[#F05A4A] px-2 py-0.5 text-[10px] font-black !text-white">
-                        {unreadMessages > 9 ? "9+" : unreadMessages}
+                        {messageAlert.count > 9 ? "9+" : messageAlert.count}
                       </span>
                     ) : null}
                   </Link>
@@ -196,8 +198,8 @@ export default function InternPortalShell({
 
                 <PortalDeskProfileLive
                   title={profileTitle}
-                  notifications={unreadMessages}
-                  notificationsHref="/intern/messages"
+                  notifications={messageAlert.count}
+                  notificationsHref={messageAlert.href}
                 />
               </div>
             </header>
