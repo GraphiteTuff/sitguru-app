@@ -478,7 +478,7 @@ export async function POST(request: Request) {
       .json()
       .catch(() => ({}))) as SignupCapturePayload;
 
-    const cleanReferralCode = normalizeReferralCode(
+    let cleanReferralCode = normalizeReferralCode(
       payload.ambassadorReferralCode ||
         payload.ambassadorCode ||
         payload.referralCode,
@@ -490,6 +490,14 @@ export async function POST(request: Request) {
         skipped: true,
         reason: "No referral code was provided.",
       });
+    }
+
+    const { data: alias } = await supabaseAdmin.from("pawperks_referral_code_aliases")
+      .select("canonical_code_id").eq("normalized_alias_code", cleanReferralCode).eq("status", "active").maybeSingle();
+    if (alias?.canonical_code_id) {
+      const { data: canonical } = await supabaseAdmin.from("pawperks_account_referral_codes")
+        .select("code,status").eq("id", alias.canonical_code_id).maybeSingle();
+      if (canonical?.status === "active") cleanReferralCode = canonical.code;
     }
 
     const signupSelection = normalizePetPerksSignupSelection(
