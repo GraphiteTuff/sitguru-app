@@ -1,22 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminIdentity } from "@/lib/admin/access";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
-
-    if (error || !user) {
+    const identity = await getAdminIdentity();
+    if (!identity?.isSuperUser) {
       return NextResponse.json(
-        { ok: false, error: "Not signed in as admin." },
-        { status: 401 },
+        { ok: false, error: "Super Admin access required." },
+        { status: 403 },
       );
     }
 
