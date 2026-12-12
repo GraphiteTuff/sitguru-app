@@ -1,7 +1,6 @@
 import { Buffer } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { Resend } from "resend";
 import { notifyMessageRecipient } from "@/lib/notifications/message-recipient";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
@@ -10,7 +9,6 @@ import {
   resolveRequestUser,
 } from "@/lib/supabase/request-auth";
 import { scanMessageForOffPlatformContact } from "@/lib/messaging/contact-guard";
-import { mergeAdminBcc } from "@/lib/email/admin-bcc";
 import { resolveMessagingPair, collectMessagingRoles } from "@/lib/messaging/role-policy";
 
 export const dynamic = "force-dynamic";
@@ -274,6 +272,7 @@ function buildThreadHref(
   source = "message_notification",
 ) {
   const normalizedRole = normalizeRole(role);
+  if (isAdminRole(normalizedRole)) return `/admin/messages?c=${encodeURIComponent(conversationId)}`;
   const query = new URLSearchParams();
 
   if (
@@ -301,31 +300,6 @@ function buildPublicThreadUrl(
     role,
     source,
   )}`;
-}
-
-function getSupportFromEmail() {
-  return (
-    safeString(process.env.SITGURU_SUPPORT_FROM) ||
-    safeString(process.env.RESEND_FROM_EMAIL) ||
-    "SitGuru <support@sitguru.com>"
-  );
-}
-
-function getSupportReplyToEmail() {
-  return (
-    safeString(process.env.RESEND_REPLY_TO_EMAIL) ||
-    safeString(process.env.SITGURU_SUPPORT_EMAIL) ||
-    "support@sitguru.com"
-  );
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
 }
 
 function normalizeUsPhone(phone: string) {
