@@ -15,7 +15,6 @@ import {
 import { findInternByAccount } from "@/lib/internship/queries";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { notifyMessageRecipient } from "@/lib/notifications/message-recipient";
-import { staffMessageRecipientHref } from "@/lib/messaging/staff-recipient-href";
 import { loadChatPeople, type ChatAudience } from "@/lib/messaging/people-directory";
 import type { ConversationType } from "@/lib/messaging/staff-policy";
 import { createClient } from "@/lib/supabase/server";
@@ -224,7 +223,7 @@ export async function saveStaffMessage(input: {
     const results = await Promise.allSettled(deliveryIds.map(async id => notifyMessageRecipient({
       userId: id, senderId: who.userId, messageId: String(saved.id), conversationId,
       messageText: textBody, senderName: firstName, recipientName: deliveryIds.length === 1 ? peerName : undefined,
-      createdAt: now, href: await staffMessageRecipientHref(id, conversationId), source: "staff_message",
+      createdAt: now, staffContext: true, source: "staff_message",
     })));
     if (results.some(result => result.status === "rejected")) console.warn("Some team message notification attempts failed");
   }
