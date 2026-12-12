@@ -631,32 +631,32 @@ const coreStatements: ReportCard[] = [
   },
   {
     eyebrow: "Ownership",
-    title: "Shareholders' Equity",
+    title: "Members’ Equity",
     description:
-      "Track ownership contributions, retained earnings, distributions, equity changes, and founder investment history.",
+      "View recorded member funding, distributions and provisional equity with reconciliation checks.",
     href: "/admin/financials/equity",
     tone: "purple",
-    wiring: "next",
+    wiring: "live",
   },
 ];
 
 const supportingRecords: ReportCard[] = [
   {
     eyebrow: "A/R Aging",
-    title: "Accounts Receivable Aging",
+    title: "Accounts Receivable",
     description:
-      "Monitor customer balances, open invoices, unpaid bookings, failed payments, chargebacks, and collection risk.",
+      "View reported receivable accounts; verify collectible invoices and due dates.",
     href: "/admin/financials/accounts-receivable",
-    wiring: "next",
+    wiring: "live",
     tone: "orange",
   },
   {
     eyebrow: "A/P Aging",
-    title: "Accounts Payable Aging",
+    title: "Accounts Payable & Liabilities",
     description:
-      "Track vendor bills, platform expenses, contractor obligations, subscription costs, and upcoming payment due dates.",
+      "Review current and long-term obligations from the Balance Sheet and check supporting payment records.",
     href: "/admin/financials/accounts-payable",
-    wiring: "next",
+    wiring: "live",
     tone: "orange",
   },
   {
@@ -688,11 +688,11 @@ const supportingRecords: ReportCard[] = [
   },
   {
     eyebrow: "Labor Costs",
-    title: "Payroll & Contractor Records",
+    title: "Staff & Contractor Records",
     description:
-      "Separate employee payroll, contractor payments, guru earnings, taxes, benefits, and quarterly reporting support.",
+      "Review recorded staff payments, contractor classifications and missing paid dates, separately from Guru payouts.",
     href: "/admin/financials/payroll",
-    wiring: "next",
+    wiring: "live",
     tone: "red",
   },
 ];
@@ -1014,7 +1014,7 @@ function ReportCardTile({ card }: { card: ReportCard }) {
                   : "border-amber-200 bg-amber-50 text-amber-800"
               }`}
             >
-              {card.wiring === "live" ? "Live" : "Next"}
+              {card.wiring === "live" ? "Source-backed" : "Planned"}
             </span>
           ) : null}
         </div>
