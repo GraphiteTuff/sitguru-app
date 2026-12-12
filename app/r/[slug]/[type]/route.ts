@@ -239,13 +239,22 @@ export async function GET(
   context: RouteContext,
 ) {
   const { slug: rawSlug, type: rawType } = await context.params;
-  const referralCode = normalizeReferralCode(rawSlug);
+  let referralCode = normalizeReferralCode(rawSlug);
   const type = normalizeReferralType(rawType);
 
   if (!referralCode || !type) {
     return NextResponse.redirect(
       new URL("/programs/ambassadors", request.url),
     );
+  }
+
+  const { data: alias } = await supabaseAdmin.from("pawperks_referral_code_aliases")
+    .select("canonical_code_id").eq("normalized_alias_code", referralCode.toUpperCase()).eq("status", "active").maybeSingle();
+  if (alias?.canonical_code_id) {
+    const { data: canonical } = await supabaseAdmin.from("pawperks_account_referral_codes")
+      .select("code,status,legacy_referral_code_id").eq("id", alias.canonical_code_id).maybeSingle();
+    if (canonical?.status === "active") referralCode = canonical.code;
+
   }
 
   // Canonical active codes stay usable even when an old Ambassador profile

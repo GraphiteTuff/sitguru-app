@@ -26,15 +26,6 @@ type RawProfileRow = {
   photo_url?: string | null;
 };
 
-type RawReferralRow = {
-  referral_code?: string | null;
-  invited_count?: number | null;
-  completed_referrals?: number | null;
-  pending_rewards?: number | null;
-  available_credit?: number | null;
-  lifetime_credit?: number | null;
-};
-
 function getPublicSiteUrl() {
   const configuredSiteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ||
@@ -68,19 +59,6 @@ function readNumber(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
-function makeReferralCode(userId: string, profile: CustomerProfile | null) {
-  const nameBase =
-    profile?.first_name ||
-    profile?.full_name?.split(" ")[0] ||
-    profile?.email?.split("@")[0] ||
-    "SITGURU";
-
-  const cleanName = nameBase.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-  const cleanId = userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6).toUpperCase();
-
-  return `${cleanName || "SITGURU"}${cleanId}`;
-}
-
 export async function fetchCustomerProfile(userId: string, email: string | null) {
   const { data } = await supabase
     .from("profiles")
@@ -100,43 +78,30 @@ export async function fetchCustomerProfile(userId: string, email: string | null)
 
 export async function fetchReferralStats(
   userId: string,
-  profile: CustomerProfile | null,
-) {
-  const fallbackCode = makeReferralCode(userId, profile);
-  const origin = getPublicSiteUrl();
-
-  const fallbackStats: ReferralStats = {
-    referral_code: fallbackCode,
-    referral_link: `${origin}/signup?ref=${fallbackCode}`,
-    invited_count: 0,
-    completed_referrals: 0,
-    pending_rewards: 0,
-    available_credit: 0,
-    lifetime_credit: 0,
-  };
-
-  const { data, error } = await supabase
-    .from("referral_profiles")
-    .select(
-      "referral_code, invited_count, completed_referrals, pending_rewards, available_credit, lifetime_credit",
-    )
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (error || !data) {
-    return fallbackStats;
+  _profile: CustomerProfile | null,
+): Promise<ReferralStats | null> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const response = await fetch("/api/referrals/me/account", {
+      method: "POST", credentials: "include", cache: "no-store",
+      headers: session?.access_token ? { Authorization: "Bearer " + session.access_token } : {},
+    });
+    if (!response.ok) return null;
+    const body = await response.json();
+    const row = body.referral;
+    if (!row || row.user_id !== userId) return null;
+    const referralCode = readString(row.referral_code);
+    if (!referralCode) return null;
+    return {
+      referral_code: referralCode,
+      referral_link: getPublicSiteUrl() + "/signup?ref=" + encodeURIComponent(referralCode),
+      invited_count: readNumber(row.total_invites),
+      completed_referrals: readNumber(row.completed_referrals),
+      pending_rewards: readNumber(row.pending_rewards),
+      available_credit: readNumber(row.available_credit),
+      lifetime_credit: readNumber(row.earned_rewards),
+    };
+  } catch {
+    return null;
   }
-
-  const row = data as RawReferralRow;
-  const referralCode = readString(row.referral_code) || fallbackCode;
-
-  return {
-    referral_code: referralCode,
-    referral_link: `${origin}/signup?ref=${referralCode}`,
-    invited_count: readNumber(row.invited_count),
-    completed_referrals: readNumber(row.completed_referrals),
-    pending_rewards: readNumber(row.pending_rewards),
-    available_credit: readNumber(row.available_credit),
-    lifetime_credit: readNumber(row.lifetime_credit),
-  };
 }

@@ -1565,11 +1565,6 @@ function normalizeReferralProfileRow(
   };
 }
 
-function generateCustomerReferralCode(userId: string) {
-  const cleanId = userId.replace(/-/g, "").slice(0, 10).toUpperCase();
-  return `CUST-${cleanId}`;
-}
-
 function buildCustomerReferralLink(referralCode: string) {
   return `https://sitguru.com/signup?ref=${encodeURIComponent(referralCode)}&type=customer`;
 }
@@ -2062,61 +2057,19 @@ async function fetchPetsForUser(userId: string) {
 }
 
 async function getOrCreateReferralProfile(userId: string) {
-  const referralProfileSelect =
-    "id, user_id, role, referral_code, referral_link, total_invites, completed_referrals, pending_rewards, earned_rewards, paid_rewards, available_credit";
-
-  const { data, error } = await supabase
-    .from("referral_profiles")
-    .select(referralProfileSelect)
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (!error && data)
-    return normalizeReferralProfileRow(data as RawReferralProfileRow);
-
-  const referralCode = generateCustomerReferralCode(userId);
-  const referralLink = buildCustomerReferralLink(referralCode);
-
-  const { data: createdProfile, error: createError } = await supabase
-    .from("referral_profiles")
-    .insert({
-      user_id: userId,
-      role: "customer",
-      referral_code: referralCode,
-      referral_link: referralLink,
-      total_invites: 0,
-      completed_referrals: 0,
-      pending_rewards: 0,
-      earned_rewards: 0,
-      paid_rewards: 0,
-      available_credit: 0,
-    })
-    .select(referralProfileSelect)
-    .maybeSingle();
-
-  if (!createError && createdProfile) {
-    return normalizeReferralProfileRow(createdProfile as RawReferralProfileRow);
-  }
-
-  if (createError?.code === "23505") {
-    const { data: recoveredProfile, error: recoveryError } = await supabase
-      .from("referral_profiles")
-      .select(referralProfileSelect)
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (!recoveryError && recoveredProfile) {
-      return normalizeReferralProfileRow(
-        recoveredProfile as RawReferralProfileRow,
-      );
-    }
-
-    console.error("Referral profile recovery error:", recoveryError);
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const response = await fetch("/api/referrals/me/account", {
+      method: "POST", credentials: "include", cache: "no-store",
+      headers: session?.access_token ? { Authorization: "Bearer " + session.access_token } : {},
+    });
+    if (!response.ok) return null;
+    const body = await response.json();
+    if (body.referral?.user_id !== userId) return null;
+    return normalizeReferralProfileRow(body.referral as RawReferralProfileRow);
+  } catch {
     return null;
   }
-
-  console.error("Referral profile error:", createError);
-  return null;
 }
 
 async function fetchCustomerUniversityProgress(): Promise<UniversityProgress> {

@@ -21,10 +21,10 @@ import {
   type RecordRow,
 } from '@/lib/data/fields';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { sitguruApiFetch } from '@/lib/data/api';
 
 const PET_PARENT_PERKS_TABLE = 'pet_parent_perks';
 const PAWPERK_TRANSACTIONS_TABLE = 'pawperk_transactions';
-const REFERRAL_PROFILES_TABLE = 'referral_profiles';
 const REFERRALS_TABLE = 'referrals';
 
 /** Web `lib/pawperks/constants.ts` — 100 points redeem for $1.00 at checkout. */
@@ -140,18 +140,6 @@ function parseDate(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function errorCode(error: unknown) {
-  if (error && typeof error === 'object' && 'code' in error) {
-    return asString((error as { code?: unknown }).code);
-  }
-  return '';
-}
-
-/** Same deterministic code the web customer dashboard persists. */
-function buildCustomerReferralCode(userId: string) {
-  return `CUST-${userId.replace(/-/g, '').slice(0, 10).toUpperCase()}`;
-}
-
 function buildCustomerReferralLink(referralCode: string) {
   return `https://sitguru.com/signup?ref=${encodeURIComponent(
     referralCode,
@@ -239,75 +227,11 @@ async function loadLedger(userId: string) {
 }
 
 async function loadReferralProfile(userId: string) {
-  const existing = await supabase
-    .from(REFERRAL_PROFILES_TABLE)
-    .select('*')
-    .eq('user_id', userId)
-    .maybeSingle();
-
-  if (existing.error) {
-    return { referral: null, error: getErrorMessage(existing.error) };
+  const result = await sitguruApiFetch<{ referral: RecordRow }>('/api/referrals/me/account', { method: 'POST' });
+  if (!result.data?.referral || result.data.referral.user_id !== userId) {
+    return { referral: null, error: result.error || 'Your referral link is not available yet.' };
   }
-
-  if (existing.data) {
-    return {
-      referral: mapReferralProfile(existing.data as RecordRow),
-      error: null,
-    };
-  }
-
-  /*
-   * No row yet. Provision the same code the web dashboard would, because
-   * signup attribution resolves the referrer by an exact referral_profiles
-   * match — a code that is not stored here would never credit anyone.
-   */
-  const referralCode = buildCustomerReferralCode(userId);
-  const created = await supabase
-    .from(REFERRAL_PROFILES_TABLE)
-    .insert({
-      user_id: userId,
-      role: 'customer',
-      referral_code: referralCode,
-      referral_link: buildCustomerReferralLink(referralCode),
-      total_invites: 0,
-      completed_referrals: 0,
-      pending_rewards: 0,
-      earned_rewards: 0,
-      paid_rewards: 0,
-      available_credit: 0,
-    })
-    .select('*')
-    .maybeSingle();
-
-  if (!created.error && created.data) {
-    return {
-      referral: mapReferralProfile(created.data as RecordRow),
-      error: null,
-    };
-  }
-
-  if (errorCode(created.error) === '23505') {
-    const recovered = await supabase
-      .from(REFERRAL_PROFILES_TABLE)
-      .select('*')
-      .eq('user_id', userId)
-      .maybeSingle();
-
-    if (!recovered.error && recovered.data) {
-      return {
-        referral: mapReferralProfile(recovered.data as RecordRow),
-        error: null,
-      };
-    }
-  }
-
-  return {
-    referral: null,
-    error: getErrorMessage(
-      created.error,
-      'Your referral link has not been created yet.',
-    ),
-  };
+  return { referral: mapReferralProfile(result.data.referral), error: null };
 }
 
 async function loadReferralActivity(userId: string) {
