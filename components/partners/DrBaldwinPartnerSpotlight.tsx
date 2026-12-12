@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, ChevronLeft, ChevronRight, Heart, Mic, Pause, Play, Star, Users } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Heart, HeartPulse, Mic, Pause, Play, Star, Users } from "lucide-react";
 import { COACH_T } from "@/lib/reads/featured-creator";
 import type { HomepagePartnerSpotlight } from "@/lib/partners/homepage-spotlight";
 import { ANNABELS_TOUCH_LOGO, ANNABELS_TOUCH_LOGO_ALT, getSpotlightHeadshot } from "@/lib/partners/spotlight-images";
@@ -28,7 +28,7 @@ const coachSlide: Slide = {
   name: "Tanikwa Matthews (Coach T)",
   subtitle: COACH_T.organization,
   description: "Coach T is the founder and CEO of Women Achieving Victory Everywhere (WAVE) and a SitGuru Podcaster. With over 27 years of military experience, she coaches and mentors women, youth and military families through her Bridging the Gap podcast and programs that inspire resilience, empowerment and personal growth.",
-  headshot: { src: COACH_T.avatar, alt: COACH_T.name + " (Coach T)" },
+  headshot: { src: "/images/partners/coach-t-spotlight.webp", alt: COACH_T.name + " (Coach T)" },
   primaryLabel: "Read spotlight",
   primaryHref: COACH_T.href,
   secondaryLabel: "View partner",
@@ -49,7 +49,7 @@ const secondaryClass = "inline-flex min-h-11 items-center justify-center gap-2 r
 
 function WaveFeature() {
   return (
-    <div className="relative isolate overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white to-violet-50 px-3 pb-5 pt-3 shadow-sm sm:px-5 sm:pb-7 sm:pt-4">
+    <div className="absolute inset-0 isolate flex flex-col justify-center overflow-hidden rounded-[1.3rem] border border-slate-200 bg-gradient-to-br from-white via-white to-violet-50 px-3 pb-5 pt-3 shadow-sm sm:px-5 sm:pb-7 sm:pt-4">
       <div className="grid items-center grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-2 sm:gap-4">
         <div className="min-w-0 text-center">
           <p className="font-serif text-[clamp(1.75rem,6.5vw,3.5rem)] font-bold italic leading-none tracking-[-0.07em] !text-[#c91740]">WAVE</p>
@@ -78,30 +78,34 @@ function WaveFeature() {
 
 function SpotlightCard({ slide, onTrack }: { slide: Slide; onTrack: Props["onTrack"] }) {
   return (
-    <article className="grid min-w-0 items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-9">
-      <div className="min-w-0">
+    <article className="grid h-full min-w-0 grid-rows-[1fr_auto] items-stretch gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:grid-rows-1 lg:gap-9">
+      <div className="flex min-w-0 flex-col">
         <div className="grid grid-cols-[clamp(3.75rem,22vw,7.5rem)_minmax(0,1fr)] items-center gap-3 sm:gap-4 lg:grid-cols-[9rem_minmax(0,1fr)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={slide.headshot.src} alt={slide.headshot.alt} loading="eager" className={"h-auto max-h-56 w-auto max-w-full justify-self-center rounded-xl shadow-sm sm:rounded-2xl " + (slide.coach ? "bg-white object-contain" : "")} />
+          <div className="relative aspect-[3/4] w-full max-h-56 overflow-hidden justify-self-center rounded-xl bg-white shadow-sm sm:rounded-2xl">
+            {/* Both partners use the same head-and-shoulders portrait proportions. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={slide.headshot.src} alt={slide.headshot.alt} loading="eager" className="absolute inset-0 h-full w-full object-cover object-center" />
+          </div>
           <div className="min-w-0 border-l border-[#0D5C3A] pl-3 break-words sm:pl-4">
             <h3 className="!text-[clamp(1.125rem,5.7vw,1.875rem)] !leading-[1.05] !font-black !tracking-[-0.04em] !text-slate-950 lg:!text-[clamp(1.875rem,3.1vw,2.6rem)]">
               {slide.showMeet !== false && <span className="block">Meet</span>}
               {slide.coach ? <>Tanikwa Matthews <span className="inline-block">(Coach T)</span></> : slide.name}
             </h3>
             <p className="mt-1! text-[clamp(0.75rem,3.65vw,1.125rem)] leading-tight font-semibold !text-slate-700 lg:text-xl">{slide.subtitle}</p>
-            {slide.coach && <p className="mt-1.5 flex items-start gap-1 text-[10px] font-extrabold leading-tight !text-violet-800 sm:text-xs"><Mic aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> SitGuru Podcaster · Founding Creator Partner</p>}
+            {slide.coach ? <p className="mt-1.5 flex items-start gap-1 text-[10px] font-extrabold leading-tight !text-violet-800 sm:text-xs"><Mic aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> SitGuru Podcaster · Founding Creator Partner</p> : <p className="mt-1.5 flex items-start gap-1 text-[10px] font-extrabold leading-tight !text-emerald-800 sm:text-xs"><HeartPulse aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> SitGuru Pet Wellness Partner · Animal Chiropractic</p>}
           </div>
         </div>
-        <p className="mt-3! max-w-2xl whitespace-pre-line text-[0.8125rem] leading-normal !text-slate-700 sm:mt-4! sm:text-base sm:leading-7">{slide.description}</p>
+        <p className="mt-3! max-w-2xl flex-1 whitespace-pre-line text-[0.8125rem] leading-normal !text-slate-700 sm:mt-4! sm:text-base sm:leading-7">{slide.description}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5 sm:gap-3">
           <Link href={slide.primaryHref} onClick={() => onTrack(slide.coach ? "Coach T: Read spotlight" : slide.primaryLabel, slide.primaryHref)} className={primaryClass}>{slide.primaryLabel}<span aria-hidden="true">→</span></Link>
           <a href={slide.secondaryHref} target="_blank" rel="noopener noreferrer" onClick={() => onTrack(slide.coach ? "Coach T: View partner" : slide.secondaryLabel, slide.secondaryHref)} className={secondaryClass}>{slide.secondaryLabel}<span aria-hidden="true">→</span></a>
         </div>
       </div>
-      <div className="min-w-0">
+      {/* Shared responsive artwork frame keeps both slides the same size. */}
+      <div className="relative min-w-0 aspect-[2.1/1] min-h-[10.5rem] self-center">
         {slide.coach ? <WaveFeature /> : (
-          <div className="relative min-w-0 overflow-hidden rounded-[1.3rem] bg-white shadow-sm ring-1 ring-slate-100">
-            <Image src={ANNABELS_TOUCH_LOGO} alt={ANNABELS_TOUCH_LOGO_ALT} width={600} height={400} sizes="(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw" className="aspect-[2.1/1] h-auto w-full object-cover" />
+          <div className="absolute inset-0 overflow-hidden rounded-[1.3rem] bg-white shadow-sm ring-1 ring-slate-100">
+            <Image src={ANNABELS_TOUCH_LOGO} alt={ANNABELS_TOUCH_LOGO_ALT} width={600} height={400} sizes="(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw" className="h-full w-full object-contain" />
             <span className="absolute right-2 top-2 rounded-full bg-white/95 px-2.5 py-1.5 text-[10px] font-bold !text-slate-900 shadow-sm sm:right-3 sm:top-3 sm:px-3 sm:py-2 sm:text-xs">📍 Local Partner Feature</span>
           </div>
         )}
@@ -110,8 +114,8 @@ function SpotlightCard({ slide, onTrack }: { slide: Slide; onTrack: Props["onTra
   );
 }
 
-// Only the active card participates in layout. Inactive cards must not stretch
-// the visible card or take away its width on phones.
+// Both cards occupy the same full-width grid cell with matching portrait/artwork frames.
+// The inactive slide is invisible and inert, reserving a stable carousel height.
 const ROTATION_MS = 12_000;
 
 export default function DrBaldwinPartnerSpotlight({ onTrack }: Props) {
@@ -238,8 +242,13 @@ export default function DrBaldwinPartnerSpotlight({ onTrack }: Props) {
             if (Math.abs(dx) > 48 && Math.abs(dx) > 1.3 * Math.abs(dy)) select(selected + (dx < 0 ? 1 : -1));
           }}
           onTouchCancel={() => { touchStart.current = null; setTouching(false); }}>
-          <div role="group" aria-roledescription="slide" aria-label={selected + 1 + " of " + count + ": " + slides[selected].name}>
-            <SpotlightCard slide={slides[selected]} onTrack={onTrack} />
+          <div className="grid min-w-0 grid-cols-1">
+            {slides.map((slide, index) => {
+              const visible = selected === index;
+              return <div key={slide.id} role="group" aria-roledescription="slide" aria-label={index + 1 + " of " + count + ": " + slide.name} aria-hidden={!visible} inert={!visible} className={"col-start-1 row-start-1 min-w-0 " + (visible ? "" : "invisible pointer-events-none")}>
+                <SpotlightCard slide={slide} onTrack={onTrack} />
+              </div>;
+            })}
           </div>
         </div>
         {multiple && <div className="mt-1 flex justify-center gap-1" aria-label="Choose partner spotlight">
