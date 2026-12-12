@@ -223,7 +223,6 @@ export async function GET() {
     const identity = await resolveAdminIdentityForUser(user);
     const currentUserRole = getProfileRole(currentProfile);
     const canUseAdminInbox = canReadAdminMessages(identity);
-    const staffInbox = await staffInboxPathForUser(user, identity);
 
     const participantRows = await safeRows<ConversationParticipantRow>(
       supabaseAdmin
@@ -299,6 +298,7 @@ export async function GET() {
     const alertConversationIds = [...new Set(unreadMessages.slice(0, 5).map(message => asString(message.conversation_id)).filter(Boolean))];
     const teamThreads = alertConversationIds.length ? await safeRows<{ id: string; conversation_type?: string | null }>(supabaseAdmin.from("conversations").select("id,conversation_type").in("id", alertConversationIds)) : [];
     const teamThreadIds = new Set(teamThreads.filter(thread => Boolean(thread.conversation_type) && thread.conversation_type !== "marketplace").map(thread => thread.id));
+    const staffInbox = teamThreadIds.size > 0 ? await staffInboxPathForUser(user, identity) : null;
     const alerts = unreadMessages.slice(0, 5).map((message) => {
       const senderId = asString(message.sender_id);
       const senderProfile = senderProfileMap.get(senderId) || null;
