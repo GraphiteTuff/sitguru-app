@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveAdminIdentityForUser } from "@/lib/admin/access";
 import { canReadAdminMessages } from "@/lib/admin/messaging-access";
+import { staffInboxPathForUser, messengerThreadHref } from "@/lib/messaging/staff-recipient-href";
 
 export const dynamic = "force-dynamic";
 
@@ -222,6 +223,7 @@ export async function GET() {
     const identity = await resolveAdminIdentityForUser(user);
     const currentUserRole = getProfileRole(currentProfile);
     const canUseAdminInbox = canReadAdminMessages(identity);
+    const staffInbox = await staffInboxPathForUser(user, identity);
 
     const participantRows = await safeRows<ConversationParticipantRow>(
       supabaseAdmin
@@ -249,6 +251,7 @@ export async function GET() {
     const incoming = () => supabaseAdmin.from("messages").select(messageColumns)
       .or("is_read.eq.false,is_read.is.null")
       .or("is_deleted.eq.false,is_deleted.is.null")
+      .eq("visibility", "participant")
       .is("read_at", null)
       .or("status.is.null,status.not.in.(read,archived)")
       .order("created_at", { ascending: false });
@@ -293,6 +296,9 @@ export async function GET() {
       }
     });
 
+    const alertConversationIds = [...new Set(unreadMessages.slice(0, 5).map(message => asString(message.conversation_id)).filter(Boolean))];
+    const teamThreads = alertConversationIds.length ? await safeRows<{ id: string; conversation_type?: string | null }>(supabaseAdmin.from("conversations").select("id,conversation_type").in("id", alertConversationIds)) : [];
+    const teamThreadIds = new Set(teamThreads.filter(thread => Boolean(thread.conversation_type) && thread.conversation_type !== "marketplace").map(thread => thread.id));
     const alerts = unreadMessages.slice(0, 5).map((message) => {
       const senderId = asString(message.sender_id);
       const senderProfile = senderProfileMap.get(senderId) || null;
@@ -315,7 +321,7 @@ export async function GET() {
         senderRole,
         preview: getPreview(message),
         createdAt: asString(message.created_at),
-        href: getThreadHref({
+        href: staffInbox && teamThreadIds.has(conversationId) ? messengerThreadHref(conversationId, staffInbox) : getThreadHref({
           conversationId,
           currentUserRole: canUseAdminInbox && (normalizeRole(message.recipient_role) === "admin" || participantRows.some(row => row.conversation_id === conversationId && normalizeRole(row.role) === "admin")) ? "admin" : currentUserRole === "admin" ? "user" : currentUserRole,
         }),
