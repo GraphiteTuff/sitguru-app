@@ -30,6 +30,7 @@ export default function RouteShell({ children }: { children: ReactNode }) {
   const isHomePage = pathname === "/";
 
   const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdminMessagesPage = pathname === "/admin/messages" || pathname.startsWith("/admin/messages/");
 
   const isPasswordResetPage =
     pathname === "/forgot-password" ||
@@ -190,8 +191,8 @@ export default function RouteShell({ children }: { children: ReactNode }) {
   if (isAdminPage) {
     return (
       <>
-        <main className="admin-theme site-main min-h-screen">{children}</main>
-        {shouldShowGlobalMessageNotifier ? <GlobalMessageNotifier /> : null}
+        <main className={`admin-theme site-main ${isAdminMessagesPage ? "min-h-dvh" : "min-h-screen"}`}>{children}</main>
+        {shouldShowGlobalMessageNotifier && !isAdminMessagesPage ? <GlobalMessageNotifier /> : null}
         {floatingControls}
       </>
     );
