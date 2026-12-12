@@ -8,6 +8,41 @@ lock table public.pawperks_account_referral_codes, public.pawperks_referral_code
   public.ambassadors, public.partners, public.guru_referral_campaigns, public.ambassador_leads
   in share row exclusive mode;
 
+-- Permit a validated referral-only rotation within this transaction. This is not
+-- a waiver of public-readiness rules: all other fields must be unchanged,
+-- and the replacement must be registered to the same Guru with an active alias.
+-- Restore the original function before committing, leaving the policy unchanged.
+create temporary table sg_original_readiness_guard on commit drop as
+select pg_get_functiondef('public.enforce_new_guru_service_area_required()'::regprocedure) definition;
+do $install_guard$
+declare original_definition text; normalized_definition text; patched_definition text;
+begin
+  select definition into strict original_definition from sg_original_readiness_guard;
+  normalized_definition := replace(original_definition,chr(13),'');
+  patched_definition := replace(normalized_definition,
+    E'begin\n  if new.user_id is not null then',
+    $guard$begin
+  if TG_OP = 'UPDATE' then
+    if new.referral_code is distinct from old.referral_code
+      and length(new.referral_code)=8
+      and (to_jsonb(new)-'referral_code'-'updated_at')=(to_jsonb(old)-'referral_code'-'updated_at')
+      and exists (
+        select 1 from public.pawperks_account_referral_codes c
+        join public.pawperks_referral_code_aliases a on a.canonical_code_id=c.id
+        where c.normalized_code=public.normalize_sitguru_referral_code(new.referral_code)
+          and a.normalized_alias_code=public.normalize_sitguru_referral_code(old.referral_code)
+          and c.status='active' and a.status='active' and a.source='eight_character_rollout'
+          and ((c.user_id=new.user_id and (c.guru_id is null or c.guru_id=new.id))
+               or (c.guru_id=new.id and c.user_id is null))
+      )
+    then return new;
+    end if;
+  end if;
+  if new.user_id is not null then$guard$);
+  if patched_definition=normalized_definition then raise exception 'Readiness function changed; review migration'; end if;
+  execute patched_definition;
+end $install_guard$;
+
 create temporary table sg_short_referral_map on commit drop as
 with source_owners as (
   select public.normalize_sitguru_referral_code(referral_code) code, coalesce(user_id,id) uid from public.profiles where referral_code is not null
@@ -141,5 +176,14 @@ begin
     or b.conversions<>(select count(*) from public.referral_conversions))
   then raise exception 'Referral counts or reward balances changed unexpectedly'; end if;
 end $$;
+-- Restore the exact original function; no permanent bypass is introduced.
+do $restore_guard$
+declare original_definition text;
+begin
+  select definition into strict original_definition from sg_original_readiness_guard;
+  execute original_definition;
+  if pg_get_functiondef('public.enforce_new_guru_service_area_required()'::regprocedure) is distinct from original_definition
+  then raise exception 'Original readiness policy was not restored'; end if;
+end $restore_guard$;
 -- RESULT / COMMIT POINT: substitute a deliberate exception for commit during rehearsal.
 commit;
