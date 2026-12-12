@@ -22,8 +22,8 @@ const SOCIAL_LINKS = [
   {
     id: "instagram",
     alt: "Instagram",
-    href: "https://www.instagram.com/SitGuruOfficial",
-    label: "instagram.com/<br>SitGuruOfficial",
+    href: "https://www.instagram.com/sitgurupetcare/",
+    label: "instagram.com/<br>sitgurupetcare",
   },
   {
     id: "facebook",

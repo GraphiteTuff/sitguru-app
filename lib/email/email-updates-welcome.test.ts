@@ -4,7 +4,7 @@ import { buildEmailUpdatesWelcome, sendEmailUpdatesWelcome } from "./email-updat
 
 const SOCIAL = {
   facebook: "https://www.facebook.com/SitGuruOfficial",
-  instagram: "https://www.instagram.com/SitGuruOfficial",
+  instagram: "https://www.instagram.com/sitgurupetcare/",
   tiktok: "https://www.tiktok.com/@SitGuruOfficial",
   x: "https://x.com/SitGuruOfficial",
   youtube: "https://www.youtube.com/@SitGuruOfficial",
@@ -84,6 +84,13 @@ describe("email updates welcome", () => {
       );
       assert.match(anchor[0], new RegExp(`alt="${alt}"`));
     }
+  });
+
+  it("shows the current Instagram handle and never links to the former profile", () => {
+    const { html, text } = welcome();
+    assert.match(html, /instagram\.com\/<br>sitgurupetcare/);
+    assert.ok(text.includes("Instagram: https://www.instagram.com/sitgurupetcare/"));
+    assert.doesNotMatch(`${html}\n${text}`, /instagram\.com\/(?:<br>)?SitGuruOfficial/i);
   });
 
   it("does not include a LinkedIn URL", () => {
