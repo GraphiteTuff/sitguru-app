@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { supabaseAdmin } from "@/utils/supabase/admin";
+import { formatDisplayName } from "@/lib/gurus/display-name";
 
 export const dynamic = "force-dynamic";
 
@@ -682,7 +683,7 @@ function getCertifiedPetParent(
 function hasRealName(profile: AnyRow | null, authUser: AnyRow | null) {
   const name = getRawDisplayName(profile, authUser).trim().toLowerCase();
 
-  if (!name) return false;
+  if (!name || name.includes("@")) return false;
 
   return ![
     "customer",
@@ -823,10 +824,18 @@ export default async function AdminCustomerDashboardPreviewPage({
   );
   const previewIsIncomplete = !profile || !authUser;
 
-  const name = hasAnyPreviewData
+  // Preserve the existing fallback referral identity; display formatting must not
+  // change a generated PawPerks code or link.
+  const referralName = hasAnyPreviewData
     ? getDisplayName(profile, authUser)
     : "Incomplete Pet Parent Preview";
-  const firstName = getFirstNameFromDisplayName(name);
+  const hasName = hasAnyPreviewData && hasRealName(profile, authUser);
+  const name = hasName
+    ? formatDisplayName(getRawDisplayName(profile, authUser), "Pet Parent")
+    : hasAnyPreviewData
+      ? "Pet Parent"
+      : "Incomplete Pet Parent Preview";
+  const firstName = hasName ? getFirstNameFromDisplayName(name) : "Pet Parent";
   const email = hasAnyPreviewData
     ? getEmail(profile, authUser)
     : "No email found";
@@ -848,7 +857,7 @@ export default async function AdminCustomerDashboardPreviewPage({
   const referralCode =
     getText(referralProfile, ["referral_code"]) ||
     (relatedCustomerId
-      ? generateReferralCode(relatedCustomerId, name)
+      ? generateReferralCode(relatedCustomerId, referralName)
       : "COMMUNITY");
   const customerReferralLink = buildCustomerReferralLink(referralCode);
   const guruReferralLink = buildGuruReferralLink(referralCode);
@@ -864,8 +873,8 @@ export default async function AdminCustomerDashboardPreviewPage({
   ]);
 
   return (
-    <main className="min-h-screen bg-[#f7fbf7] px-4 py-6 text-[#062f2b] sm:px-6 lg:px-8">
-      <section className="mx-auto max-w-7xl space-y-5">
+    <main className="min-h-screen w-full min-w-0 max-w-full bg-[#f7fbf7] px-3 py-4 text-[#062f2b] sm:px-6 sm:py-6 lg:px-8">
+      <section className="mx-auto w-full min-w-0 max-w-7xl space-y-5">
         <div className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap gap-3">
             <Link
@@ -917,24 +926,25 @@ export default async function AdminCustomerDashboardPreviewPage({
           ) : null}
         </div>
 
-        <section className="overflow-hidden rounded-[2.25rem] border border-emerald-100 bg-white shadow-[0_18px_60px_rgba(15,23,42,0.08)]">
-          <div className="grid gap-8 bg-[radial-gradient(circle_at_78%_20%,rgba(255,255,255,0.95),transparent_18%),linear-gradient(120deg,#00d69f_0%,#66e3c7_48%,#b8e5ff_100%)] px-6 py-8 md:px-10 md:py-12 lg:grid-cols-[1.35fr_0.65fr] lg:items-center">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-900/80 md:text-sm">
+        <section className="min-w-0 max-w-full overflow-hidden rounded-[2.25rem] border border-emerald-100 bg-white shadow-[0_18px_60px_rgba(15,23,42,0.08)]">
+          <div className="grid min-w-0 grid-cols-1 gap-6 bg-[radial-gradient(circle_at_78%_20%,rgba(255,255,255,0.95),transparent_18%),linear-gradient(120deg,#00d69f_0%,#66e3c7_48%,#b8e5ff_100%)] px-4 py-6 sm:px-6 sm:py-8 md:px-10 md:py-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:items-center lg:gap-8">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-900/80 [overflow-wrap:anywhere] sm:tracking-[0.28em] md:text-sm">
                 SitGuru Pet Parent Dashboard Preview
               </p>
 
-              <h1 className="mt-4 max-w-4xl text-4xl font-extrabold tracking-[-0.045em] text-slate-950 md:text-6xl lg:text-7xl">
-                Welcome back, {firstName} <span aria-hidden="true">👋</span>
+              <h1 className="mt-3 max-w-4xl text-3xl font-extrabold leading-tight tracking-[-0.045em] text-slate-950 [overflow-wrap:anywhere] sm:mt-4 sm:text-4xl md:text-5xl lg:text-6xl">
+                {hasName ? `Welcome back, ${firstName}` : "Welcome back!"}{" "}
+                <span aria-hidden="true">👋</span>
               </h1>
 
-              <p className="mt-5 max-w-3xl text-base leading-8 text-slate-900/75 md:text-xl">
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-900/75 [overflow-wrap:anywhere] sm:mt-5 sm:text-base sm:leading-7 md:text-xl md:leading-8">
                 This preview mirrors the updated Pet Parent dashboard
                 experience: pets, bookings, PawPerks rewards, referrals,
                 messages, and SitGuru University.
               </p>
 
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div className="mt-5 flex min-w-0 flex-wrap items-center gap-2 sm:mt-6 sm:gap-3">
                 <TrustBadge
                   icon={<PawPrint className="h-4 w-4" />}
                   label="Pet Parent"
@@ -967,10 +977,10 @@ export default async function AdminCustomerDashboardPreviewPage({
               </div>
             </div>
 
-            <div className="flex flex-col items-center text-center">
+            <div className="flex min-w-0 flex-col items-center text-center">
               <div className="relative">
                 <div className="absolute -inset-4 rounded-full bg-white/30 blur-xl" />
-                <div className="relative flex h-44 w-44 items-center justify-center overflow-hidden rounded-full border-[8px] border-white bg-gradient-to-br from-emerald-50 to-white text-5xl font-extrabold text-emerald-700 shadow-2xl md:h-56 md:w-56">
+                <div className="relative flex h-32 w-32 items-center sm:h-44 sm:w-44 justify-center overflow-hidden rounded-full border-[8px] border-white bg-gradient-to-br from-emerald-50 to-white text-5xl font-extrabold text-emerald-700 shadow-2xl md:h-56 md:w-56">
                   {avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -987,14 +997,14 @@ export default async function AdminCustomerDashboardPreviewPage({
                 </div>
               </div>
 
-              <h2 className="mt-6 text-3xl font-extrabold tracking-tight text-slate-950 md:text-4xl">
+              <h2 className="mt-4 max-w-full text-2xl font-extrabold tracking-tight text-slate-950 [overflow-wrap:anywhere] sm:mt-6 sm:text-3xl md:text-4xl">
                 {name}
               </h2>
               <p className="mt-2 text-lg font-semibold text-slate-700">
                 SitGuru Pet Parent
               </p>
               {cityStateLocation ? (
-                <p className="mt-1 text-base font-black text-slate-800">
+                <p className="mt-1 max-w-full text-base font-black text-slate-800 [overflow-wrap:anywhere]">
                   {cityStateLocation}
                 </p>
               ) : null}
@@ -1008,7 +1018,7 @@ export default async function AdminCustomerDashboardPreviewPage({
             </div>
           </div>
 
-          <div className="grid gap-4 bg-white px-6 py-6 md:grid-cols-2 lg:grid-cols-6 md:px-8">
+          <div className="grid min-w-0 grid-cols-1 gap-3 bg-white px-4 py-4 sm:grid-cols-2 sm:px-6 sm:py-6 md:gap-4 md:px-8 xl:grid-cols-3 2xl:grid-cols-6">
             <DashboardStatCard
               icon={<CalendarDays className="h-5 w-5" />}
               label="Upcoming Booking"
@@ -1059,7 +1069,7 @@ export default async function AdminCustomerDashboardPreviewPage({
           </div>
         </section>
 
-        <section className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+        <section className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
           <PreviewCard>
             <SectionHeader
               eyebrow="PawPerks Rewards"
@@ -1067,7 +1077,7 @@ export default async function AdminCustomerDashboardPreviewPage({
               description={`Admin preview of ${firstName}'s Pet Parent referral center.`}
             />
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <div className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
               <MiniBox label="Referral Code" value={referralCode} />
               <MiniBox
                 label="Available Credit"
@@ -1124,7 +1134,7 @@ export default async function AdminCustomerDashboardPreviewPage({
           </PreviewCard>
         </section>
 
-        <section className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
+        <section className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
           <div className="space-y-5">
             <PreviewCard>
               <SectionHeader
@@ -1341,14 +1351,14 @@ function TrustBadge({
   return (
     <span
       className={[
-        "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold shadow-sm ring-1",
+        "inline-flex min-w-0 max-w-full items-center gap-2 rounded-2xl px-3 py-2 text-xs font-extrabold shadow-sm ring-1 sm:px-4",
         tone === "emerald"
           ? "bg-emerald-700 text-white ring-emerald-600/20"
           : "bg-white/85 text-slate-800 ring-white/70",
       ].join(" ")}
     >
-      {icon}
-      {label}
+      <span className="shrink-0">{icon}</span>
+      <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{label}</span>
     </span>
   );
 }
@@ -1365,11 +1375,11 @@ function DashboardStatCard({
   detail: string;
 }) {
   return (
-    <div className="rounded-3xl bg-slate-50 p-5 ring-1 ring-slate-200">
+    <div className="min-w-0 rounded-3xl bg-slate-50 p-4 ring-1 ring-slate-200 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-slate-500">{label}</p>
-          <p className="mt-2 truncate text-2xl font-extrabold text-slate-950">
+          <p className="mt-2 text-xl font-extrabold text-slate-950 [overflow-wrap:anywhere] sm:text-2xl">
             {value}
           </p>
           <p className="mt-3 text-sm font-bold text-emerald-700">{detail}</p>
@@ -1384,7 +1394,7 @@ function DashboardStatCard({
 
 function PreviewCard({ children }: { children: ReactNode }) {
   return (
-    <section className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm">
+    <section className="min-w-0 max-w-full rounded-[2rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-5">
       {children}
     </section>
   );
@@ -1430,7 +1440,7 @@ function InfoRow({
         <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
           {label}
         </p>
-        <p className="break-words text-sm font-black">{value || "—"}</p>
+        <p className="text-sm font-black [overflow-wrap:anywhere]">{value || "—"}</p>
       </div>
     </div>
   );
@@ -1438,11 +1448,11 @@ function InfoRow({
 
 function MiniBox({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
+    <div className="min-w-0 rounded-2xl border border-slate-100 bg-slate-50 p-4">
       <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
         {label}
       </p>
-      <p className="mt-1 break-words text-sm font-black">{value || "—"}</p>
+      <p className="mt-1 text-sm font-black [overflow-wrap:anywhere]">{value || "—"}</p>
     </div>
   );
 }
