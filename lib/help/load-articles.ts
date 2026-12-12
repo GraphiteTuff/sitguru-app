@@ -51,29 +51,35 @@ function mapDbArticle(row: Record<string, unknown>): HelpArticle | null {
   };
 }
 
-export async function loadMergedHelpArticles(): Promise<HelpArticle[]> {
+export async function loadMergedHelpArticles(options: { allPublished?: boolean } = {}): Promise<HelpArticle[]> {
+  // Only public, published Help Center metadata. Existing Help page retains its
+  // normal 200-article limit; the Guru Success Center can request the full index.
+  const records: Record<string, unknown>[] = [];
   try {
-    const { data, error } = await supabaseAdmin
-      .from("help_center_articles")
-      .select(
-        "slug,href,title,summary,audience,category,tags,keywords,is_published",
-      )
-      .eq("is_published", true)
-      .order("updated_at", { ascending: false })
-      .limit(200);
-
-    if (error || !data?.length) return [...HELP_ARTICLES];
-
-    const dynamic = data
-      .map((row) => mapDbArticle(row as Record<string, unknown>))
-      .filter(Boolean) as HelpArticle[];
-
-    const staticSlugs = new Set(HELP_ARTICLES.map((a) => a.slug));
-    const extras = dynamic.filter((a) => !staticSlugs.has(a.slug));
-    return [...HELP_ARTICLES, ...extras];
+    const pageSize = 100;
+    for (let offset = 0; options.allPublished || offset < 200; offset += pageSize) {
+      const { data, error } = await supabaseAdmin
+        .from("help_center_articles")
+        .select("slug,href,title,summary,audience,category,tags,keywords,is_published")
+        .eq("is_published", true)
+        .order("updated_at", { ascending: false })
+        .order("slug", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error || !data) break;
+      records.push(...data as Record<string, unknown>[]);
+      if (data.length < pageSize) break;
+    }
   } catch {
-    return [...HELP_ARTICLES];
+    // Keep static content and any published pages already retrieved.
   }
+
+  const merged = new Map(HELP_ARTICLES.map(article => [article.slug, article]));
+  for (const row of records) {
+    if (row.is_published !== true) continue;
+    const article = mapDbArticle(row);
+    if (article && !merged.has(article.slug)) merged.set(article.slug, article);
+  }
+  return [...merged.values()];
 }
 
 export async function loadPublishedInsightArticle(slug: string) {
