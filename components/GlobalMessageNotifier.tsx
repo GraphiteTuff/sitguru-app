@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MessageCircle, Volume2, X } from "lucide-react";
 import {
@@ -19,6 +21,7 @@ type MessageAlert = {
 };
 
 type AlertResponse = {
+  userId?: string;
   alerts?: MessageAlert[];
   unreadCount?: number;
 };
@@ -114,6 +117,8 @@ function playYouveGotMailChime() {
 }
 
 export default function GlobalMessageNotifier() {
+  const pathname = usePathname();
+  const [userId, setUserId] = useState<string | null>(null);
   const [activeAlert, setActiveAlert] = useState<MessageAlert | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isHidden, setIsHidden] = useState(false);
@@ -122,8 +127,12 @@ export default function GlobalMessageNotifier() {
   const originalTitleRef = useRef<string>("");
   const lastAlertIdRef = useRef<string>("");
   const broadcastRef = useRef<BroadcastChannel | null>(null);
+  const activeUserRef = useRef<string | null>(null);
+  const currentThreadRef = useRef("");
+  const fetchSequenceRef = useRef(0);
+  currentThreadRef.current = pathname.startsWith("/messages/") || pathname.startsWith("/admin/messages/") ? pathname.split("/").pop() || "" : "";
 
-  const visibleAlert = activeAlert && !isHidden ? activeAlert : null;
+  const visibleAlert = activeAlert && !isHidden && activeAlert.conversationId !== currentThreadRef.current ? activeAlert : null;
 
   const titlePrefix = useMemo(() => {
     if (unreadCount <= 0) return "";
@@ -135,6 +144,7 @@ export default function GlobalMessageNotifier() {
       broadcastRef.current?.postMessage({
         type: "sitguru-new-message-alert",
         alert,
+        userId: activeUserRef.current,
       });
     } catch {
       // Cross-tab sync should never block the local notification.
@@ -143,11 +153,12 @@ export default function GlobalMessageNotifier() {
 
   const showAlert = useCallback(
     (alert: MessageAlert, options?: { fromBroadcast?: boolean }) => {
-      if (!alert?.id) return;
+      if (!alert?.id || !activeUserRef.current) return;
       if (lastAlertIdRef.current === alert.id) return;
 
       lastAlertIdRef.current = alert.id;
-      window.localStorage.setItem(STORAGE_KEY, alert.id);
+      try { window.localStorage.setItem(`${STORAGE_KEY}:${activeUserRef.current}`, alert.id); } catch { /* Private browsing may block storage. */ }
+      if (alert.conversationId === currentThreadRef.current) return;
 
       setActiveAlert(alert);
       setIsHidden(false);
@@ -160,7 +171,7 @@ export default function GlobalMessageNotifier() {
         publishAlertAcrossTabs(alert);
       }
 
-      if ("Notification" in window && Notification.permission === "granted") {
+      if (!options?.fromBroadcast && document.hidden && "Notification" in window && Notification.permission === "granted") {
         try {
           new Notification("You've Got Mail", {
             body: `${alert.senderName}: ${alert.preview}`,
@@ -176,6 +187,9 @@ export default function GlobalMessageNotifier() {
   );
 
   const fetchAlerts = useCallback(async () => {
+    if (!activeUserRef.current) return;
+    const requestUser = activeUserRef.current;
+    const sequence = ++fetchSequenceRef.current;
     return fetch("/api/messages/unread-alerts", {
         method: "GET",
         cache: "no-store",
@@ -184,6 +198,7 @@ export default function GlobalMessageNotifier() {
       if (!response.ok) return;
 
       const data = (await response.json()) as AlertResponse;
+      if (requestUser !== activeUserRef.current || sequence !== fetchSequenceRef.current || data.userId !== requestUser) return;
       const nextUnreadCount = Number(data.unreadCount || 0);
 
       setUnreadCount(Number.isFinite(nextUnreadCount) ? nextUnreadCount : 0);
@@ -193,7 +208,8 @@ export default function GlobalMessageNotifier() {
 
       if (!newestAlert?.id) return;
 
-      const storedLastAlertId = cleanText(window.localStorage.getItem(STORAGE_KEY));
+      let storedLastAlertId = "";
+      try { storedLastAlertId = cleanText(window.localStorage.getItem(`${STORAGE_KEY}:${requestUser}`)); } catch { /* Storage is optional. */ }
 
       if (newestAlert.id !== storedLastAlertId) {
         showAlert(newestAlert);
@@ -204,19 +220,45 @@ export default function GlobalMessageNotifier() {
   }, [showAlert]);
 
   useEffect(() => {
+    let alive = true;
+    const syncUser = (id: string | null) => {
+      if (!alive || activeUserRef.current === id) return;
+      activeUserRef.current = id;
+      fetchSequenceRef.current++;
+      lastAlertIdRef.current = "";
+      setActiveAlert(null);
+      setUnreadCount(0);
+      setUserId(id);
+      if (id) {
+        try { lastAlertIdRef.current = cleanText(window.localStorage.getItem(`${STORAGE_KEY}:${id}`)); } catch { /* Storage is optional. */ }
+      }
+    };
     originalTitleRef.current = document.title;
+    void supabase.auth.getUser().then(({data}) => syncUser(data.user?.id || null));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => syncUser(session?.user?.id || null));
+    return () => { alive = false; subscription.unsubscribe(); };
+  }, []);
 
-    const storedLastAlertId = cleanText(window.localStorage.getItem(STORAGE_KEY));
-    lastAlertIdRef.current = storedLastAlertId;
-
-    fetchAlerts();
-
-    const interval = window.setInterval(fetchAlerts, POLL_INTERVAL_MS);
-
+  useEffect(() => {
+    if (!userId) return;
+    const refresh = () => { void fetchAlerts(); };
+    refresh();
+    const channel = supabase.channel(`sitguru-message-alerts:${userId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `recipient_id=eq.${userId}` }, refresh)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, refresh)
+      .subscribe();
+    const interval = window.setInterval(refresh, POLL_INTERVAL_MS);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("sitguru:messages-refresh", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("sitguru:messages-refresh", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      void supabase.removeChannel(channel);
     };
-  }, [fetchAlerts]);
+  }, [fetchAlerts, userId]);
 
   useEffect(() => {
     if (!originalTitleRef.current) {
@@ -234,16 +276,18 @@ export default function GlobalMessageNotifier() {
 
   useEffect(() => {
     try {
-      const channel = new BroadcastChannel(CHANNEL_NAME);
+      if (!userId) return;
+      const channel = new BroadcastChannel(`${CHANNEL_NAME}:${userId}`);
       broadcastRef.current = channel;
 
       channel.onmessage = (event) => {
         const payload = event.data as {
           type?: string;
           alert?: MessageAlert;
+          userId?: string;
         };
 
-        if (payload?.type === "sitguru-new-message-alert" && payload.alert) {
+        if (payload?.type === "sitguru-new-message-alert" && payload.userId === activeUserRef.current && payload.alert) {
           showAlert(payload.alert, { fromBroadcast: true });
         }
       };
@@ -255,7 +299,7 @@ export default function GlobalMessageNotifier() {
     } catch {
       return undefined;
     }
-  }, [showAlert]);
+  }, [showAlert, userId]);
 
   async function requestBrowserNotifications() {
     if (!("Notification" in window)) return;
@@ -272,7 +316,7 @@ export default function GlobalMessageNotifier() {
   if (!visibleAlert) return null;
 
   return (
-    <div className="fixed bottom-[5.75rem] left-3 right-3 z-[9999] mx-auto max-w-md sm:bottom-5 sm:left-auto sm:right-5 md:bottom-5">
+    <div className="fixed left-3 right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[9999] mx-auto max-w-md sm:left-auto sm:right-5 sm:top-5">
       <div className="overflow-hidden rounded-[26px] border border-sky-200/80 bg-white shadow-2xl shadow-slate-950/15">
         <div className="flex items-start gap-3 bg-gradient-to-r from-[#EFF6FF] via-white to-[#F0FDF4] px-4 py-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-sm">
