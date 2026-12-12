@@ -93,6 +93,10 @@ type PlaidBankingSummary = {
   uncategorizedTransactions: number;
   businessOnlyFeed: boolean;
   lastSyncedAt: string | null;
+  balanceUpdatedAt: string | null;
+  currentBalanceAvailable: boolean;
+  availableBalanceAvailable: boolean;
+  incompleteReconnect: boolean;
 
   businessAccountCount: number;
   checkingCount: number;
@@ -243,8 +247,9 @@ function formatCurrency(value: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(Math.round(value || 0));
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number.isFinite(value) ? value : 0);
 }
 
 function formatPercent(value: number) {
@@ -254,10 +259,11 @@ function formatPercent(value: number) {
 function widthClassFor(value: number, maxValue: number) {
   const safeMax = Math.max(Math.abs(maxValue), 1);
   const percent = Math.max(
-    6,
+    0,
     Math.min(100, Math.round((Math.abs(value) / safeMax) * 100)),
   );
 
+  if (percent === 0) return "w-0";
   if (percent >= 95) return "w-full";
   if (percent >= 83) return "w-5/6";
   if (percent >= 66) return "w-4/6";
@@ -296,6 +302,8 @@ function getRowDate(row: AnyRow) {
     getString(row, [
       "date",
       "transaction_date",
+      "expense_date",
+      "created_stripe_at",
       "posted_at",
       "paid_at",
       "payout_date",
@@ -429,36 +437,28 @@ function monthsBack(count: number) {
 }
 
 function isBusinessCheckingOrSavings(row: AnyRow) {
-  const name = `${asTrimmedString(row.name)} ${asTrimmedString(
-    row.official_name,
-  )}`.toLowerCase();
+  const name = (asTrimmedString(row.name) + " " + asTrimmedString(row.official_name)).toLowerCase();
   const subtype = asTrimmedString(row.subtype).toLowerCase();
-
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
+  return (subtype === "checking" || subtype === "savings") &&
+    asTrimmedString(row.iso_currency_code).toUpperCase() === "USD" &&
+    (row.is_business_account === true || name.includes("business"));
 }
 
 function isBusinessChecking(row: AnyRow) {
-  const name = `${asTrimmedString(row.name)} ${asTrimmedString(
-    row.official_name,
-  )}`.toLowerCase();
-  const subtype = asTrimmedString(row.subtype).toLowerCase();
-
-  return subtype === "checking" && name.includes("business");
+  return isBusinessCheckingOrSavings(row) && asTrimmedString(row.subtype).toLowerCase() === "checking";
 }
 
 function isBusinessSavings(row: AnyRow) {
-  const name = `${asTrimmedString(row.name)} ${asTrimmedString(
-    row.official_name,
-  )}`.toLowerCase();
-  const subtype = asTrimmedString(row.subtype).toLowerCase();
-
-  return subtype === "savings" && name.includes("business");
+  return isBusinessCheckingOrSavings(row) && asTrimmedString(row.subtype).toLowerCase() === "savings";
 }
 
 function getTransactionType(row: AnyRow) {
+  if (asTrimmedString(row.sitguru_category).toLowerCase() === "owner draw") return "owner_draw";
+  const category = asTrimmedString(row.sitguru_category_type).toLowerCase();
+  const name = asTrimmedString(row.name).toLowerCase();
+  if (category === "income" && getReviewStatus(row) !== "reviewed" &&
+    (name.startsWith("transfer ") || name.includes("pos adjustment") ||
+      asTrimmedString(row.sitguru_category).toLowerCase() === "stripe deposit")) return "uncategorized";
   return (
     asTrimmedString(row.sitguru_category_type).toLowerCase() || "uncategorized"
   );
@@ -482,7 +482,7 @@ function isExcluded(row: AnyRow) {
 }
 
 function isReportableTransaction(row: AnyRow) {
-  return !isExcluded(row) && isReviewedTransaction(row);
+  return !isExcluded(row) && row.pending === false && isReviewedTransaction(row) && getTransactionType(row) !== "uncategorized" && asTrimmedString(row.sitguru_category).toLowerCase() !== "uncategorized";
 }
 
 function getAbsoluteTransactionAmount(row: AnyRow) {
@@ -490,32 +490,7 @@ function getAbsoluteTransactionAmount(row: AnyRow) {
 }
 
 function getSignedCashAmount(row: AnyRow) {
-  const type = getTransactionType(row);
-  const amount = getAbsoluteTransactionAmount(row);
-
-  if (type === "income" || type === "owner_equity") return amount;
-
-  if (type === "expense" || type === "owner_draw" || type === "liability") {
-    return -amount;
-  }
-
-  if (type === "transfer") {
-    const label = `${asTrimmedString(row.name)} ${asTrimmedString(
-      row.merchant_name,
-    )} ${asTrimmedString(row.sitguru_notes)}`.toLowerCase();
-
-    if (
-      label.includes("from savings") ||
-      label.includes("to checking") ||
-      label.includes("deposit")
-    ) {
-      return amount;
-    }
-
-    return -amount;
-  }
-
-  return -amount;
+  return -toNumber(row.amount);
 }
 
 function getManualExpenseAmount(row: AnyRow) {
@@ -636,44 +611,27 @@ async function checkSource(table: string): Promise<SourceStatus> {
   }
 }
 
-function getNewestProductionItemIds(items: AnyRow[]) {
-  const currentEnvironment = getPlaidEnvironment();
-
-  const productionItems = items
-    .filter(
-      (item) =>
-        asTrimmedString(item.plaid_environment) === currentEnvironment ||
-        (!asTrimmedString(item.plaid_environment) &&
-          currentEnvironment === "production"),
-    )
-    .sort((a, b) => {
-      const aDate = parseDate(asTrimmedString(a.created_at))?.getTime() || 0;
-      const bDate = parseDate(asTrimmedString(b.created_at))?.getTime() || 0;
-      return bDate - aDate;
-    });
-
-  const newestItemId = asTrimmedString(productionItems[0]?.item_id);
-
-  return newestItemId ? new Set([newestItemId]) : new Set<string>();
+function getEnvironmentItems(items: AnyRow[]) {
+  return items.filter((item) => asTrimmedString(item.plaid_environment) === getPlaidEnvironment())
+    .sort((a,b) => (parseDate(asTrimmedString(b.created_at))?.getTime() || 0) -
+      (parseDate(asTrimmedString(a.created_at))?.getTime() || 0));
 }
 
 function getActiveBusinessAccounts(accounts: AnyRow[], items: AnyRow[]) {
-  const currentEnvironment = getPlaidEnvironment();
-  const activeItemIds = getNewestProductionItemIds(items);
-
-  return accounts
-    .filter(
-      (account) =>
-        asTrimmedString(account.plaid_environment) === currentEnvironment ||
-        (!asTrimmedString(account.plaid_environment) &&
-          currentEnvironment === "production"),
-    )
-    .filter((account) =>
-      activeItemIds.size
-        ? activeItemIds.has(asTrimmedString(account.item_id))
-        : true,
-    )
-    .filter(isBusinessCheckingOrSavings);
+  const candidates = accounts.filter((account) =>
+    asTrimmedString(account.plaid_environment) === getPlaidEnvironment() &&
+    Boolean(asTrimmedString(account.account_id)) && isBusinessCheckingOrSavings(account));
+  // Reconnects without usable accounts must not erase an existing balance.
+  const item = getEnvironmentItems(items).find((row) =>
+    candidates.some((account) => account.item_id === row.item_id));
+  if (!item?.item_id) return [];
+  const seen = new Set<string>();
+  return candidates.filter((account) => {
+    const id = asTrimmedString(account.account_id);
+    if (account.item_id !== item.item_id || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
 }
 
 function buildPlaidBankingSummary({
@@ -709,7 +667,7 @@ function buildPlaidBankingSummary({
         ? activeItemIds.has(asTrimmedString(transaction.item_id))
         : true,
     )
-    .filter((transaction) => !transaction.removed_at)
+    .filter((transaction) => !transaction.removed_at && asTrimmedString(transaction.iso_currency_code).toUpperCase() === "USD")
     .filter((transaction) => isInsideDateWindow(transaction, startDate, endDate));
 
   const reportableTransactions = businessTransactions.filter(isReportableTransaction);
@@ -724,7 +682,7 @@ function buildPlaidBankingSummary({
 
   const needsReviewRows = businessTransactions.filter(
     (transaction) =>
-      !isExcluded(transaction) && getReviewStatus(transaction) === "needs_review",
+      !isExcluded(transaction) && (getReviewStatus(transaction) === "needs_review" || getTransactionType(transaction) === "uncategorized" || asTrimmedString(transaction.sitguru_category).toLowerCase() === "uncategorized"),
   ).length;
 
   const manualCategorizedRows = businessTransactions.filter((transaction) =>
@@ -739,7 +697,7 @@ function buildPlaidBankingSummary({
     (transaction) =>
       !isExcluded(transaction) &&
       (getTransactionType(transaction) === "uncategorized" ||
-        getString(transaction, ["sitguru_category"]) === "Uncategorized"),
+        asTrimmedString(transaction.sitguru_category).toLowerCase() === "uncategorized"),
   ).length;
 
   const excludedRows = businessTransactions.filter(isExcluded).length;
@@ -756,19 +714,19 @@ function buildPlaidBankingSummary({
 
   const revenue = reportableTransactions
     .filter((transaction) => getTransactionType(transaction) === "income")
-    .reduce((sum, transaction) => sum + getAbsoluteTransactionAmount(transaction), 0);
+    .reduce((sum, transaction) => sum - toNumber(transaction.amount), 0);
 
   const expenses = reportableTransactions
     .filter((transaction) => getTransactionType(transaction) === "expense")
-    .reduce((sum, transaction) => sum + getAbsoluteTransactionAmount(transaction), 0);
+    .reduce((sum, transaction) => sum + toNumber(transaction.amount), 0);
 
   const ownerContributions = reportableTransactions
     .filter((transaction) => getTransactionType(transaction) === "owner_equity")
-    .reduce((sum, transaction) => sum + getAbsoluteTransactionAmount(transaction), 0);
+    .reduce((sum, transaction) => sum - toNumber(transaction.amount), 0);
 
   const ownerDraws = reportableTransactions
     .filter((transaction) => getTransactionType(transaction) === "owner_draw")
-    .reduce((sum, transaction) => sum + getAbsoluteTransactionAmount(transaction), 0);
+    .reduce((sum, transaction) => sum + toNumber(transaction.amount), 0);
 
   const transfers = reportableTransactions
     .filter((transaction) => getTransactionType(transaction) === "transfer")
@@ -790,13 +748,14 @@ function buildPlaidBankingSummary({
     .filter(Boolean)
     .sort();
 
-  const transactionUpdatedDates = businessTransactions
-    .map((transaction) => asTrimmedString(transaction.updated_at))
-    .filter(Boolean)
-    .sort();
-
-  const lastSyncedAt =
-    itemSyncedDates.at(-1) || transactionUpdatedDates.at(-1) || null;
+  const lastSyncedAt = businessAccounts.length ? itemSyncedDates.at(-1) || null : null;
+  const balanceDates = businessAccounts.map((account) => asTrimmedString(account.updated_at));
+  const balanceUpdatedAt = balanceDates.length && balanceDates.every((date) => Boolean(parseDate(date))) ? balanceDates.sort()[0] : null;
+  const hasAmount = (value: unknown) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
+  const currentBalanceAvailable = businessAccounts.length > 0 && businessAccounts.every((account) => hasAmount(account.current_balance));
+  const availableBalanceAvailable = businessAccounts.length > 0 && businessAccounts.every((account) => hasAmount(account.available_balance));
+  const latestItem = getEnvironmentItems(items)[0];
+  const incompleteReconnect = Boolean(latestItem && businessAccounts.length && !activeItemIds.has(asTrimmedString(latestItem.item_id)));
 
   const checkingCount = businessAccounts.filter(isBusinessChecking).length;
   const savingsCount = businessAccounts.filter(isBusinessSavings).length;
@@ -830,6 +789,10 @@ function buildPlaidBankingSummary({
     uncategorizedTransactions: uncategorizedRows,
     businessOnlyFeed: true,
     lastSyncedAt,
+    balanceUpdatedAt,
+    currentBalanceAvailable,
+    availableBalanceAvailable,
+    incompleteReconnect,
 
     businessAccountCount: businessAccounts.length,
     checkingCount,
@@ -923,7 +886,7 @@ function buildExpenseTrend({
       .filter(inMonth)
       .filter(isReportableTransaction)
       .filter((row) => getTransactionType(row) === "expense")
-      .reduce((sum, row) => sum + getAbsoluteTransactionAmount(row), 0);
+      .reduce((sum, row) => sum + toNumber(row.amount), 0);
 
     const manual = manualExpenses
       .filter(inMonth)
@@ -1052,6 +1015,12 @@ function buildManagementAlerts({
     });
   }
 
+  if (plaidBanking.incompleteReconnect) {
+    alerts.push({ id: "incomplete-reconnect", title: "New bank connection incomplete", description: "Using the last usable business connection. Review the new connection in Banking.", severity: "warning", href: "/admin/financials/plaid" });
+  }
+  if (plaidBanking.businessAccountCount && (!plaidBanking.balanceUpdatedAt || Date.now() - Date.parse(plaidBanking.balanceUpdatedAt) > 48 * 60 * 60 * 1000 || !plaidBanking.currentBalanceAvailable)) {
+    alerts.push({ id: "bank-balance-stale", title: "Bank balance needs verification", description: "The stored balance is missing or older than 48 hours. A transaction sync does not establish a current bank balance.", severity: "warning", href: "/admin/financials/plaid" });
+  }
   if (reconciliationScore < 80) {
     alerts.push({
       id: "reconciliation-low",
@@ -1347,8 +1316,9 @@ export async function GET(request: Request) {
   );
 
   const activeBusinessTransactions = plaidTransactions
-    .filter((transaction) => activeAccountIds.has(asTrimmedString(transaction.account_id)))
-    .filter((transaction) => !transaction.removed_at)
+    .filter((transaction) => activeAccountIds.has(asTrimmedString(transaction.account_id)) &&
+      activeBusinessAccounts.some((account) => account.item_id === transaction.item_id && account.account_id === transaction.account_id))
+    .filter((transaction) => !transaction.removed_at && asTrimmedString(transaction.iso_currency_code).toUpperCase() === "USD")
     .filter((transaction) => isInsideDateWindow(transaction, startDate, endDate));
 
   const grossBookings =
@@ -1422,7 +1392,7 @@ export async function GET(request: Request) {
   const netMargin = platformRevenue > 0 ? (netIncome / platformRevenue) * 100 : 0;
 
   const currentCash = plaidBanking.currentCash;
-  const monthlyBurn = Math.max(0, operatingExpenses + stripeFees + partnerCommissions);
+  const monthlyBurn = Math.max(0, operatingExpenses + stripeFees + partnerCommissions); // Selected-window spend, not a validated monthly forecast.
   const cashRunwayMonths =
     monthlyBurn > 0 ? Number((currentCash / monthlyBurn).toFixed(1)) : 0;
 
@@ -1502,56 +1472,35 @@ export async function GET(request: Request) {
     stripeRows: filteredStripeRows,
   });
 
-  const cashFlowByCategory: CashFlowCategory[] = [
-    {
-      label: "Platform Revenue",
-      value: platformRevenue,
-      displayValue: formatCurrency(platformRevenue),
-      type: "inflow",
-    },
-    {
-      label: "Owner Contributions",
-      value: plaidBanking.ownerContributions,
-      displayValue: formatCurrency(plaidBanking.ownerContributions),
-      type: "inflow",
-    },
-    {
-      label: "Guru Payouts",
-      value: -guruPayouts,
-      displayValue: `-${formatCurrency(guruPayouts)}`,
-      type: "outflow",
-    },
-    {
-      label: "Partner Commissions",
-      value: -partnerCommissions,
-      displayValue: `-${formatCurrency(partnerCommissions)}`,
-      type: "outflow",
-    },
-    {
-      label: "Stripe Fees",
-      value: -stripeFees,
-      displayValue: `-${formatCurrency(stripeFees)}`,
-      type: "outflow",
-    },
-    {
-      label: "Refunds / Chargebacks",
-      value: -refundsAndChargebacks,
-      displayValue: `-${formatCurrency(refundsAndChargebacks)}`,
-      type: "outflow",
-    },
-    {
-      label: "Operating Expenses",
-      value: -operatingExpenses,
-      displayValue: `-${formatCurrency(operatingExpenses)}`,
-      type: "outflow",
-    },
-    {
-      label: "Net Cash Flow",
-      value: netCashRetained,
-      displayValue: formatCurrency(netCashRetained),
-      type: "net",
-    },
-  ];
+  // The cash chart reflects only bank-posted movement; processor, manual,
+  // and HR records must be matched separately rather than added again.
+  const postedBankRows = activeBusinessTransactions.filter((row) => row.pending === false);
+  const bankGroups = new Map<string, {inflow:number;outflow:number}>();
+  for (const row of postedBankRows) {
+    const type = isExcluded(row) ? "excluded" : getTransactionType(row);
+    const key = ({
+      income: "Bank income / deposits",
+      expense: "Operating expenses / credits",
+      owner_equity: "Owner contributions",
+      owner_draw: "Owner draws",
+      transfer: "Account transfers",
+      liability: "Financing / liabilities",
+      excluded: "Excluded / personal movement",
+      uncategorized: "Unclassified activity",
+    } as Record<string,string>)[type] || "Other bank activity";
+    const group = bankGroups.get(key) || {inflow:0,outflow:0};
+    const amount = getSignedCashAmount(row);
+    if (amount >= 0) group.inflow += amount;
+    else group.outflow += amount;
+    bankGroups.set(key,group);
+  }
+  const cashFlowByCategory: CashFlowCategory[] = [];
+  for (const [label,group] of bankGroups) {
+    if (group.inflow) cashFlowByCategory.push({label:label+" — credits",value:group.inflow,displayValue:formatCurrency(group.inflow),type:"inflow"});
+    if (group.outflow) cashFlowByCategory.push({label:label+" — debits",value:group.outflow,displayValue:formatCurrency(group.outflow),type:"outflow"});
+  }
+  const postedMovement = postedBankRows.reduce((sum,row)=>sum+getSignedCashAmount(row),0);
+  if (activeBusinessAccounts.length) cashFlowByCategory.push({label:"Net posted bank movement",value:postedMovement,displayValue:formatCurrency(postedMovement),type:"net"});
 
   const reconciliationScore =
     plaidBanking.transactionRows === 0
@@ -1637,7 +1586,7 @@ export async function GET(request: Request) {
     },
     {
       label: "Net Margin",
-      value: formatPercent(netMargin),
+      value: platformRevenue > 0 ? formatPercent(netMargin) : "N/A",
       rawValue: netMargin,
       change: "Live",
       helper: "calculated",
@@ -1645,10 +1594,10 @@ export async function GET(request: Request) {
     },
     {
       label: "Cash Balance",
-      value: formatCurrency(currentCash),
+      value: plaidBanking.currentBalanceAvailable ? formatCurrency(currentCash) : "Unavailable",
       rawValue: currentCash,
       change: "Live",
-      helper: "NFCU/Plaid",
+      helper: "Stored NFCU balance",
       tone: currentCash < 0 ? "red" : "green",
     },
   ];

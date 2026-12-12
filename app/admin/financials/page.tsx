@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 type KpiTone = "green" | "blue" | "red";
 
@@ -107,6 +107,10 @@ type PlaidBankingSummary = {
   uncategorizedTransactions: number;
   businessOnlyFeed: boolean;
   lastSyncedAt: string | null;
+  balanceUpdatedAt?: string | null;
+  currentBalanceAvailable?: boolean;
+  availableBalanceAvailable?: boolean;
+  incompleteReconnect?: boolean;
 };
 
 type FinancialOverviewResponse = {
@@ -631,7 +635,7 @@ const coreStatements: ReportCard[] = [
   },
   {
     eyebrow: "Ownership",
-    title: "Shareholders' Equity",
+    title: "Members’ Equity",
     description:
       "Track ownership contributions, retained earnings, distributions, equity changes, and founder investment history.",
     href: "/admin/financials/equity",
@@ -688,7 +692,7 @@ const supportingRecords: ReportCard[] = [
   },
   {
     eyebrow: "Labor Costs",
-    title: "Payroll & Contractor Records",
+    title: "Staff & Contractor Records",
     description:
       "Separate employee payroll, contractor payments, guru earnings, taxes, benefits, and quarterly reporting support.",
     href: "/admin/financials/payroll",
@@ -797,11 +801,12 @@ const statementExportLinks = [
 
 const rangeFilters = [
   { label: "Today", value: "today" },
-  { label: "Week", value: "week" },
-  { label: "Month", value: "month" },
-  { label: "Quarter", value: "quarter" },
-  { label: "Annual", value: "annual" },
+  { label: "Last 7 days", value: "week" },
+  { label: "Last month", value: "month" },
+  { label: "Last 3 months", value: "quarter" },
+  { label: "Last 12 months", value: "annual" },
   { label: "YTD", value: "ytd" },
+  { label: "All time", value: "all" },
 ];
 
 const segmentFilters = [
@@ -856,8 +861,9 @@ function formatCurrency(value: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(Math.round(value || 0));
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number.isFinite(value) ? value : 0);
 }
 
 function formatCents(value: number) {
@@ -873,7 +879,7 @@ function formatDateTime(value: string) {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "Updated just now";
+    return "Unknown";
   }
 
   return new Intl.DateTimeFormat("en-US", {
@@ -891,6 +897,7 @@ function safeNumber(value: unknown, fallback = 0) {
 }
 
 function getRangeDates(range: string) {
+  if (range === "all") return { startDate: "", endDate: "" };
   const now = new Date();
   const end = new Date(now);
   const start = new Date(now);
@@ -900,7 +907,7 @@ function getRangeDates(range: string) {
   }
 
   if (range === "week") {
-    start.setDate(now.getDate() - 7);
+    start.setDate(now.getDate() - 6);
   }
 
   if (range === "month") {
@@ -953,36 +960,6 @@ function getSegmentLabel(segment: string) {
   return segmentFilters.find((filter) => filter.value === segment)?.label || "All";
 }
 
-function MiniSparkline({ tone }: { tone: KpiTone }) {
-  const stroke =
-    tone === "red"
-      ? "stroke-rose-500"
-      : tone === "blue"
-        ? "stroke-sky-500"
-        : "stroke-emerald-500";
-
-  return (
-    <svg viewBox="0 0 160 40" className="mt-4 h-10 w-full" aria-hidden="true">
-      <path
-        d="M2 28 C 16 22, 22 26, 34 17 S 56 24, 68 18 S 89 15, 100 22 S 124 27, 138 18 S 150 18, 158 12"
-        className={`fill-none ${stroke}`}
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M2 28 C 16 22, 22 26, 34 17 S 56 24, 68 18 S 89 15, 100 22 S 124 27, 138 18 S 150 18, 158 12 L158 40 L2 40 Z"
-        className={
-          tone === "red"
-            ? "fill-rose-50"
-            : tone === "blue"
-              ? "fill-sky-50"
-              : "fill-emerald-50"
-        }
-      />
-    </svg>
-  );
-}
-
 function ArrowCircle() {
   return (
     <span className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-100 bg-white text-emerald-700 shadow-sm transition group-hover:border-emerald-200 group-hover:bg-emerald-700 group-hover:text-white">
@@ -1014,7 +991,7 @@ function ReportCardTile({ card }: { card: ReportCard }) {
                   : "border-amber-200 bg-amber-50 text-amber-800"
               }`}
             >
-              {card.wiring === "live" ? "Live" : "Next"}
+              {card.wiring === "live" ? "Available" : "Planned"}
             </span>
           ) : null}
         </div>
@@ -1038,34 +1015,10 @@ function ReportCardTile({ card }: { card: ReportCard }) {
   );
 }
 
-function SectionHeader({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="mb-5">
-      <p className="text-xs font-black uppercase tracking-[0.28em] text-slate-700">
-        {eyebrow}
-      </p>
-      <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
-        {title}
-      </h2>
-      <p className="mt-2 max-w-5xl text-sm font-semibold leading-6 text-slate-600">
-        {description}
-      </p>
-    </div>
-  );
-}
-
 function DonutMetric({
   value,
   label,
-  percent = 78,
+  percent = 0,
 }: {
   value: string;
   label: string;
@@ -1090,9 +1043,7 @@ function DonutMetric({
   );
 }
 
-function getLinePoints(values: number[], width: number, height: number) {
-  const max = Math.max(...values, 1);
-  const min = Math.min(...values, 0);
+function getLinePoints(values: number[], width: number, height: number, max = Math.max(...values, 1), min = Math.min(...values, 0)) {
   const range = max - min || 1;
 
   return values
@@ -1104,8 +1055,8 @@ function getLinePoints(values: number[], width: number, height: number) {
     .join(" ");
 }
 
-function getAreaPoints(values: number[], width: number, height: number) {
-  const linePoints = getLinePoints(values, width, height);
+function getAreaPoints(values: number[], width: number, height: number, max: number, min: number) {
+  const linePoints = getLinePoints(values, width, height, max, min);
   return `0,${height} ${linePoints} ${width},${height}`;
 }
 
@@ -1136,9 +1087,10 @@ function RevenueTrendChart({ data }: { data: RevenueTrendPoint[] }) {
   const platformValues = data.length ? data.map((item) => item.platformRevenue) : [0];
   const bookingValues = data.length ? data.map((item) => item.grossBookings) : [0];
   const maxValue = Math.max(...platformValues, ...bookingValues, 1);
-  const revenueLine = getLinePoints(platformValues, width, height);
-  const bookingsLine = getLinePoints(bookingValues, width, height);
-  const revenueArea = getAreaPoints(platformValues, width, height);
+  const minValue = Math.min(...platformValues, ...bookingValues, 0);
+  const revenueLine = getLinePoints(platformValues, width, height, maxValue, minValue);
+  const bookingsLine = getLinePoints(bookingValues, width, height, maxValue, minValue);
+  const revenueArea = getAreaPoints(platformValues, width, height, maxValue, minValue);
 
   return (
     <div className="rounded-[1.5rem] border border-slate-100 bg-white p-5 shadow-sm">
@@ -1146,7 +1098,7 @@ function RevenueTrendChart({ data }: { data: RevenueTrendPoint[] }) {
         <div>
           <h3 className="text-base font-black text-slate-950">Revenue Trend</h3>
           <p className="mt-1 text-xs font-bold text-slate-500">
-            Monthly revenue movement with labeled trend lines
+            Recorded revenue and bookings · last six months within the selected period
           </p>
         </div>
       </div>
@@ -1161,7 +1113,7 @@ function RevenueTrendChart({ data }: { data: RevenueTrendPoint[] }) {
       <div className="mt-5 grid grid-cols-[56px_1fr] gap-3">
         <div className="flex h-[220px] flex-col justify-between pb-8 text-[11px] font-black text-slate-400">
           {[1, 0.75, 0.5, 0.25, 0].map((multiplier) => (
-            <span key={multiplier}>{formatCurrency(maxValue * multiplier)}</span>
+            <span key={multiplier}>{formatCurrency(minValue + (maxValue - minValue) * multiplier)}</span>
           ))}
         </div>
 
@@ -1222,7 +1174,7 @@ function RevenueTrendChart({ data }: { data: RevenueTrendPoint[] }) {
 
 function ExpenseTrendChart({ data }: { data: ExpenseTrendPoint[] }) {
   const maxTotal = Math.max(
-    ...data.map((bar) => bar.payouts + bar.commissions + bar.fees + bar.other),
+    ...data.map((bar) => Math.max(0, bar.payouts) + Math.max(0, bar.commissions) + Math.max(0, bar.fees) + Math.max(0, bar.other)),
     1,
   );
 
@@ -1232,7 +1184,7 @@ function ExpenseTrendChart({ data }: { data: ExpenseTrendPoint[] }) {
         <div>
           <h3 className="text-base font-black text-slate-950">Expense Trend</h3>
           <p className="mt-1 text-xs font-bold text-slate-500">
-            Labeled operating expense categories by month
+            Provisional recorded expense categories · last six months within the selected period
           </p>
         </div>
       </div>
@@ -1279,26 +1231,26 @@ function ExpenseTrendChart({ data }: { data: ExpenseTrendPoint[] }) {
                   >
                     <div
                       className="flex w-full max-w-[42px] flex-col overflow-hidden rounded-t-xl"
-                      style={{ height: `${Math.max(8, total * scale)}px` }}
+                      style={{ height: `${Math.max(0, total * scale)}px` }}
                     >
                       <div
                         className="bg-slate-400"
-                        style={{ height: `${Math.max(2, bar.other * scale)}px` }}
+                        style={{ height: `${Math.max(0, bar.other * scale)}px` }}
                       />
                       <div
                         className="bg-sky-400"
-                        style={{ height: `${Math.max(2, bar.fees * scale)}px` }}
+                        style={{ height: `${Math.max(0, bar.fees * scale)}px` }}
                       />
                       <div
                         className="bg-amber-400"
                         style={{
-                          height: `${Math.max(2, bar.commissions * scale)}px`,
+                          height: `${Math.max(0, bar.commissions * scale)}px`,
                         }}
                       />
                       <div
                         className="bg-emerald-500"
                         style={{
-                          height: `${Math.max(2, bar.payouts * scale)}px`,
+                          height: `${Math.max(0, bar.payouts * scale)}px`,
                         }}
                       />
                     </div>
@@ -1335,10 +1287,10 @@ function CashFlowByCategoryChart({ data }: { data: CashFlowCategory[] }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h3 className="text-base font-black text-slate-950">
-            Cash Flow by Category
+            Posted Bank Cash Movement
           </h3>
           <p className="mt-1 text-xs font-bold text-slate-500">
-            Cash inflows and outflows by source
+            Posted credits and debits, including transfers and unclassified activity
           </p>
         </div>
 
@@ -1351,14 +1303,14 @@ function CashFlowByCategoryChart({ data }: { data: CashFlowCategory[] }) {
         items={[
           { label: "Cash In", colorClass: "bg-emerald-600" },
           { label: "Cash Out", colorClass: "bg-rose-500" },
-          { label: "Net Cash Flow", colorClass: "bg-slate-800" },
+          { label: "Net bank movement", colorClass: "bg-slate-800" },
         ]}
       />
 
       <div className="mt-5 space-y-3">
         {data.map((category) => {
           const widthPercent = Math.max(
-            8,
+            0,
             Math.round((Math.abs(category.value) / maxAbsValue) * 100),
           );
 
@@ -1423,11 +1375,10 @@ function CashFlowByCategoryChart({ data }: { data: CashFlowCategory[] }) {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">
-              Net Cash Position
+              Net Posted Bank Movement
             </p>
             <p className="mt-1 text-sm font-bold text-slate-600">
-              Live calculated cash flow after payouts, commissions, fees,
-              refunds, and operating expenses.
+              Bank postings for the selected period, not a reconciled cash balance or a profit statement.
             </p>
           </div>
 
@@ -1449,7 +1400,7 @@ function getPlaidBankingSummary(overview: FinancialOverviewResponse): PlaidBanki
     kpis.find((kpi) => kpi.label === "Available Cash")?.rawValue,
     cashBalance,
   );
-  const banking = overview.plaidBanking ?? {
+  const banking: PlaidBankingSummary = overview.plaidBanking ?? {
     connectedBusinessAccounts: 0,
     businessCheckingAccounts: 0,
     businessSavingsAccounts: 0,
@@ -1485,6 +1436,10 @@ function getPlaidBankingSummary(overview: FinancialOverviewResponse): PlaidBanki
         ? banking.businessOnlyFeed
         : true,
     lastSyncedAt: banking.lastSyncedAt || null,
+    balanceUpdatedAt: banking.balanceUpdatedAt || null,
+    currentBalanceAvailable: banking.currentBalanceAvailable === true,
+    availableBalanceAvailable: banking.availableBalanceAvailable === true,
+    incompleteReconnect: banking.incompleteReconnect === true,
   };
 }
 
@@ -1495,8 +1450,7 @@ function PlaidBankingSummaryPanel({
 }) {
   const banking = getPlaidBankingSummary(overview);
   const hasBusinessAccounts = banking.connectedBusinessAccounts > 0;
-  const reviewTotal =
-    banking.needsReviewTransactions + banking.uncategorizedTransactions;
+  const reviewTotal = Math.max(banking.needsReviewTransactions, banking.uncategorizedTransactions);
 
   return (
     <section className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
@@ -1564,10 +1518,10 @@ function PlaidBankingSummaryPanel({
             Current Cash
           </p>
           <p className="mt-2 text-2xl font-black text-slate-950">
-            {formatCurrency(banking.currentCashBalance)}
+            {banking.currentBalanceAvailable ? formatCurrency(banking.currentCashBalance) : "Unavailable"}
           </p>
           <p className="mt-1 text-xs font-bold text-slate-600">
-            NFCU business balances
+            Stored NFCU balance · {banking.balanceUpdatedAt ? formatDateTime(banking.balanceUpdatedAt) : "timestamp unknown"}
           </p>
         </div>
 
@@ -1576,7 +1530,7 @@ function PlaidBankingSummaryPanel({
             Available Cash
           </p>
           <p className="mt-2 text-2xl font-black text-slate-950">
-            {formatCurrency(banking.availableCashBalance)}
+            {banking.availableBalanceAvailable ? formatCurrency(banking.availableCashBalance) : "Unavailable"}
           </p>
           <p className="mt-1 text-xs font-bold text-slate-600">
             Available for operations
@@ -2510,7 +2464,7 @@ function SourceHealthPanel({
           </p>
           <p className="mt-1 text-sm font-bold leading-6 text-slate-700">
             Live financial data is unavailable for this section. SitGuru is showing
-            zero-only placeholders so no preview or estimated financial numbers are displayed.
+            no verified financial totals until the source recovers.
           </p>
         </div>
       ) : null}
@@ -2548,6 +2502,34 @@ function SourceHealthPanel({
   );
 }
 
+
+function FinanceDetails({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return <details className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-4 focus-visible:outline focus-visible:outline-emerald-600 sm:p-5 [&::-webkit-details-marker]:hidden">
+      <div className="min-w-0"><h2 className="text-base font-bold text-slate-950">{title}</h2><p className="mt-1 text-xs leading-5 text-slate-600">{description}</p></div>
+      <span aria-hidden="true" className="rounded-full bg-slate-100 px-3 py-1 text-xl font-semibold text-slate-600 group-open:rotate-180">⌄</span>
+    </summary>
+    <div className="space-y-4 border-t border-slate-100 p-2 sm:p-4">{children}</div>
+  </details>;
+}
+
+function FinanceDirectory() {
+  const [query,setQuery] = useState("");
+  const groups = [
+    {title:"Statements & planning",tone:"bg-emerald-50 text-emerald-900",items:coreStatements},
+    {title:"Accounting & monthly close",tone:"bg-sky-50 text-sky-900",items:supportingRecords},
+    {title:"Banking & payments",tone:"bg-violet-50 text-violet-900",items:operatingFinance},
+    {title:"Reports & taxes",tone:"bg-amber-50 text-amber-900",items:[...reportingPeriods,{title:"Tax Center",description:"Annual tax preparation and contractor reporting support",href:"/admin/financials/tax-reports"},{title:"Financial Export Center",description:"Saved financial reports and downloadable packages",href:"/admin/financials/exports"},...statementExportLinks]},
+  ];
+  const search=query.trim().toLowerCase();
+  const matches=groups.map((group)=>({...group,items:group.items.filter((item)=>!search || search.split(/\s+/).every((word)=>(item.title+" "+item.description+" "+item.href).toLowerCase().includes(word)))})).filter((group)=>group.items.length);
+  return <section id="finance-tools" className="scroll-mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Finance workspace</p><h2 className="mt-1 text-2xl font-black tracking-tight">Find a financial tool</h2><p className="mt-1 text-sm text-slate-600">All statements, payment operations, tax reports and exports in one place.</p></div><label className="block w-full sm:max-w-sm"><span className="sr-only">Search financial tools</span><input type="search" value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Search reports, tax, contractors..." className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"/></label></div>
+    <div className="mt-5 grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">{matches.map((group)=><div key={group.title} className="rounded-2xl border border-slate-200 p-3"><h3 className={"rounded-xl px-3 py-2.5 text-xs font-bold "+group.tone}>{group.title}</h3><div className="mt-2 divide-y divide-slate-100">{group.items.map((item)=><Link key={item.href+"-"+item.title} href={item.href} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"><span>{item.title}{"wiring" in item && item.wiring==="next"?<span className="ml-2 text-[10px] font-normal text-amber-800">Planned</span>:null}</span><span aria-hidden="true" className="shrink-0 text-emerald-700">→</span></Link>)}</div></div>)}</div>
+    {!matches.length?<p className="mt-4 text-sm text-slate-600" role="status">No matching financial tools. Try a different search.</p>:null}
+  </section>;
+}
+
 export default function AdminFinancialsPage() {
   const [overview, setOverview] =
     useState<FinancialOverviewResponse>(fallbackOverview);
@@ -2555,7 +2537,8 @@ export default function AdminFinancialsPage() {
     useState<TrustSafetyFinancialsResponse>(fallbackTrustSafetyFinancials);
   const [growthReferralFinancials, setGrowthReferralFinancials] =
     useState<GrowthReferralFinancialsResponse>(fallbackGrowthReferralFinancials);
-  const [range, setRange] = useState("month");
+  const [range, setRange] = useState("ytd");
+  const [refreshKey, setRefreshKey] = useState(0);
   const [segment, setSegment] = useState("all");
   const [loading, setLoading] = useState(true);
   const [loadMessage, setLoadMessage] = useState(
@@ -2675,7 +2658,7 @@ export default function AdminFinancialsPage() {
     });
   }
 
-  async function fetchLoadOverview() {
+  async function fetchLoadOverview(signal: AbortSignal) {
     const searchParams = new URLSearchParams({
         range,
         segment,
@@ -2686,15 +2669,16 @@ export default function AdminFinancialsPage() {
     return fetch(
         `/api/admin/financials/overview?${searchParams.toString()}`,
         {
-          cache: "no-store",
+          cache: "no-store", signal,
         },
       ).then(async (response) => {
 
       const json = (await response.json()) as FinancialOverviewResponse;
+      if (signal.aborted) return;
 
       if (!response.ok || !json.ok) {
         setOverview(fallbackOverview);
-        setLoadMessage("Unable to load live overview. Showing zero-only placeholders — no fallback financial numbers.");
+        setLoadMessage("Unable to load live overview. Showing an unavailable status until data is restored.");
         return;
       }
 
@@ -2705,6 +2689,7 @@ export default function AdminFinancialsPage() {
           : "Live overview API returned unavailable data. Showing zero-only placeholders — no fallback financial numbers.",
       );
     }).catch((error) => {
+      if (signal.aborted) return;
       setOverview(fallbackOverview);
       setLoadMessage(
         error instanceof Error
@@ -2712,12 +2697,12 @@ export default function AdminFinancialsPage() {
           : "Unable to load live financial overview.",
       );
     }).finally(() => {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     });
   }
 
 
-  const filterKey = range + ":" + segment;
+  const filterKey = range + ":" + segment + ":" + refreshKey;
   const [previousFilterKey, setPreviousFilterKey] = useState(filterKey);
   if (previousFilterKey !== filterKey) {
     setPreviousFilterKey(filterKey);
@@ -2726,645 +2711,89 @@ export default function AdminFinancialsPage() {
   }
 
   useEffect(() => {
-    void fetchLoadOverview();
+    const controller = new AbortController();
+    void fetchLoadOverview(controller.signal);
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range, segment, refreshKey]);
+
+  useEffect(() => {
     void loadTrustSafetyFinancials();
     void loadGrowthReferralFinancials();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range, segment]);
+  }, [refreshKey]);
 
+
+  const bank = getPlaidBankingSummary(overview);
+  const ready = !loading && overview.isLive && !overview.fallbackUsed;
+  const bankReady = ready && overview.sourceHealth.filter((source)=>["admin_plaid_accounts","admin_plaid_items","admin_plaid_transactions"].includes(source.table)).every((source)=>source.ok);
+  const stale = !bank.balanceUpdatedAt || Date.parse(overview.generatedAt) - Date.parse(bank.balanceUpdatedAt) > 48*60*60*1000;
+  const alerts = overview.managementAlerts.filter((alert)=>alert.severity==="critical" || alert.severity==="warning");
+  const sourcesOk = overview.sourceHealth.filter((source)=>source.ok).length;
+  const kpiLinks: Record<string,string> = {
+    "Gross Bookings":"/admin/bookings","Platform Revenue":"/admin/financials/profit-loss","Guru Payouts":"/admin/financials/payouts","Partner Commissions":"/admin/financials/commissions","Stripe Fees":"/admin/financials/payment-gateway","Refunds / Chargebacks":"/admin/payments","Net Margin":"/admin/financials/profit-loss","Cash Balance":"/admin/financials/plaid"
+  };
+  const quickLinks = [
+    {label:"Profit & Loss",desc:"Income & expenses",href:"/admin/financials/profit-loss",tone:"bg-emerald-50 text-emerald-900"},
+    {label:"Balance Sheet",desc:"Assets & liabilities",href:"/admin/financials/balance-sheet",tone:"bg-sky-50 text-sky-900"},
+    {label:"Cash Flow",desc:"Cash activity",href:"/admin/financials/cash-flow",tone:"bg-teal-50 text-teal-900"},
+    {label:"Banking",desc:"Review transactions",href:"/admin/financials/plaid",tone:"bg-amber-50 text-amber-900"},
+    {label:"Reconciliation",desc:"Match and verify",href:"/admin/financials/reconciliation",tone:"bg-violet-50 text-violet-900"},
+    {label:"Tax Center",desc:"Year-end preparation",href:"/admin/financials/tax-reports",tone:"bg-indigo-50 text-indigo-900"},
+  ];
   return (
-    <main className="min-h-screen bg-[#f7fbf8] px-3 py-4 text-slate-950 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1640px] space-y-6">
-        <section className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-            <div>
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-4xl font-black tracking-tight text-slate-950">
-                  Financial Overview
-                </h1>
-                <span
-                  className={`rounded-full border px-3 py-1 text-xs font-black uppercase tracking-[0.18em] ${
-                    overview.isLive
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "border-amber-200 bg-amber-50 text-amber-700"
-                  }`}
-                >
-                  {overview.isLive ? "Live" : "Unavailable"}
-                </span>
-                <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-black uppercase tracking-[0.16em] text-blue-800">
-                  {segmentLabel} View
-                </span>
-                <span className="text-sm font-bold text-slate-500">
-                  {loading
-                    ? "Loading..."
-                    : `Updated ${formatDateTime(overview.generatedAt)}`}
-                </span>
-              </div>
-
-              <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                Real-time financial performance across all SitGuru operations,
-                including Plaid/NFCU business banking, bookings, customers, gurus,
-                partners, Stripe, payment options, payouts, expenses, reporting, and CPA export readiness.
-              </p>
-
-              <div
-                className={`mt-4 rounded-[1.25rem] border p-4 ${
-                  overview.isLive
-                    ? "border-emerald-100 bg-emerald-50"
-                    : "border-amber-100 bg-amber-50"
-                }`}
-              >
-                <p
-                  className={`text-xs font-black uppercase tracking-[0.18em] ${
-                    overview.isLive ? "text-emerald-700" : "text-amber-700"
-                  }`}
-                >
-                  Overview Data Status
-                </p>
-                <p className="mt-1 text-sm font-bold leading-6 text-slate-700">
-                  {loadMessage}
-                </p>
-              </div>
+    <main className="min-h-screen bg-[#f5f8f7] px-3 py-5 text-slate-950 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1640px] space-y-5">
+        <section className="overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm">
+          <header className="bg-gradient-to-br from-[#073c32] via-[#075849] to-[#0d7667] p-5 text-white sm:p-7">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-100">SitGuru · Finance & Accounting</p><h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Financial Command Center</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-50">Manage cash, financial performance, payments and your monthly close in one workspace.</p></div>
+              <div className="flex flex-wrap items-center gap-2"><a href="#finance-tools" className="rounded-xl border border-white/40 px-4 py-2.5 text-xs font-bold hover:bg-white/10">Find a report</a><button type="button" onClick={()=>setRefreshKey((value)=>value+1)} disabled={loading} className="rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-50 disabled:opacity-60">{loading?"Refreshing…":"Refresh data"}</button></div>
             </div>
-
-            <div className="xl:min-w-[520px]">
-              <div className="mb-3 flex flex-wrap gap-2">
-                <Link
-                  href="/admin/financials/plaid"
-                  className="rounded-full bg-emerald-700 px-4 py-2 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800"
-                >
-                  NFCU / Plaid Business Banking →
-                </Link>
-
-                <Link
-                  href="/admin/financials/reconciliation"
-                  className="rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-black text-emerald-800 shadow-sm transition hover:bg-emerald-50"
-                >
-                  Bank Reconciliation
-                </Link>
-
-
-                <Link
-                  href="/admin/payments"
-                  className="rounded-full border border-blue-200 bg-white px-4 py-2 text-xs font-black text-blue-800 shadow-sm transition hover:bg-blue-50"
-                >
-                  Payment Options
-                </Link>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {rangeFilters.map((filter) => (
-                  <button
-                    key={filter.value}
-                    type="button"
-                    onClick={() => setRange(filter.value)}
-                    className={`rounded-full border px-4 py-2 text-xs font-black shadow-sm transition ${
-                      range === filter.value
-                        ? "border-emerald-700 bg-emerald-700 text-white"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
-                    }`}
-                  >
-                    {filter.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {segmentFilters.map((filter) => (
-                  <button
-                    key={filter.value}
-                    type="button"
-                    onClick={() => setSegment(filter.value)}
-                    className={`rounded-full border px-4 py-2 text-xs font-black shadow-sm transition ${
-                      segment === filter.value
-                        ? "border-emerald-700 bg-emerald-700 text-white"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
-                    }`}
-                  >
-                    {filter.label}
-                  </button>
-                ))}
-              </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <Link href="/admin/financials/plaid" className="rounded-2xl border border-white/20 bg-white/10 p-4 hover:bg-white/20"><p className="text-xs font-semibold text-emerald-100">Recorded bank balance</p><p className="mt-2 text-3xl font-black tabular-nums">{bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"—"}</p><p className="mt-2 text-xs text-emerald-50">{bankReady&&bank.currentBalanceAvailable?(stale?"Stored balance · verification needed":"Latest stored balance"):"Balance unavailable"}</p></Link>
+              <Link href="/admin/financials/plaid" className="rounded-2xl border border-white/20 bg-white/10 p-4 hover:bg-white/20"><p className="text-xs font-semibold text-emerald-100">Available bank cash</p><p className="mt-2 text-3xl font-black tabular-nums">{bankReady&&bank.availableBalanceAvailable?formatCurrency(bank.availableCashBalance):"—"}</p><p className="mt-2 text-xs text-emerald-50">Not an additional asset</p></Link>
+              <Link href="/admin/financials/plaid" className="rounded-2xl border border-white/20 bg-white/10 p-4 hover:bg-white/20"><p className="text-xs font-semibold text-emerald-100">Transactions needing review</p><p className="mt-2 text-3xl font-black tabular-nums">{bankReady&&bank.connectedBusinessAccounts?Math.max(bank.needsReviewTransactions,bank.uncategorizedTransactions).toLocaleString():"—"}</p><p className="mt-2 text-xs text-emerald-50">Selected period · active connection</p></Link>
+              <Link href="/admin/financials/reconciliation" className="rounded-2xl border border-white/20 bg-white/10 p-4 hover:bg-white/20"><p className="text-xs font-semibold text-emerald-100">Financial review items</p><p className="mt-2 text-3xl font-black tabular-nums">{ready?alerts.length:"—"}</p><p className="mt-2 text-xs text-emerald-50">Review before accountant handoff</p></Link>
             </div>
-          </div>
-
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
-            {visibleKpis.map((kpi) => (
-              <div
-                key={kpi.label}
-                className="rounded-[1.25rem] border border-slate-100 bg-white p-4 shadow-sm"
-              >
-                <div
-                  className={`mb-3 inline-flex rounded-xl border p-2 ${toneClasses(
-                    kpi.tone,
-                  )}`}
-                >
-                  <span className="text-sm font-black">$</span>
-                </div>
-                <p className="text-xs font-black text-slate-600">{kpi.label}</p>
-                <p className="mt-2 text-2xl font-black text-slate-950">
-                  {kpi.value}
-                </p>
-                <p
-                  className={`mt-1 text-xs font-black ${
-                    kpi.tone === "red" ? "text-rose-600" : "text-emerald-700"
-                  }`}
-                >
-                  {kpi.change}{" "}
-                  <span className="font-bold text-slate-500">{kpi.helper}</span>
-                </p>
-                <MiniSparkline tone={kpi.tone} />
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-5 grid gap-4 xl:grid-cols-[1fr_1.05fr_1fr_1fr_0.85fr]">
-            {showBreakEven ? (
-              <div className="rounded-[1.5rem] border border-slate-100 bg-white p-5 shadow-sm">
-                <h3 className="text-base font-black text-slate-950">
-                  Break-even Overview
-                </h3>
-                <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
-                  <DonutMetric
-                    value={`${overview.breakEven.percent}%`}
-                    label="to break-even"
-                    percent={overview.breakEven.percent}
-                  />
-                  <div className="space-y-3 text-sm font-bold text-slate-600">
-                    <p className="flex justify-between gap-8">
-                      <span>Break-even Target</span>
-                      <span className="text-slate-950">
-                        {formatCurrency(overview.breakEven.target)}
-                      </span>
-                    </p>
-                    <p className="flex justify-between gap-8">
-                      <span>Current Contribution</span>
-                      <span className="text-slate-950">
-                        {formatCurrency(overview.breakEven.currentContribution)}
-                      </span>
-                    </p>
-                    <p className="flex justify-between gap-8">
-                      <span>Remaining</span>
-                      <span className="text-slate-950">
-                        {formatCurrency(overview.breakEven.remaining)}
-                      </span>
-                    </p>
-                    <p className="flex justify-between gap-8">
-                      <span>Runway</span>
-                      <span className="text-slate-950">
-                        {overview.breakEven.runwayMonths} months
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {showBookingsFunnel ? (
-              <div className="rounded-[1.5rem] border border-slate-100 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-base font-black text-slate-950">
-                    Bookings to Cash Funnel
-                  </h3>
-                  <span className="rounded-full bg-slate-50 px-3 py-1 text-[11px] font-black text-slate-500">
-                    {range}
-                  </span>
-                </div>
-
-                <div className="mt-5 space-y-3">
-                  {overview.bookingsToCashFunnel.map((row) => (
-                    <div
-                      key={row.label}
-                      className="grid grid-cols-[1fr_1.2fr_auto] items-center gap-3 text-xs font-bold text-slate-600"
-                    >
-                      <span>{row.label}</span>
-                      <span
-                        className={`h-5 rounded bg-emerald-100 ${row.widthClass}`}
-                      >
-                        <span className="block h-full rounded bg-emerald-500/70" />
-                      </span>
-                      <span className="text-slate-950">{row.value}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-800">
-                  Net Cash Retained:{" "}
-                  {overview.bookingsToCashFunnel.find(
-                    (item) => item.label === "Net Cash Retained",
-                  )?.value || "$0"}
-                </div>
-              </div>
-            ) : null}
-
-            {showGuruPayouts ? (
-              <div className="rounded-[1.5rem] border border-slate-100 bg-white p-5 shadow-sm">
-                <h3 className="text-base font-black text-slate-950">
-                  Guru Payout Status
-                </h3>
-                <div className="mt-5 flex items-center gap-5">
-                  <DonutMetric
-                    value={formatCurrency(
-                      overview.guruPayoutStatus.total,
-                    ).replace(",", "")}
-                    label="total"
-                    percent={78}
-                  />
-                  <div className="space-y-3 text-xs font-bold text-slate-600">
-                    <p>
-                      <span className="text-emerald-700">●</span> Paid{" "}
-                      {formatCurrency(overview.guruPayoutStatus.paid)}
-                    </p>
-                    <p>
-                      <span className="text-amber-500">●</span> Processing{" "}
-                      {formatCurrency(overview.guruPayoutStatus.processing)}
-                    </p>
-                    <p>
-                      <span className="text-blue-500">●</span> Pending{" "}
-                      {formatCurrency(overview.guruPayoutStatus.pending)}
-                    </p>
-                  </div>
-                </div>
-                <Link
-                  href="/admin/financials/payouts"
-                  className="mt-4 inline-flex rounded-full border border-emerald-200 px-4 py-2 text-xs font-black text-emerald-800 transition hover:bg-emerald-50"
-                >
-                  View Payouts
-                </Link>
-              </div>
-            ) : null}
-
-            {showPartnerCommissions ? (
-              <div className="rounded-[1.5rem] border border-slate-100 bg-white p-5 shadow-sm">
-                <h3 className="text-base font-black text-slate-950">
-                  Partner Commission Status
-                </h3>
-                <div className="mt-5 flex items-center gap-5">
-                  <DonutMetric
-                    value={formatCurrency(
-                      overview.partnerCommissionStatus.total,
-                    ).replace(",", "")}
-                    label="total"
-                    percent={64}
-                  />
-                  <div className="space-y-3 text-xs font-bold text-slate-600">
-                    <p>
-                      <span className="text-emerald-700">●</span> Paid{" "}
-                      {formatCurrency(overview.partnerCommissionStatus.paid)}
-                    </p>
-                    <p>
-                      <span className="text-amber-500">●</span> Pending{" "}
-                      {formatCurrency(overview.partnerCommissionStatus.pending)}
-                    </p>
-                    <p>
-                      <span className="text-blue-500">●</span> Processing{" "}
-                      {formatCurrency(overview.partnerCommissionStatus.processing)}
-                    </p>
-                  </div>
-                </div>
-                <Link
-                  href="/admin/financials/commissions"
-                  className="mt-4 inline-flex rounded-full border border-emerald-200 px-4 py-2 text-xs font-black text-emerald-800 transition hover:bg-emerald-50"
-                >
-                  View Commissions
-                </Link>
-              </div>
-            ) : null}
-
-            {showCashRunway ? (
-              <div className="rounded-[1.5rem] border border-slate-100 bg-white p-5 shadow-sm">
-                <h3 className="text-base font-black text-slate-950">
-                  Cash Runway
-                </h3>
-                <p className="mt-4 text-5xl font-black text-slate-950">
-                  {overview.cashRunway.months}
-                </p>
-                <p className="text-sm font-black text-slate-600">
-                  months of operating runway
-                </p>
-
-                <div className="mt-5 space-y-3 text-sm font-bold text-slate-600">
-                  <p className="flex justify-between">
-                    <span>Cash Balance</span>
-                    <span className="text-slate-950">
-                      {formatCurrency(overview.cashRunway.cashBalance)}
-                    </span>
-                  </p>
-                  <p className="flex justify-between">
-                    <span>Monthly Burn</span>
-                    <span className="text-slate-950">
-                      {formatCurrency(overview.cashRunway.monthlyBurn)}
-                    </span>
-                  </p>
-                  <p className="flex justify-between">
-                    <span>Runway End</span>
-                    <span className="text-slate-950">
-                      {overview.cashRunway.runwayEndLabel}
-                    </span>
-                  </p>
-                </div>
-
-                <Link
-                  href="/admin/financials/cash-flow"
-                  className="mt-5 inline-flex rounded-full bg-emerald-700 px-4 py-2 text-xs font-black text-white transition hover:bg-emerald-800"
-                >
-                  Cash Flow Forecast
-                </Link>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="mt-5 grid gap-4 xl:grid-cols-3">
-            {showRevenueChart ? (
-              <RevenueTrendChart data={overview.revenueTrend} />
-            ) : null}
-            {showExpenseChart ? (
-              <ExpenseTrendChart data={overview.expenseTrend} />
-            ) : null}
-            {showCashFlowChart ? (
-              <CashFlowByCategoryChart data={overview.cashFlowByCategory} />
-            ) : null}
+          </header>
+          <div className="p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600" role="status"><span className="font-semibold">{loading?"Loading financial data":ready?`${sourcesOk}/${overview.sourceHealth.length} source checks passed · provisional reports`:"Financial data unavailable"}</span><span>{ready?`Overview refreshed ${formatDateTime(overview.generatedAt)}`:loadMessage}</span></div>
+            {ready&&(!bank.currentBalanceAvailable||stale||bank.incompleteReconnect)?<div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><div><p className="font-bold">{!bank.currentBalanceAvailable?"Business bank balance unavailable":bank.incompleteReconnect?"New connection incomplete — last usable feed retained":"Stored bank balance needs verification"}</p><p className="mt-1 text-xs leading-5">Balance record: {bank.balanceUpdatedAt?formatDateTime(bank.balanceUpdatedAt):"Unknown"}. Transaction sync: {bank.lastSyncedAt?formatDateTime(bank.lastSyncedAt):"Unknown"}. A transaction sync does not establish a fresh balance.</p></div><Link href="/admin/financials/plaid" className="shrink-0 font-bold underline">Open banking</Link></div>:null}
+            <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-6">{quickLinks.map((link)=><Link key={link.href} href={link.href} className={"rounded-xl p-3 transition hover:brightness-95 "+link.tone}><p className="text-sm font-bold">{link.label} <span aria-hidden="true">→</span></p><p className="mt-1 text-xs opacity-80">{link.desc}</p></Link>)}</div>
           </div>
         </section>
 
-        {sectionVisible(segment, ["banking", "payouts", "trust-safety"]) ? (
-          <PlaidBankingSummaryPanel overview={overview} />
-        ) : null}
+        {ready && alerts.length ? <div id="finance-attention"><ManagementAlerts alerts={alerts}/></div>:null}
 
-        {showTrustSafetyFinancials ? (
-          <TrustSafetyFinancialsPanel financials={trustSafetyFinancials} />
-        ) : null}
+        <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Operating snapshot</p><h2 className="mt-1 text-2xl font-black">Financial performance</h2><p className="mt-1 text-sm text-slate-600">{overview.filters.startDate||overview.filters.endDate?`${overview.filters.startDate||"Beginning"} – ${overview.filters.endDate||"Present"}`:"All available dates"} · {segmentLabel} · USD</p></div></div>
+          <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Reporting period">{rangeFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={range===filter.value} onClick={()=>setRange(filter.value)} className={"rounded-xl border px-3 py-2 text-xs font-bold "+(range===filter.value?"border-emerald-700 bg-emerald-700 text-white":"border-slate-200 bg-white text-slate-700 hover:bg-emerald-50")}>{filter.label}</button>)}</div>
+          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Financial area">{segmentFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={segment===filter.value} onClick={()=>setSegment(filter.value)} className={"rounded-full px-3 py-1.5 text-xs font-semibold "+(segment===filter.value?"bg-slate-900 text-white":"bg-slate-100 text-slate-700 hover:bg-slate-200")}>{filter.label}</button>)}</div>
+          <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">Operational source totals, not reconciled financial statements. Processor, bank and manual records can overlap. Use the individual statements and reconciliation for accounting review.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{visibleKpis.map((kpi)=><Link key={kpi.label} href={kpiLinks[kpi.label]||"/admin/financials/reports"} className="rounded-2xl border border-slate-200 p-4 transition hover:border-emerald-300 hover:bg-emerald-50/40"><p className="text-sm font-semibold text-slate-600">{kpi.label==="Net Margin"?"Provisional net margin":kpi.label}</p><p className={"mt-3 text-2xl font-black tabular-nums "+(kpi.tone==="red"?"text-rose-700":"text-slate-950")}>{ready?(kpi.label==="Cash Balance"?(bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"Unavailable"):kpi.label==="Net Margin"?kpi.value:formatCurrency(kpi.rawValue)):"—"}</p><p className="mt-2 text-xs text-slate-500">{kpi.label==="Cash Balance"?"Stored snapshot, not period activity":kpi.helper} <span className="float-right text-emerald-700" aria-hidden="true">→</span></p></Link>)}</div>
+          {ready?<div className="mt-4 grid gap-3 xl:grid-cols-2">{showRevenueChart?<RevenueTrendChart data={overview.revenueTrend}/>:null}{showExpenseChart?<ExpenseTrendChart data={overview.expenseTrend}/>:null}{showCashFlowChart&&bankReady&&bank.connectedBusinessAccounts?<div className="xl:col-span-2"><CashFlowByCategoryChart data={overview.cashFlowByCategory}/></div>:null}</div>:<p className="mt-4 text-sm text-slate-600">Charts are unavailable until the financial feed loads.</p>}
+        </section>
 
-        {showGrowthReferralFinancials ? (
-          <GrowthReferralFinancialsPanel financials={growthReferralFinancials} />
-        ) : null}
+        <FinanceDirectory/>
 
-        {showPaymentOperations ? <PaymentOperationsPanel /> : null}
-
-        <ManagementAlerts alerts={overview.managementAlerts} />
-
-        <RecentExportActivity />
-
-        {showReportingCenter ? (
-          <section className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
-            <SectionHeader
-              eyebrow="CPA, Tax & Reporting"
-              title="CPA Handoff, Tax & Reporting Center"
-              description="Generate daily, weekly, monthly, quarterly, annual, year-to-date, and custom reporting packages for CPA review, tax preparation, QuickBooks imports, bookkeeping, audit backup, and owner decision-making."
-            />
-
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {reportingPeriods.map((period) => (
-                <Link
-                  key={period.title}
-                  href={period.href}
-                  className="group rounded-[1.5rem] border border-emerald-100 bg-[#fbfefd] p-5 shadow-sm transition hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-lg"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h3 className="text-xl font-black text-slate-950">
-                        {period.title}
-                      </h3>
-                      <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                        {period.description}
-                      </p>
-                    </div>
-                    <ArrowCircle />
-                  </div>
-                </Link>
-              ))}
-            </div>
-
-            <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_1fr_1fr]">
-              <div className="rounded-[1.5rem] border border-emerald-100 bg-emerald-50 p-5">
-                <p className="text-xs font-black uppercase tracking-[0.22em] text-emerald-700">
-                  Export Formats
-                </p>
-                <h3 className="mt-3 text-2xl font-black text-slate-950">
-                  PDF, Excel, CSV & ZIP
-                </h3>
-                <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                  Export clean files for CPA handoff, tax preparation, QuickBooks
-                  import, bookkeeping review, and audit backup.
-                </p>
-              </div>
-
-              <div className="rounded-[1.5rem] border border-blue-100 bg-blue-50 p-5">
-                <p className="text-xs font-black uppercase tracking-[0.22em] text-blue-700">
-                  Tax Support
-                </p>
-                <h3 className="mt-3 text-2xl font-black text-slate-950">
-                  Deduction & 1099 Tracking
-                </h3>
-                <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                  Track vendor expenses, guru payments, contractor payments,
-                  partner commissions, Stripe fees, refunds, and tax categories.
-                </p>
-              </div>
-
-              <div className="rounded-[1.5rem] border border-amber-100 bg-amber-50 p-5">
-                <p className="text-xs font-black uppercase tracking-[0.22em] text-amber-700">
-                  Export History
-                </p>
-                <h3 className="mt-3 text-2xl font-black text-slate-950">
-                  Saved Report Packages
-                </h3>
-                <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                  Keep a history of generated packages by period, report type,
-                  export format, user, and timestamp.
-                </p>
-              </div>
-            </div>
-          </section>
-        ) : null}
-
-        {showStatements ? (
-          <>
-            <section className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
-              <SectionHeader
-                eyebrow="Required Statement Package"
-                title="Core Financial Statements"
-                description="Use these reports to understand profitability, financial position, liquidity, and equity movement. These are the primary statements your CPA or bookkeeper will expect when reviewing SitGuru’s financial performance."
-              />
-
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                {coreStatements.map((card) => (
-                  <ReportCardTile key={card.title} card={card} />
-                ))}
-              </div>
-            </section>
-
-            <section className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
-              <SectionHeader
-                eyebrow="Audit-ready support"
-                title="Supporting Financial Records"
-                description="These records help support monthly close, transaction review, audit readiness, collections, payables, payroll separation, vendor categorization, and CPA review."
-              />
-
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                {supportingRecords.map((card) => (
-                  <ReportCardTile key={card.title} card={card} />
-                ))}
-              </div>
-            </section>
-          </>
-        ) : null}
-
-        {showOperatingFinance ? (
-          <section className="grid gap-6 xl:grid-cols-[1fr_0.85fr]">
-            <div className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
-              <SectionHeader
-                eyebrow="SitGuru operating finance"
-                title="Marketplace, Guru, Partner, Stripe, Banking & Vendor Tracking"
-                description="Drill into the financial areas that matter most to SitGuru operations, including customer payments, guru earnings, partner payouts, affiliate commissions, Plaid bank connections, vendor expenses, and payment exceptions."
-              />
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {operatingFinance.map((card) => (
-                  <ReportCardTile key={card.title} card={card} />
-                ))}
-              </div>
-            </div>
-
-            <aside className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
-              <p className="text-xs font-black uppercase tracking-[0.28em] text-slate-700">
-                Close Checklist
-              </p>
-              <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950">
-                Monthly CPA handoff workflow
-              </h2>
-
-              <div className="mt-5 space-y-3">
-                {cpaChecklist.map((item, index) => (
-                  <div
-                    key={item}
-                    className="flex gap-4 rounded-[1.25rem] border border-slate-100 bg-slate-50 p-4"
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-sm font-black text-white">
-                      {index + 1}
-                    </span>
-                    <p className="text-sm font-bold leading-6 text-slate-700">
-                      {item}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </aside>
-          </section>
-        ) : null}
-
-        <section className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
-          <SectionHeader
-            eyebrow="Forecast and Export"
-            title="CPA-Ready Documents & Business Forecasting"
-            description="Generate clean documents and exports that can be sent to your CPA, bookkeeper, investor, lender, or imported into accounting platforms."
-          />
-
+        {ready && (showGuruPayouts||showPartnerCommissions||showBookingsFunnel||showBreakEven||showCashRunway)?<FinanceDetails title="Marketplace activity & planning" description="Payout status, booking activity and links to forecasts">
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-[1.5rem] border border-emerald-100 bg-[#fbfefd] p-5">
-              <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-emerald-800">
-                PDF / Excel / CSV / ZIP
-              </span>
-              <h3 className="mt-4 text-2xl font-black text-slate-950">
-                Financial Export Center
-              </h3>
-              <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                Generate CPA packages, tax packages, financial export records,
-                invoices, purchase orders, PDF packets, Excel workbooks, CSV
-                files, ZIP archives, and saved export history.
-              </p>
-
-              <div className="mt-5 grid gap-2 text-sm font-bold text-slate-600 sm:grid-cols-2">
-                {[
-                  "CPA Handoff Packages",
-                  "Tax Prep Packages",
-                  "Invoice Documents",
-                  "Purchase Orders",
-                  "PDF / Excel / CSV / ZIP",
-                  "Saved Export History",
-                ].map((item) => (
-                  <p key={item}>✓ {item}</p>
-                ))}
-              </div>
-
-              <Link
-                href="/admin/financials/exports"
-                className="mt-6 inline-flex rounded-full bg-emerald-700 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-800"
-              >
-                Open Financial Export Center →
-              </Link>
-            </div>
-
-            <div className="rounded-[1.5rem] border border-blue-100 bg-[#fbfdff] p-5">
-              <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-blue-800">
-                Forecasting
-              </span>
-              <h3 className="mt-4 text-2xl font-black text-slate-950">
-                Pro Forma Reports
-              </h3>
-              <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                Model projected revenue, guru supply, customer growth, partner
-                performance, expenses, profit, and cash runway.
-              </p>
-
-              <div className="mt-5 grid gap-2 text-sm font-bold text-slate-600 sm:grid-cols-2">
-                {[
-                  "Revenue Forecast",
-                  "Cash Flow Forecast",
-                  "Expense Forecast",
-                  "Guru Supply Forecast",
-                  "Scenario Modeling",
-                  "Runway Planning",
-                ].map((item) => (
-                  <p key={item}>✓ {item}</p>
-                ))}
-              </div>
-
-              <Link
-                href="/admin/financials/pro-forma"
-                className="mt-6 inline-flex rounded-full border border-blue-200 bg-white px-5 py-3 text-sm font-black text-blue-800 transition hover:bg-blue-50"
-              >
-                View Forecast Reports →
-              </Link>
-            </div>
+            {showGuruPayouts?<div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold">Guru payout status</h3><div className="mt-3 flex flex-wrap items-center gap-4"><DonutMetric value={formatCurrency(overview.guruPayoutStatus.total)} label="recorded" percent={overview.guruPayoutStatus.total>0?overview.guruPayoutStatus.paid/overview.guruPayoutStatus.total*100:0}/><div className="space-y-2 text-sm text-slate-600"><p>Paid: {formatCurrency(overview.guruPayoutStatus.paid)}</p><p>Processing: {formatCurrency(overview.guruPayoutStatus.processing)}</p><p>Pending: {formatCurrency(overview.guruPayoutStatus.pending)}</p><Link href="/admin/financials/payouts" className="font-bold text-emerald-700">Review payouts →</Link></div></div></div>:null}
+            {showPartnerCommissions?<div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold">Partner commission status</h3><div className="mt-3 flex flex-wrap items-center gap-4"><DonutMetric value={formatCurrency(overview.partnerCommissionStatus.total)} label="recorded" percent={overview.partnerCommissionStatus.total>0?overview.partnerCommissionStatus.paid/overview.partnerCommissionStatus.total*100:0}/><div className="space-y-2 text-sm text-slate-600"><p>Paid: {formatCurrency(overview.partnerCommissionStatus.paid)}</p><p>Processing: {formatCurrency(overview.partnerCommissionStatus.processing)}</p><p>Pending: {formatCurrency(overview.partnerCommissionStatus.pending)}</p><Link href="/admin/financials/commissions" className="font-bold text-emerald-700">Review commissions →</Link></div></div></div>:null}
+            {showBookingsFunnel?<div className="rounded-2xl border border-slate-200 p-4"><h3 className="font-bold">Recorded booking activity</h3><p className="mt-1 text-xs text-slate-600">Marketplace activity is not the same as collected bank cash.</p><div className="mt-3 space-y-2">{overview.bookingsToCashFunnel.filter((row)=>["Gross Bookings","Payouts & Fees"].includes(row.label)).map((row)=><div key={row.label} className="flex justify-between gap-4 rounded-xl bg-slate-50 p-3 text-sm"><span>{row.label}</span><strong>{formatCurrency(row.rawValue)}</strong></div>)}</div></div>:null}
+            {showBreakEven||showCashRunway?<div className="rounded-2xl border border-slate-200 p-4"><h3 className="font-bold">Break-even & cash runway</h3><p className="mt-2 text-sm leading-6 text-slate-600">Use saved forecast assumptions and reconciled cash balances to calculate monthly burn, break-even and runway. The overview does not substitute a fixed target or label selected-period spending as monthly burn.</p><div className="mt-4 flex flex-wrap gap-4"><Link href="/admin/financials/pro-forma" className="text-sm font-bold text-emerald-700">Open Pro Forma →</Link><Link href="/admin/financials/cash-flow" className="text-sm font-bold text-emerald-700">Cash Flow →</Link></div></div>:null}
           </div>
-        </section>
+        </FinanceDetails>:null}
 
-        <section className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
-          <SectionHeader
-            eyebrow="Statement Exports"
-            title="Core Statement Export Shortcuts"
-            description="Download the accounting-ready exports for the completed SitGuru financial statements. These routes match the P&L, Balance Sheet, Cash Flow, and Pro Forma pages that are now wired into the admin financial foundation."
-          />
-
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {statementExportLinks.map((item) => (
-              <Link
-                key={item.title}
-                href={item.href}
-                className="group rounded-[1.5rem] border border-emerald-100 bg-[#fbfefd] p-5 shadow-sm transition hover:-translate-y-1 hover:border-emerald-300 hover:bg-white hover:shadow-lg"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 className="text-xl font-black text-slate-950">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                      {item.description}
-                    </p>
-                  </div>
-                  <ArrowCircle />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        <SourceHealthPanel
-          sources={overview.sourceHealth}
-          isLive={overview.isLive}
-          fallbackUsed={overview.fallbackUsed}
-        />
+        {ready&&sectionVisible(segment,["banking","payouts","trust-safety"])?<FinanceDetails title="Business banking detail" description="Checking, savings, balances, sync and transaction review"><PlaidBankingSummaryPanel overview={overview}/></FinanceDetails>:null}
+        {showTrustSafetyFinancials?<FinanceDetails title="Trust & Safety financials" description={trustSafetyFinancials.isLive?"Screening plan revenue, recoveries and approvals · independent feed":"Source unavailable — no verified totals"}>{trustSafetyFinancials.isLive?<TrustSafetyFinancialsPanel financials={trustSafetyFinancials}/>:<p className="p-3 text-sm text-slate-600">{trustSafetyFinancials.message||"Screening financials could not be loaded."} <Link href="/admin/background-checks" className="font-bold text-emerald-700">Open screening management →</Link></p>}</FinanceDetails>:null}
+        {showGrowthReferralFinancials?<FinanceDetails title="Growth, referrals & marketing" description={growthReferralFinancials.isLive?"Campaign costs, liabilities, and attribution · independent feed":"Source unavailable — no verified totals"}>{growthReferralFinancials.isLive?<GrowthReferralFinancialsPanel financials={growthReferralFinancials}/>:<p className="p-3 text-sm text-slate-600">{growthReferralFinancials.message||"Growth financials could not be loaded."} <Link href="/admin/referrals" className="font-bold text-emerald-700">Open growth reports →</Link></p>}</FinanceDetails>:null}
+        {showPaymentOperations?<FinanceDetails title="Checkout and payment operations" description="Wallets, credits, tips and payment exceptions"><PaymentOperationsPanel/></FinanceDetails>:null}
+        {showReportingCenter?<FinanceDetails title="Reports, taxes and export history" description="CPA packages, tax review and recent downloads"><RecentExportActivity/><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{reportingPeriods.map((period)=><Link key={period.href} href={period.href} className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50">{period.title} →<p className="mt-1 text-xs font-normal text-slate-600">{period.description}</p></Link>)}</div></FinanceDetails>:null}
+        {showStatements?<FinanceDetails title="Financial statement details" description="Core statements and supporting records"><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{[...coreStatements,...supportingRecords].map((card)=><ReportCardTile key={card.title} card={card}/>)}</div></FinanceDetails>:null}
+        {showOperatingFinance?<FinanceDetails title="Monthly close checklist" description="A review workflow — not a completed or certified close"><div className="grid gap-2 sm:grid-cols-2">{cpaChecklist.map((item,index)=><div key={item} className="flex gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700"><span className="font-bold text-emerald-700">{index+1}.</span>{item}</div>)}</div><Link href="/admin/financials/cpa-handoff" className="inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Open CPA handoff →</Link></FinanceDetails>:null}
+        <FinanceDetails title="Financial source diagnostics" description="Source connectivity, row counts and troubleshooting. Connectivity does not certify completeness."><SourceHealthPanel sources={overview.sourceHealth} isLive={overview.isLive} fallbackUsed={overview.fallbackUsed}/></FinanceDetails>
       </div>
     </main>
   );
