@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { sendExpoPushToUser } from "@/lib/notifications/expo-push";
+import { notifyMessageRecipient } from "@/lib/notifications/message-recipient";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   mobileCorsHeaders,
@@ -842,137 +842,6 @@ async function resolveDirectRecipient(params: {
   };
 }
 
-async function createNotification(params: {
-  recipient: RecipientContact;
-  conversationId: string;
-  preview: string;
-  source: string;
-}) {
-  try {
-    if (!params.recipient.userId) return false;
-
-    const now = new Date().toISOString();
-    const href = buildThreadHref(
-      params.conversationId,
-      params.recipient.role,
-      params.source,
-    );
-
-    const { error } = await supabaseAdmin.from("notifications").insert({
-      user_id: params.recipient.userId,
-      title: "New SitGuru Message",
-      body: params.preview || "You have a new SitGuru message.",
-      type: "message",
-      href,
-      link: href,
-      is_read: false,
-      created_at: now,
-      updated_at: now,
-    });
-
-    if (error) {
-      console.error("Message notification insert failed:", error.message);
-      return false;
-    }
-
-    void sendExpoPushToUser({
-      userId: params.recipient.userId,
-      title: "New SitGuru Message",
-      body: params.preview || "You have a new SitGuru message.",
-      href: `/conversation?id=${encodeURIComponent(params.conversationId)}`,
-      channelId: "sitguru-messages",
-      data: {
-        type: "message",
-        conversationId: params.conversationId,
-        source: params.source,
-      },
-    }).catch((pushError) => {
-      console.error("Message Expo push failed:", pushError);
-    });
-
-    return true;
-  } catch (error) {
-    console.error("Message notification insert error:", error);
-    return false;
-  }
-}
-
-async function sendRecipientEmail(params: {
-  recipient: RecipientContact;
-  senderName: string;
-  conversationId: string;
-  source: string;
-}) {
-  try {
-    const apiKey = safeString(process.env.RESEND_API_KEY);
-    const toEmail = safeString(params.recipient.email);
-
-    if (!apiKey || !toEmail) return false;
-
-    const resend = new Resend(apiKey);
-    const threadUrl = buildPublicThreadUrl(
-      params.conversationId,
-      params.recipient.role,
-      params.source,
-    );
-    const recipientName = escapeHtml(params.recipient.name || "there");
-    const senderName = escapeHtml(params.senderName || "SitGuru");
-
-    const result = await resend.emails.send({
-      from: getSupportFromEmail(),
-      to: [toEmail],
-      bcc: mergeAdminBcc(toEmail),
-      replyTo: getSupportReplyToEmail(),
-      subject: "New SitGuru Message",
-      html: `
-        <div style="font-family: 'Plus Jakarta Sans', Arial, Helvetica, sans-serif; background: #f6fbf7; padding: 24px;">
-          <div style="max-width: 640px; margin: 0 auto; background: #ffffff; border: 1px solid #dcefe2; border-radius: 18px; overflow: hidden;">
-            <div style="background: #0f5132; color: #ffffff; padding: 24px;">
-              <h1 style="margin: 0; font-size: 24px;">New SitGuru Message</h1>
-              <p style="margin: 8px 0 0; color: #d9f7e5;">Trusted Pet Care. Simplified.</p>
-            </div>
-            <div style="padding: 24px; color: #123524;">
-              <p style="font-size: 16px; line-height: 1.6;">Hi ${recipientName},</p>
-              <p style="font-size: 16px; line-height: 1.6;">
-                You have a new message from ${senderName} in SitGuru.
-              </p>
-              <p style="margin: 24px 0;">
-                <a href="${threadUrl}" style="display: inline-block; background: #0f8f4f; color: #ffffff; text-decoration: none; padding: 13px 20px; border-radius: 999px; font-weight: 700;">
-                  Open SitGuru Message
-                </a>
-              </p>
-              <p style="font-size: 13px; color: #607568; line-height: 1.6;">
-                Please log in to SitGuru to read and reply to this message.
-              </p>
-            </div>
-          </div>
-        </div>
-      `,
-      text: [
-        `Hi ${params.recipient.name || "there"},`,
-        "",
-        `You have a new message from ${params.senderName || "SitGuru"} in SitGuru.`,
-        "",
-        `Open your message here: ${threadUrl}`,
-        "",
-        "Thank you,",
-        "SitGuru",
-        "Trusted Pet Care. Simplified.",
-      ].join("\n"),
-    });
-
-    if (result.error) {
-      console.error("Message email delivery failed:", result.error);
-      return false;
-    }
-
-    return true;
-  } catch (error) {
-    console.error("Message email delivery error:", error);
-    return false;
-  }
-}
-
 async function sendRecipientSms(params: {
   recipient: RecipientContact;
   senderName: string;
@@ -1680,23 +1549,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    delivery.notificationCreated = await createNotification({
-      recipient,
+    const recipientDelivery = await notifyMessageRecipient({
+      userId: recipient.userId,
+      senderId: user.id,
+      messageId: messageRow.id,
       conversationId: conversation.id,
-      preview,
+      messageText,
+      senderName,
+      recipientName: recipient.name,
+      createdAt: now,
+      href: buildThreadHref(conversation.id, recipient.role, messageSource),
       source: messageSource,
     });
-
+    delivery.notificationCreated = recipientDelivery.notificationCreated;
+    delivery.emailSent = recipientDelivery.emailSent;
     if (!delivery.notificationCreated) {
       delivery.warnings.push("In-app notification was not created.");
     }
-
-    delivery.emailSent = await sendRecipientEmail({
-      recipient,
-      senderName,
-      conversationId: conversation.id,
-      source: messageSource,
-    });
 
     if (!delivery.emailSent) {
       delivery.warnings.push(
