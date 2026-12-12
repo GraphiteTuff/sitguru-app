@@ -443,6 +443,7 @@ function getManualExpenseAmount(row: AnyRow) {
 function getManualExpenseName(row: AnyRow) {
   return (
     asTrimmedString(row.name) ||
+    asTrimmedString(row.vendor) ||
     asTrimmedString(row.description) ||
     "Manual expense"
   );
@@ -450,9 +451,9 @@ function getManualExpenseName(row: AnyRow) {
 
 function getManualExpenseDate(row: AnyRow) {
   return (
-    asTrimmedString(row.created_at) ||
+    asTrimmedString(row.expense_date) ||
     asTrimmedString(row.date) ||
-    asTrimmedString(row.expense_date)
+    asTrimmedString(row.created_at)
   );
 }
 
@@ -851,7 +852,7 @@ export async function getBalanceSheetData(): Promise<BalanceSheetData> {
       supabaseAdmin
         .from("admin_plaid_accounts")
         .select(
-          "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, created_at, updated_at",
+          "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, is_business_account, created_at, updated_at",
         )
         .eq("plaid_environment", plaidEnvironment)
         .order("created_at", { ascending: false })
