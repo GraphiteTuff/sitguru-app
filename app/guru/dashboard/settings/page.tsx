@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MessengerSoundSettings from "@/components/account/MessengerSoundSettings";
 import {
   ArrowRight,
   Bell,
@@ -81,6 +82,7 @@ export default function GuruDashboardSettingsPage() {
             </Link>
           ))}
         </nav>
+        <MessengerSoundSettings />
       </div>
     </main>
   );
