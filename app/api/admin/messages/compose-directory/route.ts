@@ -126,7 +126,14 @@ async function requireCookieAdmin() {
     return { ok: false as const, status: 403, error: "Admin messaging access required." };
   }
 
-  return { ok: true as const };
+  // Load display details only after the trusted HQ authorization check.
+  const { data: profile } = await supabaseAdmin
+    .from("profiles")
+    .select("id, role, account_status, email, full_name, display_name, name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return { ok: true as const, user, profile: (profile || null) as Record<string, unknown> | null };
 }
 
 export async function GET(request: NextRequest) {
