@@ -7,6 +7,7 @@ import {
   type PartnerWelcomeProgram,
 } from "@/lib/email/partner-approval-welcome";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { allocateShortMemberCode } from "@/lib/referrals/allocate-short-code";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -124,7 +125,6 @@ function buildBaseName(application: PartnerApplication) {
   return (
     application.business_name ||
     application.contact_name ||
-    application.email.split("@")[0] ||
     "sitguru-partner"
   );
 }
@@ -162,29 +162,10 @@ async function makeUniqueSlug(
 }
 
 async function makeUniqueReferralCode(
-  supabase: AdminDb,
-  baseName: string
+  _supabase: AdminDb,
+  baseName: string,
 ) {
-  const base = slugify(baseName)
-    .replace(/-/g, "")
-    .slice(0, 10)
-    .toUpperCase();
-
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const code = `${base || "SITGURU"}${randomCodeSegment()}`;
-
-    const { data } = await supabase
-      .from("referral_codes")
-      .select("id")
-      .eq("code", code)
-      .maybeSingle();
-
-    if (!data) {
-      return code;
-    }
-  }
-
-  return `SITGURU${Date.now()}`;
+  return allocateShortMemberCode(baseName);
 }
 
 async function createApprovedPartnerRecord({
