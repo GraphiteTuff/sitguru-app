@@ -2,6 +2,7 @@ import "server-only";
 import { Resend } from "resend";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendExpoPushToUser } from "@/lib/notifications/expo-push";
+import { staffMessageRecipientHref } from "@/lib/messaging/staff-recipient-href";
 
 type MessageNotificationInput = {
   userId: string;
@@ -14,6 +15,7 @@ type MessageNotificationInput = {
   createdAt: string;
   href?: string;
   source: string;
+  staffContext?: boolean;
 };
 
 
@@ -53,7 +55,13 @@ export async function notifyMessageRecipient(input: MessageNotificationInput): P
   const conversationHref = `/messages/${encodeURIComponent(input.conversationId)}`;
   const adminHref = `/admin/messages?c=${encodeURIComponent(input.conversationId)}`;
   const legacyAdminHref = `/admin/messages/${encodeURIComponent(input.conversationId)}`;
-  const href = input.href?.startsWith("/") && !input.href.startsWith("//") ? input.href : conversationHref;
+  const requestedHref = input.href?.startsWith("/") && !input.href.startsWith("//") ? input.href : conversationHref;
+  // Explicit team-context alerts must open the recipient’s authorized workspace.
+  let href = requestedHref;
+  if (input.staffContext) {
+    try { href = await staffMessageRecipientHref(input.userId, input.conversationId); }
+    catch { console.warn("Unable to resolve team inbox link; using conversation link."); }
+  }
   const body = input.messageText || "You have a new SitGuru message.";
 
   // An insert trigger already delivers bell notifications for participants.

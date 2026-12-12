@@ -453,6 +453,7 @@ export async function POST(req: NextRequest) {
         createdAt: nowIso,
         href: isAdminRole(recipientRole) ? `/admin/messages?c=${encodeURIComponent(conversationId)}` : undefined,
         source: "admin_reply",
+        staffContext: /^(intern|staff|manager|growth|founder|supervisor|social_community_manager|admin)$/.test(normalizeRole(recipientRole)),
       });
       await writeCommunicationLog({
         actorId: senderId,

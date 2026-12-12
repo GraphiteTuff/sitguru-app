@@ -14,6 +14,9 @@ import {
 } from "@/lib/messaging/staff-avatars";
 import { findInternByAccount } from "@/lib/internship/queries";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { notifyMessageRecipient } from "@/lib/notifications/message-recipient";
+import { loadChatPeople, type ChatAudience } from "@/lib/messaging/people-directory";
+import type { ConversationType } from "@/lib/messaging/staff-policy";
 import { createClient } from "@/lib/supabase/server";
 
 function field(formData: FormData, key: string) {
@@ -97,9 +100,11 @@ export async function saveStaffMessage(input: {
   let conversationId = String(input.conversationId || "");
   let peerName = "";
   let peerAvatar = "";
-  const recipientId = String(input.recipientId || "");
+  const recipientId = String(input.recipientId || "").trim();
+  const requestedAudience = String(input.audience || "staff");
+  if (recipientId === who.userId) return { ok: false as const, error: "Choose another recipient." };
 
-  if (recipientId && recipientId !== who.userId) {
+  if (recipientId && !conversationId) {
     // Desk chat: Managers and Interns may click any listed person to SitGuru-chat.
     const { data: mine } = await supabaseAdmin.from("conversation_participants").select("conversation_id").eq("user_id", who.userId).limit(100);
     const mineIds = (mine || []).map((row) => String(row.conversation_id || "")).filter(Boolean);
@@ -132,28 +137,46 @@ export async function saveStaffMessage(input: {
       staffAvatarFallback({ email: peer?.email, userId: recipientId });
   }
 
-  if (conversationId && who.role === "intern") {
-    const { data: existing } = await supabaseAdmin
-      .from("conversations")
-      .select("id,conversation_type,assigned_user_id,started_by_user_id")
-      .eq("id", conversationId)
-      .maybeSingle();
-    const allowed = existing && canAccessConversation({
-      actor: "intern",
-      actorId: who.userId,
-      type: String(existing.conversation_type || "internal_direct") as "internal_direct",
-      participantIds: [who.userId],
+  // Resolve the actual membership on the server, including replies whose
+  // composer sends a conversation ID without a recipient ID.
+  let deliveryIds: string[] = [];
+  if (conversationId) {
+    const [{ data: existing, error: threadError }, { data: members, error: memberError }] = await Promise.all([
+      supabaseAdmin.from("conversations").select("id,conversation_type,assigned_user_id,started_by_user_id,customer_id,guru_id").eq("id", conversationId).maybeSingle(),
+      supabaseAdmin.from("conversation_participants").select("user_id").eq("conversation_id", conversationId),
+    ]);
+    if (threadError || memberError || !existing) return { ok: false as const, error: "That conversation is unavailable." };
+    const participantIds = [...new Set([...(members || []).map(member => String(member.user_id || "")), String(existing.started_by_user_id || ""), String(existing.customer_id || ""), String(existing.guru_id || ""), String(existing.assigned_user_id || "")].filter(Boolean))];
+    const involved = participantIds.includes(who.userId);
+    const allowed = (who.founder || involved) && canAccessConversation({
+      actor: who.role, actorId: who.userId,
+      type: String(existing.conversation_type || "internal_direct") as ConversationType,
+      participantIds,
       assignedUserId: String(existing.assigned_user_id || ""),
     });
-    const started = String(existing?.started_by_user_id || "") === who.userId;
-    if (!allowed && !started) return { ok: false as const, error: "That conversation is not yours." };
+    if (!allowed) return { ok: false as const, error: "That conversation is not yours." };
+    deliveryIds = participantIds.filter(id => id !== who.userId);
+    if (recipientId) {
+      if (!deliveryIds.includes(recipientId)) return { ok: false as const, error: "That recipient is not part of this conversation." };
+      deliveryIds = [recipientId];
+    }
   }
 
   if (!conversationId) {
     const managerId = who.role === "intern"
       ? recipientId || who.intern?.managerUserId || null
       : recipientId || null;
-    const audience = String(input.audience || "");
+    if (!managerId || managerId === who.userId) return { ok: false as const, error: "Choose a recipient first." };
+    const audience = requestedAudience;
+    const permittedAudiences: ChatAudience[] = who.role === "intern" ? ["staff", "admin"] : ["staff", "admin", "intern", "guru", "ambassador", "parent"];
+    if (!permittedAudiences.includes(audience as ChatAudience)) return { ok: false as const, error: "That messaging audience is unavailable." };
+    if (!(who.role === "intern" && managerId === who.intern?.managerUserId)) {
+      // Use the same authorized directory as the composer. A caller cannot
+      // substitute an arbitrary user ID to cause unsolicited notifications.
+      const directory = await loadChatPeople({ audience: audience as ChatAudience, actorUserId: who.userId, actorKind: who.kind, query: peerName.toLowerCase() });
+      if (!directory.some(person => person.id === managerId && person.canChat)) return { ok: false as const, error: "Choose a recipient from your SitGuru directory." };
+    }
+    deliveryIds = [managerId];
     const { data, error } = await supabaseAdmin
       .from("conversations")
       .insert({
@@ -173,10 +196,11 @@ export async function saveStaffMessage(input: {
       .single();
     if (error || !data) return { ok: false as const, error: "The conversation could not be started." };
     conversationId = String(data.id);
-    await supabaseAdmin.from("conversation_participants").insert([
+    const { error: membershipError } = await supabaseAdmin.from("conversation_participants").insert([
       { conversation_id: conversationId, user_id: who.userId, role: who.role },
       ...(managerId ? [{ conversation_id: conversationId, user_id: managerId, role: audience || "growth" }] : []),
     ]);
+    if (membershipError) return { ok: false as const, error: "The conversation participants could not be saved." };
   }
 
   const now = new Date().toISOString();
@@ -184,7 +208,7 @@ export async function saveStaffMessage(input: {
   const { data: saved, error } = await supabaseAdmin.from("messages").insert({
     conversation_id: conversationId,
     sender_id: who.userId,
-    recipient_id: recipientId || who.userId,
+    recipient_id: deliveryIds.length === 1 ? deliveryIds[0] : null,
     content: textBody,
     body: textBody,
     visibility,
@@ -195,6 +219,14 @@ export async function saveStaffMessage(input: {
     created_at: now,
   }).select("id").single();
   if (error || !saved?.id) return { ok: false as const, error: "The message could not be saved." };
+  if (visibility === "participant") {
+    const results = await Promise.allSettled(deliveryIds.map(async id => notifyMessageRecipient({
+      userId: id, senderId: who.userId, messageId: String(saved.id), conversationId,
+      messageText: textBody, senderName: firstName, recipientName: deliveryIds.length === 1 ? peerName : undefined,
+      createdAt: now, staffContext: true, source: "staff_message",
+    })));
+    if (results.some(result => result.status === "rejected")) console.warn("Some team message notification attempts failed");
+  }
   const { data: thread } = await supabaseAdmin
     .from("conversations")
     .select("conversation_type,subject")
