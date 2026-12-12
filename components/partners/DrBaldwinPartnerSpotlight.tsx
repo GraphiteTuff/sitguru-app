@@ -93,7 +93,15 @@ function SpotlightCard({ slide, onTrack }: { slide: Slide; onTrack: Props["onTra
               {slide.coach ? <>Tanikwa Matthews <span className="inline-block">(Coach T)</span></> : slide.name}
             </h3>
             <p className="mt-1! text-[clamp(0.75rem,3.65vw,1.125rem)] leading-tight font-semibold !text-slate-700 lg:text-xl">{slide.subtitle}</p>
-            {slide.coach ? <p className="mt-1.5 flex items-start gap-1 text-[10px] font-extrabold leading-tight !text-violet-800 sm:text-xs"><Mic aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> SitGuru Podcaster · Founding Creator Partner</p> : <p className="mt-1.5 flex items-start gap-1 text-[10px] font-extrabold leading-tight !text-emerald-800 sm:text-xs"><HeartPulse aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> SitGuru Pet Wellness Partner · Animal Chiropractic</p>}
+            <div className={"mt-2 inline-flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-2 sm:px-3 " + (slide.coach ? "border-violet-200 bg-violet-50" : "border-emerald-200 bg-emerald-50")}>
+              <span className={"grid h-7 w-7 shrink-0 place-items-center rounded-lg sm:h-8 sm:w-8 " + (slide.coach ? "bg-violet-700 text-white" : "bg-[#075b41] text-white")}>
+                {slide.coach ? <Mic aria-hidden="true" className="h-4 w-4 sm:h-[18px] sm:w-[18px]" /> : <HeartPulse aria-hidden="true" className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />}
+              </span>
+              <span className="min-w-0">
+                <span className={"block text-[11px] font-extrabold leading-tight min-[380px]:text-xs sm:text-sm " + (slide.coach ? "!text-violet-900" : "!text-emerald-900")}>{slide.coach ? "SitGuru Podcaster" : "SitGuru Pet Wellness Partner"}</span>
+                <span className={"mt-0.5 block text-[10px] font-semibold leading-tight sm:text-xs " + (slide.coach ? "!text-violet-800" : "!text-emerald-800")}>{slide.coach ? "Founding Creator Partner" : "Animal Chiropractic"}</span>
+              </span>
+            </div>
           </div>
         </div>
         <p className="mt-3! max-w-2xl flex-1 whitespace-pre-line text-[0.8125rem] leading-normal !text-slate-700 sm:mt-4! sm:text-base sm:leading-7">{slide.description}</p>
@@ -117,7 +125,7 @@ function SpotlightCard({ slide, onTrack }: { slide: Slide; onTrack: Props["onTra
 
 // Both cards occupy the same full-width grid cell with matching portrait/artwork frames.
 // The inactive slide is invisible and inert, reserving a stable carousel height.
-const ROTATION_MS = 6_000;
+const ROTATION_MS = 10_000;
 
 export default function DrBaldwinPartnerSpotlight({ onTrack }: Props) {
   const [item, setItem] = useState<HomepagePartnerSpotlight | null>(null);
