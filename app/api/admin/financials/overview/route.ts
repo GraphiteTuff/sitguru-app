@@ -1,3 +1,4 @@
+import { selectActiveBusinessAccounts, bankTransactionType, bankAmount, isUnresolvedFunding } from "@/lib/admin/financials/reporting-integrity";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -445,18 +446,6 @@ function monthsBack(count: number) {
   return rows;
 }
 
-function isBusinessCheckingOrSavings(row: AnyRow) {
-  const name = `${asTrimmedString(row.name)} ${asTrimmedString(
-    row.official_name,
-  )}`.toLowerCase();
-  const subtype = asTrimmedString(row.subtype).toLowerCase();
-
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
-}
-
 function isBusinessChecking(row: AnyRow) {
   const name = `${asTrimmedString(row.name)} ${asTrimmedString(
     row.official_name,
@@ -476,9 +465,7 @@ function isBusinessSavings(row: AnyRow) {
 }
 
 function getTransactionType(row: AnyRow) {
-  return (
-    asTrimmedString(row.sitguru_category_type).toLowerCase() || "uncategorized"
-  );
+  return bankTransactionType(row);
 }
 
 function getReviewStatus(row: AnyRow) {
@@ -499,7 +486,7 @@ function isExcluded(row: AnyRow) {
 }
 
 function isReportableTransaction(row: AnyRow) {
-  return !isExcluded(row) && isReviewedTransaction(row);
+  return !isExcluded(row) && !getOptionalBoolean(row.pending) && !isUnresolvedFunding(row) && isReviewedTransaction(row);
 }
 
 function getAbsoluteTransactionAmount(row: AnyRow) {
@@ -507,32 +494,7 @@ function getAbsoluteTransactionAmount(row: AnyRow) {
 }
 
 function getSignedCashAmount(row: AnyRow) {
-  const type = getTransactionType(row);
-  const amount = getAbsoluteTransactionAmount(row);
-
-  if (type === "income" || type === "owner_equity") return amount;
-
-  if (type === "expense" || type === "owner_draw" || type === "liability") {
-    return -amount;
-  }
-
-  if (type === "transfer") {
-    const label = `${asTrimmedString(row.name)} ${asTrimmedString(
-      row.merchant_name,
-    )} ${asTrimmedString(row.sitguru_notes)}`.toLowerCase();
-
-    if (
-      label.includes("from savings") ||
-      label.includes("to checking") ||
-      label.includes("deposit")
-    ) {
-      return amount;
-    }
-
-    return -amount;
-  }
-
-  return -amount;
+  return -bankAmount(row.amount);
 }
 
 function getManualExpenseAmount(row: AnyRow) {
@@ -727,44 +689,8 @@ async function getAdminIdentity(): Promise<AdminIdentity | null> {
   };
 }
 
-function getNewestProductionItemIds(items: AnyRow[]) {
-  const currentEnvironment = getPlaidEnvironment();
-
-  const productionItems = items
-    .filter(
-      (item) =>
-        asTrimmedString(item.plaid_environment) === currentEnvironment ||
-        (!asTrimmedString(item.plaid_environment) &&
-          currentEnvironment === "production"),
-    )
-    .sort((a, b) => {
-      const aDate = parseDate(asTrimmedString(a.created_at))?.getTime() || 0;
-      const bDate = parseDate(asTrimmedString(b.created_at))?.getTime() || 0;
-      return bDate - aDate;
-    });
-
-  const newestItemId = asTrimmedString(productionItems[0]?.item_id);
-
-  return newestItemId ? new Set([newestItemId]) : new Set<string>();
-}
-
 function getActiveBusinessAccounts(accounts: AnyRow[], items: AnyRow[]) {
-  const currentEnvironment = getPlaidEnvironment();
-  const activeItemIds = getNewestProductionItemIds(items);
-
-  return accounts
-    .filter(
-      (account) =>
-        asTrimmedString(account.plaid_environment) === currentEnvironment ||
-        (!asTrimmedString(account.plaid_environment) &&
-          currentEnvironment === "production"),
-    )
-    .filter((account) =>
-      activeItemIds.size
-        ? activeItemIds.has(asTrimmedString(account.item_id))
-        : true,
-    )
-    .filter(isBusinessCheckingOrSavings);
+  return selectActiveBusinessAccounts(accounts, items, getPlaidEnvironment());
 }
 
 function buildPlaidBankingSummary({
@@ -815,7 +741,7 @@ function buildPlaidBankingSummary({
 
   const needsReviewRows = businessTransactions.filter(
     (transaction) =>
-      !isExcluded(transaction) && getReviewStatus(transaction) === "needs_review",
+      !isExcluded(transaction) && (getReviewStatus(transaction) === "needs_review" || isUnresolvedFunding(transaction)),
   ).length;
 
   const manualCategorizedRows = businessTransactions.filter((transaction) =>
@@ -847,19 +773,19 @@ function buildPlaidBankingSummary({
 
   const revenue = reportableTransactions
     .filter((transaction) => getTransactionType(transaction) === "income")
-    .reduce((sum, transaction) => sum + getAbsoluteTransactionAmount(transaction), 0);
+    .reduce((sum, transaction) => sum - bankAmount(transaction.amount), 0);
 
   const expenses = reportableTransactions
     .filter((transaction) => getTransactionType(transaction) === "expense")
-    .reduce((sum, transaction) => sum + getAbsoluteTransactionAmount(transaction), 0);
+    .reduce((sum, transaction) => sum + bankAmount(transaction.amount), 0);
 
   const ownerContributions = reportableTransactions
     .filter((transaction) => getTransactionType(transaction) === "owner_equity")
-    .reduce((sum, transaction) => sum + getAbsoluteTransactionAmount(transaction), 0);
+    .reduce((sum, transaction) => sum - bankAmount(transaction.amount), 0);
 
   const ownerDraws = reportableTransactions
     .filter((transaction) => getTransactionType(transaction) === "owner_draw")
-    .reduce((sum, transaction) => sum + getAbsoluteTransactionAmount(transaction), 0);
+    .reduce((sum, transaction) => sum + bankAmount(transaction.amount), 0);
 
   const transfers = reportableTransactions
     .filter((transaction) => getTransactionType(transaction) === "transfer")
