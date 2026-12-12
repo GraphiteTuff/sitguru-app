@@ -6,11 +6,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, MessageCircle, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { SOUND_METADATA_KEY, cacheMessengerSound, getMessengerSound, playMessengerSound } from "@/lib/notifications/messenger-sounds";
 
 type RealtimeMessagePayload = {
   id?: string | null;
   conversation_id?: string | null;
   sender_id?: string | null;
+  recipient_id?: string | null;
   sender_role?: string | null;
   sender_role_snapshot?: string | null;
   sender_name_snapshot?: string | null;
@@ -101,38 +103,16 @@ export default function AdminMessageRealtimeNotifier({
     return conversationId ? `/admin/messages/${encodeURIComponent(conversationId)}` : "/admin/messages";
   }, [alertMessage]);
 
-  function playSoftAlert() {
-    try {
-      const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioContextClass) return;
-
-      const context = new AudioContextClass();
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-
-      oscillator.type = "sine";
-      oscillator.frequency.value = 740;
-      gain.gain.value = 0.04;
-
-      oscillator.connect(gain);
-      gain.connect(context.destination);
-      oscillator.start();
-      oscillator.stop(context.currentTime + 0.16);
-    } catch {
-      // Browser audio can be blocked until a user gesture. The visual alert still works.
-    }
-  }
-
   function sendBrowserNotification(message: RealtimeMessagePayload) {
     if (typeof window === "undefined" || !("Notification" in window)) return;
-    if (Notification.permission !== "granted") return;
+    if (Notification.permission !== "granted" || !document.hidden) return;
 
     const conversationId = normalizeText(message.conversation_id);
 
     // Some mobile browsers expose Notification but do not support its constructor.
     try {
     const notification = new Notification("New SitGuru Message", {
-      body: `${getSenderLabel(message)}: ${getMessageText(message).slice(0, 110)}`,
+      body: "You have a new SitGuru message.",
       tag: conversationId || normalizeText(message.id) || "sitguru-message",
       icon: "/images/sitguru-message-avatar.jpg",
     });
@@ -173,6 +153,9 @@ export default function AdminMessageRealtimeNotifier({
 
 
   useEffect(() => {
+    let active = true;
+    void supabase.auth.getUser().then(({ data }) => { if (active && data.user?.id === currentUserId) cacheMessengerSound(currentUserId, data.user.user_metadata?.[SOUND_METADATA_KEY]); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => { if (session?.user.id === currentUserId) cacheMessengerSound(currentUserId, session.user.user_metadata?.[SOUND_METADATA_KEY]); });
     const channel = supabase
       .channel("sitguru-admin-message-center-live")
       .on(
@@ -197,13 +180,13 @@ export default function AdminMessageRealtimeNotifier({
             return;
           }
 
-          if (senderRole === "admin") {
+          if (senderRole === "admin" && nextMessage.recipient_id !== currentUserId) {
             refreshAdminInboxSoon();
             return;
           }
 
           setAlertMessage(nextMessage);
-          playSoftAlert();
+          void playMessengerSound(getMessengerSound(currentUserId));
           sendBrowserNotification(nextMessage);
           refreshAdminInboxSoon();
         },
@@ -211,6 +194,8 @@ export default function AdminMessageRealtimeNotifier({
       .subscribe((status) => setConnected(status === "SUBSCRIBED"));
 
     return () => {
+      active = false;
+      subscription.unsubscribe();
       supabase.removeChannel(channel);
     };
   }, [currentUserId]);
@@ -241,6 +226,7 @@ export default function AdminMessageRealtimeNotifier({
               <span>Enable alerts</span>
             </button>
           ) : null}
+          <Link href="/account/settings#messenger-sounds" className="inline-flex min-h-9 items-center rounded-lg px-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">Sounds</Link>
           <Link href="/admin/messages?view=history" className="inline-flex min-h-9 items-center rounded-lg px-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">
             History
           </Link>
