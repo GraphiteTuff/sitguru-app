@@ -2493,6 +2493,7 @@ async function createInternalThread(formData: FormData) {
     createdAt: now,
     href: normalizeRole(member.role) === "admin" ? `/admin/messages?c=${encodeURIComponent(conversationId)}` : undefined,
     source: "admin_compose",
+    staffContext: /^(intern|staff|manager|growth|founder|supervisor|social_community_manager|admin)$/.test(normalizeRole(member.role)),
   })));
   const notificationDelivery = {
     notificationCreated: deliveries.length > 0 && deliveries.every(item => item.notificationCreated),
