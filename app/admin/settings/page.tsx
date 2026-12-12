@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MessengerSoundSettings from "@/components/account/MessengerSoundSettings";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -2063,6 +2064,7 @@ export default async function AdminSettingsPage({
   return (
     <main className="min-h-screen bg-[#f9faf5] px-3 py-4 text-slate-950 sm:px-6 sm:py-6 lg:px-8">
       <div className="mx-auto max-w-[1200px] space-y-5 sm:space-y-6">
+        <MessengerSoundSettings />
         <section className="overflow-hidden rounded-[1.75rem] border border-emerald-100 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.13),transparent_30%),linear-gradient(135deg,#ffffff_0%,#ecfdf5_58%,#f8fafc_100%)] p-4 shadow-sm sm:rounded-[2rem] sm:p-6 lg:p-8">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
