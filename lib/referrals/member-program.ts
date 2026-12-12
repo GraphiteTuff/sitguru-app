@@ -30,3 +30,25 @@ export function selectMemberReferralProgram(tracking: ProgramTracking): MemberRe
   }
   return null;
 }
+
+type ReferralQuery = Record<string, string | string[] | undefined>;
+
+// Preserve link-origin metadata through the public Guru landing page, without
+// allowing incoming query parameters to override signup role or destination.
+export function buildGuruApplyLink(refCode?: string | null, tracking: ReferralQuery = {}): string {
+  const params = new URLSearchParams({ role: "guru", next: "/guru/dashboard" });
+  const cleaned = typeof refCode === "string" ? refCode.trim() : "";
+  if (cleaned) {
+    params.set("ref", cleaned);
+    params.set("type", "guru");
+    for (const key of [
+      "source", "referral_source", "medium", "campaign", "referral_campaign",
+      "platform", "utm_source", "utm_medium", "utm_campaign", "utm_content",
+    ]) {
+      const raw = tracking[key];
+      const value = (Array.isArray(raw) ? raw[0] : raw)?.trim();
+      if (value) params.set(key, value.slice(0, 256));
+    }
+  }
+  return `/signup?${params.toString()}`;
+}
