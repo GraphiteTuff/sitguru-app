@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Resend } from "resend";
+import { notifyMessageRecipient } from "@/lib/notifications/message-recipient";
 import {
   AlertTriangle,
   Archive,
@@ -1539,39 +1540,6 @@ async function sendRecipientSms(params: {
   }
 }
 
-async function createRecipientNotification(params: {
-  userId: string;
-  conversationId: string;
-  preview: string;
-}) {
-  try {
-    const now = new Date().toISOString();
-    const threadHref = `/messages/${params.conversationId}`;
-
-    const { error } = await supabaseAdmin.from("notifications").insert({
-      user_id: params.userId,
-      title: "New SitGuru Message",
-      body: params.preview || "You have a new message from SitGuru Admin.",
-      type: "message",
-      href: threadHref,
-      link: threadHref,
-      is_read: false,
-      created_at: now,
-      updated_at: now,
-    });
-
-    if (error) {
-      console.error("Recipient notification insert failed:", error.message);
-      return false;
-    }
-
-    return true;
-  } catch (error) {
-    console.error("Recipient notification insert error:", error);
-    return false;
-  }
-}
-
 async function getFirstMessageRecipientContact(params: {
   recipientId: string;
   recipientEmail: string;
@@ -2464,7 +2432,7 @@ async function createInternalThread(formData: FormData) {
     }
   }
 
-  const { error: messageError } = await supabaseAdmin.from("messages").insert({
+  const { data: insertedMessage, error: messageError } = await supabaseAdmin.from("messages").insert({
     conversation_id: conversationId,
     sender_id: senderId === "sitguru-support" ? user.id : senderId || user.id,
     recipient_id: recipientContact.userId || null,
@@ -2484,7 +2452,7 @@ async function createInternalThread(formData: FormData) {
     status: "unread",
     is_read: false,
     created_at: now,
-  });
+  }).select("id").single();
 
   if (messageError) {
     console.error("Message create failed:", messageError);
@@ -2510,27 +2478,38 @@ async function createInternalThread(formData: FormData) {
     );
   }
 
-  const notificationSent =
-    recipientContact.userId && recipientContact.userId !== user.id
-      ? await createRecipientNotification({
-          userId: recipientContact.userId,
-          conversationId,
-          preview,
-        })
-      : false;
+  const actualSenderId = senderId === "sitguru-support" ? user.id : senderId || user.id;
+  const notificationDelivery = recipientContact.userId && recipientContact.userId !== actualSenderId
+    ? await notifyMessageRecipient({
+        userId: recipientContact.userId,
+        senderId: actualSenderId,
+        messageId: insertedMessage?.id,
+        conversationId,
+        messageText: body,
+        senderName,
+        recipientName: recipientContact.name || recipientLabel,
+        createdAt: now,
+        href: normalizeRole(recipientContact.role) === "admin" ? `/admin/messages?c=${encodeURIComponent(conversationId)}` : undefined,
+        source: "admin_compose",
+      })
+    : { notificationCreated: false, emailSent: false };
+  const notificationSent = notificationDelivery.notificationCreated;
 
-  const emailSent = await sendRecipientEmail({
-    toEmail: recipientContact.email || recipientEmail || ambassadorEmail,
-    recipientName: recipientContact.name || recipientLabel,
-    senderName,
-    senderEmail,
-    conversationId,
-    subject,
-    body,
-    includeFullBody: isExternalDelivery,
-    ccEmails,
-    bccEmails,
-  });
+  // Keep explicit outbound email delivery separate from private Messenger notices.
+  const emailSent = isExternalDelivery || !recipientContact.userId
+    ? await sendRecipientEmail({
+        toEmail: recipientContact.email || recipientEmail || ambassadorEmail,
+        recipientName: recipientContact.name || recipientLabel,
+        senderName,
+        senderEmail,
+        conversationId,
+        subject,
+        body,
+        includeFullBody: isExternalDelivery,
+        ccEmails,
+        bccEmails,
+      })
+    : notificationDelivery.emailSent;
 
   const smsSent =
     !isExternalDelivery && recipientContact.phone
