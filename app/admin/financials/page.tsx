@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import FinancialVisualGallery, { type FinancialVisuals } from "@/components/admin/financials/FinancialVisualGallery";
+import { ArrowUpRight, ArrowLeftRight, BarChart3, ChevronDown, CircleDollarSign, ClipboardCheck, FileText, Landmark, ListChecks, RefreshCw, Search, Wallet, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 type KpiTone = "green" | "blue" | "red";
@@ -140,6 +142,7 @@ type FinancialOverviewResponse = {
   revenueTrend: RevenueTrendPoint[];
   expenseTrend: ExpenseTrendPoint[];
   cashFlowByCategory: CashFlowCategory[];
+  visuals?: FinancialVisuals;
   managementAlerts: ManagementAlert[];
   fallbackUsed: boolean;
 };
@@ -2170,12 +2173,10 @@ function ManagementAlerts({ alerts }: { alerts: ManagementAlert[] }) {
             Management Alerts
           </p>
           <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
-            Finance Items Needing Attention
+            Needs attention
           </h2>
           <p className="mt-2 max-w-5xl text-sm font-semibold leading-6 text-slate-600">
-            Alerts help management avoid missed CPA handoffs, export reviews,
-            failed payouts, failed payments, tax readiness issues, and monthly
-            close blockers.
+            Review outstanding financial issues.
           </p>
         </div>
 
@@ -2187,22 +2188,22 @@ function ManagementAlerts({ alerts }: { alerts: ManagementAlert[] }) {
         </Link>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {alerts.map((alert) => (
           <Link
             key={alert.id}
             href={alert.href}
-            className={`group rounded-[1.5rem] border p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${alertClasses(
+            className={`group rounded-2xl border p-3.5 shadow-sm transition hover:shadow-md ${alertClasses(
               alert.severity,
             )}`}
           >
             <p className="text-xs font-black uppercase tracking-[0.18em] opacity-80">
               {alert.severity}
             </p>
-            <h3 className="mt-3 text-lg font-black leading-tight">
+            <h3 className="mt-2 text-sm font-black leading-tight">
               {alert.title}
             </h3>
-            <p className="mt-2 text-sm font-bold leading-6 opacity-80">
+            <p className="mt-1 text-xs leading-5 opacity-90">
               {alert.description}
             </p>
             <div className="mt-4 flex items-center justify-between border-t border-current/10 pt-4">
@@ -2503,11 +2504,57 @@ function SourceHealthPanel({
 }
 
 
-function FinanceDetails({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return <details className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
-    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-4 focus-visible:outline focus-visible:outline-emerald-600 sm:p-5 [&::-webkit-details-marker]:hidden">
-      <div className="min-w-0"><h2 className="text-base font-bold text-slate-950">{title}</h2><p className="mt-1 text-xs leading-5 text-slate-600">{description}</p></div>
-      <span aria-hidden="true" className="rounded-full bg-slate-100 px-3 py-1 text-xl font-semibold text-slate-600 group-open:rotate-180">⌄</span>
+
+type FinanceColor = "blue" | "teal" | "amber" | "violet" | "emerald" | "rose" | "slate";
+const financeColors: Record<FinanceColor, {tile:string; icon:string; label:string}> = {
+  blue: { tile:"border-blue-200 bg-blue-50 hover:border-blue-300", icon:"bg-blue-600 text-white",label:"text-blue-900" },
+  teal: { tile:"border-teal-200 bg-teal-50 hover:border-teal-300", icon:"bg-teal-600 text-white",label:"text-teal-900" },
+  amber: { tile:"border-orange-200 bg-orange-50 hover:border-orange-300", icon:"bg-orange-600 text-white",label:"text-orange-900" },
+  violet: { tile:"border-violet-200 bg-violet-50 hover:border-violet-300", icon:"bg-violet-600 text-white",label:"text-violet-900" },
+  emerald: { tile:"border-emerald-200 bg-emerald-50 hover:border-emerald-300", icon:"bg-emerald-700 text-white",label:"text-emerald-900" },
+  rose: { tile:"border-rose-200 bg-rose-50 hover:border-rose-300", icon:"bg-rose-600 text-white",label:"text-rose-900" },
+  slate: { tile:"border-slate-200 bg-slate-50 hover:border-slate-300", icon:"bg-slate-600 text-white",label:"text-slate-800" },
+};
+
+function FinanceSummaryTile({label,value,detail,href,tone,icon:Icon}:{label:string;value:string|number;detail:string;href:string;tone:FinanceColor;icon:LucideIcon}) {
+  const color=financeColors[tone];
+  return <Link href={href} className={"group flex min-w-0 flex-col rounded-2xl border p-3 shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 sm:p-4 "+color.tile}>
+    <div className="flex items-start justify-between gap-1.5"><span className={"inline-flex shrink-0 rounded-xl p-2 "+color.icon}><Icon size={18} aria-hidden="true"/></span><ArrowUpRight size={16} className={"shrink-0 opacity-70 "+color.label} aria-hidden="true"/></div>
+    <p className={"mt-2 text-xs font-bold leading-5 sm:text-sm "+color.label}>{label}</p>
+    <p className="mt-1 break-words text-2xl font-black leading-tight tracking-tight text-[#0F2744] tabular-nums sm:text-3xl">{value}</p>
+    <p className="mt-1.5 text-xs leading-5 text-slate-700">{detail}</p>
+  </Link>;
+}
+
+
+function FinanceMiniChart({title,detail,href,items}:{title:string;detail:string;href:string;items:{label:string;value:number;color:string;display:string}[]}) {
+  const max=Math.max(1,...items.map((item)=>Math.abs(item.value)));
+  return <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5">
+    <div className="flex items-start justify-between gap-2"><h3 className="text-sm font-black text-[#0F2744] sm:text-base">{title}</h3><Link href={href} aria-label={"Open "+title} className="rounded-lg bg-blue-50 p-2 text-blue-700"><ArrowUpRight size={16}/></Link></div>
+    <div className="mt-3 space-y-3">{items.map((item)=><div key={item.label}><div className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold"><span className="text-slate-700">{item.label}</span><span className="font-black tabular-nums text-[#0F2744]">{item.display}</span></div><div aria-hidden="true" className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{width:Math.abs(item.value)/max*100+"%",backgroundColor:item.color}}/></div></div>)}</div>
+    <p className="mt-3 text-[11px] leading-4 text-slate-600">{detail}</p>
+  </div>;
+}
+
+function TransactionReviewChart({review,total,period}:{review:number;total:number;period:string}) {
+  const valid=Number.isFinite(review)&&Number.isFinite(total)&&total>0&&review>=0&&review<=total;
+  const pct=valid?review/total*100:0;
+  return <div className="min-w-0 rounded-2xl border border-orange-200 bg-white p-3.5 shadow-sm sm:p-5">
+    <div className="flex items-start justify-between gap-2"><h3 className="text-sm font-black text-[#0F2744] sm:text-base">Transaction review</h3><Link href="/admin/financials/plaid" aria-label="Review transactions" className="rounded-lg bg-orange-50 p-2 text-orange-800"><ListChecks size={16}/></Link></div>
+    <div className="mt-3 flex flex-wrap items-center gap-4">
+      <div className="relative h-24 w-24 shrink-0 rounded-full" style={{background:valid?`conic-gradient(#ea580c 0 ${pct}%, #dbeafe ${pct}% 100%)`:"#e2e8f0"}} role="img" aria-label={valid?`${review} of ${total} loaded bank transactions flagged for review`:"No valid transaction breakdown"}><div className="absolute inset-2.5 flex flex-col items-center justify-center rounded-full bg-white"><span className="text-xl font-black tabular-nums text-[#0F2744]">{valid?Math.round(pct)+"%":"—"}</span><span className="text-[10px] font-semibold text-slate-600">flagged</span></div></div>
+      <div className="min-w-0 flex-1 space-y-2 text-xs"><div className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full bg-orange-600"/><span className="text-slate-700">Needs review</span><strong className="ml-auto tabular-nums">{valid?review.toLocaleString():"—"}</strong></div><div className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full bg-blue-200"/><span className="text-slate-700">Other loaded</span><strong className="ml-auto tabular-nums">{valid?(total-review).toLocaleString():"—"}</strong></div></div>
+    </div>
+    <p className="mt-3 text-[11px] leading-4 text-slate-600">{period} · loaded records, not a reconciliation score.</p>
+  </div>;
+}
+
+function FinanceDetails({ title, description, children, tone = "blue" }: { title: string; description: string; children: ReactNode; tone?: FinanceColor }) {
+  const color=financeColors[tone];
+  return <details className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <summary className={"flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 focus-visible:outline focus-visible:outline-blue-600 sm:p-5 [&::-webkit-details-marker]:hidden "+color.tile}>
+      <div className="flex min-w-0 items-start gap-3"><span className={"shrink-0 rounded-xl p-2 "+color.icon}><FileText size={18} aria-hidden="true"/></span><div className="min-w-0"><h2 className="text-base font-bold text-[#0F2744]">{title}</h2><p className="mt-1 text-xs leading-5 text-slate-700">{description}</p></div></div>
+      <ChevronDown size={20} aria-hidden="true" className={"shrink-0 transition group-open:rotate-180 "+color.label}/>
     </summary>
     <div className="space-y-4 border-t border-slate-100 p-2 sm:p-4">{children}</div>
   </details>;
@@ -2524,8 +2571,8 @@ function FinanceDirectory() {
   const search=query.trim().toLowerCase();
   const matches=groups.map((group)=>({...group,items:group.items.filter((item)=>!search || search.split(/\s+/).every((word)=>(item.title+" "+item.description+" "+item.href).toLowerCase().includes(word)))})).filter((group)=>group.items.length);
   return <section id="finance-tools" className="scroll-mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-    <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Finance workspace</p><h2 className="mt-1 text-2xl font-black tracking-tight">Find a financial tool</h2><p className="mt-1 text-sm text-slate-600">All statements, payment operations, tax reports and exports in one place.</p></div><label className="block w-full sm:max-w-sm"><span className="sr-only">Search financial tools</span><input type="search" value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Search reports, tax, contractors..." className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"/></label></div>
-    <div className="mt-5 grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">{matches.map((group)=><div key={group.title} className="rounded-2xl border border-slate-200 p-3"><h3 className={"rounded-xl px-3 py-2.5 text-xs font-bold "+group.tone}>{group.title}</h3><div className="mt-2 divide-y divide-slate-100">{group.items.map((item)=><Link key={item.href+"-"+item.title} href={item.href} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"><span>{item.title}{"wiring" in item && item.wiring==="next"?<span className="ml-2 text-[10px] font-normal text-amber-800">Planned</span>:null}</span><span aria-hidden="true" className="shrink-0 text-emerald-700">→</span></Link>)}</div></div>)}</div>
+    <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-blue-700">Finance workspace</p><h2 className="mt-1 text-2xl font-black tracking-tight">Find a financial tool</h2><p className="mt-1 text-sm text-slate-600">Statements, payments, taxes & exports.</p></div><label className="block w-full sm:max-w-sm"><span className="sr-only">Search financial tools</span><input type="search" value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Search reports, tax, contractors..." className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"/></label></div>
+    <div className="mt-5 grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">{matches.map((group)=><div key={group.title} className="rounded-2xl border border-slate-200 p-3"><h3 className={"rounded-xl border border-current/10 px-3 py-2.5 text-xs font-bold "+group.tone}>{group.title}</h3><div className="mt-2 divide-y divide-slate-100">{group.items.map((item)=><Link key={item.href+"-"+item.title} href={item.href} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"><span>{item.title}{"wiring" in item && item.wiring==="next"?<span className="ml-2 text-[10px] font-normal text-amber-800">Planned</span>:null}</span><span aria-hidden="true" className="shrink-0 text-emerald-700">→</span></Link>)}</div></div>)}</div>
     {!matches.length?<p className="mt-4 text-sm text-slate-600" role="status">No matching financial tools. Try a different search.</p>:null}
   </section>;
 }
@@ -2539,13 +2586,14 @@ export default function AdminFinancialsPage() {
     useState<GrowthReferralFinancialsResponse>(fallbackGrowthReferralFinancials);
   const [range, setRange] = useState("ytd");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [autoRefreshSeconds, setAutoRefreshSeconds] = useState(60);
   const [segment, setSegment] = useState("all");
   const [loading, setLoading] = useState(true);
   const [loadMessage, setLoadMessage] = useState(
     "Loading live financial overview...",
   );
 
-  const rangeDates = useMemo(() => getRangeDates(range), [range]);
+  const rangeDates = useMemo(() => getRangeDates(range), [range, refreshKey]);
   const visibleKpis = useMemo(
     () => getVisibleKpis(overview.kpis, segment),
     [overview.kpis, segment],
@@ -2711,6 +2759,14 @@ export default function AdminFinancialsPage() {
   }
 
   useEffect(() => {
+    if (!autoRefreshSeconds || loading) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setRefreshKey((value) => value + 1);
+    }, autoRefreshSeconds * 1000);
+    return () => window.clearInterval(timer);
+  }, [autoRefreshSeconds, loading]);
+
+  useEffect(() => {
     const controller = new AbortController();
     void fetchLoadOverview(controller.signal);
     return () => controller.abort();
@@ -2725,75 +2781,91 @@ export default function AdminFinancialsPage() {
 
 
   const bank = getPlaidBankingSummary(overview);
-  const ready = !loading && overview.isLive && !overview.fallbackUsed;
-  const bankReady = ready && overview.sourceHealth.filter((source)=>["admin_plaid_accounts","admin_plaid_items","admin_plaid_transactions"].includes(source.table)).every((source)=>source.ok);
+  // Keep the last successful snapshot visible during a same-filter refresh, preserving chart selections.
+  const ready = overview.isLive && !overview.fallbackUsed && overview.filters.range === range && overview.filters.segment === segment;
+  const bankReady = ready && bank.connectedBusinessAccounts > 0 && ["admin_plaid_accounts","admin_plaid_items","admin_plaid_transactions"].every((table)=>overview.sourceHealth.some((source)=>source.table===table&&source.ok));
   const stale = !bank.balanceUpdatedAt || Date.parse(overview.generatedAt) - Date.parse(bank.balanceUpdatedAt) > 48*60*60*1000;
   const alerts = overview.managementAlerts.filter((alert)=>alert.severity==="critical" || alert.severity==="warning");
   const sourcesOk = overview.sourceHealth.filter((source)=>source.ok).length;
+  const postedCredits=overview.cashFlowByCategory.filter((row)=>row.type==="inflow").reduce((total,row)=>total+row.value,0);
+  const postedDebits=overview.cashFlowByCategory.filter((row)=>row.type==="outflow").reduce((total,row)=>total+Math.abs(row.value),0);
+  const reviewCount=Math.max(bank.needsReviewTransactions,bank.uncategorizedTransactions);
+  const periodLabel=rangeFilters.find((filter)=>filter.value===range)?.label||"Selected period";
   const kpiLinks: Record<string,string> = {
     "Gross Bookings":"/admin/bookings","Platform Revenue":"/admin/financials/profit-loss","Guru Payouts":"/admin/financials/payouts","Partner Commissions":"/admin/financials/commissions","Stripe Fees":"/admin/financials/payment-gateway","Refunds / Chargebacks":"/admin/payments","Net Margin":"/admin/financials/profit-loss","Cash Balance":"/admin/financials/plaid"
   };
-  const quickLinks = [
-    {label:"Profit & Loss",desc:"Income & expenses",href:"/admin/financials/profit-loss",tone:"bg-emerald-50 text-emerald-900"},
-    {label:"Balance Sheet",desc:"Assets & liabilities",href:"/admin/financials/balance-sheet",tone:"bg-sky-50 text-sky-900"},
-    {label:"Cash Flow",desc:"Cash activity",href:"/admin/financials/cash-flow",tone:"bg-teal-50 text-teal-900"},
-    {label:"Banking",desc:"Review transactions",href:"/admin/financials/plaid",tone:"bg-amber-50 text-amber-900"},
-    {label:"Reconciliation",desc:"Match and verify",href:"/admin/financials/reconciliation",tone:"bg-violet-50 text-violet-900"},
-    {label:"Tax Center",desc:"Year-end preparation",href:"/admin/financials/tax-reports",tone:"bg-indigo-50 text-indigo-900"},
+  const kpiIcons: Record<string,LucideIcon> = {"Gross Bookings":BarChart3,"Platform Revenue":CircleDollarSign,"Guru Payouts":Wallet,"Partner Commissions":ArrowLeftRight,"Stripe Fees":FileText,"Refunds / Chargebacks":ArrowLeftRight,"Net Margin":BarChart3,"Cash Balance":Landmark};
+  const kpiColors: Record<string,FinanceColor> = {"Gross Bookings":"blue","Platform Revenue":"emerald","Guru Payouts":"violet","Partner Commissions":"teal","Stripe Fees":"amber","Refunds / Chargebacks":"rose","Net Margin":"violet","Cash Balance":"blue"};
+  const quickLinks: {label:string;desc:string;href:string;tone:FinanceColor;icon:LucideIcon}[] = [
+    {label:"Profit & Loss",desc:"Income & expenses",href:"/admin/financials/profit-loss",tone:"emerald",icon:BarChart3},
+    {label:"Balance Sheet",desc:"Assets & liabilities",href:"/admin/financials/balance-sheet",tone:"blue",icon:ClipboardCheck},
+    {label:"Cash Flow",desc:"Cash activity",href:"/admin/financials/cash-flow",tone:"teal",icon:ArrowLeftRight},
+    {label:"Banking",desc:"Review transactions",href:"/admin/financials/plaid",tone:"amber",icon:Landmark},
+    {label:"Reconciliation",desc:"Match and verify",href:"/admin/financials/reconciliation",tone:"violet",icon:ListChecks},
+    {label:"Tax Center",desc:"Year-end preparation",href:"/admin/financials/tax-reports",tone:"rose",icon:FileText},
   ];
   return (
-    <main className="min-h-screen bg-[#f5f8f7] px-3 py-5 text-slate-950 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1640px] space-y-5">
-        <section className="overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm">
-          <header className="bg-gradient-to-br from-[#073c32] via-[#075849] to-[#0d7667] p-5 text-white sm:p-7">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-100">SitGuru · Finance & Accounting</p><h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Financial Command Center</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-50">Manage cash, financial performance, payments and your monthly close in one workspace.</p></div>
-              <div className="flex flex-wrap items-center gap-2"><a href="#finance-tools" className="rounded-xl border border-white/40 px-4 py-2.5 text-xs font-bold hover:bg-white/10">Find a report</a><button type="button" onClick={()=>setRefreshKey((value)=>value+1)} disabled={loading} className="rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-50 disabled:opacity-60">{loading?"Refreshing…":"Refresh data"}</button></div>
+    <main className="min-h-screen min-w-0 bg-[#F4F7FB] px-1.5 pt-3 pb-24 text-slate-950 sm:px-6 sm:py-5 lg:px-8">
+      <div className="mx-auto min-w-0 max-w-[1640px] space-y-4 sm:space-y-5">
+        <section className="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm">
+          <div className="h-1.5 bg-gradient-to-r from-blue-600 via-violet-500 to-teal-500"/>
+          <header className="bg-gradient-to-br from-[#EDF7FF] via-[#F6F3FF] to-[#EAFBF5] p-4 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[.14em] text-blue-700 sm:text-xs">SitGuru · Finance & Accounting</p><h1 className="mt-2 text-3xl font-black leading-tight tracking-tight text-[#0F2744] sm:text-4xl">Financial Command Center</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">Cash · performance · payments · visual intelligence</p></div>
+              <div className="flex flex-wrap items-center gap-2"><a href="#finance-tools" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 text-xs font-bold !text-blue-800 hover:bg-blue-50"><Search size={16} aria-hidden="true"/> Find a report</a><button type="button" onClick={()=>setRefreshKey((value)=>value+1)} disabled={loading} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-xs font-bold !text-white hover:bg-blue-700 disabled:opacity-60"><RefreshCw size={16} aria-hidden="true" className={loading?"animate-spin":""}/>{loading?"Refreshing…":"Refresh data"}</button></div>
             </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <Link href="/admin/financials/plaid" className="rounded-2xl border border-white/20 bg-white/10 p-4 hover:bg-white/20"><p className="text-xs font-semibold text-emerald-100">Recorded bank balance</p><p className="mt-2 text-3xl font-black tabular-nums">{bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"—"}</p><p className="mt-2 text-xs text-emerald-50">{bankReady&&bank.currentBalanceAvailable?(stale?"Stored balance · verification needed":"Latest stored balance"):"Balance unavailable"}</p></Link>
-              <Link href="/admin/financials/plaid" className="rounded-2xl border border-white/20 bg-white/10 p-4 hover:bg-white/20"><p className="text-xs font-semibold text-emerald-100">Available bank cash</p><p className="mt-2 text-3xl font-black tabular-nums">{bankReady&&bank.availableBalanceAvailable?formatCurrency(bank.availableCashBalance):"—"}</p><p className="mt-2 text-xs text-emerald-50">Not an additional asset</p></Link>
-              <Link href="/admin/financials/plaid" className="rounded-2xl border border-white/20 bg-white/10 p-4 hover:bg-white/20"><p className="text-xs font-semibold text-emerald-100">Transactions needing review</p><p className="mt-2 text-3xl font-black tabular-nums">{bankReady&&bank.connectedBusinessAccounts?Math.max(bank.needsReviewTransactions,bank.uncategorizedTransactions).toLocaleString():"—"}</p><p className="mt-2 text-xs text-emerald-50">Selected period · active connection</p></Link>
-              <Link href="/admin/financials/reconciliation" className="rounded-2xl border border-white/20 bg-white/10 p-4 hover:bg-white/20"><p className="text-xs font-semibold text-emerald-100">Financial review items</p><p className="mt-2 text-3xl font-black tabular-nums">{ready?alerts.length:"—"}</p><p className="mt-2 text-xs text-emerald-50">Review before accountant handoff</p></Link>
+            <div className="mt-3 flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs font-semibold text-slate-700">Auto refresh<select value={autoRefreshSeconds} onChange={e=>setAutoRefreshSeconds(Number(e.target.value))} className="min-h-10 rounded-xl border border-blue-200 bg-white px-2 text-xs text-slate-900"><option value={0}>Manual</option><option value={30}>30 sec</option><option value={60}>1 min</option><option value={300}>5 min</option></select></label><a href="#financial-visuals" className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-violet-100 px-3 text-xs font-bold !text-violet-800"><BarChart3 size={16}/> Explore charts</a><span className="text-[11px] text-slate-600">Refreshes stored records while visible.</span></div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+              <FinanceSummaryTile href="/admin/financials/plaid" tone="blue" icon={Landmark} label="Recorded bank balance" value={bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"—"} detail={bankReady&&bank.currentBalanceAvailable?(stale?"Stored balance · verify":"Latest stored balance"):"Balance unavailable"}/>
+              <FinanceSummaryTile href="/admin/financials/plaid" tone="teal" icon={Wallet} label="Available bank cash" value={bankReady&&bank.availableBalanceAvailable?formatCurrency(bank.availableCashBalance):"—"} detail="Not an additional asset"/>
+              <FinanceSummaryTile href="/admin/financials/plaid" tone="amber" icon={ListChecks} label="Transactions needing review" value={bankReady&&bank.connectedBusinessAccounts?Math.max(bank.needsReviewTransactions,bank.uncategorizedTransactions).toLocaleString():"—"} detail={periodLabel+" · active connection"}/>
+              <FinanceSummaryTile href="/admin/financials/reconciliation" tone="violet" icon={ClipboardCheck} label="Financial review items" value={ready?alerts.length:"—"} detail="Review before accountant handoff"/>
             </div>
           </header>
           <div className="p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600" role="status"><span className="font-semibold">{loading?"Loading financial data":ready?`${sourcesOk}/${overview.sourceHealth.length} source checks passed · provisional reports`:"Financial data unavailable"}</span><span>{ready?`Overview refreshed ${formatDateTime(overview.generatedAt)}`:loadMessage}</span></div>
             {ready&&(!bank.currentBalanceAvailable||stale||bank.incompleteReconnect)?<div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><div><p className="font-bold">{!bank.currentBalanceAvailable?"Business bank balance unavailable":bank.incompleteReconnect?"New connection incomplete — last usable feed retained":"Stored bank balance needs verification"}</p><p className="mt-1 text-xs leading-5">Balance record: {bank.balanceUpdatedAt?formatDateTime(bank.balanceUpdatedAt):"Unknown"}. Transaction sync: {bank.lastSyncedAt?formatDateTime(bank.lastSyncedAt):"Unknown"}. A transaction sync does not establish a fresh balance.</p></div><Link href="/admin/financials/plaid" className="shrink-0 font-bold underline">Open banking</Link></div>:null}
-            <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-6">{quickLinks.map((link)=><Link key={link.href} href={link.href} className={"rounded-xl p-3 transition hover:brightness-95 "+link.tone}><p className="text-sm font-bold">{link.label} <span aria-hidden="true">→</span></p><p className="mt-1 text-xs opacity-80">{link.desc}</p></Link>)}</div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">{quickLinks.map((link)=>{const color=financeColors[link.tone];const Icon=link.icon;return <Link key={link.href} href={link.href} className={"group min-w-0 rounded-xl border p-3 shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-blue-600 "+color.tile}><span className={"inline-flex rounded-lg p-2 "+color.icon}><Icon size={16} aria-hidden="true"/></span><p className={"mt-2 flex items-center justify-between gap-1 text-xs font-bold sm:text-sm "+color.label}>{link.label}<ArrowUpRight size={14} aria-hidden="true" className="shrink-0 opacity-70"/></p><p className="mt-1 text-xs leading-5 text-slate-700">{link.desc}</p></Link>})}</div>
+            {bankReady&&bank.connectedBusinessAccounts>0?<div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {bank.currentBalanceAvailable&&bank.availableBalanceAvailable?<FinanceMiniChart title="Cash availability" detail="Stored balances · magnitude comparison, not additive." href="/admin/financials/plaid" items={[{label:"Recorded",value:bank.currentCashBalance,color:"#2563eb",display:formatCurrency(bank.currentCashBalance)},{label:"Available",value:bank.availableCashBalance,color:"#0d9488",display:formatCurrency(bank.availableCashBalance)}]}/>:null}
+              <TransactionReviewChart review={reviewCount} total={bank.postedTransactions+bank.pendingTransactions} period={periodLabel}/>
+              <FinanceMiniChart title="Posted cash movement" detail={periodLabel+" · includes transfers."} href="/admin/financials/cash-flow" items={[{label:"Credits",value:postedCredits,color:"#0d9488",display:formatCurrency(postedCredits)},{label:"Debits",value:postedDebits,color:"#e11d48",display:formatCurrency(-postedDebits)}]}/>
+            </div>:null}
           </div>
         </section>
 
         {ready && alerts.length ? <div id="finance-attention"><ManagementAlerts alerts={alerts}/></div>:null}
 
         <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Operating snapshot</p><h2 className="mt-1 text-2xl font-black">Financial performance</h2><p className="mt-1 text-sm text-slate-600">{overview.filters.startDate||overview.filters.endDate?`${overview.filters.startDate||"Beginning"} – ${overview.filters.endDate||"Present"}`:"All available dates"} · {segmentLabel} · USD</p></div></div>
-          <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Reporting period">{rangeFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={range===filter.value} onClick={()=>setRange(filter.value)} className={"rounded-xl border px-3 py-2 text-xs font-bold "+(range===filter.value?"border-emerald-700 bg-emerald-700 text-white":"border-slate-200 bg-white text-slate-700 hover:bg-emerald-50")}>{filter.label}</button>)}</div>
-          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Financial area">{segmentFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={segment===filter.value} onClick={()=>setSegment(filter.value)} className={"rounded-full px-3 py-1.5 text-xs font-semibold "+(segment===filter.value?"bg-slate-900 text-white":"bg-slate-100 text-slate-700 hover:bg-slate-200")}>{filter.label}</button>)}</div>
-          <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">Operational source totals, not reconciled financial statements. Processor, bank and manual records can overlap. Use the individual statements and reconciliation for accounting review.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{visibleKpis.map((kpi)=><Link key={kpi.label} href={kpiLinks[kpi.label]||"/admin/financials/reports"} className="rounded-2xl border border-slate-200 p-4 transition hover:border-emerald-300 hover:bg-emerald-50/40"><p className="text-sm font-semibold text-slate-600">{kpi.label==="Net Margin"?"Provisional net margin":kpi.label}</p><p className={"mt-3 text-2xl font-black tabular-nums "+(kpi.tone==="red"?"text-rose-700":"text-slate-950")}>{ready?(kpi.label==="Cash Balance"?(bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"Unavailable"):kpi.label==="Net Margin"?kpi.value:formatCurrency(kpi.rawValue)):"—"}</p><p className="mt-2 text-xs text-slate-500">{kpi.label==="Cash Balance"?"Stored snapshot, not period activity":kpi.helper} <span className="float-right text-emerald-700" aria-hidden="true">→</span></p></Link>)}</div>
+          <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-violet-700">Operating snapshot</p><h2 className="mt-1 text-2xl font-black">Financial performance</h2><p className="mt-1 text-sm text-slate-600">{overview.filters.startDate||overview.filters.endDate?`${overview.filters.startDate||"Beginning"} – ${overview.filters.endDate||"Present"}`:"All available dates"} · {segmentLabel} · USD</p></div></div>
+          <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Reporting period">{rangeFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={range===filter.value} onClick={()=>setRange(filter.value)} className={"rounded-xl border px-3 py-2 text-xs font-bold "+(range===filter.value?"border-blue-700 bg-blue-600 !text-white":"border-slate-200 bg-white text-slate-700 hover:bg-blue-50")}>{filter.label}</button>)}</div>
+          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Financial area">{segmentFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={segment===filter.value} onClick={()=>setSegment(filter.value)} className={"rounded-full px-3 py-1.5 text-xs font-semibold "+(segment===filter.value?"bg-violet-700 !text-white":"bg-violet-50 text-violet-900 hover:bg-violet-100")}>{filter.label}</button>)}</div>
+          <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">Provisional totals · source records may overlap. Reconcile before accounting use.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">{visibleKpis.map((kpi)=><FinanceSummaryTile key={kpi.label} href={kpiLinks[kpi.label]||"/admin/financials/reports"} tone={kpi.tone==="red"?"rose":kpiColors[kpi.label]||"blue"} icon={kpiIcons[kpi.label]||CircleDollarSign} label={kpi.label==="Net Margin"?"Provisional net margin":kpi.label} value={ready?(kpi.label==="Cash Balance"?(bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"Unavailable"):kpi.label==="Net Margin"?kpi.value:formatCurrency(kpi.rawValue)):"—"} detail={kpi.label==="Cash Balance"?"Stored snapshot, not period activity":kpi.helper}/>)}</div>
           {ready?<div className="mt-4 grid gap-3 xl:grid-cols-2">{showRevenueChart?<RevenueTrendChart data={overview.revenueTrend}/>:null}{showExpenseChart?<ExpenseTrendChart data={overview.expenseTrend}/>:null}{showCashFlowChart&&bankReady&&bank.connectedBusinessAccounts?<div className="xl:col-span-2"><CashFlowByCategoryChart data={overview.cashFlowByCategory}/></div>:null}</div>:<p className="mt-4 text-sm text-slate-600">Charts are unavailable until the financial feed loads.</p>}
         </section>
 
+        {ready&&overview.visuals?<FinancialVisualGallery data={overview.visuals} period={periodLabel} bankReady={bankReady} sourceHealth={overview.sourceHealth} segment={segment} credits={postedCredits} debits={postedDebits} trust={trustSafetyFinancials.isLive?{revenue:trustSafetyFinancials.totals.revenueCents/100,outstanding:trustSafetyFinancials.totals.outstandingCents/100}:null} growth={growthReferralFinancials.isLive?{marketing:growthReferralFinancials.totals.marketingExpense,rewards:growthReferralFinancials.totals.issuedReferralRewards,liability:growthReferralFinancials.totals.pendingRewardLiability,attributed:growthReferralFinancials.totals.totalAttributedRevenue}:null}/>:<div id="financial-visuals" className="rounded-2xl border border-blue-100 bg-white p-4 text-sm text-slate-600">{loading?"Refreshing financial visualizations…":"Visual analytics unavailable."}</div>}
+
         <FinanceDirectory/>
 
-        {ready && (showGuruPayouts||showPartnerCommissions||showBookingsFunnel||showBreakEven||showCashRunway)?<FinanceDetails title="Marketplace activity & planning" description="Payout status, booking activity and links to forecasts">
+        {ready && (showGuruPayouts||showPartnerCommissions||showBookingsFunnel||showBreakEven||showCashRunway)?<FinanceDetails tone="violet" title="Marketplace activity & planning" description="Payout status, booking activity and links to forecasts">
           <div className="grid gap-4 lg:grid-cols-2">
-            {showGuruPayouts?<div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold">Guru payout status</h3><div className="mt-3 flex flex-wrap items-center gap-4"><DonutMetric value={formatCurrency(overview.guruPayoutStatus.total)} label="recorded" percent={overview.guruPayoutStatus.total>0?overview.guruPayoutStatus.paid/overview.guruPayoutStatus.total*100:0}/><div className="space-y-2 text-sm text-slate-600"><p>Paid: {formatCurrency(overview.guruPayoutStatus.paid)}</p><p>Processing: {formatCurrency(overview.guruPayoutStatus.processing)}</p><p>Pending: {formatCurrency(overview.guruPayoutStatus.pending)}</p><Link href="/admin/financials/payouts" className="font-bold text-emerald-700">Review payouts →</Link></div></div></div>:null}
-            {showPartnerCommissions?<div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold">Partner commission status</h3><div className="mt-3 flex flex-wrap items-center gap-4"><DonutMetric value={formatCurrency(overview.partnerCommissionStatus.total)} label="recorded" percent={overview.partnerCommissionStatus.total>0?overview.partnerCommissionStatus.paid/overview.partnerCommissionStatus.total*100:0}/><div className="space-y-2 text-sm text-slate-600"><p>Paid: {formatCurrency(overview.partnerCommissionStatus.paid)}</p><p>Processing: {formatCurrency(overview.partnerCommissionStatus.processing)}</p><p>Pending: {formatCurrency(overview.partnerCommissionStatus.pending)}</p><Link href="/admin/financials/commissions" className="font-bold text-emerald-700">Review commissions →</Link></div></div></div>:null}
+            {showGuruPayouts?<div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold">Guru payout status</h3><div className="mt-3 flex flex-wrap items-center gap-4"><DonutMetric value={overview.guruPayoutStatus.total.toLocaleString()} label="recorded" percent={overview.guruPayoutStatus.total>0?overview.guruPayoutStatus.paid/overview.guruPayoutStatus.total*100:0}/><div className="space-y-2 text-sm text-slate-600"><p>Paid: {overview.guruPayoutStatus.paid.toLocaleString()}</p><p>Processing: {overview.guruPayoutStatus.processing.toLocaleString()}</p><p>Pending: {overview.guruPayoutStatus.pending.toLocaleString()}</p><Link href="/admin/financials/payouts" className="font-bold text-emerald-700">Review payouts →</Link></div></div></div>:null}
+            {showPartnerCommissions?<div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold">Partner commission status</h3><div className="mt-3 flex flex-wrap items-center gap-4"><DonutMetric value={overview.partnerCommissionStatus.total.toLocaleString()} label="recorded" percent={overview.partnerCommissionStatus.total>0?overview.partnerCommissionStatus.paid/overview.partnerCommissionStatus.total*100:0}/><div className="space-y-2 text-sm text-slate-600"><p>Paid: {overview.partnerCommissionStatus.paid.toLocaleString()}</p><p>Processing: {overview.partnerCommissionStatus.processing.toLocaleString()}</p><p>Pending: {overview.partnerCommissionStatus.pending.toLocaleString()}</p><Link href="/admin/financials/commissions" className="font-bold text-emerald-700">Review commissions →</Link></div></div></div>:null}
             {showBookingsFunnel?<div className="rounded-2xl border border-slate-200 p-4"><h3 className="font-bold">Recorded booking activity</h3><p className="mt-1 text-xs text-slate-600">Marketplace activity is not the same as collected bank cash.</p><div className="mt-3 space-y-2">{overview.bookingsToCashFunnel.filter((row)=>["Gross Bookings","Payouts & Fees"].includes(row.label)).map((row)=><div key={row.label} className="flex justify-between gap-4 rounded-xl bg-slate-50 p-3 text-sm"><span>{row.label}</span><strong>{formatCurrency(row.rawValue)}</strong></div>)}</div></div>:null}
             {showBreakEven||showCashRunway?<div className="rounded-2xl border border-slate-200 p-4"><h3 className="font-bold">Break-even & cash runway</h3><p className="mt-2 text-sm leading-6 text-slate-600">Use saved forecast assumptions and reconciled cash balances to calculate monthly burn, break-even and runway. The overview does not substitute a fixed target or label selected-period spending as monthly burn.</p><div className="mt-4 flex flex-wrap gap-4"><Link href="/admin/financials/pro-forma" className="text-sm font-bold text-emerald-700">Open Pro Forma →</Link><Link href="/admin/financials/cash-flow" className="text-sm font-bold text-emerald-700">Cash Flow →</Link></div></div>:null}
           </div>
         </FinanceDetails>:null}
 
-        {ready&&sectionVisible(segment,["banking","payouts","trust-safety"])?<FinanceDetails title="Business banking detail" description="Checking, savings, balances, sync and transaction review"><PlaidBankingSummaryPanel overview={overview}/></FinanceDetails>:null}
-        {showTrustSafetyFinancials?<FinanceDetails title="Trust & Safety financials" description={trustSafetyFinancials.isLive?"Screening plan revenue, recoveries and approvals · independent feed":"Source unavailable — no verified totals"}>{trustSafetyFinancials.isLive?<TrustSafetyFinancialsPanel financials={trustSafetyFinancials}/>:<p className="p-3 text-sm text-slate-600">{trustSafetyFinancials.message||"Screening financials could not be loaded."} <Link href="/admin/background-checks" className="font-bold text-emerald-700">Open screening management →</Link></p>}</FinanceDetails>:null}
-        {showGrowthReferralFinancials?<FinanceDetails title="Growth, referrals & marketing" description={growthReferralFinancials.isLive?"Campaign costs, liabilities, and attribution · independent feed":"Source unavailable — no verified totals"}>{growthReferralFinancials.isLive?<GrowthReferralFinancialsPanel financials={growthReferralFinancials}/>:<p className="p-3 text-sm text-slate-600">{growthReferralFinancials.message||"Growth financials could not be loaded."} <Link href="/admin/referrals" className="font-bold text-emerald-700">Open growth reports →</Link></p>}</FinanceDetails>:null}
-        {showPaymentOperations?<FinanceDetails title="Checkout and payment operations" description="Wallets, credits, tips and payment exceptions"><PaymentOperationsPanel/></FinanceDetails>:null}
-        {showReportingCenter?<FinanceDetails title="Reports, taxes and export history" description="CPA packages, tax review and recent downloads"><RecentExportActivity/><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{reportingPeriods.map((period)=><Link key={period.href} href={period.href} className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50">{period.title} →<p className="mt-1 text-xs font-normal text-slate-600">{period.description}</p></Link>)}</div></FinanceDetails>:null}
-        {showStatements?<FinanceDetails title="Financial statement details" description="Core statements and supporting records"><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{[...coreStatements,...supportingRecords].map((card)=><ReportCardTile key={card.title} card={card}/>)}</div></FinanceDetails>:null}
-        {showOperatingFinance?<FinanceDetails title="Monthly close checklist" description="A review workflow — not a completed or certified close"><div className="grid gap-2 sm:grid-cols-2">{cpaChecklist.map((item,index)=><div key={item} className="flex gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700"><span className="font-bold text-emerald-700">{index+1}.</span>{item}</div>)}</div><Link href="/admin/financials/cpa-handoff" className="inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Open CPA handoff →</Link></FinanceDetails>:null}
-        <FinanceDetails title="Financial source diagnostics" description="Source connectivity, row counts and troubleshooting. Connectivity does not certify completeness."><SourceHealthPanel sources={overview.sourceHealth} isLive={overview.isLive} fallbackUsed={overview.fallbackUsed}/></FinanceDetails>
+        {ready&&sectionVisible(segment,["banking","payouts","trust-safety"])?<FinanceDetails tone="blue" title="Business banking detail" description="Checking, savings, balances, sync and transaction review"><PlaidBankingSummaryPanel overview={overview}/></FinanceDetails>:null}
+        {showTrustSafetyFinancials?<FinanceDetails tone="teal" title="Trust & Safety financials" description={trustSafetyFinancials.isLive?"Screening plan revenue, recoveries and approvals · independent feed":"Source unavailable — no verified totals"}>{trustSafetyFinancials.isLive?<TrustSafetyFinancialsPanel financials={trustSafetyFinancials}/>:<p className="p-3 text-sm text-slate-600">{trustSafetyFinancials.message||"Screening financials could not be loaded."} <Link href="/admin/background-checks" className="font-bold text-emerald-700">Open screening management →</Link></p>}</FinanceDetails>:null}
+        {showGrowthReferralFinancials?<FinanceDetails tone="rose" title="Growth, referrals & marketing" description={growthReferralFinancials.isLive?"Campaign costs, liabilities, and attribution · independent feed":"Source unavailable — no verified totals"}>{growthReferralFinancials.isLive?<GrowthReferralFinancialsPanel financials={growthReferralFinancials}/>:<p className="p-3 text-sm text-slate-600">{growthReferralFinancials.message||"Growth financials could not be loaded."} <Link href="/admin/referrals" className="font-bold text-emerald-700">Open growth reports →</Link></p>}</FinanceDetails>:null}
+        {showPaymentOperations?<FinanceDetails tone="emerald" title="Checkout and payment operations" description="Wallets, credits, tips and payment exceptions"><PaymentOperationsPanel/></FinanceDetails>:null}
+        {showReportingCenter?<FinanceDetails tone="violet" title="Reports, taxes and export history" description="CPA packages, tax review and recent downloads"><RecentExportActivity/><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{reportingPeriods.map((period)=><Link key={period.href} href={period.href} className="rounded-xl border border-slate-200 p-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50">{period.title} →<p className="mt-1 text-xs font-normal text-slate-600">{period.description}</p></Link>)}</div></FinanceDetails>:null}
+        {showStatements?<FinanceDetails tone="blue" title="Financial statement details" description="Core statements and supporting records"><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{[...coreStatements,...supportingRecords].map((card)=><ReportCardTile key={card.title} card={card}/>)}</div></FinanceDetails>:null}
+        {showOperatingFinance?<FinanceDetails tone="amber" title="Monthly close checklist" description="A review workflow — not a completed or certified close"><div className="grid gap-2 sm:grid-cols-2">{cpaChecklist.map((item,index)=><div key={item} className="flex gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700"><span className="font-bold text-emerald-700">{index+1}.</span>{item}</div>)}</div><Link href="/admin/financials/cpa-handoff" className="inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Open CPA handoff →</Link></FinanceDetails>:null}
+        <FinanceDetails tone="slate" title="Financial source diagnostics" description="Source connectivity, row counts and troubleshooting. Connectivity does not certify completeness."><SourceHealthPanel sources={overview.sourceHealth} isLive={overview.isLive} fallbackUsed={overview.fallbackUsed}/></FinanceDetails>
       </div>
     </main>
   );

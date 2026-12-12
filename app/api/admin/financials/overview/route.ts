@@ -123,6 +123,29 @@ type PlaidBankingSummary = {
   message: string;
 };
 
+type VisualPoint = { label: string; value: number };
+type FinancialVisuals = {
+  bankMonths: { month: string; credits: number; debits: number; net: number; transactions: number }[];
+  bankExpenses: VisualPoint[];
+  bankExpenseCredits: number;
+  bankBalances: VisualPoint[];
+  bankReview: VisualPoint[];
+  bankLoadedCount: number;
+  bankRangeStart: string | null;
+  bankRangeEnd: string | null;
+  bankTruncated: boolean;
+  manualExpenses: VisualPoint[];
+  manualBalanceLines: VisualPoint[];
+  staffPaidByCategory: VisualPoint[];
+  staffPaidWithoutDate: number;
+  staffSourceAvailable: boolean;
+  staffTruncated: boolean;
+  payoutCounts: VisualPoint[];
+  commissionCounts: VisualPoint[];
+  paymentStatuses: VisualPoint[];
+  stripeStatuses: VisualPoint[];
+  sourceChecks: VisualPoint[];
+};
 type FinancialOverviewResponse = {
   ok: boolean;
   isLive: boolean;
@@ -150,6 +173,7 @@ type FinancialOverviewResponse = {
   revenueTrend: TrendPoint[];
   expenseTrend: ExpenseTrendPoint[];
   cashFlowByCategory: CashFlowCategory[];
+  visuals: FinancialVisuals;
   managementAlerts: ManagementAlert[];
   fallbackUsed: boolean;
 };
@@ -1118,6 +1142,7 @@ export async function GET(request: Request) {
     commissionRowsA,
     commissionRowsB,
     proformaRows,
+    staffPaymentsResult,
   ] = await Promise.all([
     Promise.all(TABLE_NAMES.map(checkSource)),
 
@@ -1276,6 +1301,9 @@ export async function GET(request: Request) {
         .limit(1000),
       "proforma_assumptions",
     ),
+    supabaseAdmin.from("staff_payment_records")
+      .select("id,status,amount_cents,currency,paid_on,expense_category", {count:"exact"})
+      .order("created_at",{ascending:false}).limit(1000),
   ]);
 
   const bookingRows = [...bookingRowsA, ...bookingRowsB].filter(
@@ -1602,6 +1630,83 @@ export async function GET(request: Request) {
     },
   ];
 
+
+  // Keep source-specific charts separate: HR, manual entries and processor
+  // records can describe the same expense. No new accounting postings.
+  const points = (map: Map<string,number>): VisualPoint[] =>
+    Array.from(map, ([label,value])=>({label,value:Math.round(value*100)/100}))
+      .sort((a,b)=>Math.abs(b.value)-Math.abs(a.value)||a.label.localeCompare(b.label));
+  const add = (map:Map<string,number>,label:string,amount:number) => {
+    if (Number.isFinite(amount)) map.set(label,(map.get(label)||0)+amount);
+  };
+  const statuses = (rows:AnyRow[]):VisualPoint[] => {
+    const result = new Map<string,number>();
+    for(const row of rows) add(result,getStatus(row)||"unknown",1);
+    return points(result);
+  };
+  const bankExpenseGroups = new Map<string,number>();
+  const bankMonths = new Map<string,{month:string;credits:number;debits:number;net:number;transactions:number}>();
+  const bankReviewGroups = new Map<string,number>();
+  let bankExpenseCredits = 0;
+  for (const row of activeBusinessTransactions) {
+    const review = isExcluded(row) ? "Excluded" : row.pending === true ? "Pending posting" :
+      row.pending !== false ? "Posting status unknown" :
+      !isReportableTransaction(row) ? "Needs review" :
+      getReviewStatus(row)==="reviewed" ? "Reviewed" : "Auto-categorized";
+    add(bankReviewGroups,review,1);
+    if(row.pending!==false) continue;
+    const date = parseDate(getRowDate(row));
+    const amount = getSignedCashAmount(row);
+    if(date) {
+      const key=date.toISOString().slice(0,7);
+      const month=bankMonths.get(key)||{month:key,credits:0,debits:0,net:0,transactions:0};
+      if(amount>0) month.credits+=amount; else month.debits+=Math.abs(amount);
+      month.net+=amount;month.transactions++;bankMonths.set(key,month);
+    }
+    if(isReportableTransaction(row)&&getTransactionType(row)==="expense"){
+      if(amount<0) add(bankExpenseGroups,asTrimmedString(row.sitguru_category)||"Other",Math.abs(amount));
+      else bankExpenseCredits+=amount;
+    }
+  }
+  const balances = new Map<string,number>();
+  if(plaidBanking.currentBalanceAvailable) for(const account of activeBusinessAccounts)
+    add(balances,isBusinessChecking(account)?"Checking":"Savings",toNumber(account.current_balance));
+  const manualExpenseGroups=new Map<string,number>();
+  for(const row of filteredExpenseRows) add(manualExpenseGroups,asTrimmedString(row.category)||"Uncategorized",toNumber(row.amount));
+  const manualBalanceGroups=new Map<string,number>();
+  for(const row of balanceSheetLines.filter((row)=>!isArchivedRow(row))) add(manualBalanceGroups,asTrimmedString(row.section)||"Unassigned",toNumber(row.amount));
+  const staffGroups=new Map<string,number>();
+  let staffPaidWithoutDate=0;
+  for(const row of staffPaymentsResult.data||[]){
+    if(String(row.status).toLowerCase()!=="paid"||String(row.currency).toUpperCase()!=="USD")continue;
+    if(!row.paid_on){staffPaidWithoutDate++;continue;}
+    if((startDate&&row.paid_on<startDate)||(endDate&&row.paid_on>endDate))continue;
+    add(staffGroups,asTrimmedString(row.expense_category)||"Uncategorized",toNumber(row.amount_cents)/100);
+  }
+  const bankDates=activeBusinessTransactions.map((row)=>getRowDate(row)).filter(Boolean).sort();
+  const visuals:FinancialVisuals={
+    bankMonths:Array.from(bankMonths.values()).sort((a,b)=>a.month.localeCompare(b.month)).map((m)=>({...m,credits:Math.round(m.credits*100)/100,debits:Math.round(m.debits*100)/100,net:Math.round(m.net*100)/100})),
+    bankExpenses:points(bankExpenseGroups),
+    bankExpenseCredits:Math.round(bankExpenseCredits*100)/100,
+    bankBalances:points(balances),
+    bankReview:points(bankReviewGroups),
+    bankLoadedCount:activeBusinessTransactions.length,
+    bankRangeStart:bankDates[0]||null,bankRangeEnd:bankDates.at(-1)||null,
+    // PostgREST may cap the query below the requested limit.
+    bankTruncated:(sourceHealth.find((source)=>source.table==="admin_plaid_transactions")?.rowCount||0)>plaidTransactions.length,
+    manualExpenses:points(manualExpenseGroups),
+    manualBalanceLines:points(manualBalanceGroups),
+    staffPaidByCategory:points(staffGroups),
+    staffPaidWithoutDate,
+    staffSourceAvailable:!staffPaymentsResult.error,
+    staffTruncated:(staffPaymentsResult.count||0)>(staffPaymentsResult.data||[]).length,
+    payoutCounts:statuses(payoutRows),
+    commissionCounts:statuses(commissionRows),
+    paymentStatuses:statuses(filteredPaymentRows),
+    stripeStatuses:statuses(filteredStripeRows),
+    sourceChecks:[{label:"Connected",value:sourceHealth.filter((source)=>source.ok).length},{label:"Unavailable",value:sourceHealth.filter((source)=>!source.ok).length}],
+  };
+
   const response: FinancialOverviewResponse = {
     ok: true,
     isLive: true,
@@ -1643,9 +1748,10 @@ export async function GET(request: Request) {
     revenueTrend,
     expenseTrend,
     cashFlowByCategory,
+    visuals,
     managementAlerts,
     fallbackUsed: false,
   };
 
-  return NextResponse.json(response);
+  return NextResponse.json(response, {headers:{"Cache-Control":"private, no-store"}});
 }
