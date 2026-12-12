@@ -8,15 +8,15 @@ import { indexResource, rankGuruResources } from "@/lib/guru/success-search.mjs"
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
-type ResourceType = "guide" | "tip" | "policy" | "form" | "video" | "tool";
-type ResourceSource = "Guru library" | "Dashboard tools" | "Help Center";
+type ResourceType = "guide" | "tip" | "policy" | "form" | "video" | "tool" | "page";
+type ResourceSource = "Guru library" | "Dashboard tools" | "Help Center" | "SitGuru pages";
 
 type GuruSuccessResourceRow = {
   id: string;
   title: string;
   description: string;
   category: string;
-  resource_type: Exclude<ResourceType, "tool">;
+  resource_type: Exclude<ResourceType, "tool" | "page">;
   status: "draft" | "published";
   tags: string[] | null;
   keywords: string[] | null;
@@ -483,8 +483,19 @@ const dashboardResources: GuruResource[] = [
   { id: "tool-screening", title: "Background check", description: "Review your own background check and screening steps.", category: "Trust & Safety", type: "tool", tags: ["Screening", "Trust"], keywords: ["background check", "screening", "verification", "identity", "onboarding", "trust badge"], href: "/guru/dashboard/background-check" },
   { id: "tool-support", title: "Contact SitGuru support", description: "Contact the SitGuru team for help with issues that the resource library cannot resolve.", category: "Account & Support", type: "tool", tags: ["Help", "Support"], keywords: ["help", "contact support", "report a problem", "technical issue", "customer service", "account help", "bug"], href: "/contact" },
 ];
+const siteResources: GuruResource[] = [
+  {id:"site-public-gurus",title:"Find a Guru · Public profiles",description:"Explore publicly listed Gurus by name, location, service and care experience.",category:"Community",type:"page",source:"SitGuru pages",tags:["Public profiles","Directory"],keywords:["find a guru","people","user","users","member","name","search profiles","directory","pet sitters","dog walkers"],href:"/search"},
+  {id:"site-reads",title:"SitGuru Reads & Listens",description:"Explore shared pet care books, podcasts, videos, articles and creator resources.",category:"Learning & Community",type:"page",source:"SitGuru pages",tags:["Podcasts","Books","Creators"],keywords:["reads","listen","magazine","reading","audio","video","creator","wellness","training"],href:"/reads"},
+  {id:"site-events",title:"Community events",description:"Discover pet events, connect with your local pet community, and explore outreach opportunities.",category:"Learning & Community",type:"page",source:"SitGuru pages",tags:["Events","Community"],keywords:["event","local","networking","community","meetup","outreach"],href:"/events"},
+  {id:"site-programs",title:"SitGuru programs",description:"Discover available SitGuru community programs and opportunities.",category:"Community",type:"page",source:"SitGuru pages",tags:["Programs","Community"],keywords:["program","perks","rewards","veterans","military","community","benefits"],href:"/programs"},
+  {id:"site-ambassadors",title:"Ambassador program",description:"Learn about SitGuru's Ambassador community and growth opportunities.",category:"Community",type:"page",source:"SitGuru pages",tags:["Ambassadors","Growth"],keywords:["ambassador","refer","referrals","community","outreach"],href:"/ambassadors"},
+  {id:"site-partners",title:"SitGuru Partner Network",description:"Learn about partnering with local pet care professionals, organizations, and brands.",category:"Community",type:"page",source:"SitGuru pages",tags:["Partners","Growth"],keywords:["partner","partnership","groomer","network","collaboration"],href:"/partners"},
+  {id:"site-terms",title:"Terms of service",description:"Review SitGuru's official terms and applicable platform policies.",category:"Trust & Safety",type:"policy",source:"SitGuru pages",tags:["Terms","Policies"],keywords:["terms","rules","agreement","policy","cancellation","responsibility"],href:"/terms"},
+  {id:"site-privacy",title:"Privacy policy",description:"Review SitGuru's privacy practices and information about your data.",category:"Trust & Safety",type:"policy",source:"SitGuru pages",tags:["Privacy","Policies"],keywords:["privacy","data","personal information","account","security","cookies"],href:"/privacy"},
+];
 const builtInResources: GuruResource[] = [
   ...fallbackGuruResources,
+  ...siteResources,
   ...dashboardResources.map((resource): GuruResource => ({ ...resource, source: "Dashboard tools" })),
 ];
 const shortcutIcons = { "tool-profile": UserRound, "tool-bookings": CalendarCheck, "tool-referrals": Gift, "tool-earnings": Wallet, "tool-messages": MessageCircle, "tool-university": GraduationCap };
@@ -503,8 +514,8 @@ function mapHelpArticle(article: HelpArticle): GuruResource {
 }
 
 function ResourceAction({ resource, onOpen }: { resource: GuruResource; onOpen: (resource: GuruResource) => void }) {
-  return (resource.type === "tool" || resource.source === "Help Center") && resource.href
-    ? <Link className="sgsc-open-link" href={resource.href}>{resource.type === "tool" ? "Open tool" : "Read article"} <ArrowRight size={15} aria-hidden="true" /></Link>
+  return (resource.type === "tool" || resource.source === "Help Center" || resource.source === "SitGuru pages") && resource.href
+    ? <Link className="sgsc-open-link" href={resource.href}>{resource.type === "tool" ? "Open tool" : resource.source === "Help Center" ? "Read article" : "Open page"} <ArrowRight size={15} aria-hidden="true" /></Link>
     : <button type="button" className="sgsc-open-link" onClick={() => onOpen(resource)}>View resource <ArrowRight size={15} aria-hidden="true" /></button>;
 }
 
@@ -571,6 +582,7 @@ function getResourceTypeLabel(type: ResourceType) {
     form: "Form",
     video: "Video",
     tool: "Dashboard tool",
+    page: "SitGuru page",
   };
 
   return labels[type];
@@ -702,6 +714,7 @@ export default function GuruSuccessCenterClient({ helpArticles }: { helpArticles
   const [categoryFilter, setCategoryFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<ResourceType | "">("");
   const [sourceFilter, setSourceFilter] = useState<ResourceSource | "">("");
+  const [visibleCount, setVisibleCount] = useState(12);
   const [guruResources, setGuruResources] = useState<GuruResource[]>(builtInResources);
   const resources = useMemo(() => [...guruResources, ...helpArticles.map(mapHelpArticle)], [guruResources, helpArticles]);
   const [loadingResources, setLoadingResources] = useState(true);
@@ -767,11 +780,11 @@ export default function GuruSuccessCenterClient({ helpArticles }: { helpArticles
     document.getElementById("guru-search-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function runSearch(value: string) {
-    setCategoryFilter(""); setTypeFilter(""); setSourceFilter(""); setQuery(value); setActiveResourceId("");
+    setCategoryFilter(""); setTypeFilter(""); setSourceFilter(""); setQuery(value); setActiveResourceId(""); setVisibleCount(12);
     window.requestAnimationFrame(() => document.getElementById("guru-search-results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
   function clearSearch() {
-    setQuery(""); setCategoryFilter(""); setTypeFilter(""); setSourceFilter(""); setActiveResourceId("");
+    setQuery(""); setCategoryFilter(""); setTypeFilter(""); setSourceFilter(""); setActiveResourceId(""); setVisibleCount(12);
   }
 
   function openResource(resource: GuruResource) {
@@ -820,7 +833,7 @@ export default function GuruSuccessCenterClient({ helpArticles }: { helpArticles
                 type="search"
                 aria-label="Search all Guru Success Center resources"
                 autoComplete="off"
-                onChange={(event) => { setQuery(event.target.value); setActiveResourceId(""); }}
+                onChange={(event) => { setQuery(event.target.value); setActiveResourceId(""); setVisibleCount(12); }}
                 placeholder="Try: referral code, Stripe payout, PawReport, message notifications…"
                 className="sgsc-search-input"
               /></div>
@@ -836,13 +849,14 @@ export default function GuruSuccessCenterClient({ helpArticles }: { helpArticles
                 </button>
               ))}
             </div>
+            <p className="sgsc-people-link">Looking for a person? <Link href={query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : "/search"}>Search public Guru profiles <ArrowRight size={14} aria-hidden="true" /></Link></p>
           </div>
 
           <div className="sgsc-category-strip" aria-label="Filter search">
             <div className="sgsc-filter-bar">
-              <label>Topic <select value={categoryFilter} onChange={event => { setCategoryFilter(event.target.value); setActiveResourceId(""); }}><option value="">All topics</option>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
-              <label>Resource type <select value={typeFilter} onChange={event => { setTypeFilter(event.target.value as ResourceType | ""); setActiveResourceId(""); }}><option value="">All types</option>{(["guide", "tip", "policy", "form", "video", "tool"] as const).map(type => <option key={type} value={type}>{getResourceTypeLabel(type)}</option>)}</select></label>
-              <label>Search in <select value={sourceFilter} onChange={event => { setSourceFilter(event.target.value as ResourceSource | ""); setActiveResourceId(""); }}><option value="">All sources</option>{(["Guru library","Help Center","Dashboard tools"] as const).map(source => <option key={source}>{source}</option>)}</select></label>
+              <label>Topic <select value={categoryFilter} onChange={event => { setCategoryFilter(event.target.value); setActiveResourceId(""); setVisibleCount(12); }}><option value="">All topics</option>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
+              <label>Resource type <select value={typeFilter} onChange={event => { setTypeFilter(event.target.value as ResourceType | ""); setActiveResourceId(""); setVisibleCount(12); }}><option value="">All types</option>{(["guide", "tip", "policy", "form", "video", "tool", "page"] as const).map(type => <option key={type} value={type}>{getResourceTypeLabel(type)}</option>)}</select></label>
+              <label>Search in <select value={sourceFilter} onChange={event => { setSourceFilter(event.target.value as ResourceSource | ""); setActiveResourceId(""); setVisibleCount(12); }}><option value="">All sources</option>{(["Guru library","Help Center","Dashboard tools","SitGuru pages"] as const).map(source => <option key={source}>{source}</option>)}</select></label>
               {isSearching ? <button type="button" className="sgsc-category-button" onClick={clearSearch}>Clear search</button> : null}
             </div>
             <p className="sgsc-library-status" role="status">{loadingResources ? "Loading published resources…" : `${resources.length} guides, tools and resources available`}</p>
@@ -872,7 +886,7 @@ export default function GuruSuccessCenterClient({ helpArticles }: { helpArticles
               <p className="sgsc-resource-count" role="status" aria-live="polite">{filteredResources.length} {filteredResources.length === 1 ? "result" : "results"}</p>
             </div>
             {filteredResources.length ? <div className="sgsc-list">
-              {filteredResources.map(resource => (
+              {filteredResources.slice(0, visibleCount).map(resource => (
                 <article key={resource.id} className="sgsc-list-item">
                   <div><div className="sgsc-resource-meta"><span>{resource.category}</span><span>{getResourceTypeLabel(resource.type)}</span></div>
                     <h3 className="sgsc-list-title">{resource.title}</h3><p className="sgsc-list-copy">{resource.description}</p><p className="sgsc-result-source">{getSource(resource)}{resource.source === "Help Center" ? ` · ${resource.tags[0]}` : ""}</p>
@@ -881,6 +895,8 @@ export default function GuruSuccessCenterClient({ helpArticles }: { helpArticles
                 </article>
               ))}
             </div> : <div className="sgsc-empty-state"><strong>No matching resources yet.</strong><p>Try a shorter phrase, a related topic, or remove filters.</p><div className="sgsc-quick-row">{["referral code","payments","PawReport","account settings"].map(value => <button className="sgsc-category-button" type="button" key={value} onClick={() => runSearch(value)}>{value}</button>)}</div><p>Still need help? <Link href="/contact">Contact SitGuru support</Link> or visit the <Link href="/help">Help Center</Link>.</p></div>}
+            {filteredResources.length > visibleCount ? <button type="button" className="sgsc-more-button" onClick={() => setVisibleCount(current => current + 12)}>Show more results · {filteredResources.length - visibleCount} remaining</button> : null}
+            {query.trim() ? <div className="sgsc-directory-callout"><div><strong>Search people instead</strong><p>Find publicly listed Gurus by name, service or location. Private member accounts are not included.</p></div><Link href={`/search?q=${encodeURIComponent(query.trim())}`} className="sgsc-open-link">Search public Gurus <ArrowRight size={15} aria-hidden="true" /></Link></div> : null}
           </Card>
         ) : <div id="guru-search-results" />}
         {activeResource ? <Card id="guru-resource-detail" className="sgsc-detail-card"><button type="button" className="sgsc-category-button" onClick={() => setActiveResourceId("")}>Close resource</button><ResourceDetail key={activeResource.id} resource={activeResource} /></Card> : null}
@@ -1000,7 +1016,7 @@ export default function GuruSuccessCenterClient({ helpArticles }: { helpArticles
 
               <div className="sgsc-list">
                 {filteredResources.length > 0 ? (
-                  filteredResources.map((resource) => (
+                  filteredResources.slice(0, visibleCount).map((resource) => (
                     <article key={resource.id} className="sgsc-list-item">
                       <div>
                         <div className="sgsc-resource-meta">
@@ -1021,6 +1037,7 @@ export default function GuruSuccessCenterClient({ helpArticles }: { helpArticles
                   <div className="sgsc-empty-state">No exact resource match yet. This is a good topic to add to the Guru Success Center library.</div>
                 )}
               </div>
+              {filteredResources.length > visibleCount ? <button type="button" className="sgsc-more-button" onClick={() => setVisibleCount(current => current + 12)}>Show more resources · {filteredResources.length - visibleCount} remaining</button> : null}
             </Card>
 
 
@@ -1888,6 +1905,12 @@ export default function GuruSuccessCenterClient({ helpArticles }: { helpArticles
           color: #047857;
         }
 
+        .sgsc-people-link {display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:17px 0 0;font-size:13px;color:#fff}
+        .sgsc-people-link a {display:inline-flex;gap:5px;align-items:center;color:#fff;text-decoration:underline;font-weight:800}
+        .sgsc-directory-callout {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:18px;margin-top:20px;border:1px solid #bfdbfe;border-radius:18px;background:#eff6ff;color:#1e3a8a}
+        .sgsc-directory-callout p {margin:5px 0 0;font-size:13px;color:#334155}
+        .sgsc-more-button {display:block;margin:18px auto 0;padding:12px 18px;border:1px solid #a7f3d0;border-radius:14px;background:#ecfdf5;color:#047857;font-weight:800;cursor:pointer}
+        .sgsc-more-button:hover {background:#d1fae5}
         .sgsc-input-wrap {position:relative;display:flex;align-items:center;flex:1;min-width:0}
         .sgsc-input-wrap .sgsc-search-input {width:100%;padding-left:52px}
         .sgsc-input-icon {position:absolute;left:18px;color:#047857;pointer-events:none}
