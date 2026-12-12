@@ -5,14 +5,14 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
-type ResourceType = "guide" | "tip" | "policy" | "form" | "video";
+type ResourceType = "guide" | "tip" | "policy" | "form" | "video" | "tool";
 
 type GuruSuccessResourceRow = {
   id: string;
   title: string;
   description: string;
   category: string;
-  resource_type: ResourceType;
+  resource_type: Exclude<ResourceType, "tool">;
   status: "draft" | "published";
   tags: string[] | null;
   keywords: string[] | null;
@@ -49,19 +49,6 @@ type GuruResource = {
   script?: string;
   proTips?: string[];
 };
-
-type SearchIntent =
-  | "bookings"
-  | "earnings"
-  | "profile"
-  | "reviews"
-  | "care"
-  | "payments"
-  | "communication"
-  | "safety"
-  | "training"
-  | "forms"
-  | "general";
 
 const fallbackGuruResources: GuruResource[] = [
   {
@@ -478,6 +465,21 @@ const fallbackGuruResources: GuruResource[] = [
   },
 ];
 
+const dashboardResources: GuruResource[] = [
+  { id: "tool-profile", title: "Manage your Guru profile", description: "Update your bio, profile photo, services and service area. Review your public-facing information.", category: "Profile Growth", type: "tool", tags: ["Profile", "Getting started"], keywords: ["edit profile", "account", "gallery", "photos", "video", "zip code", "location", "public profile", "name", "service area"], href: "/guru/dashboard/profile" },
+  { id: "tool-bookings", title: "Bookings & PawReports", description: "Manage booking requests, upcoming visits, and PawReport Live from your own dashboard.", category: "Bookings", type: "tool", tags: ["Bookings", "PawReport"], keywords: ["booking request", "cancel booking", "reservation", "pet parent", "my clients", "visit", "live walk", "gps", "paw report", "dog walking"], href: "/guru/dashboard/bookings" },
+  { id: "tool-referrals", title: "Referral codes & rewards", description: "Find your referral code, share SitGuru with your community, and review your own referral activity.", category: "Earnings", type: "tool", tags: ["Referrals", "Growth"], keywords: ["referral link", "referral code", "refer a friend", "ambassador", "share code", "reward", "commission", "referral credit", "invite clients"], href: "/guru/dashboard/referrals" },
+  { id: "tool-availability", title: "My Calendar & availability", description: "Keep your schedule and service availability up to date so Pet Parents can request care.", category: "Bookings", type: "tool", tags: ["Calendar", "Scheduling"], keywords: ["calendar", "availability", "schedule", "dates", "block time", "holiday", "time off", "hours"], href: "/guru/dashboard/availability" },
+  { id: "tool-pricing", title: "Services & pricing", description: "Review your service offerings and rates in your Guru dashboard.", category: "Earnings", type: "tool", tags: ["Pricing", "Services"], keywords: ["rate", "price", "cost", "pricing", "holiday rate", "dog walking", "boarding", "drop in", "house sitting", "service"], href: "/guru/dashboard/pricing" },
+  { id: "tool-earnings", title: "My earnings & payouts", description: "View your own earnings and payout information and review payment setup.", category: "Payments", type: "tool", tags: ["Earnings", "Payments"], keywords: ["stripe", "bank", "payout", "income", "payment status", "money", "tips", "paid", "deposit", "transactions"], href: "/guru/dashboard/earnings" },
+  { id: "tool-messages", title: "SitGuru Messenger", description: "Open your own conversations and communicate with Pet Parents through SitGuru.", category: "Communication", type: "tool", tags: ["Messages", "Clients"], keywords: ["message", "inbox", "chat", "unread", "conversation", "notification", "contact pet parent", "red message"], href: "/guru/dashboard/messages" },
+  { id: "tool-university", title: "Guru University", description: "Access your training and onboarding steps, learning materials, and certification progress.", category: "Training Videos", type: "tool", tags: ["Training", "Onboarding"], keywords: ["training", "academy", "university", "certification", "certificate", "badge", "onboarding", "lesson", "quiz", "pet cpr"], href: "/guru/dashboard/university" },
+  { id: "tool-settings", title: "Account settings", description: "Open your Guru account settings to manage available preferences.", category: "Account & Support", type: "tool", tags: ["Settings", "Account"], keywords: ["account settings", "notifications", "preferences", "message sounds", "chime", "password", "privacy", "email", "settings"], href: "/guru/dashboard/settings" },
+  { id: "tool-screening", title: "Background check", description: "Review your own background check and screening steps.", category: "Trust & Safety", type: "tool", tags: ["Screening", "Trust"], keywords: ["background check", "screening", "verification", "identity", "onboarding", "trust badge"], href: "/guru/dashboard/background-check" },
+  { id: "tool-support", title: "Contact SitGuru support", description: "Contact the SitGuru team for help with issues that the resource library cannot resolve.", category: "Account & Support", type: "tool", tags: ["Help", "Support"], keywords: ["help", "contact support", "report a problem", "technical issue", "customer service", "account help", "bug"], href: "/contact" },
+];
+const builtInResources = [...fallbackGuruResources, ...dashboardResources];
+
 const quickSearches = [
   "How do I start a PawReport?",
   "How do I start and stop a live walk?",
@@ -492,7 +494,10 @@ const quickSearches = [
   "Can I accept Venmo, Zelle, PayPal, Cash App, or cash?",
   "How should I message a Pet Parent?",
   "What should I do in an emergency?",
-  "Where will training videos go?",
+  "Where can I find training videos?",
+  "Where is my referral code?",
+  "How do I manage notifications?",
+  "How do I complete Guru University?",
 ];
 
 const fallbackCategories = [
@@ -507,10 +512,11 @@ const fallbackCategories = [
   "Training Videos",
   "Forms",
   "Trust & Safety",
+  "Account & Support",
 ];
 
 function normalize(value: string) {
-  return value.trim().toLowerCase();
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function mapRowToResource(row: GuruSuccessResourceRow): GuruResource {
@@ -540,123 +546,64 @@ function getResourceTypeLabel(type: ResourceType) {
     policy: "Policy",
     form: "Form",
     video: "Video",
+    tool: "Dashboard tool",
   };
 
   return labels[type];
 }
 
-function detectIntent(query: string): SearchIntent {
-  const value = normalize(query);
-
-  if (!value) return "general";
-  if (/(pawreport|paw report|visit update|visit updates|photo update|potty update|live walk|walk tracking|gps)/.test(value)) return "care";
-  if (/(booking|bookings|client|clients|repeat|request|requests|calendar|availability)/.test(value)) return "bookings";
-  if (/(earn|earning|earnings|profit|money|pricing|price|rate|payout|income|revenue)/.test(value)) return "earnings";
-  if (/(review|reviews|rating|ratings|stars|feedback|would book again|trust signal|public review|new guru)/.test(value)) return "reviews";
-  if (/(profile|bio|photo|photos|trust|stand out|service area|zip)/.test(value)) return "profile";
-  if (/(care|visit|walk|feeding|feed|medication|medicine|routine|checklist|instructions)/.test(value)) return "care";
-  if (/(payment|payments|paid|payout|commission|referral|pending|approved|stripe|venmo|zelle|cash app|paypal|cash)/.test(value)) return "payments";
-  if (/(message|messages|communicate|communication|update|updates|pet parent|difficult|concern)/.test(value)) return "communication";
-  if (/(safe|safety|emergency|urgent|hurt|sick|incident|support|danger|problem)/.test(value)) return "safety";
-  if (/(video|videos|training|lesson|academy|watch|learn)/.test(value)) return "training";
-  if (/(form|forms|template|templates|note|notes|intake|document)/.test(value)) return "forms";
-
-  return "general";
+const stopWords = new Set("a an the and or to of for in on at by with from is are be been was were how what when where why who which can could would should do does did i me my mine you your it its this that these those as about please help need want get use using have has".split(" "));
+const synonyms: Record<string, string[]> = {
+  payment: ["checkout", "paid", "payments", "stripe"], payout: ["payouts", "deposit", "earnings"],
+  booking: ["bookings", "reservation", "request"], schedule: ["calendar", "availability", "scheduling"],
+  message: ["messenger", "messages", "inbox", "chat", "conversation"], referral: ["referrals", "invite", "reward", "commission"],
+  price: ["pricing", "rate", "rates", "cost"], profile: ["bio", "gallery", "photo"],
+  walk: ["walking", "gps", "tracking"], pawreport: ["paw report", "visit update"],
+  training: ["university", "academy", "lesson", "learning"], emergency: ["urgent", "safety", "incident"],
+  settings: ["preferences", "notifications"], notification: ["notifications", "alert", "chime"],
+  review: ["reviews", "ratings", "feedback"], certificate: ["certification", "badge"],
+};
+function stem(word: string) {
+  return word.length > 4 && word.endsWith("ies") ? word.slice(0, -3) + "y"
+    : word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
 }
-
-function getAssistantAnswer(query: string, matches: GuruResource[]) {
-  const intent = detectIntent(query);
-
-  const answers: Record<SearchIntent, string> = {
-    bookings:
-      "Open the booking from Bookings & PawReports, review care details, message the Pet Parent if anything is unclear, start PawReport Live when care begins, use live walk tracking when a walk is included, and complete the final care summary. To get more bookings, keep your profile, service area, pricing, and calendar current.",
-    earnings:
-      "To increase earnings, focus on reliable availability, strong profile trust, fast replies, repeat clients, smart pricing, great PawReports, and high-quality care. Treat your Guru dashboard like a business workstation, not just a profile page.",
-    profile:
-      "A stronger Guru profile should clearly show who you are, where you serve, what services you offer, why Pet Parents can trust you, and how you communicate during care. Your profile photo, bio, service area, services, pricing, and calendar all work together to help Pet Parents book confidently.",
-    reviews:
-      "Reviews should come from completed SitGuru bookings. Pet Parents can rate care, write feedback, and indicate whether they would book again. The best way to earn stronger reviews is to confirm instructions, communicate clearly, use PawReport Live, add helpful photos, and complete a thoughtful final summary.",
-    care:
-      "Before every visit, confirm access, feeding, medication, routines, emergency contacts, walk expectations, and PawReport expectations. During care, use PawReport Live for photos, notes, potty, food, water, mood, play, medication, and live walk tracking when walking is included.",
-    payments:
-      "Keep all SitGuru booking payments inside SitGuru. Pet Parents should pay through SitGuru checkout only. Gurus should complete Stripe payout setup and should not request cash, Venmo, Zelle, Cash App, PayPal, direct bank transfer, personal card readers, checks, or other off-platform payments for SitGuru bookings.",
-    communication:
-      "Great communication is fast, warm, specific, and professional. Confirm details before care, send useful PawReport updates during care, and close with a final summary that explains how the pet did and anything the Pet Parent should know.",
-    safety:
-      "For safety or emergency issues, prioritize the pet’s wellbeing, follow the Pet Parent’s instructions, contact emergency contacts when needed, and contact SitGuru support when something feels unsafe, unclear, or urgent. Do not guess with medication, access, or safety concerns.",
-    training:
-      "Guru Training Videos can live here as a YouTube-style library with thumbnails, categories, descriptions, featured lessons, and links. Good first topics are profile setup, bookings, PawReport Live, live walk tracking, communication, payments, and safety.",
-    forms:
-      "Forms and templates help Gurus stay organized and consistent. Useful templates include pre-visit confirmations, pet intake forms, medication checklists, drop-in notes, dog walk summaries, and post-visit thank-you messages.",
-    general:
-      matches.length > 0
-        ? "Here are the most relevant Guru resources. Open any resource card below to see the full guide, checklist, message template, and pro tips."
-        : "I could not find an exact match yet. Try searching for bookings, earnings, profile, payments, care, safety, training videos, or forms.",
-  };
-
-  return answers[intent];
+function terms(value: string) {
+  return [...new Set(normalize(value).replace(/\bpaw report\b/g, "pawreport").split(" ").filter(w => w.length > 1 && !stopWords.has(w)).map(stem))];
 }
-
+function closeWord(a: string, b: string) {
+  // One insertion/deletion/substitution or adjacent swap, only for longer words.
+  if (Math.min(a.length,b.length) < 5 || Math.abs(a.length-b.length) > 1) return false;
+  let i=0, j=0, edits=0;
+  while (i<a.length && j<b.length) {
+    if (a[i]===b[j]) { i++; j++; continue; }
+    if (++edits>1) return false;
+    if (a.length>b.length) i++;
+    else if (b.length>a.length) j++;
+    else if (a[i]===b[j+1] && a[i+1]===b[j]) { i+=2; j+=2; }
+    else { i++; j++; }
+  }
+  return edits + (a.length-i) + (b.length-j) <= 1;
+}
 function getSearchScore(resource: GuruResource, query: string) {
   const value = normalize(query);
-
-  if (!value) return resource.featured ? 8 : 4;
-
-  const words = value.split(/\s+/).filter(Boolean);
-  const haystack = normalize(
-    [
-      resource.title,
-      resource.description,
-      resource.category,
-      resource.type,
-      ...resource.tags,
-      ...resource.keywords,
-      resource.whyItMatters || "",
-      ...(resource.sections || []).map((section) => `${section.title} ${section.body} ${(section.bullets || []).join(" ")}`),
-      ...(resource.checklist || []),
-      resource.script || "",
-      ...(resource.proTips || []),
-    ].join(" "),
-  );
-
-  let score = 0;
-
-  if (haystack.includes(value)) score += 10;
-
+  const words = terms(query);
+  if (!value || !words.length) return 0;
+  const title = normalize(resource.title);
+  const metadata = [resource.category, resource.type, ...resource.tags, ...resource.keywords, resource.href || ""].join(" ");
+  const detail = [resource.description, resource.whyItMatters || "", ...(resource.sections || []).flatMap(section => [section.title, section.body, ...(section.bullets || [])]), ...(resource.checklist || []), resource.script || "", ...(resource.proTips || [])].join(" ");
+  const titleWords = terms(title), metaWords = terms(metadata), bodyWords = terms(detail);
+  let score = 0, matched = 0;
   for (const word of words) {
-    if (word.length < 3) continue;
-    if (haystack.includes(word)) score += 2;
+    const variants = new Set([word, ...Object.entries(synonyms).filter(([key, values]) => terms(key).includes(word) || values.some(v => terms(v).includes(word))).flatMap(([key, values]) => terms([key, ...values].join(" ")))]);
+    const hits = (list: string[]) => list.some(w => variants.has(w));
+    const weight = titleWords.includes(word) ? 14 : metaWords.includes(word) ? 9 : bodyWords.includes(word) ? 4 : hits(titleWords) ? 7 : hits(metaWords) ? 5 : hits(bodyWords) ? 2 : [...titleWords, ...metaWords].some(w => closeWord(w, word)) ? 2 : 0;
+    if (weight) { score += weight; matched++; }
   }
-
-  for (const keyword of resource.keywords) {
-    const normalizedKeyword = normalize(keyword);
-
-    if (value.includes(normalizedKeyword) || normalizedKeyword.includes(value)) {
-      score += 4;
-    }
-  }
-
-  if (resource.featured) score += 1;
-
-  return score;
-}
-
-function getSuggestedNextSteps(intent: SearchIntent) {
-  const base = {
-    bookings: ["Open Bookings & PawReports", "Confirm care details", "Complete the final summary"],
-    earnings: ["Update availability", "Review pricing", "Build repeat-client habits"],
-    profile: ["Add a clear photo", "Complete service area", "Rewrite your bio"],
-    reviews: ["Use PawReport Live", "Send helpful updates", "Close with a strong final note"],
-    care: ["Confirm instructions", "Check emergency contacts", "Start PawReport Live"],
-    payments: ["Use SitGuru checkout only", "Complete Stripe setup", "Do not accept outside payment"],
-    communication: ["Confirm details", "Send specific updates", "Stay warm and professional"],
-    safety: ["Prioritize pet safety", "Contact the Pet Parent", "Contact support if urgent"],
-    training: ["Add featured videos", "Organize by topic", "Link videos to Guru workflows"],
-    forms: ["Use message templates", "Confirm routines", "Save notes in the booking"],
-    general: ["Search by topic", "Open a guide", "Use the checklist"],
-  };
-
-  return base[intent];
+  if (!matched || (words.length >= 4 && matched < 2)) return 0;
+  if (title === value) score += 45;
+  else if (title.includes(value)) score += 20;
+  if (normalize(metadata).includes(value)) score += 10;
+  return score * (matched / words.length) + (resource.featured ? 0.2 : 0);
 }
 
 function sortResources(resources: GuruResource[]) {
@@ -683,20 +630,34 @@ function Card({
   );
 }
 
+function safeResourceUrl(value?: string) {
+  if (!value) return undefined;
+  if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")) return value;
+  try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined; } catch { return undefined; }
+}
+
 function ResourceDetail({ resource }: { resource: GuruResource }) {
+  const href = safeResourceUrl(resource.href);
+  const video = safeResourceUrl(resource.videoUrl);
+  const [copyStatus, setCopyStatus] = useState("");
+  async function copyScript() {
+    try { await navigator.clipboard.writeText(resource.script || ""); setCopyStatus("Copied!"); }
+    catch { setCopyStatus("Unable to copy automatically. Select the message text to copy it."); }
+  }
   return (
     <div className="sgsc-detail">
       <div className="sgsc-detail-intro">
         <div>
-          <p className="sgsc-muted-label">Full Guru guide</p>
+          <p className="sgsc-muted-label">{getResourceTypeLabel(resource.type)} · {resource.category}</p>
           <div role="heading" aria-level={3} className="sgsc-detail-title">
             {resource.title}
           </div>
           <p className="sgsc-detail-copy">{resource.whyItMatters || resource.description}</p>
         </div>
-        <div className="sgsc-read-time">{resource.estimatedReadMinutes || 4} min read</div>
+        {resource.estimatedReadMinutes ? <div className="sgsc-read-time">{resource.estimatedReadMinutes} min read</div> : null}
       </div>
 
+      {href || video ? <div className="sgsc-detail-actions">{href ? <a className="sgsc-open-link" href={href} target={href.startsWith("/") ? undefined : "_blank"} rel="noreferrer">Open {resource.type === "tool" ? "dashboard tool" : "resource"}</a> : null}{video ? <a className="sgsc-open-link" href={video} target="_blank" rel="noreferrer">Watch video</a> : null}</div> : null}
       {resource.sections?.length ? (
         <div className="sgsc-detail-sections">
           {resource.sections.map((section) => (
@@ -752,6 +713,8 @@ function ResourceDetail({ resource }: { resource: GuruResource }) {
         <section className="sgsc-script-box">
           <p className="sgsc-muted-label">Copy-ready message</p>
           <p>{resource.script}</p>
+          <button type="button" className="sgsc-category-button" onClick={copyScript}>Copy message</button>
+          <span role="status">{copyStatus}</span>
         </section>
       ) : null}
     </div>
@@ -760,11 +723,12 @@ function ResourceDetail({ resource }: { resource: GuruResource }) {
 
 export default function GuruSuccessCenterPage() {
   const [query, setQuery] = useState("");
-  const [submittedQuery, setSubmittedQuery] = useState("");
-  const [resources, setResources] = useState<GuruResource[]>(fallbackGuruResources);
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState<ResourceType | "">("");
+  const [resources, setResources] = useState<GuruResource[]>(builtInResources);
   const [loadingResources, setLoadingResources] = useState(true);
   const [resourceLoadError, setResourceLoadError] = useState("");
-  const [activeResourceId, setActiveResourceId] = useState(fallbackGuruResources[0]?.id || "");
+  const [activeResourceId, setActiveResourceId] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -773,27 +737,33 @@ export default function GuruSuccessCenterPage() {
       setLoadingResources(true);
       setResourceLoadError("");
 
-      const { data, error } = await supabase
-        .from("guru_success_resources")
-        .select("id,title,description,category,resource_type,status,tags,keywords,video_url,thumbnail_url,href,featured,sort_order,created_at,updated_at")
-        .eq("status", "published")
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false });
-
+      // Page through every published record; preserve the built-in guides and tools.
+      const rows: GuruSuccessResourceRow[] = [];
+      const pageSize = 100;
+      let failed = false;
+      try {
+        for (let offset = 0; mounted; offset += pageSize) {
+          const { data, error } = await supabase
+            .from("guru_success_resources")
+            .select("id,title,description,category,resource_type,status,tags,keywords,video_url,thumbnail_url,href,featured,sort_order,created_at,updated_at")
+            .eq("status", "published")
+            .order("sort_order", { ascending: true })
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (error) { failed = true; break; }
+          const page = (data || []) as GuruSuccessResourceRow[];
+          rows.push(...page);
+          if (page.length < pageSize) break;
+        }
+      } catch { failed = true; }
       if (!mounted) return;
-
-      if (error) {
-        setResourceLoadError("Using built-in Guru Success Center resources until the live library is available.");
-        setResources(fallbackGuruResources);
-        setLoadingResources(false);
-        return;
+      const merged = new Map(builtInResources.map(resource => [resource.id, resource]));
+      for (const row of rows) {
+        if (row.status === "published" && !dashboardResources.some(tool => tool.id === row.id)) merged.set(row.id, mapRowToResource(row));
       }
-
-      const liveResources = ((data || []) as GuruSuccessResourceRow[]).map(mapRowToResource);
-      const nextResources = liveResources.length > 0 ? liveResources : fallbackGuruResources;
-
-      setResources(nextResources);
-      setActiveResourceId((current) => (nextResources.some((resource) => resource.id === current) ? current : nextResources[0]?.id || ""));
+      setResources([...merged.values()]);
+      if (failed) setResourceLoadError("Some live resources could not be loaded. Built-in guides and dashboard tools remain available.");
       setLoadingResources(false);
     }
 
@@ -804,45 +774,29 @@ export default function GuruSuccessCenterPage() {
     };
   }, []);
 
-  const activeIntent = detectIntent(submittedQuery);
-
-  const categories = useMemo(() => {
-    const liveCategories = Array.from(new Set(resources.map((resource) => resource.category))).filter(Boolean);
-    return Array.from(new Set([...fallbackCategories, ...liveCategories]));
-  }, [resources]);
-
+  const categories = useMemo(() => Array.from(new Set([...fallbackCategories, ...resources.map(resource => resource.category)])).filter(Boolean), [resources]);
+  const isSearching = Boolean(query.trim() || categoryFilter || typeFilter);
   const filteredResources = useMemo(() => {
-    if (!submittedQuery.trim()) return sortResources(resources);
-
-    return resources
-      .map((resource) => ({ resource, score: getSearchScore(resource, submittedQuery) }))
-      .filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((item) => item.resource);
-  }, [submittedQuery, resources]);
-
-  const assistantAnswer = getAssistantAnswer(submittedQuery, filteredResources);
-  const nextSteps = getSuggestedNextSteps(activeIntent);
-
-  const featuredResources = useMemo(() => {
-    const featured = resources.filter((resource) => resource.featured);
-    return sortResources(featured.length > 0 ? featured : resources).slice(0, 6);
-  }, [resources]);
-
-  const activeResource = useMemo(() => {
-    return resources.find((resource) => resource.id === activeResourceId) || filteredResources[0] || resources[0];
-  }, [activeResourceId, filteredResources, resources]);
-
-  const videoResources = resources.filter((resource) => resource.type === "video").slice(0, 4);
-
+    const pool = resources.filter(resource => (!categoryFilter || resource.category === categoryFilter) && (!typeFilter || resource.type === typeFilter));
+    if (!query.trim()) return sortResources(pool);
+    return pool.map(resource => ({ resource, score: getSearchScore(resource, query) }))
+      .filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score || a.resource.title.localeCompare(b.resource.title))
+      .map(item => item.resource);
+  }, [query, categoryFilter, typeFilter, resources]);
+  const featuredResources = useMemo(() => sortResources(resources.filter(resource => resource.featured)).slice(0, 6), [resources]);
+  const activeResource = resources.find(resource => resource.id === activeResourceId);
+  const videoResources = resources.filter(resource => resource.type === "video" && Boolean(resource.videoUrl));
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmittedQuery(query.trim());
+    document.getElementById("guru-search-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-
   function runSearch(value: string) {
-    setQuery(value);
-    setSubmittedQuery(value);
+    setCategoryFilter(""); setTypeFilter(""); setQuery(value); setActiveResourceId("");
+    window.requestAnimationFrame(() => document.getElementById("guru-search-results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  function clearSearch() {
+    setQuery(""); setCategoryFilter(""); setTypeFilter(""); setActiveResourceId("");
   }
 
   function openResource(resource: GuruResource) {
@@ -877,19 +831,22 @@ export default function GuruSuccessCenterPage() {
 
         <Card className="sgsc-hero-card">
           <div className="sgsc-hero">
-            <p className="sgsc-hero-kicker">Ask Guru Search</p>
+            <p className="sgsc-hero-kicker">YOUR GURU GROWTH HUB</p>
             <div role="heading" aria-level={2} className="sgsc-hero-title">
-              How can we help you become a better Guru today?
+              Find answers. Build confidence. Grow your bookings.
             </div>
             <p className="sgsc-hero-copy">
-              Ask about bookings, pet care, pricing, payments, policies, PawReport Live, live walks, communication, safety, reviews, or growing your Guru business.
+              Search the entire Success Center: guides, checklists, policies, training, referrals, and links to your Guru dashboard.
             </p>
 
-            <form onSubmit={handleSubmit} className="sgsc-search-form">
+            <form role="search" onSubmit={handleSubmit} className="sgsc-search-form">
               <input
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Ask anything about becoming a better Guru..."
+                type="search"
+                aria-label="Search all Guru Success Center resources"
+                autoComplete="off"
+                onChange={(event) => { setQuery(event.target.value); setActiveResourceId(""); }}
+                placeholder="Try: referral code, Stripe payout, PawReport, message notifications…"
                 className="sgsc-search-input"
               />
               <button type="submit" className="sgsc-search-button">
@@ -898,7 +855,7 @@ export default function GuruSuccessCenterPage() {
             </form>
 
             <div className="sgsc-quick-row">
-              {quickSearches.slice(0, 4).map((item) => (
+              {["Where is my referral code?", "How do I start a PawReport?", "How do payments work?", "How do I get more bookings?"].map((item) => (
                 <button key={item} type="button" onClick={() => runSearch(item)} className="sgsc-quick-pill">
                   {item}
                 </button>
@@ -906,38 +863,46 @@ export default function GuruSuccessCenterPage() {
             </div>
           </div>
 
-          <div className="sgsc-category-strip">
-            {categories.map((category) => (
-              <button key={category} type="button" onClick={() => runSearch(category)} className="sgsc-category-button">
-                {category}
-              </button>
-            ))}
-          </div>
-
-          {submittedQuery ? (
-            <div className="sgsc-answer-wrap">
-              <p className="sgsc-muted-label">Search result for</p>
-              <div role="heading" aria-level={3} className="sgsc-result-title">
-                “{submittedQuery}”
-              </div>
-
-              <div className="sgsc-answer-box">
-                <p className="sgsc-answer-label">Guru Assistant Answer</p>
-                <p className="sgsc-answer-text">{assistantAnswer}</p>
-
-                <div className="sgsc-next-steps">
-                  {nextSteps.map((step) => (
-                    <span key={step} className="sgsc-next-step">
-                      {step}
-                    </span>
-                  ))}
-                </div>
-              </div>
+          <div className="sgsc-category-strip" aria-label="Filter search">
+            <div className="sgsc-filter-bar">
+              <label>Topic <select value={categoryFilter} onChange={event => { setCategoryFilter(event.target.value); setActiveResourceId(""); }}><option value="">All topics</option>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
+              <label>Resource type <select value={typeFilter} onChange={event => { setTypeFilter(event.target.value as ResourceType | ""); setActiveResourceId(""); }}><option value="">All types</option>{(["guide", "tip", "policy", "form", "video", "tool"] as const).map(type => <option key={type} value={type}>{getResourceTypeLabel(type)}</option>)}</select></label>
+              {isSearching ? <button type="button" className="sgsc-category-button" onClick={clearSearch}>Clear search</button> : null}
             </div>
-          ) : null}
+            <p className="sgsc-library-status" role="status">{loadingResources ? "Loading published resources…" : `${resources.length} guides, tools and resources available`}</p>
+          </div>
         </Card>
 
-        <Card className="sgsc-pawreport-card">
+        <div className="sgsc-launchpad" aria-label="Quick dashboard shortcuts">
+          {dashboardResources.filter(resource => ["tool-bookings","tool-referrals","tool-university","tool-messages","tool-earnings","tool-profile"].includes(resource.id)).map((resource, index) => (
+            <Link key={resource.id} href={resource.href!} className={`sgsc-launch-tile sgsc-tile-${index}`}>
+              <span className="sgsc-launch-icon" aria-hidden="true">{["01","02","03","04","05","06"][index]}</span>
+              <strong>{resource.title}</strong><span className="sgsc-launch-cta">Open dashboard →</span>
+            </Link>
+          ))}
+        </div>
+
+        {isSearching ? (
+          <Card id="guru-search-results" className="sgsc-search-results">
+            <div className="sgsc-card-header sgsc-card-header-row">
+              <div><p className="sgsc-muted-label">Search results</p><h2 className="sgsc-section-title">{query.trim() ? `Results for “${query.trim()}”` : "Filtered resources"}</h2></div>
+              <p className="sgsc-resource-count" role="status" aria-live="polite">{filteredResources.length} {filteredResources.length === 1 ? "result" : "results"}</p>
+            </div>
+            {filteredResources.length ? <div className="sgsc-list">
+              {filteredResources.map(resource => (
+                <article key={resource.id} className="sgsc-list-item">
+                  <div><div className="sgsc-resource-meta"><span>{resource.category}</span><span>{getResourceTypeLabel(resource.type)}</span></div>
+                    <h3 className="sgsc-list-title">{resource.title}</h3><p className="sgsc-list-copy">{resource.description}</p>
+                  </div>
+                  {resource.type === "tool" && resource.href ? <Link className="sgsc-open-link" href={resource.href}>Open tool</Link> : <button type="button" className="sgsc-open-link" onClick={() => openResource(resource)}>View resource</button>}
+                </article>
+              ))}
+            </div> : <div className="sgsc-empty-state">No matching resources. Try fewer words, a related topic, or clear the filters. <Link href="/contact">Contact SitGuru support</Link> if you still need help.</div>}
+          </Card>
+        ) : <div id="guru-search-results" />}
+        {activeResource ? <Card id="guru-resource-detail" className="sgsc-detail-card"><button type="button" className="sgsc-category-button" onClick={() => setActiveResourceId("")}>Close resource</button><ResourceDetail key={activeResource.id} resource={activeResource} /></Card> : null}
+
+        {!isSearching ? <Card className="sgsc-pawreport-card">
           <div className="sgsc-pawreport-hero">
             <div>
               <p className="sgsc-pawreport-kicker">Signature SitGuru Feature</p>
@@ -999,9 +964,9 @@ export default function GuruSuccessCenterPage() {
               </p>
             </div>
           </div>
-        </Card>
+        </Card> : null}
 
-        <div className="sgsc-grid">
+        {!isSearching ? <div className="sgsc-grid">
           <div className="sgsc-main-column">
             <Card>
               <div className="sgsc-card-header">
@@ -1065,9 +1030,7 @@ export default function GuruSuccessCenterPage() {
                         <p className="sgsc-list-copy">{resource.description}</p>
                       </div>
 
-                      <button type="button" onClick={() => openResource(resource)} className="sgsc-open-link">
-                        Open guide
-                      </button>
+                      {resource.type === "tool" && resource.href ? <Link href={resource.href} className="sgsc-open-link">Open tool</Link> : <button type="button" onClick={() => openResource(resource)} className="sgsc-open-link">View resource</button>}
                     </article>
                   ))
                 ) : (
@@ -1076,11 +1039,7 @@ export default function GuruSuccessCenterPage() {
               </div>
             </Card>
 
-            {activeResource ? (
-              <Card id="guru-resource-detail" className="sgsc-detail-card">
-                <ResourceDetail resource={activeResource} />
-              </Card>
-            ) : null}
+
           </div>
 
           <aside className="sgsc-sidebar">
@@ -1090,20 +1049,14 @@ export default function GuruSuccessCenterPage() {
                 Guru Training Videos
               </div>
               <p className="sgsc-section-copy">
-                Ready for a YouTube-style training library with thumbnails, titles, categories, descriptions, and featured lessons.
+                Explore published training videos or continue your learning in Guru University.
               </p>
 
               <div className="sgsc-video-list">
-                {(videoResources.length > 0
-                  ? videoResources
-                  : [
-                      { id: "video-placeholder-1", title: "How to Create a Great Guru Profile", description: "Training video coming soon", category: "Training Videos", type: "video" as const, tags: [], keywords: [] },
-                      { id: "video-placeholder-2", title: "How to Use PawReport Live", description: "Training video coming soon", category: "Training Videos", type: "video" as const, tags: [], keywords: [] },
-                      { id: "video-placeholder-3", title: "How to Increase Bookings and Repeat Clients", description: "Training video coming soon", category: "Training Videos", type: "video" as const, tags: [], keywords: [] },
-                    ]
-                ).map((resource) => (
+                {videoResources.length === 0 ? <p className="sgsc-empty-state">New videos will appear here when published. <Link href="/guru/dashboard/university">Open Guru University</Link>.</p> : null}
+                {videoResources.map((resource) => (
                   <article key={resource.id} className="sgsc-video-card">
-                    <div className="sgsc-video-thumb" style={resource.thumbnailUrl ? { backgroundImage: `url(${resource.thumbnailUrl})` } : undefined}>
+                    <div className="sgsc-video-thumb" style={safeResourceUrl(resource.thumbnailUrl) ? { backgroundImage: `url("${safeResourceUrl(resource.thumbnailUrl)}")` } : undefined}>
                       {resource.thumbnailUrl ? "" : "Video Thumbnail"}
                     </div>
                     <div className="sgsc-video-body">
@@ -1111,8 +1064,8 @@ export default function GuruSuccessCenterPage() {
                         {resource.title}
                       </div>
                       <p className="sgsc-video-copy">{resource.videoUrl ? "Training video available" : resource.description}</p>
-                      {resource.videoUrl ? (
-                        <a href={resource.videoUrl} target="_blank" rel="noreferrer" className="sgsc-video-link">
+                      {safeResourceUrl(resource.videoUrl) ? (
+                        <a href={safeResourceUrl(resource.videoUrl)} target="_blank" rel="noreferrer" className="sgsc-video-link">
                           Watch video
                         </a>
                       ) : null}
@@ -1136,7 +1089,7 @@ export default function GuruSuccessCenterPage() {
               </div>
             </Card>
           </aside>
-        </div>
+        </div> : null}
       </section>
 
       <style jsx global>{`
@@ -1950,6 +1903,29 @@ export default function GuruSuccessCenterPage() {
           color: #047857;
         }
 
+        .sgsc-launchpad { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:20px 0 26px; }
+        .sgsc-launch-tile { display:flex; flex-direction:column; gap:8px; min-width:0; padding:18px; border-radius:20px; border:1px solid #d5e8de; text-decoration:none; color:#173e32; background:#ecfdf5; transition:transform .18s, box-shadow .18s; }
+        .sgsc-launch-tile:hover { transform:translateY(-2px); box-shadow:0 8px 24px #0f172a18; }
+        .sgsc-tile-1,.sgsc-tile-4 {background:#fff7ed;color:#813b0c;border-color:#fed7aa}
+        .sgsc-tile-2,.sgsc-tile-5 {background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
+        .sgsc-tile-3 {background:#f5f3ff;color:#5b21b6;border-color:#ddd6fe}
+        .sgsc-launch-icon {font-size:12px;letter-spacing:.08em;font-weight:800;opacity:.85}
+        .sgsc-launch-tile strong {font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+        .sgsc-launch-cta {font-size:13px;font-weight:700;margin-top:auto}
+        .sgsc-filter-bar {display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;width:100%}
+        .sgsc-filter-bar label {display:grid;gap:5px;flex:1;min-width:140px;font-size:12px;font-weight:800;color:#334155}
+        .sgsc-filter-bar select {min-width:0;width:100%;border:1px solid #cbd5e1;border-radius:12px;background:white;color:#0f172a;padding:10px;font-size:14px}
+        .sgsc-library-status {margin:8px 0 0;color:#475569;font-size:13px;font-weight:650}
+        .sgsc-search-results {scroll-margin-top:20px;margin:20px 0}
+        .sgsc-detail-card {margin:20px 0}
+        .sgsc-detail-actions {display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+        .sgsc-open-link {display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+        .sgsc-page :is(button,a,input,select):focus-visible {outline:3px solid #2563eb;outline-offset:3px}
+        .sgsc-list-item > div:first-child {min-width:0;overflow-wrap:anywhere}
+        .sgsc-search-input {min-width:0}
+        .sgsc-empty-state a {color:#047857;text-decoration:underline;font-weight:700}
+        @media(max-width:760px) {.sgsc-launchpad {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sgsc-launch-tile{padding:14px}.sgsc-launch-tile strong{font-size:15px}.sgsc-filter-bar label{min-width:130px}.sgsc-list-item .sgsc-open-link{white-space:normal}}
+        @media (prefers-reduced-motion:reduce){.sgsc-launch-tile{transition:none}.sgsc-launch-tile:hover{transform:none}}
         @media (max-width: 1024px) {
           .sgsc-grid {
             grid-template-columns: 1fr;
