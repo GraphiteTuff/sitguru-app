@@ -326,7 +326,7 @@ export default function GuruDashboardReferralsPage() {
   const [guruName, setGuruName] = useState("Guru");
   const [referralCode, setReferralCode] = useState("");
   const [referralUrl, setReferralUrl] = useState("");
-  const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
+  
   const [referrals, setReferrals] = useState<ReferralRow[]>([]);
   const [baselineStartedAt, setBaselineStartedAt] = useState<string | null>(null);
   const [rewards, setRewards] = useState<RewardRow[]>([]);
@@ -377,7 +377,7 @@ export default function GuruDashboardReferralsPage() {
             user.email,
           ) || "Guru";
         const profileResponse = await supabase.from("profiles").select("referral_code").eq("id", user.id).maybeSingle();
-        const generatedCode = firstText(guru?.referral_code, profileResponse.data?.referral_code);
+        const generatedCode = firstText(profileResponse.data?.referral_code, guru?.referral_code);
         const siteOrigin =
           typeof window !== "undefined"
             ? window.location.origin
@@ -459,7 +459,7 @@ export default function GuruDashboardReferralsPage() {
           );
         }
 
-        setCampaigns(campaignRows);
+
         setReferrals(((referralsResponse.data || []) as ReferralRow[]) || []);
         setRewards(((rewardsResponse.data || []) as RewardRow[]) || []);
         setProgramSettings(
@@ -488,13 +488,6 @@ export default function GuruDashboardReferralsPage() {
     asNumber(programSettings?.required_completed_bookings) || 3;
 
   const activeReferralUrl = useMemo(() => {
-    const fromCampaign = firstText(campaigns[0]?.referral_url);
-    if (
-      fromCampaign.includes("become-a-guru") ||
-      fromCampaign.includes("signup")
-    ) {
-      return fromCampaign;
-    }
     if (referralCode) {
       const origin =
         typeof window !== "undefined"
@@ -503,9 +496,9 @@ export default function GuruDashboardReferralsPage() {
       return buildGuruReferralUrl(referralCode, origin);
     }
     return referralUrl;
-  }, [campaigns, referralCode, referralUrl]);
+  }, [referralCode, referralUrl]);
 
-  const activeCode = firstText(campaigns[0]?.referral_code, referralCode);
+  const activeCode = referralCode;
   const firstName = getFirstName(guruName);
   const rewardLabel = `Earn ${currency(baseReward)} when a Guru you refer completes ${requiredBookings} bookings.`;
 
