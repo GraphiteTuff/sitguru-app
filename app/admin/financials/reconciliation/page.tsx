@@ -1,3 +1,4 @@
+import { selectActiveBusinessAccounts, bankTransactionType, bankAmount, isUnresolvedFunding } from "@/lib/admin/financials/reporting-integrity";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFinanceAdminIdentity } from "@/lib/admin/financials/access";
@@ -233,9 +234,7 @@ function getRowReference(row: GenericRow, fallback: string) {
 }
 
 function getBankCategoryType(row: GenericRow) {
-  return (
-    asTrimmedString(row.sitguru_category_type).toLowerCase() || "uncategorized"
-  );
+  return bankTransactionType(row);
 }
 
 function getBankCategory(row: GenericRow) {
@@ -243,7 +242,7 @@ function getBankCategory(row: GenericRow) {
 }
 
 function getReviewStatus(row: GenericRow) {
-  return asTrimmedString(row.review_status) || "needs_review";
+  return isUnresolvedFunding(row) ? "needs_review" : asTrimmedString(row.review_status) || "needs_review";
 }
 
 function getBankStatus(row: GenericRow) {
@@ -255,30 +254,7 @@ function getBankAmount(row: GenericRow) {
 }
 
 function getSignedBankCashAmount(row: GenericRow) {
-  const type = getBankCategoryType(row);
-  const amount = getBankAmount(row);
-
-  if (type === "income" || type === "owner_equity") return amount;
-
-  if (type === "expense" || type === "owner_draw" || type === "liability") {
-    return -amount;
-  }
-
-  if (type === "transfer") {
-    const label = `${getRowLabel(row)} ${asTrimmedString(row.sitguru_notes)}`.toLowerCase();
-
-    if (
-      label.includes("from savings") ||
-      label.includes("to checking") ||
-      label.includes("deposit")
-    ) {
-      return amount;
-    }
-
-    return -amount;
-  }
-
-  return toNumber(row.amount);
+  return getOptionalBoolean(row.pending) ? 0 : -bankAmount(row.amount);
 }
 
 function getManualExpenseAmount(row: GenericRow) {
@@ -915,6 +891,7 @@ async function getReconciliationData(): Promise<ReconciliationData> {
 
   const [
     adminPlaidAccounts,
+    plaidItems,
     adminPlaidRows,
     plaidTransactionRows,
     bankTransactionRows,
@@ -937,12 +914,13 @@ async function getReconciliationData(): Promise<ReconciliationData> {
       supabaseAdmin
         .from("admin_plaid_accounts")
         .select(
-          "account_id, name, official_name, subtype, plaid_environment",
+          "account_id, item_id, name, official_name, subtype, plaid_environment, iso_currency_code, is_business_account",
         )
         .eq("plaid_environment", plaidEnvironment)
         .limit(500),
       "admin_plaid_accounts",
     ),
+    safeRows<GenericRow>(supabaseAdmin.from("admin_plaid_items").select("item_id,plaid_environment,created_at").eq("plaid_environment",plaidEnvironment), "admin_plaid_items"),
     safeRows<GenericRow>(
       supabaseAdmin
         .from("admin_plaid_transactions")
@@ -1085,32 +1063,12 @@ async function getReconciliationData(): Promise<ReconciliationData> {
     ),
   ]);
 
-  const businessAccountIds = new Set(
-    adminPlaidAccounts
-      .filter((account) => {
-        const name =
-          `${asTrimmedString(account.name)} ${asTrimmedString(account.official_name)}`.toLowerCase();
-        const subtype = asTrimmedString(account.subtype).toLowerCase();
-        return (
-          (subtype === "checking" || subtype === "savings") &&
-          name.includes("business")
-        );
-      })
-      .map((account) => asTrimmedString(account.account_id))
-      .filter(Boolean),
-  );
-
-  const envFilteredAdminPlaid = adminPlaidRows.filter((row) => {
-    if (row.removed_at || row.is_excluded_from_reports) return false;
-    if (!businessAccountIds.size) return true;
-    return businessAccountIds.has(asTrimmedString(row.account_id));
-  });
-
-  const bankRows = getUniqueSourceRows(
-    businessAccountIds.size
-      ? envFilteredAdminPlaid
-      : [...envFilteredAdminPlaid, ...plaidTransactionRows, ...bankTransactionRows],
-  );
+  const activeBusinessAccounts = selectActiveBusinessAccounts(adminPlaidAccounts,plaidItems,plaidEnvironment);
+  const businessAccountIds = new Set(activeBusinessAccounts.map((account)=>asTrimmedString(account.account_id)).filter(Boolean));
+  const envFilteredAdminPlaid = adminPlaidRows.filter((row) => !row.removed_at && !row.is_excluded_from_reports &&
+    activeBusinessAccounts.some((account)=>account.account_id===row.account_id && account.item_id===row.item_id));
+  // Legacy feeds are not a safe substitute for a disconnected business account.
+  const bankRows = getUniqueSourceRows(envFilteredAdminPlaid);
   const activeBankRows = bankRows.filter((row) => !isArchivedRow(row));
   const activeManualExpenseRows = manualExpenseRows.filter((row) => !isArchivedRow(row));
   const activeCashFlowLines = cashFlowLines.filter((row) => !isArchivedRow(row));
