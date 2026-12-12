@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { resolveAdminIdentityForUser } from "@/lib/admin/access";
+import { canWriteAdminMessages } from "@/lib/admin/messaging-access";
 
 export const dynamic = "force-dynamic";
 
@@ -119,22 +121,12 @@ async function requireCookieAdmin() {
     return { ok: false as const, status: 401, error: "Not signed in as admin." };
   }
 
-  const { data: profile } = await supabaseAdmin
-    .from("profiles")
-    .select("id, role, account_status, email, full_name, display_name, name")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const role = asString((profile as { role?: string } | null)?.role).toLowerCase();
-  if (profile && role && role !== "admin" && !role.includes("admin")) {
-    return { ok: false as const, status: 403, error: "Admin access required." };
+  const identity = await resolveAdminIdentityForUser(user);
+  if (!canWriteAdminMessages(identity)) {
+    return { ok: false as const, status: 403, error: "Admin messaging access required." };
   }
 
-  return {
-    ok: true as const,
-    user,
-    profile: (profile || null) as Record<string, unknown> | null,
-  };
+  return { ok: true as const };
 }
 
 export async function GET(request: NextRequest) {
