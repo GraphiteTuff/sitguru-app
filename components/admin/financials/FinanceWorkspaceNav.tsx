@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-const groups = [
+type FinanceLink = readonly [string, string, string];
+type FinanceGroup = { title: string; tone: "emerald" | "sky" | "violet" | "amber"; links: readonly FinanceLink[] };
+const groups: readonly FinanceGroup[] = [
   { title: "Overview & statements", tone: "emerald", links: [
     ["Overview", "", "dashboard KPIs financial health"],
     ["Profit & Loss", "/profit-loss", "income statement revenue expenses"],
