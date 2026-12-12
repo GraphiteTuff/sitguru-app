@@ -337,6 +337,8 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
   }, [notifications]);
 
   const hasUnreadNotifications = unreadCount > 0;
+  // Messenger owns message audio; the bell handles other notification types.
+  const otherUnreadCount = notifications.filter(item => !item.is_read && item.type !== "message").length;
 
   // Keep the anchored panel inside the viewport, even when the bell sits near
   // the right edge of a phone or the left edge of a narrow tablet.
@@ -462,16 +464,16 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
   useEffect(() => {
     if (!initializedRef.current) {
       initializedRef.current = true;
-      previousUnreadCountRef.current = unreadCount;
+      previousUnreadCountRef.current = otherUnreadCount;
       return;
     }
 
     const previousUnreadCount = previousUnreadCountRef.current ?? 0;
-    const unreadCountIncreased = unreadCount > previousUnreadCount;
+    const unreadCountIncreased = otherUnreadCount > previousUnreadCount;
 
-    previousUnreadCountRef.current = unreadCount;
+    previousUnreadCountRef.current = otherUnreadCount;
 
-    if (unreadCount === 0) {
+    if (otherUnreadCount === 0) {
       playedOpenUnreadSoundRef.current = false;
       clearVoiceTimeout();
       stopSpeaking();
@@ -491,7 +493,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
         stopSpeaking();
       }
     }
-  }, [clearVoiceTimeout, scheduleVoice, unreadCount]);
+  }, [clearVoiceTimeout, scheduleVoice, otherUnreadCount]);
 
   useEffect(() => {
     if (!userId) return;
@@ -615,7 +617,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
   }
 
   function playUnreadOpenSoundOnce() {
-    if (!hasUnreadNotifications) return;
+    if (otherUnreadCount === 0) return;
     if (!soundEnabledRef.current) return;
     if (playedOpenUnreadSoundRef.current) return;
 
