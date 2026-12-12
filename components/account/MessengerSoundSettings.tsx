@@ -13,7 +13,13 @@ export default function MessengerSoundSettings() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [browserPermission, setBrowserPermission] = useState<NotificationPermission | "unsupported">("unsupported");
-  useEffect(() => { if (typeof Notification !== "undefined") setBrowserPermission(Notification.permission); }, []);
+  useEffect(() => {
+    let alive = true;
+    void Promise.resolve().then(() => {
+      if (alive && typeof Notification !== "undefined") setBrowserPermission(Notification.permission);
+    });
+    return () => { alive = false; };
+  }, []);
   async function enableBrowserAlerts() {
     if (typeof Notification === "undefined") return;
     try { setBrowserPermission(await Notification.requestPermission()); }

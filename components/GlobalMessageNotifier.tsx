@@ -88,9 +88,10 @@ export default function GlobalMessageNotifier() {
   const activeUserRef = useRef<string | null>(null);
   const currentThreadRef = useRef("");
   const fetchSequenceRef = useRef(0);
-  currentThreadRef.current = pathname.startsWith("/messages/") || pathname.startsWith("/admin/messages/") ? pathname.split("/").pop() || "" : "";
+  const currentThread = pathname.startsWith("/messages/") || pathname.startsWith("/admin/messages/") ? pathname.split("/").pop() || "" : "";
+  useEffect(() => { currentThreadRef.current = currentThread; }, [currentThread]);
 
-  const visibleAlert = activeAlert && !isHidden && activeAlert.conversationId !== currentThreadRef.current ? activeAlert : null;
+  const visibleAlert = activeAlert && !isHidden && activeAlert.conversationId !== currentThread ? activeAlert : null;
 
   const titlePrefix = useMemo(() => {
     if (unreadCount <= 0) return "";

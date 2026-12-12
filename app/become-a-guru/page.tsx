@@ -22,6 +22,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { SCOUT_AVATAR } from "@/lib/companions/avatar-assets";
+import { buildGuruApplyLink } from "@/lib/referrals/member-program";
 import { VETERANS_MILITARY_FAMILIES_PROGRAM } from "@/lib/programs/veterans-military-families";
 
 export const metadata: Metadata = {
@@ -49,21 +50,6 @@ export const metadata: Metadata = {
 const guruLoginLink = "/login?role=guru&next=/guru/dashboard";
 const addGuruToExistingAccountLink =
   "/login?next=/become-a-sitter";
-
-function buildGuruApplyLink(refCode?: string | null) {
-  const params = new URLSearchParams({
-    role: "guru",
-    next: "/guru/dashboard",
-  });
-
-  const cleaned = typeof refCode === "string" ? refCode.trim() : "";
-  if (cleaned) {
-    params.set("ref", cleaned);
-    params.set("type", "guru");
-  }
-
-  return `/signup?${params.toString()}`;
-}
 
 const promisePoints = [
   {
@@ -864,7 +850,7 @@ export default async function BecomeAGuruPage({
     (await Promise.resolve(searchParams)) || {};
   const rawRef = resolved.ref;
   const refCode = Array.isArray(rawRef) ? rawRef[0] : rawRef;
-  const guruApplyLink = buildGuruApplyLink(refCode);
+  const guruApplyLink = buildGuruApplyLink(refCode, resolved);
 
   return <BecomeAGuruPageContent guruApplyLink={guruApplyLink} />;
 }

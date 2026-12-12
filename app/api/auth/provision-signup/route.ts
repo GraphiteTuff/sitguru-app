@@ -1,4 +1,5 @@
 import { normalizeRegistrationName, hasFirstAndLastName } from "@/lib/gurus/display-name";
+import { selectMemberReferralProgram } from "@/lib/referrals/member-program";
 import {GURU_QR_CODE_PATTERN,GURU_QR_SOURCE} from "@/lib/referrals/guru-qr-contract";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -812,6 +813,8 @@ function candidateOwnerKey(candidate: ReferralCandidate) {
 
 async function resolveReferralCode(
   submittedValue: unknown,
+  tracking: ReturnType<typeof getTrackingValues>,
+  referredUserId: string,
 ): Promise<ReferralResolution> {
   const submittedCode = normalizeReferralCode(submittedValue);
 
@@ -961,9 +964,55 @@ async function resolveReferralCode(
     };
   }
 
-  const owner = [...usableCandidates].sort(
+  let owner = [...usableCandidates].sort(
     (left, right) => left.priority - right.priority,
   )[0];
+
+  // A shared code identifies the person, not the selected referral program.
+  // Never infer the referrer's role from the referred user's signup intent.
+  // Historical non-primary codes, partner identities and personal QR codes retain
+  // their original attribution. A role hint is not proof of membership.
+  if (owner.sourceTable === "pawperks_account_referral_codes" &&
+      owner.raw.member_primary === true && owner.ownerUserId &&
+      !owner.partnerId && !GURU_QR_CODE_PATTERN.test(submittedCode)) {
+    const { data: prior, error: priorError } = await supabaseAdmin
+      .from("pawperks_referral_events").select("referrer_role,program_context")
+      .eq("canonical_code_id", owner.canonicalCodeId)
+      .eq("referred_user_id", referredUserId).eq("event_type", "signup_capture")
+      .order("occurred_at", { ascending: true }).limit(1).maybeSingle();
+    if (priorError) {
+      return { status: "conflict", submittedCode, owner: null,
+        warning: "Referral history could not be verified. No new referral was applied." };
+    }
+    const previousProgram = prior ? normalizeOwnerType(prior.referrer_role) : null;
+    const selectedProgram = selectMemberReferralProgram(tracking);
+    const program = previousProgram || selectedProgram;
+    if (program === "guru" || program === "ambassador" || program === "pet_parent") {
+      const table = program === "guru" ? "gurus" :
+        program === "ambassador" ? "ambassadors" : "referral_profiles";
+      const linkedId = program === "guru" ? owner.guruId :
+        program === "ambassador" ? owner.ambassadorId : "";
+      const workspace = linkedId
+        ? await safeExistingRow({ table, filters: [["id", linkedId], ["user_id", owner.ownerUserId]] })
+        : await safeSelectFirst({ table, column: "user_id", value: owner.ownerUserId });
+      if (!workspace || !isActiveReferralRow(workspace) ||
+          workspace.is_archived === true || workspace.is_test_account === true ||
+          normalizeStatus(workspace.status) === "paused") {
+        return { status: "conflict", submittedCode, owner: null,
+          warning: "The selected referral program could not be verified for this member. No referral was applied." };
+      }
+      owner = {
+        ...owner,
+        ownerType: program,
+        guruId: program === "guru" ? firstText(workspace.id) : "",
+        ambassadorId: program === "ambassador" ? firstText(workspace.id) : "",
+        campaignType: firstText(prior?.program_context) || (
+          program === "guru" ? "guru_referral" :
+          program === "ambassador" ? "ambassador_referral" : "pet_parent_referral"
+        ),
+      };
+    }
+  }
 
   // QR codes have their own active registry entry and canonical owner mapping.
   // A stale saved code must never bypass an archived or disabled registry record.
@@ -2013,7 +2062,7 @@ export async function POST(request: NextRequest) {
         .select("referral_code").eq("referred_user_id",userId).maybeSingle();
       blockGuruQr=Boolean(locked.error)||Boolean(locked.data&&normalizeReferralCode(locked.data.referral_code)!==normalizeReferralCode(submittedReferralCode))||(!locked.data&&!isRecentAuthUser(authUser.created_at));
     }
-    const referralResolution = await resolveReferralCode(existingPublisherAttribution||blockGuruQr ? null : submittedReferralCode);
+    const referralResolution = await resolveReferralCode(existingPublisherAttribution||blockGuruQr ? null : submittedReferralCode, getTrackingValues(body, metadata), userId);
 
     const resolvedAmbassadorReferralCode =
       referralResolution.status === "resolved" &&
