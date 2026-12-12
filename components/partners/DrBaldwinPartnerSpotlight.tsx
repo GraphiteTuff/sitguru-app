@@ -31,7 +31,7 @@ const coachSlide: Slide = {
   headshot: { src: "/images/partners/coach-t-spotlight.webp", alt: COACH_T.name + " (Coach T)" },
   primaryLabel: "Read spotlight",
   primaryHref: COACH_T.href,
-  secondaryLabel: "View partner",
+  secondaryLabel: "Visit WAVE",
   secondaryHref: COACH_T.website,
   coach: true,
 };
@@ -98,7 +98,7 @@ function SpotlightCard({ slide, onTrack }: { slide: Slide; onTrack: Props["onTra
         <p className="mt-3! max-w-2xl flex-1 whitespace-pre-line text-[0.8125rem] leading-normal !text-slate-700 sm:mt-4! sm:text-base sm:leading-7">{slide.description}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5 sm:gap-3">
           <Link href={slide.primaryHref} onClick={() => onTrack(slide.coach ? "Coach T: Read spotlight" : slide.primaryLabel, slide.primaryHref)} className={primaryClass}>{slide.primaryLabel}<span aria-hidden="true">→</span></Link>
-          <a href={slide.secondaryHref} target="_blank" rel="noopener noreferrer" onClick={() => onTrack(slide.coach ? "Coach T: View partner" : slide.secondaryLabel, slide.secondaryHref)} className={secondaryClass}>{slide.secondaryLabel}<span aria-hidden="true">→</span></a>
+          <a href={slide.secondaryHref} target={slide.coach ? undefined : "_blank"} rel={slide.coach ? undefined : "noopener noreferrer"} onClick={() => onTrack(slide.coach ? "Coach T: Visit WAVE" : slide.secondaryLabel, slide.secondaryHref)} className={secondaryClass}>{slide.secondaryLabel}<span aria-hidden="true">→</span></a>
         </div>
       </div>
       {/* Shared responsive artwork frame keeps both slides the same size. */}
