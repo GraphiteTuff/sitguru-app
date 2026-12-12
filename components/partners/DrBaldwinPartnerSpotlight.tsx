@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import styles from "./PartnerSpotlightMotion.module.css";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, Heart, HeartPulse, Mic, Pause, Play, Star, Users } from "lucide-react";
@@ -97,8 +98,8 @@ function SpotlightCard({ slide, onTrack }: { slide: Slide; onTrack: Props["onTra
         </div>
         <p className="mt-3! max-w-2xl flex-1 whitespace-pre-line text-[0.8125rem] leading-normal !text-slate-700 sm:mt-4! sm:text-base sm:leading-7">{slide.description}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5 sm:gap-3">
-          <Link href={slide.primaryHref} onClick={() => onTrack(slide.coach ? "Coach T: Meet Coach T" : slide.primaryLabel, slide.primaryHref)} className={primaryClass}>{slide.primaryLabel}<span aria-hidden="true">→</span></Link>
-          <a href={slide.secondaryHref} target={slide.coach ? undefined : "_blank"} rel={slide.coach ? undefined : "noopener noreferrer"} onClick={() => onTrack(slide.coach ? "Coach T: Listen to Podcast" : slide.secondaryLabel, slide.secondaryHref)} className={secondaryClass}>{slide.secondaryLabel}<span aria-hidden="true">→</span></a>
+          <Link href={slide.primaryHref} onClick={() => onTrack(slide.coach ? "Coach T: Meet Coach T" : slide.primaryLabel, slide.primaryHref)} className={primaryClass + " " + styles.action}>{slide.primaryLabel}<span aria-hidden="true">→</span></Link>
+          <a href={slide.secondaryHref} target={slide.coach ? undefined : "_blank"} rel={slide.coach ? undefined : "noopener noreferrer"} onClick={() => onTrack(slide.coach ? "Coach T: Listen to Podcast" : slide.secondaryLabel, slide.secondaryHref)} className={secondaryClass + " " + styles.action}>{slide.secondaryLabel}<span aria-hidden="true">→</span></a>
         </div>
       </div>
       {/* Shared responsive artwork frame keeps both slides the same size. */}
@@ -203,9 +204,11 @@ export default function DrBaldwinPartnerSpotlight({ onTrack }: Props) {
 
   return (
     <section ref={sectionRef} aria-labelledby="homepage-partner-spotlight-heading" className="bg-white px-3.5 py-6 sm:px-6 sm:py-9 lg:px-8">
-      <div className="mx-auto max-w-7xl rounded-[1.6rem] border border-slate-200 bg-white p-[1.125rem] shadow-sm sm:p-7 lg:p-8"
+      <div className={"mx-auto max-w-7xl " + styles.stack} data-tone={slides[selected].coach ? "wave" : "wellness"} data-stacked={multiple}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
         onPointerLeave={() => setHovered(false)}>
+        {multiple && <><span aria-hidden="true" className={styles.backLayer} /><span aria-hidden="true" className={styles.middleLayer} /></>}
+        <div className={"relative rounded-[1.6rem] border border-slate-200 bg-white p-[1.125rem] shadow-sm sm:p-7 lg:p-8 " + styles.surface}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 id="homepage-partner-spotlight-heading" className="!text-xs !font-extrabold uppercase !tracking-[0.18em] !text-emerald-800 sm:!text-sm">Partner Spotlight</h2>
           {multiple && <div role="group" aria-label="Partner spotlight controls" className="flex items-center gap-1">
@@ -245,15 +248,16 @@ export default function DrBaldwinPartnerSpotlight({ onTrack }: Props) {
           <div className="grid min-w-0 grid-cols-1">
             {slides.map((slide, index) => {
               const visible = selected === index;
-              return <div key={slide.id} role="group" aria-roledescription="slide" aria-label={index + 1 + " of " + count + ": " + slide.name} aria-hidden={!visible} inert={!visible} className={"col-start-1 row-start-1 min-w-0 " + (visible ? "" : "invisible pointer-events-none")}>
+              return <div key={slide.id} role="group" aria-roledescription="slide" aria-label={index + 1 + " of " + count + ": " + slide.name} aria-hidden={!visible} inert={!visible} data-active={visible} className={"col-start-1 row-start-1 min-w-0 " + styles.slide}>
                 <SpotlightCard slide={slide} onTrack={onTrack} />
               </div>;
             })}
           </div>
         </div>
         {multiple && <div className="mt-1 flex justify-center gap-1" aria-label="Choose partner spotlight">
-          {slides.map((slide, index) => <button key={slide.id} type="button" aria-label={"Show " + slide.name} aria-current={selected === index ? "true" : undefined} onClick={() => select(index)} className="grid h-8 w-9 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"><span aria-hidden="true" className={"h-2.5 w-2.5 rounded-full transition-colors " + (selected === index ? "bg-[#075b41]" : "bg-slate-300")} /></button>)}
+          {slides.map((slide, index) => <button key={slide.id} type="button" aria-label={"Show " + slide.name} aria-current={selected === index ? "true" : undefined} onClick={() => select(index)} className="grid h-8 w-9 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"><span aria-hidden="true" data-active={selected === index} className={styles.indicator} /></button>)}
         </div>}
+        </div>
       </div>
     </section>
   );
