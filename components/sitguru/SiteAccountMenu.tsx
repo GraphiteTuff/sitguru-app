@@ -343,6 +343,7 @@ export function SiteAccountMenu({
                 Settings
               </Link>
             ) : null}
+            <Link href="/account/settings#messenger-sounds" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700"><Settings className="h-5 w-5" /> Messenger Sounds</Link>
             {includeLogout ? <button
               type="button"
               role="menuitem"
