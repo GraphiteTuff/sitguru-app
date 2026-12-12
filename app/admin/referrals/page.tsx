@@ -262,13 +262,14 @@ export default async function AdminGrowthReferralsHubPage({ searchParams }: { se
 
   return (
     <GrowthPageFrame
+      variant="desk"
       kicker="Growth & Referrals Workplace"
       title="Turn codes, QR, and links into real SitGuru signups."
       detail="This is the workbench. Issue a code, watch this week’s scans and clicks, then clear review, conflicts, and payouts."
       action={
         <Link
           href={`${routes.codes}#generate-code`}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-sm font-black text-green-950"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#2563EB] px-5 text-sm font-black !text-white"
         >
           <Plus size={17} />
           Generate code

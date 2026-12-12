@@ -817,6 +817,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const navCollapsed = navCollapsedOverride ?? storedNavCollapsed ?? false;
   const onGrowthPortal = pathname.startsWith("/admin/growth");
   const isMessagesWorkspace = pathname === "/admin/messages" || pathname.startsWith("/admin/messages/");
+  const isReferralWorkspace = pathname === "/admin/referrals" || pathname.startsWith("/admin/referrals/");
   const messageViewport = useVisualViewportBounds(isMessagesWorkspace);
   const isGrowthChrome =
     workspace === "growth" || (onGrowthPortal && isSuperUser);
@@ -1087,6 +1088,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               }
             >
               <GrowthWorkstreamSwitcher role="admin" />
+              {isReferralWorkspace && (
+                <SafeAssistantBubble>
+                  <RogueFloatingAssistant inlineOnMobile />
+                </SafeAssistantBubble>
+              )}
               {children}
             </div>
 
@@ -1102,10 +1108,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
       <WorkspaceLiveSyncMount />
 
-      {isMessagesWorkspace ? null : <DeskChatDock mode="manager" aboveBottomNav aboveBottomNavUntil="lg" />}
+      {isMessagesWorkspace ? null : <DeskChatDock mode="manager" aboveBottomNav aboveBottomNavUntil="lg" hideMobileLauncher={isReferralWorkspace} />}
 
       {/* Outside overflow-x-hidden so the tip bubble isn't clipped */}
-      {!isMessagesWorkspace && (
+      {!isMessagesWorkspace && !isReferralWorkspace && (
         <SafeAssistantBubble>
           <RogueFloatingAssistant />
         </SafeAssistantBubble>

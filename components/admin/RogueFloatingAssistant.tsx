@@ -266,7 +266,7 @@ function renderInline(text: string): ReactNode {
   return nodes.length ? nodes : text;
 }
 
-export default function RogueFloatingAssistant() {
+export default function RogueFloatingAssistant({ inlineOnMobile = false }: { inlineOnMobile?: boolean }) {
   const mounted = useHasHydrated();
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -377,7 +377,7 @@ export default function RogueFloatingAssistant() {
 
   const ui = (
     <div
-      className="pointer-events-none fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px)+var(--sg-chrome-bottom,0px))] right-24 z-[80] flex flex-row items-center justify-end gap-2 overflow-visible sm:right-[6.5rem] lg:bottom-6 lg:right-[6.5rem] lg:gap-3"
+      className={`pointer-events-none fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px)+var(--sg-chrome-bottom,0px))] right-24 z-[80] ${inlineOnMobile && !open ? "hidden lg:flex" : "flex"} flex-row items-center justify-end gap-2 overflow-visible sm:right-[6.5rem] lg:bottom-6 lg:right-[6.5rem] lg:gap-3`}
       data-rogue-admin-dock
       style={
         {
@@ -602,5 +602,16 @@ export default function RogueFloatingAssistant() {
     </div>
   );
 
-  return createPortal(ui, document.body);
+  return (
+    <>
+      {inlineOnMobile && (
+        <button type="button" aria-expanded={open} onClick={() => open ? closePanel() : openPanel()}
+          className="mb-3 flex min-h-11 w-full items-center gap-2 rounded-xl border border-emerald-100 bg-white px-3 py-2 text-left text-sm font-bold text-emerald-900 shadow-sm lg:hidden">
+          <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full"><RogueAvatar className="h-full w-full" /></span>
+          <span className="flex-1">Ask Rogue <span className="font-medium text-slate-600">· Referral insights</span></span>
+        </button>
+      )}
+      {createPortal(ui, document.body)}
+    </>
+  );
 }
