@@ -4034,8 +4034,8 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
         currentUserId={user.id}
         latestMessageId={latestLoadedMessageId}
         initialUnreadCount={unreadMessages}
+        selectedConversationId={selectedThreadId || undefined}
       />
-      <Link href="/admin/messages?view=history" className="self-end px-4 py-2 font-semibold text-emerald-800 underline">View all messages</Link>
       <AdminInboxWorkspace
         threads={inboxThreads}
         filters={inboxFilters}
