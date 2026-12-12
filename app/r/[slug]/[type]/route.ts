@@ -254,11 +254,7 @@ export async function GET(
     const { data: canonical } = await supabaseAdmin.from("pawperks_account_referral_codes")
       .select("code,status,legacy_referral_code_id").eq("id", alias.canonical_code_id).maybeSingle();
     if (canonical?.status === "active") referralCode = canonical.code;
-    else if (canonical?.legacy_referral_code_id) {
-      const { data: legacy } = await supabaseAdmin.from("referral_codes").select("code")
-        .eq("id", canonical.legacy_referral_code_id).eq("status", "active").maybeSingle();
-      if (legacy?.code) referralCode = legacy.code;
-    }
+
   }
 
   // Canonical active codes stay usable even when an old Ambassador profile
