@@ -2781,7 +2781,8 @@ export default function AdminFinancialsPage() {
 
 
   const bank = getPlaidBankingSummary(overview);
-  const ready = !loading && overview.isLive && !overview.fallbackUsed;
+  // Keep the last successful snapshot visible during a same-filter refresh, preserving chart selections.
+  const ready = overview.isLive && !overview.fallbackUsed && overview.filters.range === range && overview.filters.segment === segment;
   const bankReady = ready && bank.connectedBusinessAccounts > 0 && ["admin_plaid_accounts","admin_plaid_items","admin_plaid_transactions"].every((table)=>overview.sourceHealth.some((source)=>source.table===table&&source.ok));
   const stale = !bank.balanceUpdatedAt || Date.parse(overview.generatedAt) - Date.parse(bank.balanceUpdatedAt) > 48*60*60*1000;
   const alerts = overview.managementAlerts.filter((alert)=>alert.severity==="critical" || alert.severity==="warning");
