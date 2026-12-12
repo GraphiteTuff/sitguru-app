@@ -1,0 +1,13 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+export const financeMoney = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+export function FinanceModule({ title, subtitle, children, actions }: { title: string; subtitle: string; children: ReactNode; actions?: { label: string; href: string }[] }) {
+  return <main className="mx-auto max-w-[1640px] space-y-5 px-3 pb-10 sm:px-6"><header className="rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm"><p className="text-xs font-black uppercase tracking-[.2em] text-emerald-700">Finance / Accounting</p><h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{title}</h1><p className="mt-3 max-w-4xl text-sm leading-6 text-slate-600">{subtitle}</p><div className="mt-4 flex flex-wrap gap-2">{actions?.map((action) => <Link key={action.href} href={action.href} className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-100">{action.label}</Link>)}</div></header>{children}</main>;
+}
+export function FinanceMetric({ label, value, detail, tone = "emerald" }: {label: string;value: string;detail: string;tone?: "emerald"|"sky"|"violet"|"amber"}) {
+  const tones = { emerald: "bg-emerald-50 border-emerald-100", sky: "bg-sky-50 border-sky-100", violet: "bg-violet-50 border-violet-100", amber: "bg-amber-50 border-amber-100" };
+  return <div className={"rounded-2xl border p-5 " + tones[tone]}><p className="text-xs font-bold uppercase tracking-wide text-slate-600">{label}</p><p className="mt-3 text-3xl font-black tabular-nums text-slate-950">{value}</p><p className="mt-2 text-xs leading-5 text-slate-600">{detail}</p></div>;
+}
+export function FinanceNotice({children}:{children:ReactNode}){return <aside className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">{children}</aside>}
+export function FinanceTable({columns, rows, empty}:{columns:string[];rows:ReactNode[][];empty:string}){return <div className="overflow-x-auto rounded-2xl border border-slate-100 bg-white shadow-sm"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500"><tr>{columns.map((column)=><th scope="col" key={column} className="whitespace-nowrap px-4 py-3">{column}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j} className="px-4 py-3 text-slate-700">{cell}</td>)}</tr>)}</tbody></table>{!rows.length?<p className="p-5 text-sm text-slate-600">{empty}</p>:null}</div>}
