@@ -2534,7 +2534,7 @@ function FinanceMiniChart({title,detail,href,items}:{title:string;detail:string;
   </div>;
 }
 
-function TransactionReviewChart({review,total}:{review:number;total:number}) {
+function TransactionReviewChart({review,total,period}:{review:number;total:number;period:string}) {
   const valid=Number.isFinite(review)&&Number.isFinite(total)&&total>0&&review>=0&&review<=total;
   const pct=valid?review/total*100:0;
   return <div className="min-w-0 rounded-2xl border border-orange-200 bg-white p-3.5 shadow-sm sm:p-5">
@@ -2543,7 +2543,7 @@ function TransactionReviewChart({review,total}:{review:number;total:number}) {
       <div className="relative h-24 w-24 shrink-0 rounded-full" style={{background:valid?`conic-gradient(#ea580c 0 ${pct}%, #dbeafe ${pct}% 100%)`:"#e2e8f0"}} role="img" aria-label={valid?`${review} of ${total} loaded bank transactions flagged for review`:"No valid transaction breakdown"}><div className="absolute inset-2.5 flex flex-col items-center justify-center rounded-full bg-white"><span className="text-xl font-black tabular-nums text-[#0F2744]">{valid?Math.round(pct)+"%":"—"}</span><span className="text-[10px] font-semibold text-slate-600">flagged</span></div></div>
       <div className="min-w-0 flex-1 space-y-2 text-xs"><div className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full bg-orange-600"/><span className="text-slate-700">Needs review</span><strong className="ml-auto tabular-nums">{valid?review.toLocaleString():"—"}</strong></div><div className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full bg-blue-200"/><span className="text-slate-700">Other loaded</span><strong className="ml-auto tabular-nums">{valid?(total-review).toLocaleString():"—"}</strong></div></div>
     </div>
-    <p className="mt-3 text-[11px] leading-4 text-slate-600">Selected period · loaded records, not a reconciliation score.</p>
+    <p className="mt-3 text-[11px] leading-4 text-slate-600">{period} · loaded records, not a reconciliation score.</p>
   </div>;
 }
 
@@ -2778,9 +2778,11 @@ export default function AdminFinancialsPage() {
   const postedCredits=overview.cashFlowByCategory.filter((row)=>row.type==="inflow").reduce((total,row)=>total+row.value,0);
   const postedDebits=overview.cashFlowByCategory.filter((row)=>row.type==="outflow").reduce((total,row)=>total+Math.abs(row.value),0);
   const reviewCount=Math.max(bank.needsReviewTransactions,bank.uncategorizedTransactions);
+  const periodLabel=rangeFilters.find((filter)=>filter.value===range)?.label||"Selected period";
   const kpiLinks: Record<string,string> = {
     "Gross Bookings":"/admin/bookings","Platform Revenue":"/admin/financials/profit-loss","Guru Payouts":"/admin/financials/payouts","Partner Commissions":"/admin/financials/commissions","Stripe Fees":"/admin/financials/payment-gateway","Refunds / Chargebacks":"/admin/payments","Net Margin":"/admin/financials/profit-loss","Cash Balance":"/admin/financials/plaid"
   };
+  const kpiIcons: Record<string,LucideIcon> = {"Gross Bookings":BarChart3,"Platform Revenue":CircleDollarSign,"Guru Payouts":Wallet,"Partner Commissions":ArrowLeftRight,"Stripe Fees":FileText,"Refunds / Chargebacks":ArrowLeftRight,"Net Margin":BarChart3,"Cash Balance":Landmark};
   const kpiColors: Record<string,FinanceColor> = {"Gross Bookings":"blue","Platform Revenue":"emerald","Guru Payouts":"violet","Partner Commissions":"teal","Stripe Fees":"amber","Refunds / Chargebacks":"rose","Net Margin":"violet","Cash Balance":"blue"};
   const quickLinks: {label:string;desc:string;href:string;tone:FinanceColor;icon:LucideIcon}[] = [
     {label:"Profit & Loss",desc:"Income & expenses",href:"/admin/financials/profit-loss",tone:"emerald",icon:BarChart3},
@@ -2803,19 +2805,19 @@ export default function AdminFinancialsPage() {
             <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
               <FinanceSummaryTile href="/admin/financials/plaid" tone="blue" icon={Landmark} label="Recorded bank balance" value={bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"—"} detail={bankReady&&bank.currentBalanceAvailable?(stale?"Stored balance · verify":"Latest stored balance"):"Balance unavailable"}/>
               <FinanceSummaryTile href="/admin/financials/plaid" tone="teal" icon={Wallet} label="Available bank cash" value={bankReady&&bank.availableBalanceAvailable?formatCurrency(bank.availableCashBalance):"—"} detail="Not an additional asset"/>
-              <FinanceSummaryTile href="/admin/financials/plaid" tone="amber" icon={ListChecks} label="Transactions needing review" value={bankReady&&bank.connectedBusinessAccounts?Math.max(bank.needsReviewTransactions,bank.uncategorizedTransactions).toLocaleString():"—"} detail="Selected period · active connection"/>
+              <FinanceSummaryTile href="/admin/financials/plaid" tone="amber" icon={ListChecks} label="Transactions needing review" value={bankReady&&bank.connectedBusinessAccounts?Math.max(bank.needsReviewTransactions,bank.uncategorizedTransactions).toLocaleString():"—"} detail={periodLabel+" · active connection"}/>
               <FinanceSummaryTile href="/admin/financials/reconciliation" tone="violet" icon={ClipboardCheck} label="Financial review items" value={ready?alerts.length:"—"} detail="Review before accountant handoff"/>
             </div>
           </header>
           <div className="p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600" role="status"><span className="font-semibold">{loading?"Loading financial data":ready?`${sourcesOk}/${overview.sourceHealth.length} source checks passed · provisional reports`:"Financial data unavailable"}</span><span>{ready?`Overview refreshed ${formatDateTime(overview.generatedAt)}`:loadMessage}</span></div>
             {ready&&(!bank.currentBalanceAvailable||stale||bank.incompleteReconnect)?<div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><div><p className="font-bold">{!bank.currentBalanceAvailable?"Business bank balance unavailable":bank.incompleteReconnect?"New connection incomplete — last usable feed retained":"Stored bank balance needs verification"}</p><p className="mt-1 text-xs leading-5">Balance record: {bank.balanceUpdatedAt?formatDateTime(bank.balanceUpdatedAt):"Unknown"}. Transaction sync: {bank.lastSyncedAt?formatDateTime(bank.lastSyncedAt):"Unknown"}. A transaction sync does not establish a fresh balance.</p></div><Link href="/admin/financials/plaid" className="shrink-0 font-bold underline">Open banking</Link></div>:null}
-            {bankReady&&bank.connectedBusinessAccounts>0?<div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {bank.currentBalanceAvailable&&bank.availableBalanceAvailable?<FinanceMiniChart title="Cash availability" detail="Stored balances · not additive." href="/admin/financials/plaid" items={[{label:"Recorded",value:bank.currentCashBalance,color:"#2563eb",display:formatCurrency(bank.currentCashBalance)},{label:"Available",value:bank.availableCashBalance,color:"#0d9488",display:formatCurrency(bank.availableCashBalance)}]}/>:null}
-              <TransactionReviewChart review={reviewCount} total={bank.postedTransactions+bank.pendingTransactions}/>
-              <FinanceMiniChart title="Posted cash movement" detail="Selected period · includes transfers." href="/admin/financials/cash-flow" items={[{label:"Credits",value:postedCredits,color:"#0d9488",display:formatCurrency(postedCredits)},{label:"Debits",value:postedDebits,color:"#e11d48",display:formatCurrency(-postedDebits)}]}/>
-            </div>:null}
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">{quickLinks.map((link)=>{const color=financeColors[link.tone];const Icon=link.icon;return <Link key={link.href} href={link.href} className={"group min-w-0 rounded-xl border p-3 shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-blue-600 "+color.tile}><span className={"inline-flex rounded-lg p-2 "+color.icon}><Icon size={16} aria-hidden="true"/></span><p className={"mt-2 flex items-center justify-between gap-1 text-xs font-bold sm:text-sm "+color.label}>{link.label}<ArrowUpRight size={14} aria-hidden="true" className="shrink-0 opacity-70"/></p><p className="mt-1 text-xs leading-5 text-slate-700">{link.desc}</p></Link>})}</div>
+            {bankReady&&bank.connectedBusinessAccounts>0?<div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {bank.currentBalanceAvailable&&bank.availableBalanceAvailable?<FinanceMiniChart title="Cash availability" detail="Stored balances · magnitude comparison, not additive." href="/admin/financials/plaid" items={[{label:"Recorded",value:bank.currentCashBalance,color:"#2563eb",display:formatCurrency(bank.currentCashBalance)},{label:"Available",value:bank.availableCashBalance,color:"#0d9488",display:formatCurrency(bank.availableCashBalance)}]}/>:null}
+              <TransactionReviewChart review={reviewCount} total={bank.postedTransactions+bank.pendingTransactions} period={periodLabel}/>
+              <FinanceMiniChart title="Posted cash movement" detail={periodLabel+" · includes transfers."} href="/admin/financials/cash-flow" items={[{label:"Credits",value:postedCredits,color:"#0d9488",display:formatCurrency(postedCredits)},{label:"Debits",value:postedDebits,color:"#e11d48",display:formatCurrency(-postedDebits)}]}/>
+            </div>:null}
           </div>
         </section>
 
@@ -2826,7 +2828,7 @@ export default function AdminFinancialsPage() {
           <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Reporting period">{rangeFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={range===filter.value} onClick={()=>setRange(filter.value)} className={"rounded-xl border px-3 py-2 text-xs font-bold "+(range===filter.value?"border-blue-700 bg-blue-600 !text-white":"border-slate-200 bg-white text-slate-700 hover:bg-blue-50")}>{filter.label}</button>)}</div>
           <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Financial area">{segmentFilters.map((filter)=><button key={filter.value} type="button" aria-pressed={segment===filter.value} onClick={()=>setSegment(filter.value)} className={"rounded-full px-3 py-1.5 text-xs font-semibold "+(segment===filter.value?"bg-violet-700 !text-white":"bg-violet-50 text-violet-900 hover:bg-violet-100")}>{filter.label}</button>)}</div>
           <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">Provisional totals · source records may overlap. Reconcile before accounting use.</p>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">{visibleKpis.map((kpi)=><FinanceSummaryTile key={kpi.label} href={kpiLinks[kpi.label]||"/admin/financials/reports"} tone={kpi.tone==="red"?"rose":kpiColors[kpi.label]||"blue"} icon={CircleDollarSign} label={kpi.label==="Net Margin"?"Provisional net margin":kpi.label} value={ready?(kpi.label==="Cash Balance"?(bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"Unavailable"):kpi.label==="Net Margin"?kpi.value:formatCurrency(kpi.rawValue)):"—"} detail={kpi.label==="Cash Balance"?"Stored snapshot, not period activity":kpi.helper}/>)}</div>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">{visibleKpis.map((kpi)=><FinanceSummaryTile key={kpi.label} href={kpiLinks[kpi.label]||"/admin/financials/reports"} tone={kpi.tone==="red"?"rose":kpiColors[kpi.label]||"blue"} icon={kpiIcons[kpi.label]||CircleDollarSign} label={kpi.label==="Net Margin"?"Provisional net margin":kpi.label} value={ready?(kpi.label==="Cash Balance"?(bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"Unavailable"):kpi.label==="Net Margin"?kpi.value:formatCurrency(kpi.rawValue)):"—"} detail={kpi.label==="Cash Balance"?"Stored snapshot, not period activity":kpi.helper}/>)}</div>
           {ready?<div className="mt-4 grid gap-3 xl:grid-cols-2">{showRevenueChart?<RevenueTrendChart data={overview.revenueTrend}/>:null}{showExpenseChart?<ExpenseTrendChart data={overview.expenseTrend}/>:null}{showCashFlowChart&&bankReady&&bank.connectedBusinessAccounts?<div className="xl:col-span-2"><CashFlowByCategoryChart data={overview.cashFlowByCategory}/></div>:null}</div>:<p className="mt-4 text-sm text-slate-600">Charts are unavailable until the financial feed loads.</p>}
         </section>
 
