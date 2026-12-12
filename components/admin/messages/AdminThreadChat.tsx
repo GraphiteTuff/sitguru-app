@@ -189,6 +189,19 @@ export default function AdminThreadChat({
   }, [messages.length, thread.id]);
 
   useEffect(() => {
+    const node = scrollerRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    let previousHeight = node.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const distance = node.scrollHeight - node.scrollTop - previousHeight;
+      if (distance < 100 || document.activeElement === inputRef.current) node.scrollTop = node.scrollHeight;
+      previousHeight = node.clientHeight;
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const input = inputRef.current;
     if (!input) return;
     input.style.height = "auto";
@@ -237,6 +250,7 @@ export default function AdminThreadChat({
       const payload = (await response.json().catch(() => null)) as {
         ok?: boolean;
         error?: string;
+        message?: { id?: string | null };
       } | null;
 
       if (!response.ok || !payload?.ok) {
@@ -248,6 +262,11 @@ export default function AdminThreadChat({
         return;
       }
 
+      const confirmedId = payload.message?.id;
+      // Reconcile the optimistic bubble with the persisted ID so the refresh cannot duplicate it.
+      setOptimistic((current) => confirmedId
+        ? current.map((item) => item.id === optimisticId ? { ...item, id: confirmedId } : item)
+        : current.filter((item) => item.id !== optimisticId));
       router.refresh();
     } catch {
       setOptimistic((current) => current.filter((item) => item.id !== optimisticId));
