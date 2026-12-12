@@ -116,19 +116,16 @@ export default function GlobalMessageNotifier() {
 
       lastAlertIdRef.current = alert.id;
       try { window.localStorage.setItem(`${STORAGE_KEY}:${activeUserRef.current}`, alert.id); } catch { /* Private browsing may block storage. */ }
-      if (!options?.fromBroadcast && !document.hidden) void playMessengerSound(getMessengerSound(activeUserRef.current));
-      if (alert.conversationId === currentThreadRef.current) return;
+      if (!document.hidden) void playMessengerSound(getMessengerSound(activeUserRef.current));
+      if (!options?.fromBroadcast) publishAlertAcrossTabs(alert);
+      if (alert.conversationId === currentThreadRef.current && !document.hidden) return;
 
       setActiveAlert(alert);
       setIsHidden(false);
 
-      if (!options?.fromBroadcast) {
-        publishAlertAcrossTabs(alert);
-      }
-
       if (!options?.fromBroadcast && document.hidden && "Notification" in window && Notification.permission === "granted") {
         try {
-          new Notification("You've Got Mail", {
+          const notification = new Notification("New SitGuru Message", {
             body: "You have a new message in SitGuru Messenger.",
             icon: "/images/sitguru-message-avatar.jpg",
             tag: `sitguru-mail-${alert.conversationId || alert.id}`,
