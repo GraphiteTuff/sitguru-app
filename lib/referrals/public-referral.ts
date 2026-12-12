@@ -38,6 +38,21 @@ export async function resolvePublicReferral(raw: string): Promise<PublicReferral
       .from("referral_codes").select(columns).eq("slug", value).eq("status", "active").limit(1).maybeSingle();
     row = slugMatch as CodeRow | null;
   }
+  if (!row) {
+    const { data: alias } = await supabaseAdmin.from("pawperks_referral_code_aliases")
+      .select("canonical_code_id").eq("normalized_alias_code", value.toUpperCase()).eq("status", "active").maybeSingle();
+    if (alias?.canonical_code_id) {
+      const { data: canonical } = await supabaseAdmin.from("pawperks_account_referral_codes")
+        .select("legacy_referral_code_id,code").eq("id", alias.canonical_code_id).maybeSingle();
+      if (canonical) {
+        const query = supabaseAdmin.from("referral_codes").select(columns).eq("status", "active");
+        const { data } = await (canonical.legacy_referral_code_id
+          ? query.eq("id", canonical.legacy_referral_code_id)
+          : query.eq("code", canonical.code)).limit(1).maybeSingle();
+        row = data as CodeRow | null;
+      }
+    }
+  }
   if (!row || !safeCode(row.code)) return null;
 
   let displayName = String(row.owner_name || "").trim();
