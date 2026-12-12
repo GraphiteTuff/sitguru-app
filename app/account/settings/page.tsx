@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MessengerSoundSettings from "@/components/account/MessengerSoundSettings";
 import AdvancedAccountOptionsCard from "@/components/account/AdvancedAccountOptionsCard";
 
 export default function AccountSettingsPage() {
@@ -66,6 +67,7 @@ export default function AccountSettingsPage() {
             </p>
           </section>
 
+          <MessengerSoundSettings />
           <AdvancedAccountOptionsCard />
         </div>
       </div>

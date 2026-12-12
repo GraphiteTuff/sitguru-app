@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import MessengerSoundSettings from "@/components/account/MessengerSoundSettings";
 import { Settings } from "lucide-react";
 import DeskPageHero from "@/components/manager/DeskPageHero";
 import { removeDeskAvatar, saveDeskAvatar, saveDeskPreferences, saveDeskProfile, saveInternSchoolLogo } from "@/lib/portal/desk-settings-actions";
@@ -210,6 +211,8 @@ export default function DeskSettings({
           </form>
         </section>
       ) : null}
+
+      {tab === "Notifications" ? <MessengerSoundSettings /> : null}
 
       {tab !== "Account" ? (
         <form action={saveDeskPreferences} className={`${DESK_UI.card} grid gap-4 p-4 lg:grid-cols-2`}>

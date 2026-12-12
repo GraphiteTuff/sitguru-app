@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveAdminIdentityForUser } from "@/lib/admin/access";
 import { canWriteAdminMessages } from "@/lib/admin/messaging-access";
+import { notifyMessageRecipient } from "@/lib/notifications/message-recipient";
 
 export const dynamic = "force-dynamic";
 
@@ -441,7 +442,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (recipientId) {
+    if (recipientId && recipientId !== senderId) {
+      await notifyMessageRecipient({
+        userId: recipientId,
+        senderId,
+        messageId: insertedMessage?.id,
+        conversationId,
+        messageText: body || (media[0]?.name ? `Attached ${media[0].name}` : "Attachment"),
+        senderName: senderFirst,
+        createdAt: nowIso,
+        href: isAdminRole(recipientRole) ? `/admin/messages?c=${encodeURIComponent(conversationId)}` : undefined,
+        source: "admin_reply",
+      });
       await writeCommunicationLog({
         actorId: senderId,
         recipientId,
