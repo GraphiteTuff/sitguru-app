@@ -19,7 +19,8 @@ type MessageNotificationInput = {
 
 type Delivery = { notificationCreated: boolean; emailSent: boolean };
 function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char] || char));
+  const entities: Record<string, string> = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
+  return value.replace(/[&<>"']/g, char => entities[char] || char);
 }
 
 async function sendMessengerEmail(input: MessageNotificationInput, href: string) {
