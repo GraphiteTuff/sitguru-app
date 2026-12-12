@@ -751,6 +751,9 @@ async function addManualExpense(formData: FormData) {
   const category = String(formData.get("expenseCategory") || "").trim();
   const amount = Number(formData.get("expenseAmount") || 0);
   const description = String(formData.get("expenseDescription") || "").trim();
+  const expenseDate = String(formData.get("expenseDate") || "").trim();
+  const paymentMethod = String(formData.get("expensePaymentMethod") || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(expenseDate) || !paymentMethod) throw new Error("Expense date and payment method are required.");
 
   if (!name || !category || !Number.isFinite(amount) || amount <= 0) {
     revalidatePath("/admin/financials/profit-loss");
@@ -761,16 +764,17 @@ async function addManualExpense(formData: FormData) {
     MANUAL_EXPENSE_CATEGORIES.find((item) => item.value === category) ||
     MANUAL_EXPENSE_CATEGORIES[MANUAL_EXPENSE_CATEGORIES.length - 1];
 
-  await supabaseAdmin.from("expense_ledger").insert({
-    name,
+  const { error } = await supabaseAdmin.from("expense_ledger").insert({
+    vendor: name,
     description,
+    expense_date: expenseDate,
+    payment_method: paymentMethod,
     category: selectedCategory.value,
-    amount,
-    source: "manual_admin",
+    amount: Math.round(amount * 100) / 100,
     created_at: new Date().toISOString(),
   });
-
-  revalidatePath("/admin/financials/profit-loss");
+  if (error) throw new Error("Unable to save the manual expense.");
+  revalidatePath("/admin/financials", "layout");
 }
 
 async function voidManualExpense(formData: FormData) {
@@ -793,16 +797,8 @@ async function voidManualExpense(formData: FormData) {
     })
     .eq("id", expenseId);
 
-  if (error) {
-    await supabaseAdmin
-      .from("expense_ledger")
-      .update({
-        is_active: false,
-      })
-      .eq("id", expenseId);
-  }
-
-  revalidatePath("/admin/financials/profit-loss");
+  if (error) throw new Error("Unable to void the expense. The ledger requires a supported audited void operation.");
+  revalidatePath("/admin/financials", "layout");
 }
 
 function getTransactionCategory(transaction: PlaidTransactionRow) {
@@ -878,6 +874,7 @@ function isArchivedExpense(row: ExpenseLedgerRow) {
 function getManualExpenseName(row: ExpenseLedgerRow) {
   return (
     asTrimmedString(row.name) ||
+    asTrimmedString(row.vendor) ||
     asTrimmedString(row.description) ||
     "Manual expense"
   );
@@ -916,9 +913,9 @@ function getManualExpenseId(row: ExpenseLedgerRow, index: number) {
 
 function getManualExpenseDate(row: ExpenseLedgerRow) {
   return (
-    asTrimmedString(row.created_at) ||
+    asTrimmedString(row.expense_date) ||
     asTrimmedString(row.date) ||
-    asTrimmedString(row.expense_date)
+    asTrimmedString(row.created_at)
   );
 }
 
@@ -3028,6 +3025,17 @@ function ManualControlsPanel({ pnl }: { pnl: ProfitLossData }) {
         </p>
 
         <form action={addManualExpense} className="mt-6 grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-slate-600">Actual expense date
+              <input type="date" name="expenseDate" required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900" />
+            </label>
+            <label className="text-xs font-semibold text-slate-600">Payment method
+              <select name="expensePaymentMethod" required defaultValue="" className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900">
+                <option value="" disabled>Choose payment method</option><option>ACH</option><option>Card</option><option>Cash</option><option>Check</option><option>Other</option>
+              </select>
+            </label>
+          </div>
+          <p className="text-xs text-amber-800">Only add expenses not already recorded in bank, processor, HR or referral sources. Review any owner-paid amount against capital or reimbursement records.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
