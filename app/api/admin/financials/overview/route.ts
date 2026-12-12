@@ -482,7 +482,7 @@ function isExcluded(row: AnyRow) {
 }
 
 function isReportableTransaction(row: AnyRow) {
-  return !isExcluded(row) && row.pending === false && isReviewedTransaction(row) && getTransactionType(row) !== "uncategorized";
+  return !isExcluded(row) && row.pending === false && isReviewedTransaction(row) && getTransactionType(row) !== "uncategorized" && asTrimmedString(row.sitguru_category).toLowerCase() !== "uncategorized";
 }
 
 function getAbsoluteTransactionAmount(row: AnyRow) {
@@ -682,7 +682,7 @@ function buildPlaidBankingSummary({
 
   const needsReviewRows = businessTransactions.filter(
     (transaction) =>
-      !isExcluded(transaction) && (getReviewStatus(transaction) === "needs_review" || getTransactionType(transaction) === "uncategorized"),
+      !isExcluded(transaction) && (getReviewStatus(transaction) === "needs_review" || getTransactionType(transaction) === "uncategorized" || asTrimmedString(transaction.sitguru_category).toLowerCase() === "uncategorized"),
   ).length;
 
   const manualCategorizedRows = businessTransactions.filter((transaction) =>
@@ -697,7 +697,7 @@ function buildPlaidBankingSummary({
     (transaction) =>
       !isExcluded(transaction) &&
       (getTransactionType(transaction) === "uncategorized" ||
-        getString(transaction, ["sitguru_category"]) === "Uncategorized"),
+        asTrimmedString(transaction.sitguru_category).toLowerCase() === "uncategorized"),
   ).length;
 
   const excludedRows = businessTransactions.filter(isExcluded).length;
