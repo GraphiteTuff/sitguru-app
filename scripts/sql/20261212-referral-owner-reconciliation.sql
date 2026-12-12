@@ -144,6 +144,17 @@ begin
  get diagnostics n=row_count; if n<>1 then raise exception 'Independent profile claim changed'; end if;
  update public.gurus set referral_code=null where id='d4d9a35e-d39a-4e39-972a-9e81ba07abe0' and status='needs_setup' and not is_active and public.normalize_sitguru_referral_code(referral_code)=m.old_code;
  get diagnostics n=row_count; if n<>1 then raise exception 'Stale setup claim changed'; end if;
+ -- The legacy sync trigger falls back to the slug when referral_code is null.
+ -- Retire only that generated record, never an unrelated or previously shared code.
+ update public.pawperks_account_referral_codes c set status='inactive'
+ from public.gurus g
+ where g.id='d4d9a35e-d39a-4e39-972a-9e81ba07abe0' and g.user_id='09df0bbd-6687-4ce9-b4b0-8120d90b1ef0'
+ and g.status='needs_setup' and not g.is_active and not g.is_public and g.referral_code is null
+ and c.legacy_source_table='gurus' and c.legacy_source_id=g.id::text and c.guru_id=g.id and c.user_id=g.user_id
+ and c.normalized_code=public.normalize_sitguru_referral_code(g.slug)
+ and not exists(select 1 from public.pawperks_referral_events e where e.canonical_code_id=c.id)
+ and not exists(select 1 from public.pawperks_referral_relationships e where e.canonical_code_id=c.id)
+ and not exists(select 1 from public.pawperks_referral_code_aliases a where a.canonical_code_id=c.id);
  insert into public.pawperks_referral_conflicts(referral_code,conflict_key,conflict_type,status,notes,metadata)
  values(m.old_code,'eight-character-owner-review:'||m.id::text,'duplicate','open','Disputed legacy claim disabled; existing profile owner retained. No new account merge or payout reassignment.',
  jsonb_build_object('canonical_code_id',m.id,'profile_owner',m.target_owner,'setup_stub_owner','09df0bbd-6687-4ce9-b4b0-8120d90b1ef0','new_code',new_value));
