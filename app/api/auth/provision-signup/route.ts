@@ -836,12 +836,13 @@ async function resolveReferralCode(
 
   const candidates: ReferralCandidate[] = [];
 
-  const canonical =
-    (await safeSelectFirst({
-      table: "pawperks_account_referral_codes",
-      column: "normalized_code",
-      value: submittedCode,
-    })) || (await findCanonicalByAlias(submittedCode));
+  const directCanonical = await safeSelectFirst({
+    table: "pawperks_account_referral_codes",
+    column: "normalized_code",
+    value: submittedCode,
+  });
+  const aliasedCanonical = directCanonical ? null : await findCanonicalByAlias(submittedCode);
+  const canonical = directCanonical || aliasedCanonical;
 
   if (canonical && isActiveReferralRow(canonical)) {
     candidates.push(referralCandidateFromCanonical(canonical));
@@ -923,7 +924,8 @@ async function resolveReferralCode(
   }
 
   const usableCandidates = candidates.filter(
-    (candidate) => candidate.code === submittedCode,
+    (candidate) => candidate.code === submittedCode ||
+      (Boolean(aliasedCanonical) && candidate.sourceTable === "pawperks_account_referral_codes" && candidate.canonicalCodeId === firstText(aliasedCanonical?.id)),
   );
 
   if (usableCandidates.length === 0) {
