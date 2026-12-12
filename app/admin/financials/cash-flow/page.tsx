@@ -1,3 +1,4 @@
+import { selectActiveBusinessAccounts, bankTransactionType, bankAmount, isUnresolvedFunding } from "@/lib/admin/financials/reporting-integrity";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -808,17 +809,6 @@ function isArchivedCashFlowLine(row: CashFlowLineRow) {
   );
 }
 
-function isBusinessCheckingOrSavings(account: PlaidAccountRow) {
-  const name =
-    `${account.name || ""} ${account.official_name || ""}`.toLowerCase();
-  const subtype = String(account.subtype || "").toLowerCase();
-
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
-}
-
 function getTransactionDate(transaction: PlaidTransactionRow) {
   return transaction.date || transaction.created_at || null;
 }
@@ -828,10 +818,7 @@ function getTransactionCategory(transaction: PlaidTransactionRow) {
 }
 
 function getTransactionType(transaction: PlaidTransactionRow) {
-  return (
-    asTrimmedString(transaction.sitguru_category_type).toLowerCase() ||
-    "uncategorized"
-  );
+  return bankTransactionType(transaction);
 }
 
 function getTransactionSection(transaction: PlaidTransactionRow) {
@@ -869,30 +856,7 @@ function isLikelyStripePayoutDeposit(transaction: PlaidTransactionRow) {
 }
 
 function getSignedCashAmount(transaction: PlaidTransactionRow) {
-  const type = getTransactionType(transaction);
-  const amount = getTransactionAmount(transaction);
-
-  if (type === "income" || type === "owner_equity") return amount;
-  if (type === "expense" || type === "owner_draw" || type === "liability") {
-    return -amount;
-  }
-
-  if (type === "transfer") {
-    const name =
-      `${transaction.name || ""} ${transaction.merchant_name || ""}`.toLowerCase();
-
-    if (
-      name.includes("from savings") ||
-      name.includes("to checking") ||
-      name.includes("deposit")
-    ) {
-      return amount;
-    }
-
-    return -amount;
-  }
-
-  return toNumber(transaction.amount);
+  return -bankAmount(transaction.amount);
 }
 
 function shouldIncludeCashTransaction(transaction: PlaidTransactionRow) {
@@ -901,6 +865,7 @@ function shouldIncludeCashTransaction(transaction: PlaidTransactionRow) {
   return (
     !transaction.removed_at &&
     !transaction.is_excluded_from_reports &&
+    !transaction.pending &&
     isReviewed(transaction) &&
     [
       "income",
@@ -917,7 +882,7 @@ function isNeedsReview(transaction: PlaidTransactionRow) {
   return (
     !transaction.removed_at &&
     !transaction.is_excluded_from_reports &&
-    getReviewStatus(transaction) === "needs_review"
+    (getReviewStatus(transaction) === "needs_review" || isUnresolvedFunding(transaction))
   );
 }
 
@@ -1197,7 +1162,7 @@ function calculateCashFlowMetrics({
   );
 
   const operatingCashIn = incomeTransactions.reduce(
-    (sum, transaction) => sum + getTransactionAmount(transaction),
+    (sum, transaction) => sum - bankAmount(transaction.amount),
     0,
   );
 
@@ -1205,13 +1170,13 @@ function calculateCashFlowMetrics({
     isLikelyStripePayoutDeposit,
   );
   const stripePayoutDeposits = stripePayoutDepositTransactions.reduce(
-    (sum, transaction) => sum + getTransactionAmount(transaction),
+    (sum, transaction) => sum - bankAmount(transaction.amount),
     0,
   );
   const otherBankCashIn = Math.max(0, operatingCashIn - stripePayoutDeposits);
 
   const operatingCashOut = expenseTransactions.reduce(
-    (sum, transaction) => sum + getTransactionAmount(transaction),
+    (sum, transaction) => sum + bankAmount(transaction.amount),
     0,
   );
 
@@ -1244,12 +1209,12 @@ function calculateCashFlowMetrics({
     .reduce((sum, amount) => sum + Math.abs(amount), 0);
 
   const ownerContributions = ownerContributionTransactions.reduce(
-    (sum, transaction) => sum + getTransactionAmount(transaction),
+    (sum, transaction) => sum - bankAmount(transaction.amount),
     0,
   );
 
   const ownerDraws = ownerDrawTransactions.reduce(
-    (sum, transaction) => sum + getTransactionAmount(transaction),
+    (sum, transaction) => sum + bankAmount(transaction.amount),
     0,
   );
 
@@ -1383,6 +1348,7 @@ async function getCashFlowData(periodKey: PeriodKey): Promise<CashFlowData> {
 
   const [
     accounts,
+    items,
     transactions,
     manualExpenses,
     customLineRows,
@@ -1393,13 +1359,14 @@ async function getCashFlowData(periodKey: PeriodKey): Promise<CashFlowData> {
       supabaseAdmin
         .from("admin_plaid_accounts")
         .select(
-          "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, created_at, updated_at",
+          "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, is_business_account, created_at, updated_at",
         )
         .eq("plaid_environment", plaidEnvironment)
         .order("created_at", { ascending: false })
         .limit(500),
       "admin_plaid_accounts",
     ),
+    safeRows<Record<string, unknown>>(supabaseAdmin.from("admin_plaid_items").select("item_id, plaid_environment, created_at").eq("plaid_environment", plaidEnvironment), "admin_plaid_items"),
     safeRows<PlaidTransactionRow>(
       supabaseAdmin
         .from("admin_plaid_transactions")
@@ -1447,7 +1414,7 @@ async function getCashFlowData(periodKey: PeriodKey): Promise<CashFlowData> {
     ),
   ]);
 
-  const businessAccounts = accounts.filter(isBusinessCheckingOrSavings);
+  const businessAccounts = selectActiveBusinessAccounts(accounts, items, plaidEnvironment);
   const allowedAccountIds = new Set(
     businessAccounts.map((account) => account.account_id),
   );
