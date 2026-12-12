@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Paperclip, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, MoreHorizontal, Paperclip, Send, Trash2 } from "lucide-react";
 import AdminQueueCardActions from "@/components/admin/AdminQueueCardActions";
 import { useVisualViewportInset } from "@/lib/hooks/use-visual-viewport-inset";
 import type { AdminChatMessage, AdminSelectedThread } from "./types";
@@ -61,6 +61,8 @@ export default function AdminThreadChat({
   const router = useRouter();
   const keyboardInset = useVisualViewportInset();
   const [draft, setDraft] = useState("");
+  const [showTools, setShowTools] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [fileName, setFileName] = useState("");
@@ -95,6 +97,8 @@ export default function AdminThreadChat({
     setOptimistic([]);
     setHiddenMessageIds(new Set());
     setSelectedMessageIds(new Set());
+    setShowTools(false);
+    setSelectionMode(false);
   }
 
   function toggleMessage(id: string) {
@@ -184,6 +188,13 @@ export default function AdminThreadChat({
     node.scrollTop = node.scrollHeight;
   }, [messages.length, thread.id, keyboardInset]);
 
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight + 2, 132)}px`;
+  }, [draft]);
+
   async function handleSend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = draft.trim();
@@ -252,10 +263,10 @@ export default function AdminThreadChat({
 
   return (
     <section
-      className="flex min-h-0 flex-1 flex-col bg-white"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white"
       style={{ paddingBottom: keyboardInset }}
     >
-      <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white/95 px-2 py-2 backdrop-blur sm:gap-3 sm:px-4">
+      <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-2 py-2 sm:gap-3 sm:px-4">
         <a
           href={inboxHref}
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-emerald-800 md:hidden"
@@ -265,7 +276,7 @@ export default function AdminThreadChat({
         </a>
         <Avatar name={thread.title} src={thread.avatar} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-black text-slate-950 sm:text-[17px]">
+          <h2 className="truncate text-base font-bold leading-tight text-slate-950 sm:text-[17px]">
             {thread.title}
           </h2>
           <p className="truncate text-xs font-semibold text-slate-500">
@@ -274,26 +285,41 @@ export default function AdminThreadChat({
           </p>
         </div>
         {canDelete ? (
-          <div className="shrink-0">
-            <div className="md:hidden">
-              <AdminQueueCardActions
-                iconOnly
-                conversationId={thread.id}
-                threadSubject={thread.title}
-              />
-            </div>
-            <div className="hidden md:block">
-              <AdminQueueCardActions
-                compact
-                conversationId={thread.id}
-                threadSubject={thread.title}
-              />
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowTools((open) => !open)}
+            aria-expanded={showTools}
+            aria-label="Conversation options"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100"
+          >
+            <MoreHorizontal size={22} />
+          </button>
         ) : null}
       </header>
 
-      {canDelete && deletableIds.length > 0 ? (
+      {canDelete && showTools ? (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 sm:px-4">
+          {deletableIds.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectionMode(true);
+                setShowTools(false);
+              }}
+              className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
+            >
+              Select messages
+            </button>
+          ) : null}
+          <AdminQueueCardActions
+            compact
+            conversationId={thread.id}
+            threadSubject={thread.title}
+          />
+        </div>
+      ) : null}
+
+      {canDelete && selectionMode && deletableIds.length > 0 ? (
         <div
           className={`flex shrink-0 items-center gap-2 border-b px-3 py-2 sm:px-4 ${
             selectedCount > 0 ? "border-rose-100 bg-rose-50" : "border-slate-100 bg-[#F8FAFC]"
@@ -314,12 +340,13 @@ export default function AdminThreadChat({
               {selectedCount > 0 ? `${selectedCount} selected` : "Select all"}
             </span>
           </label>
+          <button type="button" disabled={pendingBulkDelete} onClick={() => { setSelectionMode(false); setSelectedMessageIds(new Set()); }} className="ml-auto inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-bold text-emerald-800 disabled:opacity-50">Done</button>
           {selectedCount > 0 ? (
             <button
               type="button"
               onClick={deleteSelectedMessages}
               disabled={pendingBulkDelete}
-              className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-rose-700 px-3 text-xs font-black text-white disabled:opacity-50"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-rose-700 px-3 text-xs font-black text-white disabled:opacity-50"
             >
               {pendingBulkDelete ? (
                 <Loader2 size={14} className="animate-spin" />
@@ -334,7 +361,7 @@ export default function AdminThreadChat({
 
       <div
         ref={scrollerRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 [scrollbar-width:thin] sm:px-5 md:px-6"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F4F7FB] px-3 py-4 [scrollbar-width:thin] sm:px-5 md:px-6"
       >
         {messages.length === 0 ? (
           <div className="flex h-full min-h-[12rem] items-center justify-center px-6 text-center text-sm font-semibold text-slate-500">
@@ -344,14 +371,12 @@ export default function AdminThreadChat({
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
             {messages.map((message) => {
               const canSelectThis =
-                canDelete && !message.id.startsWith("local-");
+                canDelete && selectionMode && !message.id.startsWith("local-");
               const checked = selectedMessageIds.has(message.id);
               return (
                 <div
                   key={message.id}
-                  className={`flex items-start gap-2 rounded-xl px-1 py-1.5 ${
-                    checked ? "bg-rose-50/80" : "hover:bg-slate-50"
-                  }`}
+                  className={`flex min-w-0 items-start gap-2 rounded-xl py-1 ${message.isAdmin ? "justify-end" : "justify-start"} ${checked ? "bg-rose-50" : ""}`}
                 >
                   {canSelectThis ? (
                     <label className="inline-flex h-10 w-7 shrink-0 cursor-pointer items-center justify-center">
@@ -363,13 +388,11 @@ export default function AdminThreadChat({
                         aria-label={`Select message from ${message.senderName}`}
                       />
                     </label>
-                  ) : (
-                    <span className="w-7 shrink-0" aria-hidden />
-                  )}
-                  <Avatar name={message.senderName} src={message.senderAvatar} />
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                      <p className="truncate text-sm font-black text-slate-900">
+                  ) : null}
+                  {!message.isAdmin ? <Avatar name={message.senderName} src={message.senderAvatar} /> : null}
+                  <div className={`flex min-w-0 max-w-[85%] flex-col ${message.isAdmin ? "items-end" : "items-start"}`}>
+                    <div className="mb-1 flex max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <p className="max-w-full truncate text-xs font-bold text-slate-700">
                         {message.senderName}
                         {message.isAdmin ? (
                           <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
@@ -377,18 +400,18 @@ export default function AdminThreadChat({
                           </span>
                         ) : null}
                       </p>
-                      <p className="shrink-0 text-[10px] font-bold text-slate-400">
+                      <p className="text-[10px] font-medium text-slate-500">
                         {formatStamp(message.createdAt)}
                       </p>
                     </div>
                     <div
-                      className={`rounded-2xl px-3.5 py-2.5 shadow-sm ${
+                      className={`max-w-full min-w-0 rounded-2xl px-3.5 py-2.5 shadow-sm ${
                         message.isAdmin
-                          ? "rounded-tl-md bg-[#0D5C3A] text-white"
+                          ? "rounded-tr-md bg-[#0D5C3A] text-white"
                           : "rounded-tl-md border border-slate-200 bg-white text-slate-900"
                       }`}
                     >
-                      <p className="whitespace-pre-wrap break-words text-[15px] font-semibold leading-6">
+                      <p className="whitespace-pre-wrap break-words text-[15px] font-medium leading-6 [overflow-wrap:anywhere]">
                         {message.body}
                       </p>
                       {message.attachments?.map((file) => (
@@ -415,11 +438,11 @@ export default function AdminThreadChat({
 
       <form
         onSubmit={handleSend}
-        className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4"
+        className="relative z-10 shrink-0 border-t border-slate-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4"
       >
         <div className="mx-auto w-full max-w-3xl">
           {error ? (
-            <p className="mb-2 text-xs font-bold text-rose-700">{error}</p>
+            <p className="mb-2 text-xs font-bold text-rose-700" role="alert">{error}</p>
           ) : null}
           {fileName ? (
             <p className="mb-2 truncate text-xs font-bold text-emerald-800">
@@ -489,17 +512,18 @@ export default function AdminThreadChat({
                 }
               }}
               rows={1}
-              enterKeyHint="send"
-              placeholder={`Message ${thread.title}`}
-              className="max-h-36 min-h-11 flex-1 resize-none rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-base font-semibold text-slate-900 outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100 sm:min-h-12"
+              enterKeyHint="enter"
+              aria-label={`Message ${thread.title}`}
+              placeholder="Type a message…"
+              className="max-h-[132px] min-h-12 min-w-0 flex-1 resize-none overflow-y-auto rounded-2xl border border-slate-200 bg-[#F8FAFC] px-3 py-3 text-base font-medium leading-6 text-slate-900 outline-none placeholder:text-slate-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
             />
             <button
               type="submit"
               disabled={pending || (draft.trim().length < 1 && media.length === 0)}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0D5C3A] text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-45 sm:h-12 sm:w-12"
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0D5C3A] text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="Send message"
             >
-              <Send size={18} />
+              {pending ? <Loader2 size={18} className="animate-spin" /> : <Send size={19} />}
             </button>
           </div>
         </div>
