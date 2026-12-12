@@ -886,7 +886,7 @@ function buildExpenseTrend({
       .filter(inMonth)
       .filter(isReportableTransaction)
       .filter((row) => getTransactionType(row) === "expense")
-      .reduce((sum, row) => sum + getAbsoluteTransactionAmount(row), 0);
+      .reduce((sum, row) => sum + toNumber(row.amount), 0);
 
     const manual = manualExpenses
       .filter(inMonth)
@@ -1392,7 +1392,7 @@ export async function GET(request: Request) {
   const netMargin = platformRevenue > 0 ? (netIncome / platformRevenue) * 100 : 0;
 
   const currentCash = plaidBanking.currentCash;
-  const monthlyBurn = Math.max(0, operatingExpenses + stripeFees + partnerCommissions);
+  const monthlyBurn = Math.max(0, operatingExpenses + stripeFees + partnerCommissions); // Selected-window spend, not a validated monthly forecast.
   const cashRunwayMonths =
     monthlyBurn > 0 ? Number((currentCash / monthlyBurn).toFixed(1)) : 0;
 
@@ -1472,56 +1472,35 @@ export async function GET(request: Request) {
     stripeRows: filteredStripeRows,
   });
 
-  const cashFlowByCategory: CashFlowCategory[] = [
-    {
-      label: "Platform Revenue",
-      value: platformRevenue,
-      displayValue: formatCurrency(platformRevenue),
-      type: "inflow",
-    },
-    {
-      label: "Owner Contributions",
-      value: plaidBanking.ownerContributions,
-      displayValue: formatCurrency(plaidBanking.ownerContributions),
-      type: "inflow",
-    },
-    {
-      label: "Guru Payouts",
-      value: -guruPayouts,
-      displayValue: `-${formatCurrency(guruPayouts)}`,
-      type: "outflow",
-    },
-    {
-      label: "Partner Commissions",
-      value: -partnerCommissions,
-      displayValue: `-${formatCurrency(partnerCommissions)}`,
-      type: "outflow",
-    },
-    {
-      label: "Stripe Fees",
-      value: -stripeFees,
-      displayValue: `-${formatCurrency(stripeFees)}`,
-      type: "outflow",
-    },
-    {
-      label: "Refunds / Chargebacks",
-      value: -refundsAndChargebacks,
-      displayValue: `-${formatCurrency(refundsAndChargebacks)}`,
-      type: "outflow",
-    },
-    {
-      label: "Operating Expenses",
-      value: -operatingExpenses,
-      displayValue: `-${formatCurrency(operatingExpenses)}`,
-      type: "outflow",
-    },
-    {
-      label: "Net Cash Flow",
-      value: netCashRetained,
-      displayValue: formatCurrency(netCashRetained),
-      type: "net",
-    },
-  ];
+  // The cash chart reflects only bank-posted movement; processor, manual,
+  // and HR records must be matched separately rather than added again.
+  const postedBankRows = activeBusinessTransactions.filter((row) => row.pending === false);
+  const bankGroups = new Map<string, {inflow:number;outflow:number}>();
+  for (const row of postedBankRows) {
+    const type = isExcluded(row) ? "excluded" : getTransactionType(row);
+    const key = ({
+      income: "Bank income / deposits",
+      expense: "Operating expenses / credits",
+      owner_equity: "Owner contributions",
+      owner_draw: "Owner draws",
+      transfer: "Account transfers",
+      liability: "Financing / liabilities",
+      excluded: "Excluded / personal movement",
+      uncategorized: "Unclassified activity",
+    } as Record<string,string>)[type] || "Other bank activity";
+    const group = bankGroups.get(key) || {inflow:0,outflow:0};
+    const amount = getSignedCashAmount(row);
+    if (amount >= 0) group.inflow += amount;
+    else group.outflow += amount;
+    bankGroups.set(key,group);
+  }
+  const cashFlowByCategory: CashFlowCategory[] = [];
+  for (const [label,group] of bankGroups) {
+    if (group.inflow) cashFlowByCategory.push({label:label+" — credits",value:group.inflow,displayValue:formatCurrency(group.inflow),type:"inflow"});
+    if (group.outflow) cashFlowByCategory.push({label:label+" — debits",value:group.outflow,displayValue:formatCurrency(group.outflow),type:"outflow"});
+  }
+  const postedMovement = postedBankRows.reduce((sum,row)=>sum+getSignedCashAmount(row),0);
+  if (activeBusinessAccounts.length) cashFlowByCategory.push({label:"Net posted bank movement",value:postedMovement,displayValue:formatCurrency(postedMovement),type:"net"});
 
   const reconciliationScore =
     plaidBanking.transactionRows === 0
