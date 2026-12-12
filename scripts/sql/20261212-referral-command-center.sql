@@ -1301,6 +1301,19 @@ begin
     where r.user_id=p_user_id and c.user_id=p_user_id and c.status='active' and length(r.referral_code)=8
   ) then raise exception 'SitGuru could not register the Pet Parent referral profile; retry provisioning' using errcode='40001'; end if;
 
+  -- New registrations and role additions must also have a tracked share URL.
+  insert into public.referral_codes(owner_user_id,owner_type,ambassador_id,code,normalized_code,slug,owner_name,campaign_type,program_type,status,source)
+select c.user_id,case when c.ambassador_id is not null then 'ambassador' when c.guru_id is not null then 'guru' else 'pet_parent' end,
+ c.ambassador_id,c.code,c.code,lower(c.code),c.owner_display_name,
+ case when c.ambassador_id is not null then 'ambassador' when c.guru_id is not null then 'guru_referral' else 'customer_referral' end,
+ case when c.ambassador_id is not null then 'ambassador_referral' when c.guru_id is not null then 'guru_referral' else 'pet_parent_referral' end,
+ 'active','member_primary_registry'
+from public.pawperks_account_referral_codes c
+where c.member_primary and c.status='active' and c.user_id=p_user_id and c.code=v_referral_code and not exists(select 1 from public.referral_codes r where r.code=c.code);
+  if not exists(select 1 from public.referral_codes r where r.code=v_referral_code and r.owner_user_id=p_user_id and r.status='active') then
+    raise exception 'SitGuru could not register the tracked referral link' using errcode='40001';
+  end if;
+
   v_requires_email_verification :=
     v_auth_email <> ''
     and v_email_confirmed_at is null;
