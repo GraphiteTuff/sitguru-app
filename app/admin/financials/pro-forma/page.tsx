@@ -1,3 +1,4 @@
+import { selectActiveBusinessAccounts } from "@/lib/admin/financials/reporting-integrity";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -812,16 +813,8 @@ function getBookingPaymentActuals(rows: AnyRow[]): BookingPaymentActuals {
   };
 }
 
-function getLiveCashActuals(accounts: AnyRow[]): LiveCashActuals {
-  const businessAccounts = accounts.filter((account) => {
-    const name =
-      `${asTrimmedString(account.name)} ${asTrimmedString(account.official_name)}`.toLowerCase();
-    const subtype = asTrimmedString(account.subtype).toLowerCase();
-    return (
-      (subtype === "checking" || subtype === "savings") &&
-      name.includes("business")
-    );
-  });
+function getLiveCashActuals(accounts: AnyRow[], items: AnyRow[], environment: string): LiveCashActuals {
+  const businessAccounts = selectActiveBusinessAccounts(accounts, items, environment);
 
   const currentBalance = businessAccounts.reduce(
     (sum, account) => sum + toNumber(account.current_balance),
@@ -1599,6 +1592,7 @@ async function getProFormaData() {
     growthMarketingExpenseRows,
     bookingPaymentRows,
     plaidAccounts,
+    plaidItems,
   ] = await Promise.all([
     safeRows<ProFormaRow>(
       supabaseAdmin
@@ -1661,12 +1655,13 @@ async function getProFormaData() {
       supabaseAdmin
         .from("admin_plaid_accounts")
         .select(
-          "account_id, name, official_name, subtype, current_balance, available_balance, plaid_environment",
+          "account_id, item_id, name, official_name, subtype, current_balance, available_balance, plaid_environment, iso_currency_code, is_business_account",
         )
         .eq("plaid_environment", plaidEnvironment)
         .limit(500),
       "admin_plaid_accounts",
     ),
+    safeRows<AnyRow>(supabaseAdmin.from("admin_plaid_items").select("item_id,plaid_environment,created_at").eq("plaid_environment",plaidEnvironment), "admin_plaid_items"),
   ]);
 
   const scenarioRows = rows;
@@ -1676,7 +1671,7 @@ async function getProFormaData() {
   const scenarios = scenarioRows.map(rowToScenarioRepositoryItem);
   const savedAssumptions = rowToAssumptions(activeScenario);
   const bookingPaymentActuals = getBookingPaymentActuals(bookingPaymentRows);
-  const liveCashActuals = getLiveCashActuals(plaidAccounts);
+  const liveCashActuals = getLiveCashActuals(plaidAccounts, plaidItems, plaidEnvironment);
 
   const seededBeginningCash =
     savedAssumptions.beginningCash <= 0 && liveCashActuals.currentBalance > 0;

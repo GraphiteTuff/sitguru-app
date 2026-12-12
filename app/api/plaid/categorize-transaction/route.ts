@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
@@ -7,6 +8,7 @@ const allowedCategoryTypes = new Set([
   "expense",
   "transfer",
   "owner_equity",
+  "owner_draw",
   "liability",
   "ignore",
   "uncategorized",
@@ -93,6 +95,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  revalidatePath("/admin/financials", "layout");
   return NextResponse.json({
     ok: true,
     message: "Transaction category updated.",

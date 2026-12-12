@@ -45,6 +45,11 @@ const categoryOptions = [
     section: "Sales & Marketing",
   },
   {
+    label: "Contractor Payments / Contract Labor",
+    type: "expense",
+    section: "Operating Expenses",
+  },
+  {
     label: "Software / SaaS",
     type: "expense",
     section: "Operating Expenses",
@@ -101,7 +106,7 @@ const categoryOptions = [
   },
   {
     label: "Owner Draw",
-    type: "owner_equity",
+    type: "owner_draw",
     section: "Owner Equity",
   },
   {
@@ -180,7 +185,7 @@ function getCategoryPillClass(categoryType?: string | null) {
     return "bg-sky-50 text-sky-800 ring-sky-200";
   }
 
-  if (categoryType === "owner_equity") {
+  if (categoryType === "owner_equity" || categoryType === "owner_draw") {
     return "bg-purple-50 text-purple-800 ring-purple-200";
   }
 

@@ -1,3 +1,4 @@
+import { selectActiveBusinessAccounts, bankTransactionType, isUnresolvedFunding } from "@/lib/admin/financials/reporting-integrity";
 import Link from "next/link";
 import PlaidTransactionCategoryControls from "@/components/admin/PlaidTransactionCategoryControls";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -212,30 +213,17 @@ function formatDateTime(value?: string | null) {
   });
 }
 
-function isBusinessCheckingOrSavings(account: PlaidAccount) {
-  const name =
-    `${account.name || ""} ${account.official_name || ""}`.toLowerCase();
-  const subtype = String(account.subtype || "").toLowerCase();
-
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
-}
-
 function transactionMatchesFilter(
   transaction: PlaidTransaction,
   filter: TransactionFilter,
 ) {
-  const categoryType = String(
-    transaction.sitguru_category_type || "",
-  ).toLowerCase();
+  const categoryType = bankTransactionType(transaction);
   const reviewStatus = String(transaction.review_status || "").toLowerCase();
 
   if (filter === "all") return true;
   if (filter === "needs_review") {
     return (
-      reviewStatus === "needs_review" ||
+      isUnresolvedFunding(transaction) || reviewStatus === "needs_review" ||
       !transaction.sitguru_category ||
       transaction.sitguru_category === "Uncategorized"
     );
@@ -360,7 +348,7 @@ async function getBankingData(
   const { data: accountRows, error: accountError } = await supabaseAdmin
     .from("admin_plaid_accounts")
     .select(
-      "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, created_at, updated_at",
+      "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, is_business_account, created_at, updated_at",
     )
     .eq("plaid_environment", currentEnvironment)
     .order("created_at", { ascending: false });
@@ -369,12 +357,10 @@ async function getBankingData(
     console.error("Plaid accounts load error:", accountError);
   }
 
-  const accounts = ((accountRows || []) as PlaidAccount[]).filter(
-    isBusinessCheckingOrSavings,
-  );
+  const candidates = (accountRows || []) as PlaidAccount[];
 
   const itemIds = Array.from(
-    new Set(accounts.map((account) => account.item_id).filter(Boolean)),
+    new Set(candidates.map((account) => account.item_id).filter(Boolean)),
   );
 
   let items: PlaidItem[] = [];
@@ -396,6 +382,8 @@ async function getBankingData(
     items = (itemRows || []) as PlaidItem[];
   }
 
+  const accounts = selectActiveBusinessAccounts(candidates, items, currentEnvironment);
+  items = items.filter((item) => accounts.some((account) => account.item_id === item.item_id));
   const accountIds = accounts.map((account) => account.account_id);
 
   let allTransactions: PlaidTransaction[] = [];
@@ -410,7 +398,7 @@ async function getBankingData(
         .in("account_id", accountIds)
         .is("removed_at", null)
         .order("date", { ascending: false })
-        .limit(150);
+        .limit(1000);
 
     if (transactionError) {
       console.error("Plaid transactions load error:", transactionError);
@@ -447,7 +435,7 @@ async function getBankingData(
 
   const transactions = allTransactions
     .filter((transaction) => transactionMatchesFilter(transaction, selectedFilter))
-    .slice(0, 30);
+    .slice(0, 250);
 
   const lastSyncedAt =
     items
@@ -994,7 +982,7 @@ export default async function AdminPlaidFinancialsPage({
                             isExcludedFromReports={
                               transaction.is_excluded_from_reports
                             }
-                            reviewStatus={transaction.review_status}
+                            reviewStatus={isUnresolvedFunding(transaction) ? "needs_review" : transaction.review_status}
                             manuallyCategorized={
                               transaction.manually_categorized
                             }

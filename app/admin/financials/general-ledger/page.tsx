@@ -1,3 +1,4 @@
+import { selectActiveBusinessAccounts, bankTransactionType, bankAmount, isUnresolvedFunding } from "@/lib/admin/financials/reporting-integrity";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFinanceAdminIdentity } from "@/lib/admin/financials/access";
@@ -541,7 +542,7 @@ function getBankStatus(row: AnyRow, source: LedgerSource) {
 
 function getReviewStatus(row: AnyRow, source: LedgerSource) {
   if (source === "admin_plaid_transactions") {
-    return asTrimmedString(row.review_status) || "needs_review";
+    return isUnresolvedFunding(row) ? "needs_review" : asTrimmedString(row.review_status) || "needs_review";
   }
 
   if (
@@ -1268,7 +1269,7 @@ function getDescription(row: AnyRow, source: LedgerSource) {
 
 function getCategoryType(row: AnyRow, source: LedgerSource) {
   if (source === "admin_plaid_transactions") {
-    return asTrimmedString(row.sitguru_category_type) || "uncategorized";
+    return bankTransactionType(row);
   }
 
   if (source === "admin_growth_marketing_expenses") return "growth_marketing_expense";
@@ -1288,30 +1289,7 @@ function getCashImpact(amount: number, row: AnyRow, source: LedgerSource) {
   if (source === "financial_statement_lines") return 0;
 
   if (source === "admin_plaid_transactions") {
-    const type = getCategoryType(row, source).toLowerCase();
-    const absoluteAmount = Math.abs(amount);
-
-    if (type === "income" || type === "owner_equity") return absoluteAmount;
-
-    if (type === "expense" || type === "owner_draw" || type === "liability") {
-      return -absoluteAmount;
-    }
-
-    if (type === "transfer") {
-      const name = `${row.name || ""} ${row.merchant_name || ""}`.toLowerCase();
-
-      if (
-        name.includes("from savings") ||
-        name.includes("to checking") ||
-        name.includes("deposit")
-      ) {
-        return absoluteAmount;
-      }
-
-      return -absoluteAmount;
-    }
-
-    return -amount;
+    return getOptionalBoolean(row.pending) ? 0 : -bankAmount(row.amount);
   }
 
   if (source === "admin_growth_marketing_expenses") {
@@ -1337,12 +1315,12 @@ function getCashImpact(amount: number, row: AnyRow, source: LedgerSource) {
 
 function getPnlImpact(amount: number, row: AnyRow, source: LedgerSource) {
   if (source === "admin_plaid_transactions") {
-    const type = getCategoryType(row, source).toLowerCase();
-    const absoluteAmount = Math.abs(amount);
-
-    if (type === "income") return absoluteAmount;
-    if (type === "expense") return -absoluteAmount;
-
+    const type = getCategoryType(row, source);
+    const review = getReviewStatus(row, source);
+    if (getOptionalBoolean(row.pending) || !["reviewed", "auto_categorized"].includes(review)) return 0;
+    // Processor revenue is sourced separately; bank deposits are not incremental sales.
+    if (type === "income" && asTrimmedString(row.sitguru_category) !== "Stripe Deposit") return -bankAmount(row.amount);
+    if (type === "expense") return -bankAmount(row.amount);
     return 0;
   }
 
@@ -1462,28 +1440,12 @@ function normalizeLedgerEntry(row: AnyRow, source: LedgerSource, index: number):
 }
 
 async function getBusinessPlaidAccountIds() {
-  const plaidEnvironment = getPlaidEnvironment();
-  const accounts = await safeRows<AnyRow>(
-    supabaseAdmin
-      .from("admin_plaid_accounts")
-      .select("account_id, name, official_name, subtype, plaid_environment")
-      .eq("plaid_environment", plaidEnvironment)
-      .limit(500),
-    "admin_plaid_accounts",
-  );
-
-  return accounts
-    .filter((account) => {
-      const name =
-        `${asTrimmedString(account.name)} ${asTrimmedString(account.official_name)}`.toLowerCase();
-      const subtype = asTrimmedString(account.subtype).toLowerCase();
-      return (
-        (subtype === "checking" || subtype === "savings") &&
-        name.includes("business")
-      );
-    })
-    .map((account) => asTrimmedString(account.account_id))
-    .filter(Boolean);
+  const environment = getPlaidEnvironment();
+  const [accounts, items] = await Promise.all([
+    safeRows<AnyRow>(supabaseAdmin.from("admin_plaid_accounts").select("account_id,item_id,name,official_name,subtype,plaid_environment,iso_currency_code,is_business_account").eq("plaid_environment",environment).limit(500), "admin_plaid_accounts"),
+    safeRows<AnyRow>(supabaseAdmin.from("admin_plaid_items").select("item_id,plaid_environment,created_at").eq("plaid_environment",environment).limit(500), "admin_plaid_items"),
+  ]);
+  return selectActiveBusinessAccounts(accounts,items,environment).map((account)=>asTrimmedString(account.account_id)).filter(Boolean);
 }
 
 async function getSourceRows(source: LedgerSource) {
