@@ -69,6 +69,7 @@ import {
 } from "@/lib/admin/hq-nav";
 import { DESK_BANNER, DESK_LOGO, DESK_UI } from "@/lib/portal/desk-ui";
 import { useBrowserChromeInset } from "@/hooks/useBrowserChromeInset";
+import { useVisualViewportBounds } from "@/hooks/useVisualViewportBounds";
 import { SITGURU_MOBILE_NAV as NAV, SITGURU_MOBILE_NAV_INSET } from "@/lib/portal/mobile-nav-style";
 
 const HQ_ICON_MAP: Record<
@@ -815,7 +816,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [navCollapsedOverride, setNavCollapsed] = useState<boolean | null>(null);
   const navCollapsed = navCollapsedOverride ?? storedNavCollapsed ?? false;
   const onGrowthPortal = pathname.startsWith("/admin/growth");
-  const isMessagesWorkspace = pathname.startsWith("/admin/messages");
+  const isMessagesWorkspace = pathname === "/admin/messages" || pathname.startsWith("/admin/messages/");
+  const messageViewport = useVisualViewportBounds(isMessagesWorkspace);
   const isGrowthChrome =
     workspace === "growth" || (onGrowthPortal && isSuperUser);
   const limitNav =
@@ -915,16 +917,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-    <div className={`min-h-dvh overflow-x-hidden text-[#0F2744] ${DESK_UI.pageBg}`}>
+    <div data-admin-messages-viewport={isMessagesWorkspace ? "" : undefined} className={`${isMessagesWorkspace ? "fixed inset-x-0 top-0 flex flex-col overflow-hidden" : "min-h-dvh overflow-x-hidden"} text-[#0F2744] ${DESK_UI.pageBg}`} style={isMessagesWorkspace ? { height: messageViewport ? `${messageViewport.height}px` : "100dvh", top: messageViewport?.top ?? 0, "--admin-chat-safe-bottom": messageViewport?.keyboardOpen ? "0px" : "env(safe-area-inset-bottom, 0px)" } as React.CSSProperties : undefined}>
       <div
-        className={`mx-auto grid min-h-dvh min-w-0 max-w-[1600px] ${
+        className={`mx-auto grid w-full min-w-0 max-w-[1600px] ${isMessagesWorkspace ? "min-h-0 flex-1 overflow-hidden" : "min-h-dvh"} ${
           navCollapsed && !isGrowthChrome
             ? "lg:grid-cols-[72px_minmax(0,1fr)]"
             : "lg:grid-cols-[248px_minmax(0,1fr)]"
         }`}
       >
         <aside className="hidden min-w-0 border-r border-slate-200/80 bg-white lg:block">
-          <div className="sticky top-0 flex h-dvh min-h-0 flex-col">
+          <div className={`sticky top-0 flex min-h-0 flex-col ${isMessagesWorkspace ? "h-full" : "h-dvh"}`}>
             <div className="shrink-0 border-b border-slate-100 px-4 py-4">
               <div className="flex items-center justify-between gap-2">
                 <AdminLogo compact />
@@ -1032,11 +1034,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <div className={`flex min-w-0 flex-col overflow-x-hidden ${isMessagesWorkspace ? "h-dvh min-h-0" : ""}`}>
-          <header data-admin-portal-chrome="true" className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur">
+        <div className={`flex min-w-0 flex-col overflow-x-hidden ${isMessagesWorkspace ? "h-full min-h-0 overflow-hidden" : ""}`}>
+          <header data-admin-portal-chrome="true" className="sticky top-0 z-40 shrink-0 border-b border-slate-200/70 bg-white/95 backdrop-blur">
             {/* Mirror the Manager Portal chrome; Admin HQ retains its own
                 role switching, live notifications and permission-scoped routes. */}
-            <div className="flex min-h-[4.75rem] items-center gap-3 px-3 py-2 sm:px-5 lg:px-6">
+            <div className={`flex items-center gap-3 px-3 py-2 sm:px-5 lg:px-6 ${isMessagesWorkspace && messageViewport?.keyboardOpen ? "hidden md:flex md:min-h-[4.75rem]" : "min-h-[4.75rem]"}`}>
               <Link href="/admin" className="min-w-0 flex-1 lg:hidden" aria-label="SitGuru Admin HQ home">
                 <p className="text-[10px] font-black uppercase leading-[1.15] tracking-[0.08em] text-[#2563EB]">
                   SitGuru · Administration
