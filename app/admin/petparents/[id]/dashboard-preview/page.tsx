@@ -196,24 +196,6 @@ function getRawDisplayName(
   return "";
 }
 
-function getDisplayName(
-  row: AnyRow | null | undefined,
-  authUser?: AnyRow | null,
-) {
-  const rawName = getRawDisplayName(row, authUser);
-
-  if (rawName) return rawName;
-
-  const profileEmail = getText(row, [
-    "email",
-    "customer_email",
-    "pet_parent_email",
-  ]);
-  const authEmail = getText(authUser, ["email"]);
-
-  return profileEmail || authEmail || "Pet Parent";
-}
-
 function getInitials(name: string) {
   const parts = name
     .replace(/@.*/, "")
@@ -275,18 +257,6 @@ function getCityStateLocation(row: AnyRow | null | undefined) {
 function getFirstNameFromDisplayName(name: string) {
   const firstName = name.trim().split(/\s+/)[0];
   return firstName || "there";
-}
-
-function generateReferralCode(userId: string, name: string) {
-  const cleanName = getFirstNameFromDisplayName(name)
-    .replace(/[^a-zA-Z0-9]/g, "")
-    .toUpperCase();
-  const cleanId = userId
-    .replace(/[^a-zA-Z0-9]/g, "")
-    .slice(0, 8)
-    .toUpperCase();
-
-  return `${cleanName || "SITGURU"}-${cleanId || "COMMUNITY"}`;
 }
 
 function buildCustomerReferralLink(referralCode: string) {
@@ -824,11 +794,6 @@ export default async function AdminCustomerDashboardPreviewPage({
   );
   const previewIsIncomplete = !profile || !authUser;
 
-  // Preserve the existing fallback referral identity; display formatting must not
-  // change a generated PawPerks code or link.
-  const referralName = hasAnyPreviewData
-    ? getDisplayName(profile, authUser)
-    : "Incomplete Pet Parent Preview";
   const hasName = hasAnyPreviewData && hasRealName(profile, authUser);
   const name = hasName
     ? formatDisplayName(getRawDisplayName(profile, authUser), "Pet Parent")
@@ -854,11 +819,8 @@ export default async function AdminCustomerDashboardPreviewPage({
   const referralProfile = Array.isArray(referralProfiles)
     ? referralProfiles[0]
     : null;
-  const referralCode =
-    getText(referralProfile, ["referral_code"]) ||
-    (relatedCustomerId
-      ? generateReferralCode(relatedCustomerId, referralName)
-      : "COMMUNITY");
+  // A read-only preview must not advertise an unregistered referral code.
+  const referralCode = getText(referralProfile, ["referral_code"]);
   const customerReferralLink = buildCustomerReferralLink(referralCode);
   const guruReferralLink = buildGuruReferralLink(referralCode);
   const availableCredit = getAmount(referralProfile, [
@@ -953,7 +915,7 @@ export default async function AdminCustomerDashboardPreviewPage({
 
                 <TrustBadge
                   icon={<Star className="h-4 w-4" />}
-                  label={`PawPerks code: ${referralCode}`}
+                  label={referralCode ? `PawPerks code: ${referralCode}` : "PawPerks code not yet assigned"}
                   tone="white"
                 />
 
@@ -1078,7 +1040,7 @@ export default async function AdminCustomerDashboardPreviewPage({
             />
 
             <div className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
-              <MiniBox label="Referral Code" value={referralCode} />
+              <MiniBox label="Referral Code" value={referralCode || "Not yet assigned"} />
               <MiniBox
                 label="Available Credit"
                 value={formatMoney(availableCredit)}
@@ -1094,13 +1056,13 @@ export default async function AdminCustomerDashboardPreviewPage({
                 Pet Parent invite
               </p>
               <p className="mt-2 break-all text-sm font-bold leading-6 text-emerald-800">
-                {customerReferralLink}
+                {referralCode ? customerReferralLink : "Available when a referral code is assigned."}
               </p>
               <p className="mt-4 text-sm font-black text-emerald-950">
                 Guru invite
               </p>
               <p className="mt-2 break-all text-sm font-bold leading-6 text-emerald-800">
-                {guruReferralLink}
+                {referralCode ? guruReferralLink : "Available when a referral code is assigned."}
               </p>
             </div>
           </PreviewCard>
