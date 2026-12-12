@@ -146,6 +146,454 @@ drop trigger if exists zzz_sitguru_member_primary on public.pawperks_account_ref
 create trigger zzz_sitguru_member_primary before insert or update on public.pawperks_account_referral_codes
 for each row execute function public.sitguru_set_member_primary();
 
+-- Current member-facing mirrors share a primary; historical ledger rows remain.
+CREATE OR REPLACE FUNCTION public.upsert_canonical_referral_code_from_json(p_row jsonb, p_source_table text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'auth'
+AS $function$
+declare
+  v_code text := '';
+  v_owner_type text := 'unknown';
+  v_primary_role text := null;
+  v_status text := 'active';
+
+  v_user_id uuid := null;
+  v_profile_id uuid := null;
+  v_legacy_referral_code_id uuid := null;
+  v_ambassador_id uuid := null;
+  v_guru_id uuid := null;
+  v_partner_id uuid := null;
+
+  v_source_id text := '';
+  v_owner_display_name text := '';
+  v_owner_email text := '';
+
+  v_program_context text := '';
+  v_program_type text := '';
+  v_campaign_type text := '';
+
+  v_is_default boolean := false;
+  v_id uuid;
+begin
+  v_code := public.normalize_sitguru_referral_code(
+    coalesce(
+      p_row->>'normalized_code',
+      p_row->>'referral_code',
+      p_row->>'ambassador_code',
+      p_row->>'code',
+      p_row->>'slug',
+      ''
+    )
+  );
+
+  if char_length(v_code) < 2 then
+    return null;
+  end if;
+
+  v_source_id := coalesce(p_row->>'id', '');
+
+  v_owner_type := lower(
+    coalesce(
+      p_row->>'owner_type',
+      p_row->>'primary_role',
+      p_row->>'role',
+      p_row->>'account_type',
+      p_row->>'program_type',
+      p_row->>'campaign_type',
+      ''
+    )
+  );
+
+  if p_source_table = 'ambassadors' then
+    v_owner_type := 'ambassador';
+  elsif p_source_table in ('gurus', 'guru_referral_campaigns') then
+    v_owner_type := 'guru';
+  elsif p_source_table in ('customers', 'pet_parents') then
+    v_owner_type := 'pet_parent';
+  elsif p_source_table = 'profiles' and v_owner_type in ('customer', 'pet_owner') then
+    v_owner_type := 'pet_parent';
+  end if;
+
+  if v_owner_type in ('sitter','walker','caretaker') then v_owner_type:='guru'; end if;
+  if v_owner_type='both' then v_owner_type:='multi_role'; end if;
+  if v_owner_type = '' then
+    v_owner_type := 'unknown';
+  end if;
+
+  v_primary_role := nullif(
+    lower(
+      coalesce(
+        p_row->>'primary_role',
+        p_row->>'role',
+        p_row->>'account_type',
+        v_owner_type
+      )
+    ),
+    ''
+  );
+
+  v_status := lower(coalesce(p_row->>'status', 'active'));
+
+  if v_status in ('archived', 'inactive', 'disabled', 'deleted', 'expired') then
+    v_status := v_status;
+  else
+    v_status := 'active';
+  end if;
+
+  if p_source_table = 'profiles' then
+    v_user_id := public.try_auth_user_id(
+      coalesce(p_row->>'user_id', p_row->>'id', '')
+    );
+    v_profile_id := public.try_uuid(p_row->>'id');
+  else
+    v_user_id := public.try_auth_user_id(
+      coalesce(
+        p_row->>'owner_user_id',
+        p_row->>'issued_to_user_id',
+        p_row->>'guru_user_id',
+        p_row->>'user_id',
+        ''
+      )
+    );
+    v_profile_id := public.try_uuid(
+      coalesce(
+        p_row->>'owner_profile_id',
+        p_row->>'profile_id',
+        ''
+      )
+    );
+  end if;
+
+  if p_source_table = 'referral_codes' then
+    v_legacy_referral_code_id := public.try_uuid(p_row->>'id');
+  else
+    v_legacy_referral_code_id := public.try_uuid(
+      p_row->>'legacy_referral_code_id'
+    );
+  end if;
+
+  if p_source_table = 'ambassadors' then
+    v_ambassador_id := public.try_uuid(p_row->>'id');
+  else
+    v_ambassador_id := public.try_uuid(p_row->>'ambassador_id');
+  end if;
+
+  if p_source_table = 'gurus' then
+    v_guru_id := public.try_uuid(p_row->>'id');
+  else
+    v_guru_id := public.try_uuid(p_row->>'guru_id');
+  end if;
+
+  v_partner_id := public.try_uuid(p_row->>'partner_id');
+
+  v_owner_display_name := coalesce(
+    p_row->>'owner_display_name',
+    p_row->>'display_name',
+    p_row->>'full_name',
+    p_row->>'name',
+    p_row->>'business_name',
+    ''
+  );
+
+  v_owner_email := lower(
+    coalesce(
+      p_row->>'owner_email',
+      p_row->>'contact_email',
+      p_row->>'login_email',
+      p_row->>'email',
+      ''
+    )
+  );
+
+  v_program_context := coalesce(
+    p_row->>'program_context',
+    p_row->>'program',
+    ''
+  );
+
+  v_program_type := coalesce(
+    p_row->>'program_type',
+    p_row->>'referral_type',
+    ''
+  );
+
+  v_campaign_type := coalesce(
+    p_row->>'campaign_type',
+    p_row->>'campaign',
+    ''
+  );
+
+  v_is_default := coalesce(
+    public.try_boolean(p_row->>'is_default'),
+    false
+  );
+
+  insert into public.pawperks_account_referral_codes (
+    code,
+    normalized_code,
+
+    user_id,
+    profile_id,
+
+    owner_type,
+    primary_role,
+
+    owner_display_name,
+    owner_email,
+
+    program_context,
+    program_type,
+    campaign_type,
+
+    legacy_referral_code_id,
+    ambassador_id,
+    guru_id,
+    partner_id,
+
+    legacy_source_table,
+    legacy_source_id,
+
+    status,
+    is_default
+  )
+  values (
+    v_code,
+    v_code,
+
+    v_user_id,
+    v_profile_id,
+
+    v_owner_type,
+    v_primary_role,
+
+    nullif(v_owner_display_name, ''),
+    nullif(v_owner_email, ''),
+
+    nullif(v_program_context, ''),
+    nullif(v_program_type, ''),
+    nullif(v_campaign_type, ''),
+
+    v_legacy_referral_code_id,
+    v_ambassador_id,
+    v_guru_id,
+    v_partner_id,
+
+    p_source_table,
+    nullif(v_source_id, ''),
+
+    v_status,
+    v_is_default
+  )
+  on conflict (normalized_code)
+  do update
+  set
+    user_id = coalesce(
+      public.pawperks_account_referral_codes.user_id,
+      excluded.user_id
+    ),
+    profile_id = coalesce(
+      public.pawperks_account_referral_codes.profile_id,
+      excluded.profile_id
+    ),
+    owner_type = case
+      when public.pawperks_account_referral_codes.owner_type in ('', 'unknown')
+        then excluded.owner_type
+      else public.pawperks_account_referral_codes.owner_type
+    end,
+    primary_role = coalesce(
+      public.pawperks_account_referral_codes.primary_role,
+      excluded.primary_role
+    ),
+    owner_display_name = coalesce(
+      public.pawperks_account_referral_codes.owner_display_name,
+      excluded.owner_display_name
+    ),
+    owner_email = coalesce(
+      public.pawperks_account_referral_codes.owner_email,
+      excluded.owner_email
+    ),
+    program_context = coalesce(
+      public.pawperks_account_referral_codes.program_context,
+      excluded.program_context
+    ),
+    program_type = coalesce(
+      public.pawperks_account_referral_codes.program_type,
+      excluded.program_type
+    ),
+    campaign_type = coalesce(
+      public.pawperks_account_referral_codes.campaign_type,
+      excluded.campaign_type
+    ),
+    legacy_referral_code_id = coalesce(
+      public.pawperks_account_referral_codes.legacy_referral_code_id,
+      excluded.legacy_referral_code_id
+    ),
+    ambassador_id = coalesce(
+      public.pawperks_account_referral_codes.ambassador_id,
+      excluded.ambassador_id
+    ),
+    guru_id = coalesce(
+      public.pawperks_account_referral_codes.guru_id,
+      excluded.guru_id
+    ),
+    partner_id = coalesce(
+      public.pawperks_account_referral_codes.partner_id,
+      excluded.partner_id
+    ),
+    status = case
+      when public.pawperks_account_referral_codes.member_primary and p_source_table in ('gurus','ambassadors','referral_profiles')
+        then public.pawperks_account_referral_codes.status
+      when excluded.status in ('archived', 'inactive', 'disabled', 'deleted', 'expired')
+        then excluded.status
+      else public.pawperks_account_referral_codes.status
+    end,
+    updated_at = now()
+  where (public.pawperks_account_referral_codes.user_id is null or excluded.user_id is null or public.pawperks_account_referral_codes.user_id=excluded.user_id)
+    and (public.pawperks_account_referral_codes.guru_id is null or excluded.guru_id is null or public.pawperks_account_referral_codes.guru_id=excluded.guru_id)
+    and (public.pawperks_account_referral_codes.ambassador_id is null or excluded.ambassador_id is null or public.pawperks_account_referral_codes.ambassador_id=excluded.ambassador_id)
+    and (public.pawperks_account_referral_codes.partner_id is null or excluded.partner_id is null or public.pawperks_account_referral_codes.partner_id=excluded.partner_id)
+    and (public.pawperks_account_referral_codes.legacy_source_table is null or public.pawperks_account_referral_codes.legacy_source_table not in ('creator_network_profiles','affiliates')
+         or (public.pawperks_account_referral_codes.legacy_source_table=excluded.legacy_source_table and public.pawperks_account_referral_codes.legacy_source_id=excluded.legacy_source_id)
+         or (public.pawperks_account_referral_codes.user_id is not null and public.pawperks_account_referral_codes.user_id=excluded.user_id))
+  returning id into v_id;
+
+  if v_id is null then raise exception 'Referral code already belongs to another account' using errcode='23505'; end if;
+  return v_id;
+end;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.sitguru_validate_member_code_write()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare row_data jsonb:=to_jsonb(new); old_data jsonb; field_name text; code_value text; previous_code text; code_name text; old_state text; new_state text; member_uid uuid; stable_code text;
+begin
+  field_name:=case when tg_table_name='referral_codes' then 'code' else 'referral_code' end;
+  code_value:=nullif(trim(row_data->>field_name),'');
+  new_state:=lower(coalesce(row_data->>'status',case when row_data->>'active'='false' then 'inactive' else 'active' end));
+  if tg_op='UPDATE' then
+    old_data:=to_jsonb(old);
+    previous_code:=nullif(trim(old_data->>field_name),'');
+    old_state:=lower(coalesce(old_data->>'status',case when old_data->>'active'='false' then 'inactive' else 'active' end));
+    if code_value is not distinct from previous_code and new_state=old_state then return new; end if;
+  end if;
+  -- Existing members retain their primary when they add a role.
+  if tg_table_name in ('profiles','gurus','ambassadors','referral_profiles')
+     and new_state not in ('archived','inactive','disabled','deleted','expired','suspended')
+     and coalesce(row_data->>'is_archived','false')<>'true'
+     and coalesce(row_data->>'is_test_account','false')<>'true'
+     and has_table_privilege(current_user,'public.pawperks_account_referral_codes','SELECT') then
+    member_uid:=public.try_uuid(case when tg_table_name='profiles' then coalesce(row_data->>'user_id',row_data->>'id') else row_data->>'user_id' end);
+    if member_uid is not null then
+      select c.code into stable_code from public.pawperks_account_referral_codes c
+      where c.user_id=member_uid and c.member_primary and c.status='active';
+      if stable_code is not null then
+        code_value:=stable_code;
+        new:=jsonb_populate_record(new,jsonb_build_object(field_name,stable_code));
+        if tg_table_name='referral_profiles' then
+          new:=jsonb_populate_record(new,jsonb_build_object('referral_link','https://www.sitguru.com/signup?ref='||stable_code||'&type=customer&source=pawperks'));
+        elsif tg_table_name='ambassadors' then
+          new:=jsonb_populate_record(new,jsonb_build_object('referral_link','https://www.sitguru.com/r/'||stable_code,'customer_referral_url','https://www.sitguru.com/r/'||stable_code||'/pet-parent','pet_parent_referral_url','https://www.sitguru.com/r/'||stable_code||'/pet-parent','guru_referral_url','https://www.sitguru.com/r/'||stable_code||'/guru','partner_referral_url','https://www.sitguru.com/partners?ref='||stable_code||'&source=ambassador'));
+        end if;
+      end if;
+    end if;
+  end if;
+  if code_value is null and (tg_op='INSERT' or (old_state in ('pending','inactive','new') and new_state='active' and previous_code is null))
+    and tg_table_name in ('ambassadors','partners','affiliates','creator_network_profiles')
+    and new_state not in ('archived','inactive','disabled','deleted','expired')
+    and coalesce(row_data->>'is_archived','false')<>'true'
+    and coalesce(row_data->>'is_test_account','false')<>'true' then
+    code_name:=coalesce(nullif(trim(row_data->>'business_name'),''),nullif(trim(row_data->>'organization'),''),nullif(trim(row_data->>'full_name'),''),nullif(trim(row_data->>'display_name'),''),nullif(trim(row_data->>'public_name'),''));
+    code_value:=public.generate_referral_code(code_name);
+    new:=jsonb_populate_record(new,jsonb_build_object(field_name,code_value));
+    if tg_table_name='ambassadors' or tg_table_name='affiliates' then
+      new:=jsonb_populate_record(new,jsonb_build_object('customer_referral_url','https://www.sitguru.com/signup?ref='||code_value||'&type=customer','guru_referral_url','https://www.sitguru.com/signup?ref='||code_value||'&type=guru','partner_referral_url','https://www.sitguru.com/signup?ref='||code_value||'&type=partner'));
+      if tg_table_name='ambassadors' then
+        new:=jsonb_populate_record(new,jsonb_build_object('referral_link','https://www.sitguru.com/signup?ref='||code_value,'pet_parent_referral_url','https://www.sitguru.com/signup?ref='||code_value||'&type=customer'));
+      end if;
+    end if;
+  end if;
+  if code_value is null then return new; end if;
+  if tg_table_name='referral_codes' and (
+    (row_data->>'source'='guru_profile_qr' and row_data->>'owner_type'='guru' and code_value ~ '^SGQR-[A-F0-9]{32}$')
+    or (row_data->>'source'='affiliate_publisher' and new_state='inactive' and code_value ~ '^SGPUB-[A-F0-9]{24}$')
+    ) then return new; end if;
+  if new_state in ('inactive','archived','disabled','deleted','expired') and tg_op='UPDATE' and code_value=previous_code then return new; end if;
+  if length(code_value)<>8 or upper(code_value) !~ '^[A-Z]{1,4}-[0-9]{3,6}$' then raise exception 'Personal referral codes must contain exactly eight characters' using errcode='23514'; end if;
+  new:=jsonb_populate_record(new,jsonb_build_object(field_name,upper(code_value)));
+  if tg_table_name='referral_codes' then new:=jsonb_populate_record(new,jsonb_build_object('normalized_code',upper(code_value))); end if;
+  return new;
+end $function$
+;
+create temporary table sg_guru_mirrors_before on commit drop as
+select g.id,to_jsonb(g)-'referral_code'-'updated_at' snapshot
+from public.gurus g join sg_eligible_members m on m.id=g.user_id
+join public.pawperks_account_referral_codes c on c.user_id=g.user_id and c.member_primary and c.status='active'
+where not coalesce(g.is_archived,false) and not coalesce(g.is_test_account,false) and coalesce(g.status,'active') not in ('archived','inactive','disabled','deleted','expired','suspended')
+and g.referral_code is distinct from c.code;
+create temporary table sg_original_readiness_guard on commit drop as
+select pg_get_functiondef('public.enforce_new_guru_service_area_required()'::regprocedure) definition;
+do $install_guard$
+declare original_definition text; normalized_definition text; patched_definition text;
+begin
+  select definition into strict original_definition from sg_original_readiness_guard;
+  normalized_definition := replace(original_definition,chr(13),'');
+  patched_definition := replace(normalized_definition,
+    E'begin\n  if new.user_id is not null then',
+    $guard$begin
+  if TG_OP = 'UPDATE' then
+    if new.referral_code is distinct from old.referral_code
+      and length(new.referral_code)=8
+      and (to_jsonb(new)-'referral_code'-'updated_at')=(to_jsonb(old)-'referral_code'-'updated_at')
+      and exists (
+        select 1 from public.pawperks_account_referral_codes c
+        where c.code=new.referral_code and c.user_id=new.user_id and c.status='active' and c.member_primary
+          and (c.guru_id is null or c.guru_id=new.id)
+          and exists(select 1 from pg_temp.sg_eligible_members m where m.id=new.user_id)
+      )
+    then return new;
+    end if;
+  end if;
+  if new.user_id is not null then$guard$);
+  if patched_definition=normalized_definition then raise exception 'Readiness function changed; review migration'; end if;
+  execute patched_definition;
+end $install_guard$;
+
+
+update public.gurus g set referral_code=c.code
+from public.pawperks_account_referral_codes c,sg_guru_mirrors_before b
+where g.id=b.id and c.user_id=g.user_id and c.member_primary and c.status='active';
+-- Restore the exact original function; no permanent bypass is introduced.
+do $restore_guard$
+declare original_definition text;
+begin
+  select definition into strict original_definition from sg_original_readiness_guard;
+  execute original_definition;
+  if pg_get_functiondef('public.enforce_new_guru_service_area_required()'::regprocedure) is distinct from original_definition
+  then raise exception 'Original readiness policy was not restored'; end if;
+end $restore_guard$;
+
+do $guru_mirrors$
+begin
+ if exists(select 1 from sg_guru_mirrors_before b join public.gurus g on g.id=b.id where b.snapshot is distinct from to_jsonb(g)-'referral_code'-'updated_at') then raise exception 'Guru identity mirror changed unrelated fields'; end if;
+end $guru_mirrors$;
+update public.referral_profiles r set referral_code=c.code,
+ referral_link='https://www.sitguru.com/signup?ref='||c.code||'&type=customer&source=pawperks'
+from public.pawperks_account_referral_codes c,sg_eligible_members m
+where r.user_id=m.id and c.user_id=m.id and c.member_primary and c.status='active' and r.referral_code is distinct from c.code;
+update public.ambassadors a set referral_code=c.code,
+ referral_link='https://www.sitguru.com/r/'||c.code,
+ customer_referral_url='https://www.sitguru.com/r/'||c.code||'/pet-parent',
+ pet_parent_referral_url='https://www.sitguru.com/r/'||c.code||'/pet-parent',
+ guru_referral_url='https://www.sitguru.com/r/'||c.code||'/guru',
+ partner_referral_url='https://www.sitguru.com/partners?ref='||c.code||'&source=ambassador'
+from public.pawperks_account_referral_codes c,sg_eligible_members m
+where a.user_id=m.id and c.user_id=m.id and c.member_primary and c.status='active'
+and not coalesce(a.is_archived,false) and not coalesce(a.is_test_account,false) and coalesce(a.status,'active') not in ('archived','inactive','disabled','deleted','expired','suspended')
+and a.referral_code is distinct from c.code;
 -- Provisioning uses the stable primary code instead of allocating by role.
 CREATE OR REPLACE FUNCTION public.provision_sitguru_account(p_user_id uuid, p_intent text, p_full_name text DEFAULT NULL::text, p_email text DEFAULT NULL::text, p_phone text DEFAULT NULL::text, p_zip_code text DEFAULT NULL::text, p_service_area text DEFAULT NULL::text, p_ambassador_referral_code text DEFAULT NULL::text, p_source text DEFAULT NULL::text)
  RETURNS jsonb
