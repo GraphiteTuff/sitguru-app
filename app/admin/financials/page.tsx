@@ -661,11 +661,11 @@ const supportingRecords: ReportCard[] = [
   },
   {
     eyebrow: "Variance",
-    title: "Budget vs. Actual",
+    title: "Budget vs. Bank Spend",
     description:
-      "Compare projected revenue, operating spend, partner growth, payroll, marketing, and technology costs against actuals.",
+      "Compare monthly forecast operating expense categories against reviewed month-to-date bank spend.",
     href: "/admin/financials/budget-vs-actual",
-    wiring: "next",
+    wiring: "live",
     tone: "blue",
   },
   {
@@ -747,9 +747,9 @@ const operatingFinance: ReportCard[] = [
     eyebrow: "Expenses",
     title: "Vendor & Admin Expenses",
     description:
-      "Categorize software, insurance, supplies, marketing, background checks, banking fees, and administrative expenses.",
+      "View bank expense categories and separate manual expense records; review before combining sources.",
     href: "/admin/financials/vendors",
-    wiring: "next",
+    wiring: "live",
     tone: "slate",
   },
   {
