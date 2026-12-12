@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import FinancialVisualGallery, { type FinancialVisuals } from "@/components/admin/financials/FinancialVisualGallery";
 import { ArrowUpRight, ArrowLeftRight, BarChart3, ChevronDown, CircleDollarSign, ClipboardCheck, FileText, Landmark, ListChecks, RefreshCw, Search, Wallet, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -141,6 +142,7 @@ type FinancialOverviewResponse = {
   revenueTrend: RevenueTrendPoint[];
   expenseTrend: ExpenseTrendPoint[];
   cashFlowByCategory: CashFlowCategory[];
+  visuals?: FinancialVisuals;
   managementAlerts: ManagementAlert[];
   fallbackUsed: boolean;
 };
@@ -2584,13 +2586,14 @@ export default function AdminFinancialsPage() {
     useState<GrowthReferralFinancialsResponse>(fallbackGrowthReferralFinancials);
   const [range, setRange] = useState("ytd");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [autoRefreshSeconds, setAutoRefreshSeconds] = useState(60);
   const [segment, setSegment] = useState("all");
   const [loading, setLoading] = useState(true);
   const [loadMessage, setLoadMessage] = useState(
     "Loading live financial overview...",
   );
 
-  const rangeDates = useMemo(() => getRangeDates(range), [range]);
+  const rangeDates = useMemo(() => getRangeDates(range), [range, refreshKey]);
   const visibleKpis = useMemo(
     () => getVisibleKpis(overview.kpis, segment),
     [overview.kpis, segment],
@@ -2756,6 +2759,14 @@ export default function AdminFinancialsPage() {
   }
 
   useEffect(() => {
+    if (!autoRefreshSeconds || loading) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setRefreshKey((value) => value + 1);
+    }, autoRefreshSeconds * 1000);
+    return () => window.clearInterval(timer);
+  }, [autoRefreshSeconds, loading]);
+
+  useEffect(() => {
     const controller = new AbortController();
     void fetchLoadOverview(controller.signal);
     return () => controller.abort();
@@ -2771,7 +2782,7 @@ export default function AdminFinancialsPage() {
 
   const bank = getPlaidBankingSummary(overview);
   const ready = !loading && overview.isLive && !overview.fallbackUsed;
-  const bankReady = ready && overview.sourceHealth.filter((source)=>["admin_plaid_accounts","admin_plaid_items","admin_plaid_transactions"].includes(source.table)).every((source)=>source.ok);
+  const bankReady = ready && bank.connectedBusinessAccounts > 0 && ["admin_plaid_accounts","admin_plaid_items","admin_plaid_transactions"].every((table)=>overview.sourceHealth.some((source)=>source.table===table&&source.ok));
   const stale = !bank.balanceUpdatedAt || Date.parse(overview.generatedAt) - Date.parse(bank.balanceUpdatedAt) > 48*60*60*1000;
   const alerts = overview.managementAlerts.filter((alert)=>alert.severity==="critical" || alert.severity==="warning");
   const sourcesOk = overview.sourceHealth.filter((source)=>source.ok).length;
@@ -2799,9 +2810,10 @@ export default function AdminFinancialsPage() {
           <div className="h-1.5 bg-gradient-to-r from-blue-600 via-violet-500 to-teal-500"/>
           <header className="bg-gradient-to-br from-[#EDF7FF] via-[#F6F3FF] to-[#EAFBF5] p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[.14em] text-blue-700 sm:text-xs">SitGuru · Finance & Accounting</p><h1 className="mt-2 text-3xl font-black leading-tight tracking-tight text-[#0F2744] sm:text-4xl">Financial Command Center</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">Cash · performance · payments · monthly close</p></div>
+              <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[.14em] text-blue-700 sm:text-xs">SitGuru · Finance & Accounting</p><h1 className="mt-2 text-3xl font-black leading-tight tracking-tight text-[#0F2744] sm:text-4xl">Financial Command Center</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">Cash · performance · payments · visual intelligence</p></div>
               <div className="flex flex-wrap items-center gap-2"><a href="#finance-tools" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 text-xs font-bold !text-blue-800 hover:bg-blue-50"><Search size={16} aria-hidden="true"/> Find a report</a><button type="button" onClick={()=>setRefreshKey((value)=>value+1)} disabled={loading} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-xs font-bold !text-white hover:bg-blue-700 disabled:opacity-60"><RefreshCw size={16} aria-hidden="true" className={loading?"animate-spin":""}/>{loading?"Refreshing…":"Refresh data"}</button></div>
             </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs font-semibold text-slate-700">Auto refresh<select value={autoRefreshSeconds} onChange={e=>setAutoRefreshSeconds(Number(e.target.value))} className="min-h-10 rounded-xl border border-blue-200 bg-white px-2 text-xs text-slate-900"><option value={0}>Manual</option><option value={30}>30 sec</option><option value={60}>1 min</option><option value={300}>5 min</option></select></label><a href="#financial-visuals" className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-violet-100 px-3 text-xs font-bold !text-violet-800"><BarChart3 size={16}/> Explore charts</a><span className="text-[11px] text-slate-600">Refreshes stored records while visible.</span></div>
             <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
               <FinanceSummaryTile href="/admin/financials/plaid" tone="blue" icon={Landmark} label="Recorded bank balance" value={bankReady&&bank.currentBalanceAvailable?formatCurrency(bank.currentCashBalance):"—"} detail={bankReady&&bank.currentBalanceAvailable?(stale?"Stored balance · verify":"Latest stored balance"):"Balance unavailable"}/>
               <FinanceSummaryTile href="/admin/financials/plaid" tone="teal" icon={Wallet} label="Available bank cash" value={bankReady&&bank.availableBalanceAvailable?formatCurrency(bank.availableCashBalance):"—"} detail="Not an additional asset"/>
@@ -2832,12 +2844,14 @@ export default function AdminFinancialsPage() {
           {ready?<div className="mt-4 grid gap-3 xl:grid-cols-2">{showRevenueChart?<RevenueTrendChart data={overview.revenueTrend}/>:null}{showExpenseChart?<ExpenseTrendChart data={overview.expenseTrend}/>:null}{showCashFlowChart&&bankReady&&bank.connectedBusinessAccounts?<div className="xl:col-span-2"><CashFlowByCategoryChart data={overview.cashFlowByCategory}/></div>:null}</div>:<p className="mt-4 text-sm text-slate-600">Charts are unavailable until the financial feed loads.</p>}
         </section>
 
+        {ready&&overview.visuals?<FinancialVisualGallery data={overview.visuals} period={periodLabel} bankReady={bankReady} sourceHealth={overview.sourceHealth} segment={segment} credits={postedCredits} debits={postedDebits} trust={trustSafetyFinancials.isLive?{revenue:trustSafetyFinancials.totals.revenueCents/100,outstanding:trustSafetyFinancials.totals.outstandingCents/100}:null} growth={growthReferralFinancials.isLive?{marketing:growthReferralFinancials.totals.marketingExpense,rewards:growthReferralFinancials.totals.issuedReferralRewards,liability:growthReferralFinancials.totals.pendingRewardLiability,attributed:growthReferralFinancials.totals.totalAttributedRevenue}:null}/>:<div id="financial-visuals" className="rounded-2xl border border-blue-100 bg-white p-4 text-sm text-slate-600">{loading?"Refreshing financial visualizations…":"Visual analytics unavailable."}</div>}
+
         <FinanceDirectory/>
 
         {ready && (showGuruPayouts||showPartnerCommissions||showBookingsFunnel||showBreakEven||showCashRunway)?<FinanceDetails tone="violet" title="Marketplace activity & planning" description="Payout status, booking activity and links to forecasts">
           <div className="grid gap-4 lg:grid-cols-2">
-            {showGuruPayouts?<div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold">Guru payout status</h3><div className="mt-3 flex flex-wrap items-center gap-4"><DonutMetric value={formatCurrency(overview.guruPayoutStatus.total)} label="recorded" percent={overview.guruPayoutStatus.total>0?overview.guruPayoutStatus.paid/overview.guruPayoutStatus.total*100:0}/><div className="space-y-2 text-sm text-slate-600"><p>Paid: {formatCurrency(overview.guruPayoutStatus.paid)}</p><p>Processing: {formatCurrency(overview.guruPayoutStatus.processing)}</p><p>Pending: {formatCurrency(overview.guruPayoutStatus.pending)}</p><Link href="/admin/financials/payouts" className="font-bold text-emerald-700">Review payouts →</Link></div></div></div>:null}
-            {showPartnerCommissions?<div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold">Partner commission status</h3><div className="mt-3 flex flex-wrap items-center gap-4"><DonutMetric value={formatCurrency(overview.partnerCommissionStatus.total)} label="recorded" percent={overview.partnerCommissionStatus.total>0?overview.partnerCommissionStatus.paid/overview.partnerCommissionStatus.total*100:0}/><div className="space-y-2 text-sm text-slate-600"><p>Paid: {formatCurrency(overview.partnerCommissionStatus.paid)}</p><p>Processing: {formatCurrency(overview.partnerCommissionStatus.processing)}</p><p>Pending: {formatCurrency(overview.partnerCommissionStatus.pending)}</p><Link href="/admin/financials/commissions" className="font-bold text-emerald-700">Review commissions →</Link></div></div></div>:null}
+            {showGuruPayouts?<div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold">Guru payout status</h3><div className="mt-3 flex flex-wrap items-center gap-4"><DonutMetric value={overview.guruPayoutStatus.total.toLocaleString()} label="recorded" percent={overview.guruPayoutStatus.total>0?overview.guruPayoutStatus.paid/overview.guruPayoutStatus.total*100:0}/><div className="space-y-2 text-sm text-slate-600"><p>Paid: {overview.guruPayoutStatus.paid.toLocaleString()}</p><p>Processing: {overview.guruPayoutStatus.processing.toLocaleString()}</p><p>Pending: {overview.guruPayoutStatus.pending.toLocaleString()}</p><Link href="/admin/financials/payouts" className="font-bold text-emerald-700">Review payouts →</Link></div></div></div>:null}
+            {showPartnerCommissions?<div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="font-bold">Partner commission status</h3><div className="mt-3 flex flex-wrap items-center gap-4"><DonutMetric value={overview.partnerCommissionStatus.total.toLocaleString()} label="recorded" percent={overview.partnerCommissionStatus.total>0?overview.partnerCommissionStatus.paid/overview.partnerCommissionStatus.total*100:0}/><div className="space-y-2 text-sm text-slate-600"><p>Paid: {overview.partnerCommissionStatus.paid.toLocaleString()}</p><p>Processing: {overview.partnerCommissionStatus.processing.toLocaleString()}</p><p>Pending: {overview.partnerCommissionStatus.pending.toLocaleString()}</p><Link href="/admin/financials/commissions" className="font-bold text-emerald-700">Review commissions →</Link></div></div></div>:null}
             {showBookingsFunnel?<div className="rounded-2xl border border-slate-200 p-4"><h3 className="font-bold">Recorded booking activity</h3><p className="mt-1 text-xs text-slate-600">Marketplace activity is not the same as collected bank cash.</p><div className="mt-3 space-y-2">{overview.bookingsToCashFunnel.filter((row)=>["Gross Bookings","Payouts & Fees"].includes(row.label)).map((row)=><div key={row.label} className="flex justify-between gap-4 rounded-xl bg-slate-50 p-3 text-sm"><span>{row.label}</span><strong>{formatCurrency(row.rawValue)}</strong></div>)}</div></div>:null}
             {showBreakEven||showCashRunway?<div className="rounded-2xl border border-slate-200 p-4"><h3 className="font-bold">Break-even & cash runway</h3><p className="mt-2 text-sm leading-6 text-slate-600">Use saved forecast assumptions and reconciled cash balances to calculate monthly burn, break-even and runway. The overview does not substitute a fixed target or label selected-period spending as monthly burn.</p><div className="mt-4 flex flex-wrap gap-4"><Link href="/admin/financials/pro-forma" className="text-sm font-bold text-emerald-700">Open Pro Forma →</Link><Link href="/admin/financials/cash-flow" className="text-sm font-bold text-emerald-700">Cash Flow →</Link></div></div>:null}
           </div>
