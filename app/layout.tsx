@@ -53,6 +53,7 @@ export const metadata: Metadata = {
   verification: {
     other: {
       "msvalidate.01": "E2D4A6BA4828D74F5635B3779223975A",
+      "business-profile-verification": "86kfsH-4IlD68phzSTCZdA5DgDQSZtfqeFzlHUrqPg4",
     },
   },
   icons: {
