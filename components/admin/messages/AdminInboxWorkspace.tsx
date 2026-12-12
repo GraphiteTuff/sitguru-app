@@ -495,6 +495,7 @@ export default function AdminInboxWorkspace({
             </div>
           ) : selectedThread ? (
             <AdminThreadChat
+              key={selectedThread.id}
               thread={selectedThread}
               inboxHref={inboxHref}
               canDelete={canDelete}
