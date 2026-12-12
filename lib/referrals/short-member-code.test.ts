@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { shortMemberCode } from "./short-member-code";
-
-test("uses a memorable prefix and four digits", () => {
-  assert.equal(shortMemberCode("Emma Smith", 7294), "EMMA-7294");
-  assert.equal(shortMemberCode("WAVE", 42), "WAVE-0042");
-  assert.equal(shortMemberCode("Baldwin Grooming", 8214), "BALDWIN-8214");
+import { shortMemberCode, memberCodeCandidate } from "./short-member-code";
+test("personal and organization codes use exactly eight characters", () => {
+  assert.equal(shortMemberCode("Emma Smith", 729), "EMMA-729");
+  assert.equal(shortMemberCode("WAVE", 482), "WAVE-482");
+  assert.equal(shortMemberCode("Baldwin Grooming", 821), "BALD-821");
+  assert.equal(shortMemberCode("Li", 42), "LI-00042");
 });
-test("never uses an email or exceeds 12 characters", () => {
+test("missing names and emails are safe, short, and deterministic", () => {
   assert.equal(shortMemberCode("long-email@example.com", 4827), "PAW-4827");
   assert.equal(shortMemberCode(null, 0), "PAW-0000");
   assert.equal(shortMemberCode("Pet Parent", 1), "PAW-0001");
-  assert.equal(shortMemberCode("Éléonore", 1234), "ELEONOR-1234");
-  assert.match(shortMemberCode("Extremelylongname", 9999), /^[A-Z0-9]{1,7}-[0-9]{4}$/);
-  assert.throws(() => shortMemberCode("Emma", 10000));
+  assert.equal(shortMemberCode("Éléonore", 1234), "ELEO-234");
+  assert.equal(shortMemberCode("Extremelylongname", 9999).length, 8);
+  assert.equal(memberCodeCandidate("Emma", "same-id"), memberCodeCandidate("Emma", "same-id"));
+  assert.throws(() => shortMemberCode("Emma", -1));
 });
