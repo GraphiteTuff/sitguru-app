@@ -29,10 +29,10 @@ const coachSlide: Slide = {
   subtitle: COACH_T.organization,
   description: "Coach T is the founder and CEO of Women Achieving Victory Everywhere (WAVE) and a SitGuru Podcaster. With over 27 years of military experience, she coaches and mentors women, youth and military families through her Bridging the Gap podcast and programs that inspire resilience, empowerment and personal growth.",
   headshot: { src: "/images/partners/coach-t-spotlight.webp", alt: COACH_T.name + " (Coach T)" },
-  primaryLabel: "Read spotlight",
+  primaryLabel: "Meet Coach T",
   primaryHref: COACH_T.href,
-  secondaryLabel: "View partner",
-  secondaryHref: COACH_T.website,
+  secondaryLabel: "Listen to Podcast",
+  secondaryHref: `${COACH_T.href}#episode`,
   coach: true,
 };
 
@@ -97,8 +97,8 @@ function SpotlightCard({ slide, onTrack }: { slide: Slide; onTrack: Props["onTra
         </div>
         <p className="mt-3! max-w-2xl flex-1 whitespace-pre-line text-[0.8125rem] leading-normal !text-slate-700 sm:mt-4! sm:text-base sm:leading-7">{slide.description}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5 sm:gap-3">
-          <Link href={slide.primaryHref} onClick={() => onTrack(slide.coach ? "Coach T: Read spotlight" : slide.primaryLabel, slide.primaryHref)} className={primaryClass}>{slide.primaryLabel}<span aria-hidden="true">→</span></Link>
-          <a href={slide.secondaryHref} target="_blank" rel="noopener noreferrer" onClick={() => onTrack(slide.coach ? "Coach T: View partner" : slide.secondaryLabel, slide.secondaryHref)} className={secondaryClass}>{slide.secondaryLabel}<span aria-hidden="true">→</span></a>
+          <Link href={slide.primaryHref} onClick={() => onTrack(slide.coach ? "Coach T: Meet Coach T" : slide.primaryLabel, slide.primaryHref)} className={primaryClass}>{slide.primaryLabel}<span aria-hidden="true">→</span></Link>
+          <a href={slide.secondaryHref} target={slide.coach ? undefined : "_blank"} rel={slide.coach ? undefined : "noopener noreferrer"} onClick={() => onTrack(slide.coach ? "Coach T: Listen to Podcast" : slide.secondaryLabel, slide.secondaryHref)} className={secondaryClass}>{slide.secondaryLabel}<span aria-hidden="true">→</span></a>
         </div>
       </div>
       {/* Shared responsive artwork frame keeps both slides the same size. */}
