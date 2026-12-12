@@ -13,6 +13,7 @@ type Props = { onTrack: (label: string, destination: string) => void };
 type Slide = {
   id: string;
   name: string;
+  showMeet?: boolean;
   subtitle: string;
   description: string;
   headshot: { src: string; alt: string };
@@ -53,6 +54,10 @@ function WaveFeature() {
       <div className="grid items-center gap-4 min-[400px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <div className="min-w-0 text-center">
           <p className="font-serif text-[clamp(2.25rem,7vw,4rem)] font-bold italic leading-none tracking-[-0.07em] !text-[#c91740]">WAVE</p>
+          {/* Silhouette traced from the supplied WAVE promotional artwork. */}
+          <svg aria-hidden="true" viewBox="0 0 169 114" className="mx-auto -mt-1 h-auto w-32 max-w-full text-slate-950 sm:w-40">
+            <path fill="currentColor" fillRule="evenodd" d="M12,4L12,8L21,25L24,40L26,43L25,52L20,59L14,74L14,78L18,81L19,106L142,106L143,94L145,92L154,90L154,75L146,53L144,39L146,36L147,29L152,19L158,14L158,12L154,14L152,19L149,21L144,31L141,34L139,34L133,28L130,28L126,30L124,38L120,40L118,37L118,33L114,28L108,27L105,30L102,30L100,25L97,22L92,23L84,33L80,32L79,26L76,24L71,25L67,29L58,27L55,29L51,35L47,34L46,28L42,24L36,24L32,28L31,31L28,31L16,11L16,6Z M78,92L79,91L85,92L86,98L84,100L80,100L78,98Z M129,91L132,90L133,93L130,94Z M119,88L123,90L125,96L124,100L116,99L117,90Z M37,86L42,86L45,89L45,94L42,100L35,99L35,91Z M26,85L28,85L30,89L29,96L27,99L23,97L23,93Z M62,84L64,89L63,98L61,100L53,100L51,98L53,90L55,88L58,88L59,85Z M103,53L106,53L110,58L109,87L111,90L111,97L109,100L99,100L97,98L97,96L103,92L105,66L102,56Z"/>
+          </svg>
           <p className="mx-auto mt-2 max-w-52 text-[10px] font-black uppercase leading-tight tracking-wider !text-slate-950 sm:text-xs">Women Achieving Victory Everywhere</p>
           <p className="mt-2 text-[11px] font-bold !text-violet-800 sm:text-sm">Bridging the Gap · War 2 Wisdom</p>
         </div>
@@ -82,7 +87,7 @@ function SpotlightCard({ slide, onTrack }: { slide: Slide; onTrack: Props["onTra
         <img src={slide.headshot.src} alt={slide.headshot.alt} loading="lazy" className={"w-full rounded-xl bg-slate-50 shadow-sm sm:rounded-2xl " + (slide.coach ? "aspect-[4/5] object-contain" : "h-auto max-h-56 object-contain")} />
         <div className="min-w-0 border-l-2 border-[#0D5C3A] pl-3 sm:pl-5">
           <h3 className="break-words !text-[clamp(1.25rem,5.2vw,2.15rem)] !font-black !leading-[1.08] !tracking-[-0.04em] !text-slate-950 lg:!text-4xl">
-            <span className="block">Meet</span>
+            {slide.showMeet !== false && <span className="block">Meet</span>}
             {slide.coach ? <>Tanikwa Matthews <span className="block">(Coach T)</span></> : slide.name}
           </h3>
           <p className="mt-1 break-words text-[clamp(0.8rem,3.4vw,1.15rem)] font-semibold leading-tight !text-slate-700 lg:text-xl">{slide.subtitle}</p>
@@ -133,6 +138,7 @@ export default function DrBaldwinPartnerSpotlight({ onTrack }: Props) {
     slides.push({
       id: item.slug,
       name: item.title.startsWith("Meet ") ? item.title.slice(5) : item.title,
+      showMeet: item.title.startsWith("Meet "),
       subtitle: item.subtitle,
       description: item.description,
       headshot: getSpotlightHeadshot(item),
