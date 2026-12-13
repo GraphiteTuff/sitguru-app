@@ -34,5 +34,7 @@ export type AdminSelectedThread = {
   avatar: string;
   topic: string;
   contactEmail: string;
+  viewerName?: string;
+  viewerAvatar?: string;
   messages: AdminChatMessage[];
 };
