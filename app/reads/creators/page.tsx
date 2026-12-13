@@ -53,7 +53,7 @@ export default async function Creators(){
      <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.18em] !text-violet-300"><PawPrint aria-hidden="true" className="h-5 w-5 shrink-0"/>SitGuru Reads &amp; Listens</p>
      <h1 data-creator-network-headline className="mt-4 font-serif text-4xl font-black leading-[1.04] tracking-tight !text-white sm:text-5xl lg:text-6xl">Meet the SitGuru <span className="!text-violet-200">Creator Network</span></h1>
      <p className="mt-4 max-w-lg text-base leading-7 !text-slate-200">Discover inspiring creators, conversations, books, products and community experiences for pet lovers and the people who care for them.</p>
-     <div className="mt-6 grid min-w-0 gap-3 sm:flex sm:flex-wrap"><Link href="#creator-directory" className={primary}>Explore creators <ArrowRight className="h-4 w-4 shrink-0"/></Link><Link href="/reads/partner" className={secondary}>Become a creator</Link><Link href="/reads/creators/studio" className="inline-flex min-h-11 items-center justify-center text-sm font-bold !text-violet-300 underline-offset-4 hover:underline">Creator sign in</Link></div>
+     <div className="mt-6 grid min-w-0 gap-3 sm:flex sm:flex-wrap"><Link href="#creator-directory" className={primary}>Explore creators <ArrowRight className="h-4 w-4 shrink-0"/></Link><Link href="/reads/partner" className={secondary}>Become a creator</Link><Link href="/reads/creators/sign-in" className="inline-flex min-h-11 items-center justify-center text-sm font-bold !text-violet-300 underline-offset-4 hover:underline">Creator sign in</Link></div>
      <dl className="mt-7 grid min-w-0 grid-cols-3 divide-x divide-white/15">
       {stats.map((s,i)=><div key={s.label} className={"min-w-0 "+(i?"px-2 sm:px-4":"pr-2 sm:pr-4")}><dt className="break-words text-xs leading-5 !text-slate-300">{s.label}</dt><dd className="mt-1 break-words text-xl font-black tabular-nums !text-white sm:text-2xl">{countLabel(s.value)}</dd></div>)}
      </dl>
@@ -95,7 +95,7 @@ export default async function Creators(){
    </section>
    <section className="grid min-w-0 gap-4 rounded-2xl border border-violet-100 bg-white p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-6">
     <div className="min-w-0"><h2 className="text-xl font-black !text-[#18151e]">Share your voice with the pack.</h2><p className="mt-2 max-w-xl text-sm leading-6 !text-slate-700">Join the SitGuru Creator Network. Submit your work for editorial review, or sign in to manage your existing creator partnership.</p></div>
-    <div className="grid min-w-0 gap-2"><Link href="/reads/partner" className={primary}>Become a creator <ArrowRight className="h-4 w-4 shrink-0"/></Link><Link href="/reads/creators/studio" className="inline-flex min-h-11 items-center justify-center rounded-full border border-violet-200 px-4 py-2 text-sm font-bold !text-violet-700">Creator sign in</Link></div>
+    <div className="grid min-w-0 gap-2"><Link href="/reads/partner" className={primary}>Become a creator <ArrowRight className="h-4 w-4 shrink-0"/></Link><Link href="/reads/creators/sign-in" className="inline-flex min-h-11 items-center justify-center rounded-full border border-violet-200 px-4 py-2 text-sm font-bold !text-violet-700">Creator sign in</Link></div>
    </section>
   </div>
  </div>;
