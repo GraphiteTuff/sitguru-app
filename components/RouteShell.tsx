@@ -155,6 +155,8 @@ export default function RouteShell({ children }: { children: ReactNode }) {
   const isCustomerMessagesPage =
     pathname === "/messages" || pathname.startsWith("/messages/");
 
+  const isMemberThreadPage = /^\/messages\/[^/]+\/?$/.test(pathname) && pathname !== "/messages/admin" && pathname !== "/messages/new";
+
   const isCustomerPetsPage =
     pathname === "/pets" || pathname.startsWith("/pets/");
 
@@ -202,14 +204,14 @@ export default function RouteShell({ children }: { children: ReactNode }) {
     bot.shouldRender &&
     (bot.variant === "scout" || bot.variant === "taco");
 
-  const shouldShowCustomerBottomNav = isPetParentBottomNavPath(pathname);
+  const shouldShowCustomerBottomNav = !isMemberThreadPage && isPetParentBottomNavPath(pathname);
   // /customer/* already pads via customer/layout — pad sibling routes only.
   const needsBottomNavSpacer =
     shouldShowCustomerBottomNav &&
     !(pathname === "/customer" || pathname?.startsWith("/customer/"));
 
   const videoDetail = /^\/reads\/(podcasts|videos)\/[^/]+\/?$/.test(pathname);
-  const floatingControls = videoDetail || episode ? null : shouldShowRogueChat ? (
+  const floatingControls = videoDetail || episode || isCustomerMessagesPage ? null : shouldShowRogueChat ? (
     <FloatingActionStack aboveBottomNav={shouldShowCustomerBottomNav}>
       <HomepageChatBubble />
     </FloatingActionStack>
@@ -264,7 +266,7 @@ export default function RouteShell({ children }: { children: ReactNode }) {
             data-customer-bottom-nav-spacer
           />
         ) : null}
-        {isInternPrintPage ? null : <Footer />}
+        {isInternPrintPage || isCustomerMessagesPage ? null : <Footer />}
         {shouldShowGlobalMessageNotifier ? <GlobalMessageNotifier /> : null}
         {floatingControls}
         {shouldShowCustomerBottomNav ? <CustomerBottomNav /> : null}

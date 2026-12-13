@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Header from "@/components/Header";
+import MessengerThreadViewport from "@/components/messaging/MessengerThreadViewport";
 import MessageThreadComposer from "@/components/MessageThreadComposer";
 import MessageAutoRefresh from "@/components/MessageAutoRefresh";
 import MessageRealtimeRefresh from "@/components/MessageRealtimeRefresh";
@@ -931,13 +932,13 @@ export default async function MessageConversationPage({
   const conversationLabel = getConversationLabel(otherRole);
 
   return (
-    <main className="flex min-h-dvh flex-col bg-[#f7fcfa] text-slate-950">
-      <Header />
+    <MessengerThreadViewport>
+      <div className="hidden md:block"><Header /></div>
       <MessageAutoRefresh intervalMs={1000} />
       <MessageRealtimeRefresh conversationId={conversation.id} currentUserId={user.id} />
 
-      <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
-        <header className="flex shrink-0 items-center gap-3">
+      <section className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden px-2 pt-1 sm:px-6 md:overflow-visible md:pt-3">
+        <header className="flex min-h-12 shrink-0 items-center gap-2 px-1 sm:gap-3">
           <Link
             href={inboxHref}
             className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-100 bg-white text-emerald-800"
@@ -947,7 +948,7 @@ export default async function MessageConversationPage({
           </Link>
           <Avatar name={otherName} imageUrl={otherImageUrl} compact />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[17px] font-black text-slate-950">
+            <h1 className="truncate !text-[17px] font-black leading-tight text-slate-950">
               {otherName}
             </h1>
             <p className="truncate text-xs font-semibold text-slate-500">
@@ -956,7 +957,7 @@ export default async function MessageConversationPage({
           </div>
         </header>
 
-        <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[1.5rem] border border-emerald-100 bg-white p-3 sm:p-4">
+        <div className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-emerald-100 bg-white p-2.5 sm:p-4 md:mt-3">
           {safeMessages.length === 0 ? (
             <div className="px-4 py-12 text-center text-sm font-semibold text-slate-500">
               No messages yet. Send the first reply.
@@ -1062,7 +1063,7 @@ export default async function MessageConversationPage({
 
                 <div
                   id="reply"
-                  className="sticky bottom-0 mt-3 shrink-0 rounded-[1.5rem] border border-emerald-100 bg-white p-3 shadow-sm"
+                  className="sticky bottom-0 mt-1 max-h-[55%] shrink-0 overflow-y-auto rounded-xl border border-emerald-100 bg-white px-2 pt-2 pb-[max(0.5rem,var(--messenger-safe-bottom))] shadow-sm md:mt-3 md:max-h-none md:p-3"
                 >
                   <MessageThreadComposer
                     conversationId={conversation.id}
@@ -1071,6 +1072,6 @@ export default async function MessageConversationPage({
                   />
                 </div>
       </section>
-    </main>
+    </MessengerThreadViewport>
   );
 }

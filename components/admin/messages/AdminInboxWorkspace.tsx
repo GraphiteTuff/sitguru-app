@@ -4,7 +4,9 @@ import { useBrowserSnapshot } from "@/hooks/useBrowserSnapshot";
 import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Loader2, MessageCircle, Plus, Search, Trash2 } from "lucide-react";
+import MessengerFilterSelect from "@/components/messaging/MessengerFilterSelect";
+import { Loader2, MessageCircle, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import ClearAllMessagesForm from "@/components/admin/ClearAllMessagesForm";
 import type { AdminInboxFilter, AdminInboxThread, AdminSelectedThread } from "./types";
 import AdminThreadChat from "./AdminThreadChat";
@@ -91,6 +93,40 @@ export default function AdminInboxWorkspace({
   });
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLDivElement>(null);
+  const toolsButtonRef = useRef<HTMLButtonElement>(null);
+  const [selectionContext, setSelectionContext] = useState(JSON.stringify([activeFilter, query]));
+  const nextSelectionContext = JSON.stringify([activeFilter, query]);
+  if (selectionContext !== nextSelectionContext) {
+    setSelectionContext(nextSelectionContext);
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+    setToolsOpen(false);
+  }
+  function closeTools() {
+    setToolsOpen(false);
+    toolsButtonRef.current?.focus();
+  }
+  useEffect(() => {
+    if (!toolsOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!toolsRef.current?.contains(event.target as Node)) setToolsOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setToolsOpen(false);
+        toolsButtonRef.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [toolsOpen]);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [pendingBulk, startBulk] = useTransition();
   const storedListWidth = useBrowserSnapshot(readStoredListWidth, LIST_WIDTH_DEFAULT);
@@ -233,76 +269,62 @@ export default function AdminInboxWorkspace({
             showThreadPane ? "hidden md:flex" : "flex"
           }`}
         >
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-3 py-2.5 sm:px-4">
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-700">
-                SitGuru HQ
-              </p>
-              <h1 className="whitespace-nowrap text-xl font-black tracking-tight text-slate-950">
-                Messages
-              </h1>
-            </div>
-            {canReply ? (<Link
-              href={composeHref}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0D5C3A] px-3.5 text-sm font-black text-white shadow-sm"
-              title="New message"
-            >
-              <Plus size={18} />
-              New
-            </Link>) : null}
-          </div>
-
-          <form
-            action="/admin/messages"
-            className="shrink-0 border-b border-slate-200 px-3 py-2.5 sm:px-4"
-          >
-            {activeFilter !== "all" ? (
-              <input type="hidden" name="filter" value={activeFilter} />
-            ) : null}
-            <label className="relative block">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                name="q"
-                defaultValue={query}
-                placeholder="Search people and messages"
-                autoComplete="off"
-                enterKeyHint="search"
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-[#F8FAFC] pl-11 pr-3 text-base font-semibold text-slate-800 outline-none placeholder:text-slate-400 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100"
-              />
-            </label>
-          </form>
-
-          <div className="shrink-0 border-b border-slate-200 px-2 py-2">
-            <div className="flex flex-wrap gap-1.5">
-              {displayFilters.map((filter) => {
-                const active = filter.key === activeFilter;
-                return (
-                  <Link
-                    key={filter.key}
-                    href={filter.href}
-                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-black transition ${
-                      active
-                        ? "bg-[#0D5C3A] text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                    }`}
-                  >
-                    {filter.label}
-                    {filter.count > 0 ? (
-                      <span
-                        className={`rounded-full px-1.5 py-0.5 text-[11px] ${
-                          active ? "bg-white/20 text-white" : "bg-white text-slate-500"
-                        }`}
-                      >
-                        {filter.count}
-                      </span>
+          <div data-messenger-toolbar className="relative z-20 shrink-0 border-b border-slate-200 bg-white">
+            <div className="flex min-h-12 items-center gap-2 px-3 py-1 sm:px-4">
+              <div className="min-w-0 flex-1">
+                <h1 className="!text-lg font-black leading-tight tracking-tight text-slate-950 sm:!text-xl">Messages</h1>
+                <p className="truncate text-[11px] font-semibold text-slate-500">
+                  {unreadTotal > 0 ? `${unreadTotal} unread conversation${unreadTotal === 1 ? "" : "s"}` : "All caught up"}
+                </p>
+              </div>
+              {canReply ? (
+                <Link href={composeHref} aria-label="New message" title="New message" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#0D5C3A] px-3 text-xs font-black !text-white shadow-sm sm:text-sm">
+                  <Plus size={18} aria-hidden="true" /> New
+                </Link>
+              ) : null}
+              <div ref={toolsRef} className="relative shrink-0">
+                <button ref={toolsButtonRef} type="button" aria-label="Inbox options" aria-expanded={toolsOpen}
+                  onClick={() => setToolsOpen(open => !open)}
+                  className="grid h-11 w-11 place-items-center rounded-xl text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
+                  <MoreHorizontal size={22} aria-hidden="true" />
+                </button>
+                {toolsOpen ? (
+                  <div className="absolute right-0 top-full z-30 mt-1 max-h-[min(65dvh,26rem)] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl" aria-label="Inbox options panel">
+                    <MobilePopupDismiss onClose={closeTools} label="Close inbox options" />
+                    {canDelete && threads.length > 0 ? (
+                      <button type="button" onClick={() => { setSelectionMode(true); closeTools(); }}
+                        className="block min-h-11 w-full rounded-xl px-3 text-left text-sm font-bold text-slate-800 hover:bg-emerald-50">Select conversations</button>
                     ) : null}
-                  </Link>
-                );
-              })}
+                    <Link href="/account/settings#messenger-sounds" onClick={closeTools} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-slate-800 hover:bg-emerald-50">Messenger sounds</Link>
+                    <Link href="/admin/messages?view=history" onClick={closeTools} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-slate-800 hover:bg-emerald-50">Message history</Link>
+                    <Link href="/admin/messages/export" onClick={closeTools} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-slate-800 hover:bg-emerald-50">Export messages</Link>
+                    {canDelete ? (
+                      <details className="mt-1 border-t border-slate-100 px-3 pb-2">
+                        <summary className="cursor-pointer py-3 text-xs font-bold text-rose-700">Advanced · clear inbox</summary>
+                        <ClearAllMessagesForm compact />
+                      </details>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+            <div className="flex min-w-0 items-center gap-2 px-3 pb-2 sm:px-4">
+              <form action="/admin/messages" role="search" className="relative min-w-0 flex-1">
+                {activeFilter !== "all" ? <input type="hidden" name="filter" value={activeFilter} /> : null}
+                <button type="submit" aria-label="Search conversations" className="absolute inset-y-0 left-0 grid w-10 place-items-center text-slate-500"><Search size={17} aria-hidden="true" /></button>
+                <input key={query} name="q" type="search" aria-label="Search people and messages" defaultValue={query}
+                  placeholder="Search messages" autoComplete="off" enterKeyHint="search"
+                  className="h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-[#F8FAFC] pl-10 pr-2 text-base font-medium text-slate-800 outline-none placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100" />
+              </form>
+              <MessengerFilterSelect value={activeFilter} options={displayFilters.map(filter => ({
+                value: filter.key,
+                label: filter.count > 0 ? `${filter.label} (${filter.count})` : filter.label,
+                href: filter.href,
+              }))} />
             </div>
           </div>
 
-          {canDelete && threads.length > 0 ? (
+          {canDelete && selectionMode ? (
             <div
               className={`flex shrink-0 items-center gap-2 border-b px-3 py-2 sm:px-4 ${
                 selectedCount > 0
@@ -325,12 +347,13 @@ export default function AdminInboxWorkspace({
                   {selectedCount > 0 ? `${selectedCount} selected` : "Select all"}
                 </span>
               </label>
+              <button type="button" disabled={pendingBulk} onClick={() => { setSelectionMode(false); setSelectedIds(new Set()); setBulkError(null); }} className="ml-auto inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-bold text-emerald-800 disabled:opacity-50">Done</button>
               {selectedCount > 0 ? (
                 <button
                   type="button"
                   onClick={deleteSelected}
                   disabled={pendingBulk}
-                  className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-rose-700 px-3 text-xs font-black text-white disabled:opacity-50"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-rose-700 px-3 text-xs font-black text-white disabled:opacity-50"
                 >
                   {pendingBulk ? (
                     <Loader2 size={14} className="animate-spin" />
@@ -364,7 +387,7 @@ export default function AdminInboxWorkspace({
                 const active = thread.id === selectedThreadId;
                 const unreadCount = active ? 0 : thread.unreadCount;
                 const checked = selectedIds.has(thread.id);
-                const rowClass = `flex min-h-[4.25rem] items-center gap-2 border-b border-slate-100 px-2 py-2.5 transition sm:gap-3 sm:px-3 ${
+                const rowClass = `flex min-h-[4rem] items-center gap-2 border-b border-slate-100 px-3 py-2 transition sm:gap-3 ${
                   checked
                     ? "bg-rose-50/70"
                     : active
@@ -374,7 +397,7 @@ export default function AdminInboxWorkspace({
 
                 return (
                   <div key={thread.id} className={rowClass}>
-                    {canDelete ? (
+                    {canDelete && selectionMode ? (
                       <label
                         className="inline-flex h-10 w-8 shrink-0 cursor-pointer items-center justify-center"
                         onClick={(event) => event.stopPropagation()}
@@ -391,7 +414,8 @@ export default function AdminInboxWorkspace({
                     ) : null}
                     <Link
                       href={thread.href}
-                      className="flex min-w-0 flex-1 items-center gap-3"
+                      onClick={event => { if (selectionMode) { event.preventDefault(); if (!pendingBulk) toggleId(thread.id); } }}
+                      className="flex min-w-0 flex-1 items-center gap-2.5"
                     >
                       <div className="relative">
                         <Avatar name={thread.title} src={thread.avatar} />
@@ -439,20 +463,6 @@ export default function AdminInboxWorkspace({
             )}
           </div>
 
-          <details className="shrink-0 border-t border-slate-200 bg-[#F8FAFC] px-3 py-2">
-            <summary className="cursor-pointer list-none py-1 text-xs font-black text-slate-500 [&::-webkit-details-marker]:hidden">
-              Admin tools
-            </summary>
-            <div className="mt-1 space-y-2 pb-1">
-              <Link
-                href="/admin/messages/export"
-                className="inline-flex min-h-10 items-center text-sm font-black text-emerald-800"
-              >
-                Export messages
-              </Link>
-              {canDelete ? <ClearAllMessagesForm compact /> : null}
-            </div>
-          </details>
         </aside>
 
         {/* Draggable divider — slide right for a wider inbox list */}
@@ -512,7 +522,7 @@ export default function AdminInboxWorkspace({
                 Select a conversation
               </h2>
               <p className="mt-2 max-w-md text-sm font-semibold text-slate-500">
-                Check conversations to delete, or open a thread to reply.
+                Open a thread to read and reply, or use Inbox options to manage conversations.
               </p>
               {canReply ? (<Link
                 href={composeHref}

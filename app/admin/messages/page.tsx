@@ -4001,7 +4001,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
               ).length
             : kpiThreads.filter((thread) => thread.type === filter.key).length;
 
-    return { ...filter, count };
+    return { ...filter, count, href: buildInboxHref({ filter: filter.key, query: params.q }) };
   });
 
   const inboxThreads = filteredThreads.map((thread) => ({

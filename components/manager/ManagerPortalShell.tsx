@@ -98,6 +98,7 @@ export default function ManagerPortalShell({
   unreadMessages?: number;
 }) {
   const pathname = usePathname() || GROWTH_MANAGER_BASE;
+  const isMessengerPage = pathname === "/manager/messages" || pathname.startsWith("/manager/messages/");
   const searchParams = useSearchParams();
   const socialMode = searchParams.get("view") === "social-intelligence";
   const messageAlert = useDeskMessageAlert("/manager/messages", true, unreadMessages);
@@ -186,7 +187,7 @@ export default function ManagerPortalShell({
 
         <div className="flex w-full min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur">
-            <div className="flex min-h-[4.75rem] items-center gap-3 px-3 py-2 sm:px-5 lg:px-6">
+            <div className={`flex items-center gap-3 px-3 sm:px-5 lg:px-6 ${isMessengerPage ? "min-h-12 py-0.5 md:min-h-[4.75rem] md:py-2" : "min-h-[4.75rem] py-2"}`}>
               <Link href={MANAGER_PORTAL_BRAND.homePath} className="min-w-0 flex-1 xl:hidden">
                 <p className="text-[10px] font-black uppercase leading-[1.15] tracking-[0.08em] text-[#2563EB]">
                   {deskRoleLines(MANAGER_PORTAL_BRAND.kicker).map((line) => (
@@ -209,12 +210,13 @@ export default function ManagerPortalShell({
                 title={MANAGER_PORTAL_BRAND.kicker}
                 notifications={messageAlert.count}
                 notificationsHref={messageAlert.href}
+                compact={isMessengerPage}
               />
             </div>
           </header>
 
-          <main className="w-full min-w-0 max-w-full flex-1 overflow-x-clip px-3 py-4 pb-28 sm:px-5 lg:px-6 lg:py-6 xl:pb-8">{children}</main>
-          <DeskChatDock aboveBottomNav hideMobileLauncher={pathname === "/manager/referrals" || pathname.startsWith("/manager/referrals/")} />
+          <main className={`w-full min-w-0 max-w-full flex-1 overflow-x-clip px-3 pb-28 sm:px-5 lg:px-6 xl:pb-8 ${isMessengerPage ? "pt-1 lg:pt-3" : "py-4 lg:py-6"}`}>{children}</main>
+          <DeskChatDock aboveBottomNav hideMobileLauncher={isMessengerPage || pathname === "/manager/referrals" || pathname.startsWith("/manager/referrals/")} />
           <WebappBottomNav
             label="Manager navigation"
             items={[

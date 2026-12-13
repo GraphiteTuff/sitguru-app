@@ -4,10 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import Link from "next/link";
 import {
   ArrowLeft, CalendarDays, Check, ChevronDown, FileText, Inbox,
-  LoaderCircle, Mail, MessageCircle, Paperclip, Plus, RefreshCw,
-  Search, Send, Users, X, ExternalLink, AlertCircle,
+  LoaderCircle, MessageCircle, Paperclip, Plus, RefreshCw,
+  Search, Send, X, ExternalLink, AlertCircle, CircleHelp,
 } from "lucide-react";
-import DeskPageHero from "@/components/manager/DeskPageHero";
 import { reportMessage } from "@/lib/messaging/staff-actions";
 import { sitguruTeamsHref } from "@/lib/admin/growth/teams-access";
 import { DESK_UI, deskInitials } from "@/lib/portal/desk-ui";
@@ -145,7 +144,6 @@ export default function ManagerMessagesHome({
   const selected = threads.find(item => item.id === selectedId) || null;
   const unreadThreads = threads.filter(item => (item.unreadCount || 0) > 0).length;
   const unreadMessages = threads.reduce((sum, item) => sum + (item.unreadCount || 0), 0);
-  const uniquePeople = new Set(threads.map(item => item.peerName || item.subject)).size;
   const visible = useMemo(() => initialSort(threads.filter(item => {
     if (filter === "unread" && !(item.unreadCount || 0)) return false;
     if (filter === "announcements" && !isAnnouncement(item)) return false;
@@ -380,16 +378,7 @@ export default function ManagerMessagesHome({
   const base = audience === "intern" ? "/intern" : "/manager";
 
   return (
-    <div className="min-w-0 space-y-4 pb-24 lg:pb-8">
-      <DeskPageHero
-        icon={<MessageCircle size={22} />}
-        title="Team Messages"
-        subtitle={audience === "intern"
-          ? "Stay in touch with your manager. Messages are saved in your SitGuru workspace."
-          : "An easier way to communicate with interns, staff, Gurus and the SitGuru team."}
-        banner={audience === "intern" ? "intern" : "manager"}
-        quote="Better conversations. Stronger communities."
-      />
+    <div className="min-w-0 space-y-2 lg:space-y-3">
       {notice ? (
         <p role={noticeError ? "alert" : "status"} className={"rounded-xl px-4 py-3 text-sm font-bold " +
           (noticeError ? "bg-rose-50 text-rose-800" : "bg-[#F0FDF4] text-[#166534]")}>{notice}</p>
@@ -401,67 +390,51 @@ export default function ManagerMessagesHome({
           <button type="button" aria-label="Dismiss message error" onClick={() => setError("")}><X size={17} /></button>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-[#0F2744]">
-          <Inbox size={17} className="text-[#2563EB]" aria-hidden="true" /> {threads.length} conversations
-        </span>
-        <button type="button" onClick={() => setFilter("unread")}
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-[#0F2744] hover:bg-[#EFF6FF]">
-          <Mail size={17} className="text-[#0D5C3A]" aria-hidden="true" /> {unreadMessages} unread messages
+      <div className={(showMobileThread ? "hidden lg:flex " : "flex ") + "min-h-12 min-w-0 items-center gap-1.5"}>
+        <div className="min-w-0 flex-1">
+          <h1 className="!text-lg font-black leading-tight text-[#0F2744] sm:!text-xl">Messages</h1>
+          <p className="truncate text-[11px] font-semibold text-slate-500">{threads.length} conversations · {unreadMessages} unread</p>
+        </div>
+        <button type="button" onClick={() => void refreshInbox(true)} disabled={refreshing} aria-label="Refresh conversations" title="Refresh conversations"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[#2563EB] hover:bg-[#EFF6FF] disabled:opacity-50">
+          <RefreshCw size={18} aria-hidden="true" className={refreshing ? "animate-spin" : ""} />
         </button>
-        <span className="hidden min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-[#0F2744] sm:inline-flex">
-          <Users size={17} className="text-[#7C3AED]" aria-hidden="true" /> {uniquePeople} contacts
-        </span>
-        <button type="button" onClick={() => void refreshInbox(true)} disabled={refreshing} aria-label="Refresh conversations"
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-[#2563EB] hover:bg-[#EFF6FF] disabled:opacity-50">
-          <RefreshCw size={16} aria-hidden="true" className={refreshing ? "animate-spin" : ""} />
-          Refresh
-        </button>
-        <Link href={audience === "manager" ? "/manager/help/team-messaging" : "/intern/help"} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-[#2563EB] hover:bg-[#EFF6FF]">
-          How to use Messages
+        <Link href={audience === "manager" ? "/manager/help/team-messaging" : "/intern/help"} aria-label="Messaging help" title="Messaging help" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[#2563EB] hover:bg-[#EFF6FF]">
+          <CircleHelp size={19} aria-hidden="true" />
         </Link>
-        <button type="button" onClick={beginNew}
-          className="ml-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 text-sm font-black !text-white hover:bg-[#1D4ED8]">
-          <Plus size={17} aria-hidden="true" /> New message
+        <button type="button" onClick={beginNew} aria-label="New message"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#2563EB] px-3 text-sm font-black !text-white hover:bg-[#1D4ED8]">
+          <Plus size={17} aria-hidden="true" /> New
         </button>
       </div>
       <section className={DESK_UI.card + " grid min-w-0 overflow-hidden lg:grid-cols-[minmax(270px,340px)_minmax(0,1fr)]"} aria-label="SitGuru conversations">
         <aside className={(showMobileThread ? "hidden " : "flex ") + "min-h-0 flex-col border-r border-slate-100 lg:flex"}>
-          <div className="sticky top-0 z-10 space-y-3 border-b border-slate-100 bg-white p-3 sm:p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-black text-[#0F2744]">Inbox</h2>
-              <span className="rounded-full bg-[#EFF6FF] px-2.5 py-1 text-xs font-black text-[#2563EB]">{unreadThreads} unread</span>
-            </div>
-            <label className="relative block">
+          <div className="sticky top-0 z-10 flex min-w-0 items-center gap-2 border-b border-slate-100 bg-white p-2 sm:p-3">
+            <label className="relative block min-w-0 flex-1">
               <span className="sr-only">Search conversations</span>
-              <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#2563EB]" />
+              <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
               <input type="search" autoComplete="off" value={query} onChange={event => setQuery(event.target.value)}
-                placeholder="Search people or messages..."
-                className="min-h-12 w-full rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 pl-10 pr-10 text-sm font-semibold text-[#0F2744] outline-none placeholder:text-slate-400 focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]" />
-              {query ? <button aria-label="Clear conversation search" type="button" onClick={() => setQuery("")} className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center text-slate-500"><X size={17} /></button> : null}
+                placeholder="Search messages"
+                className="h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-[#F8FAFC] pl-9 pr-2 text-base font-medium text-[#0F2744] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]" />
             </label>
-            <div className="flex flex-wrap gap-2" aria-label="Filter conversations">
-              {([
-                { key: "all", label: "All" },
-                { key: "unread", label: "Unread" },
-                { key: "announcements", label: "Announcements" },
-              ] as const).map(option => (
-                <button key={option.key} type="button" aria-pressed={filter === option.key} onClick={() => setFilter(option.key)}
-                  className={"min-h-9 rounded-xl px-3 text-xs font-black " +
-                    (filter === option.key ? "bg-[#2563EB] !text-white" : "bg-[#F1F5F9] text-[#0F2744] hover:bg-[#DBEAFE]")}>
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <label className="relative w-[42%] max-w-[10rem] min-w-0 shrink-0">
+              <span className="sr-only">Filter conversations</span>
+              <select value={filter} onChange={event => setFilter(event.target.value as typeof filter)} className="h-11 w-full min-w-0 appearance-none truncate rounded-xl border border-blue-100 bg-[#EFF6FF] pl-2.5 pr-7 text-base font-semibold text-[#1D4ED8]">
+                <option value="all">Inbox</option>
+                <option value="unread">Unread{unreadThreads > 0 ? ` (${unreadThreads})` : ""}</option>
+                <option value="announcements">Announcements</option>
+              </select>
+              <ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[#2563EB]" />
+            </label>
           </div>
-          <div className="max-h-[60dvh] min-h-[280px] flex-1 overflow-y-auto lg:max-h-[640px]" role="list">
+          <div className="max-h-[calc(100dvh-14rem)] min-h-[220px] flex-1 overflow-y-auto overscroll-contain lg:max-h-[640px]" role="list">
             {visible.map(item => {
               const active = item.id === selectedId && !newConversation;
               const hot = (item.unreadCount || 0) > 0;
               return (
                 <button role="listitem" key={item.id} type="button" onClick={() => openConversation(item.id)}
                   aria-current={active ? "true" : undefined}
-                  className={"flex min-h-20 w-full items-start gap-3 border-b border-slate-100 px-3 py-3 text-left transition-colors sm:px-4 " +
+                  className={"flex min-h-16 w-full items-center gap-2.5 border-b border-slate-100 px-3 py-2 text-left transition-colors sm:px-4 " +
                     (active ? "bg-[#EFF6FF] shadow-[inset_3px_0_0_#2563EB]" : "hover:bg-[#F8FAFC]")}>
                   <Face name={item.peerName || item.subject} src={item.peerAvatar} />
                   <span className="min-w-0 flex-1">
@@ -487,7 +460,7 @@ export default function ManagerMessagesHome({
               </div>
             ) : null}
           </div>
-          <p className="border-t border-slate-100 p-3 text-[11px] font-medium text-slate-500">
+          <p className="hidden border-t border-slate-100 p-2 text-[11px] font-medium text-slate-500 lg:block">
             {lastSync ? "Updated " + relativeTime(lastSync) : "Automatically checks for new messages while this page is open"}
           </p>
         </aside>
@@ -495,20 +468,20 @@ export default function ManagerMessagesHome({
         <section className={(showMobileThread ? "flex " : "hidden ") + "min-h-[440px] min-w-0 flex-col lg:flex"} aria-label="Selected conversation">
           {selected ? (
             <>
-              <header className="flex min-w-0 flex-wrap items-center gap-3 border-b border-slate-100 bg-white px-3 py-3 sm:px-4">
+              <header className="flex min-w-0 items-center gap-2 border-b border-slate-100 bg-white px-2 py-1.5 sm:gap-3 sm:px-4">
                 <button type="button" aria-label="Back to inbox" onClick={() => { setShowMobileThread(false); setSelectedId(""); }} className="grid h-11 w-11 place-items-center rounded-xl text-[#2563EB] hover:bg-[#EFF6FF] lg:hidden">
                   <ArrowLeft size={22} />
                 </button>
                 <Face name={selected.peerName || selected.subject} src={selected.peerAvatar} />
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-base font-black text-[#0F2744]">{selected.peerName || selected.subject}</h2>
+                  <h2 className="truncate !text-base font-black text-[#0F2744]">{selected.peerName || selected.subject}</h2>
                   <p className="truncate text-xs font-semibold text-slate-600">{selected.fullSubject}</p>
                 </div>
                 {showAdminRecord && !selected.id.startsWith("new-") ? (
-                  <Link href={"/admin/messages?c=" + encodeURIComponent(selected.id)} className="inline-flex min-h-10 items-center gap-1 text-xs font-black text-[#2563EB]">Admin record <ExternalLink size={14} /></Link>
+                  <Link href={"/admin/messages?c=" + encodeURIComponent(selected.id)} aria-label="Open admin record" title="Open admin record" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-black text-[#2563EB]"><span className="hidden sm:inline">Admin record</span> <ExternalLink size={18} /></Link>
                 ) : null}
               </header>
-              <div className="min-h-[260px] max-h-[54dvh] flex-1 space-y-4 overflow-y-auto bg-[#F8FAFC] px-3 py-5 sm:px-5 lg:max-h-[590px]" aria-live="polite" aria-relevant="additions">
+              <div className="min-h-[220px] max-h-[calc(100dvh-18rem)] flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[#F8FAFC] px-3 py-3 sm:px-5 lg:max-h-[590px]" aria-live="polite" aria-relevant="additions">
                 {(selected.messages || []).map(message => {
                   const own = message.own === true || (message.id.startsWith("local-") && message.author === me.firstName);
                   return (
@@ -565,7 +538,7 @@ export default function ManagerMessagesHome({
                   </form>
                 ) : null}
               </details>
-              <form onSubmit={event => void sendLive(event)} className="border-t border-slate-200 bg-white p-3 sm:p-4">
+              <form onSubmit={event => void sendLive(event)} className="border-t border-slate-200 bg-white p-2 sm:p-4">
                 {media.length ? (
                   <div className="mb-2 flex flex-wrap gap-2" aria-label="Attachments awaiting send">
                     {media.map((file, index) => (
@@ -586,14 +559,14 @@ export default function ManagerMessagesHome({
                   </button>
                   <label className="min-w-0 flex-1">
                     <span className="sr-only">Write your message</span>
-                    <textarea ref={composerRef} rows={2} value={draft} onChange={event => setDraft(event.target.value)}
+                    <textarea ref={composerRef} rows={1} value={draft} onChange={event => setDraft(event.target.value)}
                       onKeyDown={event => {
                         if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                           event.preventDefault(); void sendLive();
                         }
                       }}
                       placeholder={"Message " + (selected.peerName || selected.subject) + "…"}
-                      className="max-h-36 min-h-12 w-full resize-y rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-sm font-medium leading-6 text-[#0F2744] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]" />
+                      className="max-h-36 min-h-12 w-full resize-y rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-base font-medium leading-6 text-[#0F2744] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]" />
                   </label>
                   <button type="submit" disabled={sending || uploading || (!draft.trim() && !media.length)} aria-label="Send message"
                     className="inline-flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-3 text-xs font-black !text-white hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50">
@@ -601,7 +574,7 @@ export default function ManagerMessagesHome({
                     <span className="hidden sm:inline">{sending ? "Sending" : "Send"}</span>
                   </button>
                 </div>
-                <p className="mt-1.5 text-[11px] font-medium text-slate-500">Enter to send · Shift+Enter for a new line · No passwords or financial details</p>
+                <p className="mt-1.5 hidden text-[11px] font-medium text-slate-500 sm:block">Enter to send · Shift+Enter for a new line · No passwords or financial details</p>
               </form>
             </>
           ) : newConversation ? (
@@ -658,7 +631,7 @@ export default function ManagerMessagesHome({
           )}
         </section>
       </section>
-      <p className="text-xs font-medium leading-5 text-slate-500">
+      <p className="hidden text-xs font-medium leading-5 text-slate-500 lg:block">
         Messages are internal SitGuru conversations, not Microsoft Teams or email messages. Use the dedicated SitGuru review controls for internship approvals; Teams and email permissions remain separate.
       </p>
     </div>
