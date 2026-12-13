@@ -1,5 +1,6 @@
 "use client";
 
+import MessengerAvatar from "@/components/messaging/MessengerAvatar";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -52,6 +53,7 @@ type AdminMessageComposerProps = {
     id: string;
     email: string;
     name: string;
+    avatarUrl?: string;
   };
   inquiryTypes: InquiryOption[];
 };
@@ -75,38 +77,8 @@ function threadTypeForRole(role: string) {
   return "direct_external";
 }
 
-function Avatar({
-  name,
-  src,
-  icon,
-}: {
-  name: string;
-  src?: string;
-  icon?: ReactNode;
-}) {
-  if (src) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        alt={name}
-        src={src}
-        className="h-12 w-12 shrink-0 rounded-full border border-green-100 object-cover shadow-sm"
-      />
-    );
-  }
-
-  return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-green-100 bg-green-50 text-xs font-black text-green-800 shadow-sm">
-      {icon ||
-        name
-          .split(" ")
-          .map((part) => part[0])
-          .join("")
-          .slice(0, 2)
-          .toUpperCase() ||
-        "SG"}
-    </div>
-  );
+function Avatar({ name, src, icon }: { name: string; src?: string; icon?: ReactNode }) {
+  return <MessengerAvatar name={name} src={src} fallback={icon} className="h-11 w-11 text-xs" />;
 }
 
 export default function AdminMessageComposer({
@@ -147,6 +119,7 @@ export default function AdminMessageComposer({
       id: currentUser.id,
       name: currentUser.name || currentUser.email || "SitGuru Admin",
       email: currentUser.email,
+                avatarUrl: currentUser.avatarUrl,
       role: "admin",
       subtitle: `SitGuru Admin · ${currentUser.email}`,
     },
@@ -219,6 +192,7 @@ export default function AdminMessageComposer({
                 id: currentUser.id,
                 name: currentUser.name || currentUser.email || "SitGuru Admin",
                 email: currentUser.email,
+                avatarUrl: currentUser.avatarUrl,
                 role: "admin",
                 subtitle: `SitGuru Admin · ${currentUser.email}`,
               },
@@ -247,7 +221,7 @@ export default function AdminMessageComposer({
     return () => {
       cancelled = true;
     };
-  }, [currentUser.email, currentUser.id, currentUser.name]);
+  }, [currentUser.email, currentUser.id, currentUser.name, currentUser.avatarUrl]);
 
   useEffect(() => {
     if (deliveryMode !== "sitguru") return;
@@ -299,6 +273,7 @@ export default function AdminMessageComposer({
         id: currentUser.id,
         name: currentUser.name,
         email: currentUser.email,
+                avatarUrl: currentUser.avatarUrl,
         role: "admin",
       }
     );
@@ -535,7 +510,8 @@ export default function AdminMessageComposer({
 
                 {selectedRecipient ? (
                   <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3">
-                    <div className="min-w-0">
+                    <Avatar name={selectedRecipient.name} src={selectedRecipient.avatarUrl} />
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-black text-slate-950">
                         {selectedRecipient.name}
                       </p>
