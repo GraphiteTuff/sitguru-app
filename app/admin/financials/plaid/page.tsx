@@ -177,11 +177,12 @@ function getFilterLabel(filterValue: TransactionFilter) {
 }
 
 function money(value?: number | null, currency = "USD") {
+  if (value == null || !Number.isFinite(Number(value))) return "Unavailable";
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
     maximumFractionDigits: 2,
-  }).format(Number.isFinite(Number(value)) ? Number(value) : 0);
+  }).format(Number(value));
 }
 
 function titleCase(value?: string | null) {
@@ -219,6 +220,7 @@ function formatDateTime(value?: string | null) {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "America/New_York", timeZoneName: "short",
   });
 }
 
@@ -515,28 +517,28 @@ export default async function AdminPlaidFinancialsPage({
 
   const hasProductionConnection = plaidEnvironment === "production" && accounts.length > 0 && !loadError;
   const balanceAsOf=accounts.map(account=>account.updated_at||"").sort()[0];
-  const hasCurrentBalance=accounts.length>0&&accounts.every(account=>account.current_balance!=null);
-  const hasAvailableBalance=accounts.length>0&&accounts.every(account=>account.available_balance!=null);
+  const hasCurrentBalance=!loadError&&accounts.length>0&&accounts.every(account=>account.current_balance!=null&&Number.isFinite(Number(account.current_balance)));
+  const hasAvailableBalance=!loadError&&accounts.length>0&&accounts.every(account=>account.available_balance!=null&&Number.isFinite(Number(account.available_balance)));
 
   const metricCards = [
     {
       label: "Connected Accounts",
-      value: accounts.length.toLocaleString(),
+      value: loadError?"Unavailable":accounts.length.toLocaleString(),
       helper: "Verified accounts · active connection only",
     },
     {
       label: truncated?"Loaded Transactions":"Total Transactions",
-      value: totalTransactions.toLocaleString(),
+      value: loadError?"Unavailable":totalTransactions.toLocaleString(),
       helper: `${postedTransactions} posted · ${pendingTransactions} pending`,
     },
     {
       label: "Needs Review",
-      value: needsReviewTransactions.toLocaleString(),
+      value: loadError?"Unavailable":needsReviewTransactions.toLocaleString(),
       helper: "Uncategorized or review queue",
     },
     {
       label: "Auto Categorized",
-      value: autoCategorizedTransactions.toLocaleString(),
+      value: loadError?"Unavailable":autoCategorizedTransactions.toLocaleString(),
       helper: `${manualCategorizedTransactions} manually categorized`,
     },
     {
@@ -547,7 +549,7 @@ export default async function AdminPlaidFinancialsPage({
     {
       label: "Available Balance",
       value: hasAvailableBalance?money(totalAvailableBalance):"Unavailable",
-      helper: "Cash available for operations",
+      helper: "Stored available balance · not additive",
     },
   ];
 
