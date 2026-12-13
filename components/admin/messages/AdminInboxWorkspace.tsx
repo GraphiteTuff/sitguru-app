@@ -4,8 +4,8 @@ import { useBrowserSnapshot } from "@/hooks/useBrowserSnapshot";
 import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ChevronDown, Loader2, MessageCircle, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
+import MessengerFilterSelect from "@/components/messaging/MessengerFilterSelect";
+import { Loader2, MessageCircle, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
 import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import ClearAllMessagesForm from "@/components/admin/ClearAllMessagesForm";
 import type { AdminInboxFilter, AdminInboxThread, AdminSelectedThread } from "./types";
@@ -84,7 +84,6 @@ export default function AdminInboxWorkspace({
   canDelete?: boolean;
   canReply?: boolean;
 }) {
-  const router = useRouter();
   const showThreadPane = Boolean((canReply && composeOpen) || selectedThread);
   const selectedUnreadCount =
     threads.find((thread) => thread.id === selectedThreadId)?.unreadCount || 0;
@@ -317,22 +316,15 @@ export default function AdminInboxWorkspace({
                   placeholder="Search messages" autoComplete="off" enterKeyHint="search"
                   className="h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-[#F8FAFC] pl-10 pr-2 text-base font-medium text-slate-800 outline-none placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100" />
               </form>
-              <label className="relative min-w-0 w-[42%] max-w-[10rem] shrink-0">
-                <span className="sr-only">Filter conversations</span>
-                <select value={activeFilter} onChange={event => {
-                  const next = displayFilters.find(filter => filter.key === event.target.value);
-                  if (next) router.push(next.href);
-                }} className="h-11 w-full min-w-0 appearance-none truncate rounded-xl border border-emerald-200 bg-emerald-50 pl-2.5 pr-7 text-base font-semibold text-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
-                  {displayFilters.map(filter => (
-                    <option key={filter.key} value={filter.key}>{filter.label}{filter.count > 0 ? ` (${filter.count})` : ""}</option>
-                  ))}
-                </select>
-                <ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-emerald-800" />
-              </label>
+              <MessengerFilterSelect value={activeFilter} options={displayFilters.map(filter => ({
+                value: filter.key,
+                label: filter.count > 0 ? `${filter.label} (${filter.count})` : filter.label,
+                href: filter.href,
+              }))} />
             </div>
           </div>
 
-          {canDelete && selectionMode && threads.length > 0 ? (
+          {canDelete && selectionMode ? (
             <div
               className={`flex shrink-0 items-center gap-2 border-b px-3 py-2 sm:px-4 ${
                 selectedCount > 0
@@ -422,6 +414,7 @@ export default function AdminInboxWorkspace({
                     ) : null}
                     <Link
                       href={thread.href}
+                      onClick={event => { if (selectionMode) { event.preventDefault(); if (!pendingBulk) toggleId(thread.id); } }}
                       className="flex min-w-0 flex-1 items-center gap-2.5"
                     >
                       <div className="relative">
