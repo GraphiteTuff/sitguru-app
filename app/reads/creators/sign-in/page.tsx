@@ -41,9 +41,9 @@ export default async function SignIn({searchParams}:{searchParams:Promise<{resul
       {["Enter the email address you provided to the SitGuru Creator Network.","Tap Email me a sign-in link. Open the secure link in your email.","If prompted, activate your workspace. You can then access your Creator Command Center."].map((step,i)=><li key={step} className="flex items-start gap-3 text-sm leading-6 !text-slate-700"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-100 text-xs font-bold !text-emerald-900">{i+1}</span><span>{step}</span></li>)}
      </ol>
      <div className="space-y-3 rounded-xl bg-slate-50 p-4">
-      <div><h3 className="text-sm font-bold !text-slate-900">Forgot which email to use?</h3><p className="mt-1 text-sm leading-6 !text-slate-700">Use the address you gave us when you joined. If you're unsure, contact the SitGuru team so we can help you identify your invitation.</p></div>
-      <div><h3 className="text-sm font-bold !text-slate-900">Didn't receive the link?</h3><p className="mt-1 text-sm leading-6 !text-slate-700">Check your spam or junk folder and make sure your email is entered correctly. If needed, wait a moment and request another link.</p></div>
-      <div><h3 className="text-sm font-bold !text-slate-900">Link expired or won't open?</h3><p className="mt-1 text-sm leading-6 !text-slate-700">Request a new sign-in link above and use the most recent email.</p></div>
+      <div><h3 className="text-sm font-bold !text-slate-900">Forgot which email to use?</h3><p className="mt-1 text-sm leading-6 !text-slate-700">Use the address you gave us when you joined. If you&apos;re unsure, contact the SitGuru team so we can help you identify your invitation.</p></div>
+      <div><h3 className="text-sm font-bold !text-slate-900">Didn&apos;t receive the link?</h3><p className="mt-1 text-sm leading-6 !text-slate-700">Check your spam or junk folder and make sure your email is entered correctly. If needed, wait a moment and request another link.</p></div>
+      <div><h3 className="text-sm font-bold !text-slate-900">Link expired or won&apos;t open?</h3><p className="mt-1 text-sm leading-6 !text-slate-700">Request a new sign-in link above and use the most recent email.</p></div>
      </div>
      <div className="rounded-xl border border-violet-200 bg-violet-50 p-4">
       <h3 className="flex items-center gap-2 text-sm font-extrabold !text-violet-900"><MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true"/>Still need a hand?</h3>
