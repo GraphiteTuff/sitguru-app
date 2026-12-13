@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -103,6 +104,7 @@ export default function AmbassadorDashboardLayout({
   children,
 }: AmbassadorDashboardLayoutProps) {
   const pathname = usePathname();
+  const mobileMenuRef = useRef<HTMLDetailsElement>(null);
   const [activeHash, setActiveHash] = useState("");
   useBrowserChromeInset();
 
@@ -159,7 +161,7 @@ export default function AmbassadorDashboardLayout({
             </nav>
 
             <div className="flex shrink-0 items-center gap-2">
-              <details key={pathname} className="relative lg:hidden">
+              <details ref={mobileMenuRef} key={pathname} className="relative lg:hidden">
                 <summary aria-label="Ambassador pages menu" className="flex h-11 w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-full border border-green-200 bg-green-50 text-sm font-black text-green-900 marker:content-none sm:w-auto sm:rounded-xl sm:px-3">
                   <Menu size={19} aria-hidden="true" />
                   <span className="hidden sm:inline">Menu</span>
@@ -168,6 +170,7 @@ export default function AmbassadorDashboardLayout({
                   aria-label="All Ambassador pages"
                   className="absolute right-0 top-full z-[70] mt-2 max-h-[70svh] w-[min(88vw,290px)] overflow-y-auto rounded-2xl border border-green-100 bg-white p-2 shadow-xl"
                 >
+                  <MobilePopupDismiss onClose={() => mobileMenuRef.current?.removeAttribute("open")} label="Close Ambassador pages menu" />
                   <button
                     type="button"
                     onClick={(event) => {
