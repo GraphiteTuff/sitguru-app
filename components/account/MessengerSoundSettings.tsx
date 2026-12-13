@@ -71,7 +71,7 @@ export default function MessengerSoundSettings() {
             </div>
           ))}
         </div>
-        <p className="mt-4 text-xs leading-5 text-slate-500">Your choice follows your SitGuru account across browsers. Sounds play while SitGuru is open, subject to browser audio permissions. Phone push alerts use your device settings. Silent mode does not disable visual alerts or email.</p>
+        <p className="mt-4 text-xs leading-5 text-slate-500">Your choice follows your SitGuru account across browsers. Automatic web chimes are suppressed on phones and tablets to avoid interrupting radio, Bluetooth or other audio. Desktop chimes play when no active site media is detected. Preview buttons remain available; phone push alerts use your device settings. Visual alerts and email are unaffected.</p>
         {browserPermission === "default" && <button type="button" onClick={() => void enableBrowserAlerts()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-200 px-4 py-2 text-sm font-bold text-emerald-800"><Bell size={17}/> Enable browser alerts</button>}
         {browserPermission === "denied" && <p className="mt-3 text-xs text-slate-500">Browser alerts are blocked. You can allow them in your browser’s site settings.</p>}
         <div className="mt-4 flex flex-wrap items-center gap-3">
