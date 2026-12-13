@@ -47,6 +47,28 @@ export function canPlayPageSound() {
   return true;
 }
 
+/**
+ * Mobile browsers can seize Bluetooth/CarPlay audio even when Web Audio is
+ * marked ambient. Never create an automatic audio context or speech alert
+ * on those devices; external radio/media playback cannot be reliably detected.
+ */
+export function protectsExternalAudio(userAgent: string, touchPoints: number, coarsePointer: boolean) {
+  return /iPhone|iPad|iPod|Android|Mobile/i.test(userAgent) ||
+    (/Macintosh|Mac OS X/i.test(userAgent) && touchPoints > 1) ||
+    coarsePointer;
+}
+
+export function canPlayAutomaticPageSound() {
+  if (typeof window === "undefined" || typeof navigator === "undefined" || !canPlayPageSound()) return false;
+  if (protectsExternalAudio(navigator.userAgent, navigator.maxTouchPoints || 0, window.matchMedia?.("(pointer: coarse)").matches ?? false)) return false;
+  if (hasVideoAudioSession()) return false;
+  // Don't compete with a podcast or other media playing inside SitGuru.
+  if (navigator.mediaSession?.playbackState === "playing") return false;
+  return !Array.from(document.querySelectorAll<HTMLMediaElement>("audio, video")).some(
+    media => !media.paused && !media.ended && !media.muted && media.volume > 0,
+  );
+}
+
 export function prepareSilentBackgroundVideo(video: HTMLVideoElement) {
   video.muted = true;
   video.defaultMuted = true;
