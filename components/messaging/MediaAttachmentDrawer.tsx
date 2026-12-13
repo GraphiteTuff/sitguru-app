@@ -71,13 +71,14 @@ export default function MediaAttachmentDrawer({
 
   return (
     <div className="absolute inset-x-0 bottom-0 z-30 rounded-t-3xl border border-emerald-100 bg-white p-4 shadow-[0_-12px_40px_rgba(15,23,42,0.18)]">
-      <MobilePopupDismiss onClose={onClose} showClose={false} label="Close attachments" />
+      <MobilePopupDismiss onClose={onClose} disabled={uploading} showClose={false} label="Close attachments" />
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-black text-slate-900">Attach photo or video</p>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
+          disabled={uploading}
+          className="rounded-full p-2 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Close attachments"
         >
           <X className="h-4 w-4" />
