@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
@@ -737,6 +738,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
             textShadow: "none",
           }}
         >
+          <MobilePopupDismiss onClose={() => setOpen(false)} label="Close notifications" />
           <div
             className="shrink-0 border-b border-slate-200 px-4 py-4"
             style={{
