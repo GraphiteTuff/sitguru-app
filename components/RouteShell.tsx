@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -26,6 +26,35 @@ import {
 export default function RouteShell({ children }: { children: ReactNode }) {
   const { episode } = useHomepagePodcast();
   const pathname = usePathname();
+
+  // Persistent portal layouts can retain the previous page's scroll position.
+  // Reset only when the page path changes; filter/query updates, hash links
+  // and dedicated messaging panes keep their own scroll behavior.
+  useLayoutEffect(() => {
+    if (!pathname || /(?:^|\/)(?:messages|messenger)(?:\/|$)/.test(pathname)) return;
+    const resetPageScroll = () => {
+      if (window.location.hash) return;
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      // Reset page-level scroll containers without disturbing nested lists,
+      // sidebars, modal scroll positions, or chat history.
+      document.querySelectorAll<HTMLElement>(".site-main, [data-admin-page-content='true']").forEach((container) => {
+        if (container.scrollTop !== 0) {
+          container.scrollTo({ top: 0, behavior: "instant" });
+        }
+      });
+    };
+    resetPageScroll();
+    // Run once more after the router's layout/scroll restoration has settled.
+    const frame = window.requestAnimationFrame(resetPageScroll);
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) resetPageScroll();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [pathname]);
 
   const isHomePage = pathname === "/";
 
