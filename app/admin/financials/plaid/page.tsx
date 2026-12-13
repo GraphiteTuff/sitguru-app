@@ -1,6 +1,8 @@
 import Link from "next/link";
 import PlaidTransactionCategoryControls from "@/components/admin/PlaidTransactionCategoryControls";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getPlaidEnvironment } from "@/lib/plaid";
+import { selectBusinessConnection } from "@/lib/admin/financials/business-connection";
 import { getFinanceAdminIdentity as getSharedFinanceAdminIdentity } from "@/lib/admin/financials/access";
 
 type TransactionFilter =
@@ -21,6 +23,7 @@ type PlaidAccount = {
   name?: string | null;
   official_name?: string | null;
   mask?: string | null;
+  is_business_account?: boolean | null;
   type?: string | null;
   subtype?: string | null;
   current_balance?: number | null;
@@ -67,12 +70,19 @@ type AdminPlaidFinancialsPageProps = {
     error?: string;
     status?: string;
     filter?: string;
+    page?: string;
   }>;
 };
 
 type BankingData = {
   accounts: PlaidAccount[];
   items: PlaidItem[];
+  reconnectAccounts: PlaidAccount[];
+  incompleteReconnect: boolean;
+  loadError: boolean;
+  truncated: boolean;
+  filteredTotal: number;
+  page: number;
   transactions: PlaidTransaction[];
   totalTransactions: number;
   postedTransactions: number;
@@ -212,17 +222,6 @@ function formatDateTime(value?: string | null) {
   });
 }
 
-function isBusinessCheckingOrSavings(account: PlaidAccount) {
-  const name =
-    `${account.name || ""} ${account.official_name || ""}`.toLowerCase();
-  const subtype = String(account.subtype || "").toLowerCase();
-
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
-}
-
 function transactionMatchesFilter(
   transaction: PlaidTransaction,
   filter: TransactionFilter,
@@ -333,6 +332,7 @@ async function getFinanceAdminIdentity(): Promise<FinanceAdminIdentity | null> {
 
 async function getBankingData(
   selectedFilter: TransactionFilter,
+  requestedPage: number,
 ): Promise<BankingData> {
   const actor = await getFinanceAdminIdentity();
 
@@ -340,6 +340,7 @@ async function getBankingData(
     return {
       accounts: [],
       items: [],
+      reconnectAccounts: [], incompleteReconnect: false, loadError: false, truncated: false, filteredTotal: 0, page: 1,
       transactions: [],
       totalTransactions: 0,
       postedTransactions: 0,
@@ -355,12 +356,12 @@ async function getBankingData(
     };
   }
 
-  const currentEnvironment = process.env.PLAID_ENV || "production";
+  const currentEnvironment = getPlaidEnvironment();
 
   const { data: accountRows, error: accountError } = await supabaseAdmin
     .from("admin_plaid_accounts")
     .select(
-      "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, created_at, updated_at",
+      "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, is_business_account, created_at, updated_at",
     )
     .eq("plaid_environment", currentEnvironment)
     .order("created_at", { ascending: false });
@@ -369,50 +370,40 @@ async function getBankingData(
     console.error("Plaid accounts load error:", accountError);
   }
 
-  const accounts = ((accountRows || []) as PlaidAccount[]).filter(
-    isBusinessCheckingOrSavings,
-  );
-
-  const itemIds = Array.from(
-    new Set(accounts.map((account) => account.item_id).filter(Boolean)),
-  );
-
-  let items: PlaidItem[] = [];
-
-  if (itemIds.length) {
-    const { data: itemRows, error: itemError } = await supabaseAdmin
-      .from("admin_plaid_items")
-      .select(
-        "item_id, institution_name, plaid_environment, transactions_last_synced_at, created_at, updated_at",
-      )
-      .eq("plaid_environment", currentEnvironment)
-      .in("item_id", itemIds)
-      .order("created_at", { ascending: false });
-
-    if (itemError) {
-      console.error("Plaid items load error:", itemError);
-    }
-
-    items = (itemRows || []) as PlaidItem[];
-  }
+  const {data:itemRows,error:itemError}=await supabaseAdmin.from("admin_plaid_items")
+    .select("item_id, institution_name, plaid_environment, transactions_last_synced_at, created_at, updated_at")
+    .eq("plaid_environment",currentEnvironment).order("created_at",{ascending:false});
+  const savedAccounts=(accountRows||[]) as PlaidAccount[];
+  const connection=selectBusinessConnection((itemRows||[]) as PlaidItem[],savedAccounts,currentEnvironment);
+  const accounts=connection.activeAccounts;
+  const items=connection.activeItem?[connection.activeItem]:[];
+  const incompleteReconnect=connection.incompleteReconnect;
+  const reconnectAccounts=incompleteReconnect?savedAccounts.filter(account=>account.item_id===connection.newestItem?.item_id && ["checking","savings"].includes(String(account.subtype||"").toLowerCase())):[];
+  let loadError=Boolean(accountError||itemError);
+  let truncated=false;
 
   const accountIds = accounts.map((account) => account.account_id);
 
   let allTransactions: PlaidTransaction[] = [];
 
   if (accountIds.length) {
-    const { data: transactionRows, error: transactionError } =
+    const { data: transactionRows, error: transactionError, count } =
       await supabaseAdmin
         .from("admin_plaid_transactions")
         .select(
-          "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, created_at, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized",
+          "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, created_at, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized", {count:"exact"}
         )
         .in("account_id", accountIds)
+        .eq("item_id",items[0].item_id)
+        .eq("iso_currency_code","USD")
         .is("removed_at", null)
         .order("date", { ascending: false })
-        .limit(150);
+        .order("transaction_id",{ascending:true})
+        .limit(1000);
 
+    truncated=(count||0)>(transactionRows||[]).length;
     if (transactionError) {
+      loadError=true;
       console.error("Plaid transactions load error:", transactionError);
     }
 
@@ -445,9 +436,9 @@ async function getBankingData(
     transactionMatchesFilter(transaction, "expenses"),
   ).length;
 
-  const transactions = allTransactions
-    .filter((transaction) => transactionMatchesFilter(transaction, selectedFilter))
-    .slice(0, 30);
+  const filtered=allTransactions.filter(transaction=>transactionMatchesFilter(transaction,selectedFilter));
+  const page=Math.max(1,Math.min(requestedPage,Math.ceil(filtered.length/50)||1));
+  const transactions=filtered.slice((page-1)*50,page*50);
 
   const lastSyncedAt =
     items
@@ -465,6 +456,7 @@ async function getBankingData(
   return {
     accounts,
     items,
+    reconnectAccounts,incompleteReconnect,loadError,truncated,filteredTotal:filtered.length,page,
     transactions,
     totalTransactions,
     postedTransactions,
@@ -491,6 +483,7 @@ export default async function AdminPlaidFinancialsPage({
   const {
     accounts,
     items,
+    reconnectAccounts,incompleteReconnect,loadError,truncated,filteredTotal,page,
     transactions,
     totalTransactions,
     postedTransactions,
@@ -503,7 +496,7 @@ export default async function AdminPlaidFinancialsPage({
     expenseTransactions,
     lastSyncedAt,
     plaidEnvironment,
-  } = await getBankingData(selectedFilter);
+  } = await getBankingData(selectedFilter,Math.max(1,parseInt(params?.page||"1",10)||1));
 
   const checkingAccount = accounts.find(
     (account) => account.subtype === "checking",
@@ -520,16 +513,19 @@ export default async function AdminPlaidFinancialsPage({
     0,
   );
 
-  const hasProductionConnection = plaidEnvironment === "production";
+  const hasProductionConnection = plaidEnvironment === "production" && accounts.length > 0 && !loadError;
+  const balanceAsOf=accounts.map(account=>account.updated_at||"").sort()[0];
+  const hasCurrentBalance=accounts.length>0&&accounts.every(account=>account.current_balance!=null);
+  const hasAvailableBalance=accounts.length>0&&accounts.every(account=>account.available_balance!=null);
 
   const metricCards = [
     {
       label: "Connected Accounts",
       value: accounts.length.toLocaleString(),
-      helper: "Business checking + savings only",
+      helper: "Verified accounts · active connection only",
     },
     {
-      label: "Total Transactions",
+      label: truncated?"Loaded Transactions":"Total Transactions",
       value: totalTransactions.toLocaleString(),
       helper: `${postedTransactions} posted · ${pendingTransactions} pending`,
     },
@@ -545,12 +541,12 @@ export default async function AdminPlaidFinancialsPage({
     },
     {
       label: "Current Balance",
-      value: money(totalCurrentBalance),
-      helper: "NFCU current cash balance",
+      value: hasCurrentBalance?money(totalCurrentBalance):"Unavailable",
+      helper: "Stored balance · "+formatDateTime(balanceAsOf),
     },
     {
       label: "Available Balance",
-      value: money(totalAvailableBalance),
+      value: hasAvailableBalance?money(totalAvailableBalance):"Unavailable",
       helper: "Cash available for operations",
     },
   ];
@@ -592,21 +588,21 @@ export default async function AdminPlaidFinancialsPage({
 
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/api/plaid/start"
+              href="/api/plaid/start" prefetch={false}
               className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-emerald-200 bg-white px-5 py-3 text-sm font-black text-emerald-800 shadow-sm transition hover:bg-emerald-50"
             >
               Connect / Reconnect Bank
             </Link>
 
             <Link
-              href="/api/plaid/sync-transactions"
+              href="/api/plaid/sync-transactions" prefetch={false}
               className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-emerald-700 px-5 py-3 text-sm font-black text-white shadow-lg shadow-emerald-900/15 transition hover:bg-emerald-800"
             >
               Sync Transactions
             </Link>
 
             <Link
-              href="/api/plaid/update-mode"
+              href="/api/plaid/update-mode" prefetch={false}
               className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-emerald-200 bg-white px-5 py-3 text-sm font-black text-emerald-800 shadow-sm transition hover:bg-emerald-50"
             >
               Authorize Transactions
@@ -614,6 +610,13 @@ export default async function AdminPlaidFinancialsPage({
           </div>
         </div>
 
+        {loadError?<div role="alert" className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-bold text-rose-900">Some banking records could not be loaded. Displayed totals may be incomplete.</div>:null}
+        {incompleteReconnect?<section className="mb-4 rounded-2xl border border-orange-200 bg-orange-50 p-4">
+          <p className="text-sm font-black text-orange-950">New bank connection requires verification</p>
+          <p className="mt-1 text-xs leading-5 text-orange-900">Plaid returned a newer connection without a verified USD business checking or savings account. The dashboard and normal sync continue using the last verified connection. Compare these masked account endings with your business bank statement; never approve personal accounts.</p>
+          {reconnectAccounts.length>0?<div className="mt-3 grid gap-2 sm:grid-cols-2">{reconnectAccounts.map(account=><div key={account.account_id} className="rounded-xl border border-orange-200 bg-white p-3 text-xs"><strong>{titleCase(account.subtype)} · {account.mask?"•••• "+account.mask:"Ending unavailable"}</strong><p className="mt-1 text-slate-600">New connection · not included in reports</p></div>)}</div>:null}
+          <p className="mt-2 text-xs text-orange-900">Verify account identity before switching connections. Earlier transactions and manual categories are preserved.</p>
+        </section>:null}
         <section className="mb-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
           <p className="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
             Statement Wiring
@@ -645,13 +648,11 @@ export default async function AdminPlaidFinancialsPage({
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">
-                NFCU Business Banking Active
+                {accounts.length?"NFCU Business Banking":"Business connection unavailable"}
               </p>
 
               <p className="mt-2 text-sm font-bold leading-6 text-emerald-950">
-                SitGuru is connected to NFCU Business Checking and Business
-                Savings. Personal and test accounts have been removed from the
-                active banking view.
+                {accounts.length?"Showing the last verified business connection. Previous reconnects are retained but not added to these balances.":"No verified business account is available in this environment."}
               </p>
             </div>
 
@@ -662,7 +663,7 @@ export default async function AdminPlaidFinancialsPage({
                   : "border-amber-300 bg-amber-50 text-amber-800"
               }`}
             >
-              {hasProductionConnection ? "Production Connected" : "Review Plaid Mode"}
+              {hasProductionConnection ? "Production · saved connection" : "Review connection"}
             </span>
           </div>
 
@@ -674,11 +675,11 @@ export default async function AdminPlaidFinancialsPage({
 
             <div className="rounded-2xl border border-emerald-200 bg-white p-3">
               <p className="text-slate-500">Products</p>
-              <p className="mt-1 text-slate-950">Auth + Transactions</p>
+              <p className="mt-1 text-slate-950">Auth + Transactions configured</p>
             </div>
 
             <div className="rounded-2xl border border-emerald-200 bg-white p-3">
-              <p className="text-slate-500">Linked Items</p>
+              <p className="text-slate-500">Active Item</p>
               <p className="mt-1 text-slate-950">{items.length}</p>
             </div>
 
@@ -726,7 +727,7 @@ export default async function AdminPlaidFinancialsPage({
               org-wide feed.
             </p>
             <Link
-              href="/api/plaid/start"
+              href="/api/plaid/start" prefetch={false}
               className="mt-4 inline-flex min-h-11 items-center justify-center rounded-2xl bg-emerald-700 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-800"
             >
               Start Plaid Link
@@ -893,7 +894,7 @@ export default async function AdminPlaidFinancialsPage({
               </Link>
 
               <Link
-                href="/api/plaid/sync-transactions"
+                href="/api/plaid/sync-transactions" prefetch={false}
                 className="inline-flex w-fit items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-black text-slate-700 transition hover:border-emerald-300 hover:text-emerald-700"
               >
                 Sync Now
@@ -931,6 +932,7 @@ export default async function AdminPlaidFinancialsPage({
             </div>
           </div>
 
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600"><span>{filteredTotal?((page-1)*50+1)+"–"+Math.min(page*50,filteredTotal)+" of "+filteredTotal+" loaded matching transactions":"0 matching transactions"}{truncated?" · source capped at 1,000 rows":""}</span><div className="flex gap-2">{page>1?<Link href={"/admin/financials/plaid?filter="+selectedFilter+"&page="+(page-1)} className="rounded-lg border border-slate-200 px-3 py-2">Previous</Link>:null}{page*50<filteredTotal?<Link href={"/admin/financials/plaid?filter="+selectedFilter+"&page="+(page+1)} className="rounded-lg border border-blue-200 px-3 py-2 text-blue-800">Next</Link>:null}</div></div>
           {transactions.length ? (
             <div className="overflow-x-auto rounded-2xl border border-slate-200">
               <table className="w-full min-w-[1480px] text-left text-sm">
