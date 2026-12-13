@@ -31,6 +31,7 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAdminIdentity, resolveAdminIdentityForUser } from "@/lib/admin/access";
 import { canReadAdminMessages, canWriteAdminMessages } from "@/lib/admin/messaging-access";
+import { findInstantDirectThread } from "@/lib/messaging/instant-direct-thread";
 import { mergeAdminBcc } from "@/lib/email/admin-bcc";
 import AdminMessageRealtimeNotifier from "@/components/admin/AdminMessageRealtimeNotifier";
 import AdminQueueCardActions from "@/components/admin/AdminQueueCardActions";
@@ -514,13 +515,6 @@ function getProfileRole(profile?: ProfileRow | null) {
   return normalizeRole(
     profile.role || profile.user_role || profile.account_type || profile.type,
   );
-}
-
-function personFirstName(profile?: ProfileRow | null, snapshot?: string | null) {
-  const first = asString(profile?.first_name);
-  if (first) return first;
-  const source = asString(snapshot) || (profile ? getProfileName(profile) : "");
-  return source.split(/\s+/).filter(Boolean)[0] || "SitGuru";
 }
 
 function getProfileName(profile?: ProfileRow | null) {
@@ -1728,13 +1722,7 @@ async function writeFirstMessageAuditLog(params: {
 }
 
 
-async function getOrCreateAdminUserConversation(params: {
-  adminUserId: string;
-  targetUserId: string;
-  roleContext: string;
-  recipientName?: string;
-  recipientEmail?: string;
-}) {
+) {
   const targetUserId = asString(params.targetUserId);
   const roleContext = normalizeRole(params.roleContext) || "user";
 
@@ -2288,7 +2276,7 @@ async function createInternalThread(formData: FormData) {
   const subject = String(formData.get("subject") || "").trim() || defaultSubject;
   const body = String(formData.get("body") || "").trim();
 
-  if (!body || body.length < 3) {
+  if (!body) {
     redirect(buildComposeErrorRedirect("empty_message"));
   }
 
@@ -2353,19 +2341,31 @@ async function createInternalThread(formData: FormData) {
     conversationPayload.customer_id = recipientId;
   }
 
-  const { data: conversation, error: conversationError } = await supabaseAdmin
-    .from("conversations")
-    .insert(conversationPayload)
-    .select("id")
-    .single();
-
-  if (conversationError || !conversation?.id) {
-    console.error("Message thread create failed:", conversationError);
-
-    redirect(buildComposeErrorRedirect("thread_create_failed"));
+  let conversationId: string | null = null;
+  const reuseDirect = formData.get("instantMode") === "1" && !isExternalDelivery &&
+    !department && !isAmbassadorContextFromForm && senderId === user.id &&
+    messageCategory === "direct" && !ccEmails.length && !bccEmails.length &&
+    Boolean(recipientContact.userId && recipientContact.userId !== user.id);
+  if (reuseDirect && recipientContact.userId) {
+    try {
+      conversationId = await findInstantDirectThread(user.id, recipientContact.userId);
+    } catch (error) {
+      console.error("Direct conversation lookup failed:", error);
+      redirect(buildComposeErrorRedirect("thread_create_failed"));
+    }
   }
-
-  const conversationId = String(conversation.id);
+  if (!conversationId) {
+    const { data: conversation, error: conversationError } = await supabaseAdmin
+      .from("conversations")
+      .insert(conversationPayload)
+      .select("id")
+      .single();
+    if (conversationError || !conversation?.id) {
+      console.error("Message thread create failed:", conversationError);
+      redirect(buildComposeErrorRedirect("thread_create_failed"));
+    }
+    conversationId = String(conversation.id);
+  }
 
   const participantRows: ConversationParticipantRow[] = [
     {
@@ -2476,6 +2476,8 @@ async function createInternalThread(formData: FormData) {
       },
     );
   }
+
+  await supabaseAdmin.from("conversations").update({ last_message_at: now, last_message_preview: preview, updated_at: now }).eq("id", conversationId);
 
   const actualSenderId = senderId === "sitguru-support" ? user.id : senderId || user.id;
   const notificationTargets = isExternalDelivery ? [] : recipientContact.userId
@@ -3396,28 +3398,14 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
   const canDeleteMessages = Boolean(adminIdentity.isSuperUser);
   if (composeIntent && !canWriteAdminMessages(adminIdentity)) redirect("/admin/messages");
 
-  if (
-    composeIntent?.recipientId &&
-    composeIntent.threadType.startsWith("direct")
-  ) {
-    let conversationId = "";
-
+  if (composeIntent?.recipientId && composeIntent.threadType.startsWith("direct") && !composeIntent.isAmbassadorContext && !composeIntent.department) {
+    let existingId: string | null = null;
     try {
-      conversationId = await getOrCreateAdminUserConversation({
-        adminUserId: user.id,
-        targetUserId: composeIntent.recipientId,
-        roleContext:
-          composeIntent.recipientRole ||
-          composeIntent.threadType.replace("direct_", ""),
-        recipientName: composeIntent.recipientName,
-        recipientEmail: composeIntent.recipientEmail,
-      });
+      existingId = await findInstantDirectThread(user.id, composeIntent.recipientId);
     } catch (error) {
-      console.error("Admin direct message thread resolution failed:", error);
-      redirect(buildComposeErrorRedirect("thread_create_failed"));
+      console.warn("Existing direct message lookup failed:", error);
     }
-
-    redirect(`/admin/messages/${encodeURIComponent(conversationId)}`);
+    if (existingId) redirect(`/admin/messages/${encodeURIComponent(existingId)}`);
   }
 
   const [
