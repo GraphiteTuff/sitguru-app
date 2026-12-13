@@ -5,6 +5,7 @@
  * Streams via Vercel AI SDK useChat → /api/admin/rogue-ai.
  */
 
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import {
   useEffect,
@@ -428,6 +429,7 @@ export default function RogueFloatingAssistant({ inlineOnMobile = false }: { inl
           role="dialog"
           aria-label="Rogue, Chief Treat Officer admin assistant"
         >
+          <div className="shrink-0 sm:hidden"><MobilePopupDismiss onClose={closePanel} showClose={false} label="Close Rogue assistant" /></div>
           {/* Use div (not header) so `.admin-theme header { background: white }` cannot hide title. */}
           <div
             className="homepage-chat-panel__header relative shrink-0"
