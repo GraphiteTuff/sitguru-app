@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useVisualViewportBounds } from "@/hooks/useVisualViewportBounds";
 import { ChevronDown, ChevronUp, LogOut, Settings, UserRound, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -451,6 +452,7 @@ export function SiteAccountMenu({
                 aria-label="SitGuru profile and role switcher"
                 className="flex min-h-0 max-h-full w-full max-w-[26rem] flex-col overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white shadow-[0_22px_55px_rgba(15,23,42,0.25)]"
               >
+                <MobilePopupDismiss onClose={() => setOpen(false)} showClose={false} label="Close account menu" />
                 <div className="flex shrink-0 items-center justify-between border-b border-emerald-100 bg-white px-4 py-3">
                   <p className="text-sm font-bold text-emerald-900">My SitGuru Account</p>
                   <button
