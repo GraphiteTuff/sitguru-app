@@ -6,6 +6,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { X } from "lucide-react";
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { GURU_REWARD_TEMPLATES } from "@/lib/pawperks/constants";
 
 type PawPerkRewardModalProps = {
@@ -55,9 +56,19 @@ export default function PawPerkRewardModal({
 
   if (!open) return null;
 
+  function requestClose() {
+    if (submitting || success) return;
+    if ((memo.trim() || selectedTemplate !== "great_potty" || customPoints !== "40") && !window.confirm("Discard this unsent reward?")) return;
+    setSelectedTemplate("great_potty");
+    setCustomPoints("40");
+    setMemo("");
+    setError(null);
+    onClose();
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || success) return;
 
     setSubmitting(true);
     setError(null);
@@ -114,14 +125,16 @@ export default function PawPerkRewardModal({
       aria-modal="true"
       aria-labelledby="pawperk-reward-title"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
       <form
         onSubmit={handleSubmit}
         className="max-h-[92vh] w-full overflow-y-auto rounded-t-[1.75rem] border border-emerald-100 bg-white shadow-2xl sm:max-w-md sm:rounded-[1.75rem]"
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-emerald-50 bg-gradient-to-br from-emerald-50 to-white px-5 pb-4 pt-4">
+        <div className="sticky top-0 z-10 bg-white">
+        <div className="sm:hidden"><MobilePopupDismiss onClose={requestClose} disabled={submitting || Boolean(success)} showClose={false} label="Close PawPerks reward" /></div>
+        <div className="flex items-start justify-between gap-3 border-b border-emerald-50 bg-gradient-to-br from-emerald-50 to-white px-5 pb-4 pt-4">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
               PawPerks reward
@@ -138,12 +151,15 @@ export default function PawPerkRewardModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-full border border-slate-200 p-2 text-slate-500"
+            onClick={requestClose}
+            disabled={submitting || Boolean(success)}
+            className="rounded-full border border-slate-200 p-2 text-slate-500 disabled:opacity-40"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
+        </div>
+
         </div>
 
         <div className="space-y-4 px-5 py-4">
@@ -232,7 +248,7 @@ export default function PawPerkRewardModal({
 
           <button
             type="submit"
-            disabled={submitting || previewPoints < 5}
+            disabled={submitting || Boolean(success) || previewPoints < 5}
             className="flex min-h-[64px] w-full items-center justify-center rounded-3xl bg-[#065f46] px-4 text-base font-black text-white shadow-lg shadow-emerald-900/25 disabled:opacity-50"
           >
             {submitting

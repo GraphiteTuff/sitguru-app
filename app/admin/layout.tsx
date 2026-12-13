@@ -68,6 +68,7 @@ import {
   type HqNavIcon,
 } from "@/lib/admin/hq-nav";
 import { DESK_BANNER, DESK_LOGO, DESK_UI } from "@/lib/portal/desk-ui";
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useBrowserChromeInset } from "@/hooks/useBrowserChromeInset";
 import { useVisualViewportBounds } from "@/hooks/useVisualViewportBounds";
 import { SITGURU_MOBILE_NAV as NAV, SITGURU_MOBILE_NAV_INSET } from "@/lib/portal/mobile-nav-style";
@@ -479,7 +480,14 @@ function MobileNav({
   useEffect(() => {
     if (!moreOpen) return;
     document.body.setAttribute("data-sitguru-more-open", "1");
-    return () => document.body.removeAttribute("data-sitguru-more-open");
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setMoreOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.removeAttribute("data-sitguru-more-open");
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [moreOpen]);
 
   const primary = growthOnly
@@ -517,6 +525,14 @@ function MobileNav({
   return (
     <>
       {moreOpen ? (
+        <>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Dismiss More menu"
+            className="fixed inset-0 z-[95] cursor-default bg-transparent lg:hidden"
+            onClick={() => setMoreOpen(false)}
+          />
         <div
           className="fixed inset-x-0 z-[97] px-3 lg:hidden"
           style={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom, 0px) + var(--sg-chrome-bottom, 0px))" }}
@@ -526,6 +542,7 @@ function MobileNav({
             aria-label="More Admin HQ areas"
             className="max-h-[min(60dvh,30rem)] overflow-y-auto rounded-3xl border border-emerald-100 bg-white p-3 shadow-2xl"
           >
+            <MobilePopupDismiss onClose={() => setMoreOpen(false)} label="Close Quick Access menu" />
             {moreSections.map((section) => (
               <section key={section.title} className="mb-3 last:mb-0">
                 <h3 className="px-2 pb-2 text-[11px] font-black uppercase tracking-wider text-emerald-800">{section.title}</h3>
@@ -551,6 +568,7 @@ function MobileNav({
             ))}
           </nav>
         </div>
+        </>
       ) : null}
 
       <nav

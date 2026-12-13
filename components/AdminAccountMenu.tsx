@@ -1,5 +1,6 @@
 "use client";
 
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -432,6 +433,7 @@ export default function AdminAccountMenu({
           role="menu"
           className="absolute right-0 top-[calc(100%+0.75rem)] z-[999] max-h-[min(36rem,calc(100dvh-6rem))] w-80 overflow-y-auto overflow-x-hidden rounded-[1.75rem] border border-slate-200/80 bg-white text-left shadow-[0_22px_55px_rgba(15,39,68,0.18)]"
         >
+          <MobilePopupDismiss onClose={() => setOpen(false)} label="Close admin account menu" />
           <div className="bg-gradient-to-r from-[#EFF6FF] via-white to-[#F0FDF4] p-5">
             <div className="flex items-center gap-4">
               <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-sm">

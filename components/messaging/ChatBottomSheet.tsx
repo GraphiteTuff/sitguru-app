@@ -48,20 +48,14 @@ export default function ChatBottomSheet({
             expanded ? "h-[min(88vh,720px)]" : "h-[min(52vh,420px)]",
           ].join(" ")}
         >
-          <div className="flex items-center justify-center gap-2 pb-1">
-            <button
-              type="button"
-              aria-label={expanded ? "Collapse chat" : "Expand chat"}
-              onClick={() => setExpanded((v) => !v)}
-              className="h-1.5 w-12 rounded-full bg-slate-300"
-            />
-          </div>
-          <div className="relative h-[calc(100%-0.5rem)] px-2">
+          <div className="relative h-full px-2">
             <ChatWindow
               conversationId={conversationId}
               currentUserId={currentUserId}
               title={title}
               mode="sheet"
+              expanded={expanded}
+              onToggleExpand={() => setExpanded((value) => !value)}
               aiAssistEnabled={aiAssistEnabled}
               onClose={() => setOpen(false)}
               className="h-full"

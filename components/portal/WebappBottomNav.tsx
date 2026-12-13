@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MoreHorizontal, type LucideIcon } from "lucide-react";
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useBrowserChromeInset } from "@/hooks/useBrowserChromeInset";
 import { SITGURU_MOBILE_NAV as NAV, SITGURU_MOBILE_NAV_INSET } from "@/lib/portal/mobile-nav-style";
 
@@ -33,7 +34,14 @@ export default function WebappBottomNav({
   useEffect(() => {
     if (!moreOpen) return;
     document.body.setAttribute("data-sitguru-more-open", "1");
-    return () => document.body.removeAttribute("data-sitguru-more-open");
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setMoreOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.removeAttribute("data-sitguru-more-open");
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [moreOpen]);
   useBrowserChromeInset();
   const moreActive = more.some(
@@ -43,8 +51,17 @@ export default function WebappBottomNav({
   return (
     <>
       {moreOpen ? (
+        <>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Dismiss More menu"
+            className="fixed inset-0 z-[95] cursor-default bg-transparent xl:hidden"
+            onClick={() => setMoreOpen(false)}
+          />
         <div className="fixed inset-x-0 z-[97] px-3 xl:hidden" style={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom, 0px) + var(--sg-chrome-bottom, 0px))" }}>
           <div className="max-h-[50vh] overflow-y-auto rounded-[1.5rem] border border-slate-200 bg-white p-2 shadow-[0_-8px_28px_rgba(15,23,42,0.08)]">
+            <MobilePopupDismiss onClose={() => setMoreOpen(false)} label="Close More menu" />
             {more.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
@@ -62,6 +79,7 @@ export default function WebappBottomNav({
             })}
           </div>
         </div>
+        </>
       ) : null}
       <nav
         className={`${NAV.surface} !z-[96] xl:hidden`}

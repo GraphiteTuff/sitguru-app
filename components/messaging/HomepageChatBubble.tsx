@@ -5,6 +5,7 @@
  * Streams via Vercel AI SDK useChat → /api/chat/send.
  */
 
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useBrowserSnapshot } from "@/hooks/useBrowserSnapshot";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -1123,6 +1124,7 @@ export default function HomepageChatBubble() {
           role="dialog"
           aria-label="Rogue, Your Chief Treat Officer chat"
         >
+          <div className="shrink-0 sm:hidden"><MobilePopupDismiss onClose={handleMinimizeChat} showClose={false} label="Close chat" /></div>
           <header className="homepage-chat-panel__header relative shrink-0">
             <div className="homepage-chat-panel__brand">
               <span

@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import NotificationBell from "@/components/NotificationBell";
 import { AccountRoleSwitcher } from "@/components/sitguru/AccountRoleSwitcher";
 import { SiteAccountMenu } from "@/components/sitguru/SiteAccountMenu";
@@ -940,6 +941,7 @@ export default function Header({ user = null }: HeaderProps) {
       {mobileOpen && !(isLoggedIn && isCustomer) ? (
         <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
           <div className="mx-auto grid max-w-[1440px] gap-2">
+            <MobilePopupDismiss onClose={() => setMobileOpen(false)} label="Close navigation menu" />
             {isLoggedIn ? (
               <div className="mb-2 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-100">
                 <div className="flex items-center justify-between gap-3">
