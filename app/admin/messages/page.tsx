@@ -400,7 +400,6 @@ const chartColors = [
   "#f59e0b",
 ];
 
-const defaultAdminAvatar = "/images/sitguru-message-avatar.jpg";
 const superAdminEmails = new Set(["jason@sitguru.com", "nette@sitguru.com"]);
 
 function asString(value: unknown) {
@@ -545,8 +544,8 @@ function getProfileAvatar(profile?: ProfileRow | null) {
   if (!profile) return "";
 
   return (
-    profile.avatar_url ||
     profile.profile_photo_url ||
+    profile.avatar_url ||
     profile.profile_picture_url ||
     profile.profile_image_url ||
     profile.photo_url ||
@@ -715,7 +714,7 @@ function getHomepageVisitorName(messages: MessageRow[]) {
 }
 
 function getAdminAvatar(profile?: ProfileRow | null) {
-  return getProfileAvatar(profile) || defaultAdminAvatar;
+  return getProfileAvatar(profile);
 }
 
 function getInitials(name: string) {
@@ -3664,8 +3663,9 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
       "";
 
     const adminId =
-      participants.find((participant) => normalizeRole(participant.role) === "admin")
+      participants.find((participant) => normalizeRole(participant.role) === "admin" && participant.user_id !== user.id)
         ?.user_id ||
+      participants.find((participant) => normalizeRole(participant.role) === "admin")?.user_id ||
       messages.find((message) => {
         const senderRole =
           getProfileRole(profileMap.get(message.sender_id || "")) ||
@@ -3829,7 +3829,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
         : null,
       adminAvatar: adminProfileForThread
         ? getAdminAvatar(adminProfileForThread)
-        : defaultAdminAvatar,
+        : "",
       ambassadorName: ambassadorId
         ? ambassadorProfile
           ? getProfileName(ambassadorProfile)
@@ -3952,22 +3952,16 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
         avatar: getThreadAvatar(selectedCard),
         topic: selectedCard.topic,
         contactEmail: selectedCard.contactEmail,
+        viewerName: getProfileName(adminProfile),
+        viewerAvatar: getProfileAvatar(adminProfile),
         messages: selectedMessages.map((message) => {
           const senderRole = getMessageSenderRole(message);
-          const isAdminSender =
-            senderRole === "admin" || asString(message.sender_id) === user.id;
+          const isAdminSender = asString(message.sender_id) === user.id;
           const senderProfile = message.sender_id
             ? profileMap.get(message.sender_id) || null
             : null;
-          const senderName = personFirstName(
-            isAdminSender ? profileMap.get(user.id) || senderProfile : senderProfile,
-            isAdminSender ? null : message.sender_name_snapshot,
-          );
-          const senderAvatar = isAdminSender
-            ? (profileMap.get(user.id) ? getProfileAvatar(profileMap.get(user.id)) : "") ||
-              defaultAdminAvatar
-            : (senderProfile ? getProfileAvatar(senderProfile) : "") ||
-              getThreadAvatar(selectedCard);
+          const senderName = senderProfile ? getProfileName(senderProfile) : asString(message.sender_name_snapshot) || (senderRole === "admin" ? "SitGuru Admin" : "SitGuru User");
+          const senderAvatar = getProfileAvatar(senderProfile);
           const mediaUrls = Array.isArray(message.media_urls) ? message.media_urls : [];
           const mediaTypes = Array.isArray(message.media_mime_types) ? message.media_mime_types : [];
 
@@ -4059,6 +4053,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
               currentUser={{
                 id: user.id,
                 email: user.email || "",
+                avatarUrl: getProfileAvatar(adminProfile),
                 name:
                   getProfileName(adminProfile) ||
                   user.email ||
