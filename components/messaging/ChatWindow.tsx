@@ -19,10 +19,13 @@ import {
   SendHorizontal,
   Sparkles,
   Loader2,
+  Maximize2,
+  Minimize2,
   X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import MediaAttachmentDrawer from "@/components/messaging/MediaAttachmentDrawer";
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import {
   scanMessageForOffPlatformContact,
 } from "@/lib/messaging/contact-guard";
@@ -42,6 +45,8 @@ export type ChatWindowProps = {
   className?: string;
   onAiAssistChange?: (enabled: boolean) => void;
   onClose?: () => void;
+  expanded?: boolean;
+  onToggleExpand?: () => void;
 };
 
 function normalizeRow(row: Record<string, unknown>): ChatMessage {
@@ -84,6 +89,8 @@ export default function ChatWindow({
   className = "",
   onAiAssistChange,
   onClose,
+  expanded = false,
+  onToggleExpand,
 }: ChatWindowProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -98,6 +105,12 @@ export default function ChatWindow({
   const listRef = useRef<HTMLDivElement | null>(null);
 
   const isSheet = mode === "sheet";
+
+  function requestClose() {
+    if (!onClose || sending || drawerOpen) return;
+    if (isSheet && (draft.trim() || pendingMedia.length) && !window.confirm("Discard your unsent message and close chat?")) return;
+    onClose();
+  }
 
   const fetchLoadMessages = useCallback(async () => {
     return supabase
@@ -267,6 +280,9 @@ export default function ChatWindow({
         className,
       ].join(" ")}
     >
+      {isSheet && onClose ? (
+        <div className="shrink-0 px-2"><MobilePopupDismiss onClose={requestClose} disabled={sending || drawerOpen} showClose={false} label="Close care chat" /></div>
+      ) : null}
       {/* Header — thumb-friendly */}
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
         <div className="min-w-0">
@@ -285,10 +301,16 @@ export default function ChatWindow({
               Claude
             </span>
           ) : null}
+          {isSheet && onToggleExpand ? (
+            <button type="button" onClick={onToggleExpand} aria-label={expanded ? "Collapse chat" : "Expand chat"} title={expanded ? "Collapse chat" : "Expand chat"} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 text-slate-700">
+              {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+          ) : null}
           {onClose ? (
             <button
               type="button"
-              onClick={onClose}
+              onClick={isSheet ? requestClose : onClose}
+              disabled={isSheet && (sending || drawerOpen)}
               aria-label="Close chat"
               title="Close"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
