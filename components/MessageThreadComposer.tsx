@@ -281,11 +281,11 @@ export default function MessageThreadComposer({
   const deliveryWarnings = deliveryStatus?.warnings || [];
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
-      <div>
+    <form onSubmit={handleSubmit} className="space-y-2">
+      <div className="flex items-center gap-2">
         <label
           htmlFor="message-topic"
-          className="mb-2 hidden text-sm font-black uppercase tracking-[0.18em] text-emerald-600 sm:block"
+          className="shrink-0 text-xs font-bold text-slate-500"
         >
           Topic
         </label>
@@ -302,7 +302,7 @@ export default function MessageThreadComposer({
             clearRequestIdentity();
           }}
           disabled={isBusy}
-          className="min-h-12 w-full rounded-2xl border border-emerald-100 bg-white px-4 text-base font-bold text-slate-950 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-70"
+          className="h-10 min-w-0 flex-1 rounded-xl border border-emerald-100 bg-white px-3 text-base font-semibold text-slate-950 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {topicOptions.map((option) => (
             <option
@@ -316,14 +316,9 @@ export default function MessageThreadComposer({
         </select>
       </div>
 
-      <div>
-        <label
-          htmlFor="message-body"
-          className="mb-2 hidden text-sm font-black uppercase tracking-[0.18em] text-emerald-600 sm:block"
-        >
-          Message
-        </label>
-
+      <div className="flex items-end gap-2">
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">Message</span>
         <textarea
           id="message-body"
           name="message"
@@ -336,50 +331,39 @@ export default function MessageThreadComposer({
             clearRequestIdentity();
           }}
           onKeyDown={handleMessageKeyDown}
-          placeholder="Write a clear, friendly message..."
-          rows={2}
+          placeholder="Write a message…"
+          rows={1}
           disabled={isBusy}
           enterKeyHint="send"
-          className="w-full rounded-2xl border border-emerald-100 bg-white px-4 py-3 text-base font-semibold leading-6 text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-70"
+          className="min-h-11 max-h-28 w-full min-w-0 resize-y rounded-xl border border-emerald-100 bg-white px-3 py-2 text-base font-semibold leading-6 text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-70"
         />
-
-        <p className="mt-2 hidden text-xs font-semibold text-slate-500 sm:block">
-          Press Enter to send. Press Shift + Enter for a new line.
-        </p>
-      </div>
-
-      <div className="flex items-center justify-end gap-3">
-        <p className="hidden text-sm font-semibold leading-6 text-slate-600 sm:block">
-          Keep communication clear, friendly, and specific. Include dates,
-          booking details, profile issues, or verification questions when
-          helpful.
-        </p>
-
+        </label>
         <button
           type="submit"
           disabled={isDisabled}
           aria-busy={isBusy}
-          className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-2xl bg-[#0D5C3A] px-5 text-base font-black text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
+          aria-label={isBusy ? "Sending message" : "Send message"}
+          className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#0D5C3A] px-3 text-sm font-black text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isBusy ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <Send className="h-4 w-4" />
           )}
-          {isBusy ? "Sending..." : "Send message"}
+          <span className="hidden sm:inline">{isBusy ? "Sending…" : "Send"}</span>
         </button>
       </div>
 
       <div aria-live="polite" aria-atomic="true">
         {successMessage ? (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{successMessage}</span>
             </div>
 
             {deliveryStatus ? (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <details className="mt-1"><summary className="cursor-pointer text-[11px]">Delivery details</summary><div className="mt-1 flex flex-wrap gap-1">
                 <DeliveryPill
                   label="Saved"
                   value={deliveryStatus.messageSaved !== false}
@@ -396,7 +380,7 @@ export default function MessageThreadComposer({
                   label="SMS"
                   value={deliveryStatus.smsSent}
                 />
-              </div>
+              </div></details>
             ) : null}
           </div>
         ) : null}
