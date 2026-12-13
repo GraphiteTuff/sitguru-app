@@ -564,8 +564,8 @@ function Avatar({
   palette: ReturnType<typeof getPalette>;
   size: number;
 }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const showImage = Boolean(imageUrl) && !imageFailed;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showImage = Boolean(imageUrl) && failedUrl !== imageUrl;
 
   return (
     <View
@@ -585,7 +585,7 @@ function Avatar({
         <Image
           accessibilityLabel={`${fallback} profile photo`}
           alt={`${fallback} profile photo`}
-          onError={() => setImageFailed(true)}
+          onError={() => setFailedUrl(imageUrl || null)}
           resizeMode="cover"
           source={{ uri: imageUrl as string }}
           style={{ height: '100%', width: '100%' }}
