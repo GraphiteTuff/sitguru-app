@@ -284,7 +284,7 @@ export default function AdminThreadChat({
     <section
       className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white"
     >
-      <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-2 py-2 sm:gap-3 sm:px-4">
+      <header className="flex min-h-12 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-2 py-1 sm:gap-3 sm:px-4 sm:py-2">
         <a
           href={inboxHref}
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-emerald-800 md:hidden"
@@ -294,7 +294,7 @@ export default function AdminThreadChat({
         </a>
         <Avatar name={thread.title} src={thread.avatar} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-bold leading-tight text-slate-950 sm:text-[17px]">
+          <h2 className="truncate !text-base font-bold leading-tight text-slate-950 sm:!text-[17px]">
             {thread.title}
           </h2>
           <p className="truncate text-xs font-semibold text-slate-500">
@@ -379,7 +379,7 @@ export default function AdminThreadChat({
 
       <div
         ref={scrollerRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F4F7FB] px-3 py-4 [scrollbar-width:thin] sm:px-5 md:px-6"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F4F7FB] px-3 py-2 [scrollbar-width:thin] sm:px-5 md:px-6"
       >
         {messages.length === 0 ? (
           <div className="flex h-full min-h-[12rem] items-center justify-center px-6 text-center text-sm font-semibold text-slate-500">
