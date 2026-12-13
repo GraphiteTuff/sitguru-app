@@ -394,7 +394,7 @@ export function SiteAccountMenu({
         aria-expanded={open}
         aria-label="Open account menu"
       >
-        {renderAvatar(compact && variant !== "desk" ? "h-9 w-9" : variant === "desk" ? "h-12 w-12" : "h-11 w-11")}
+        {renderAvatar(compact ? (variant === "desk" ? "h-9 w-9 md:h-12 md:w-12" : "h-9 w-9") : variant === "desk" ? "h-12 w-12" : "h-11 w-11")}
         {variant === "desk" ? (
           <>
             <span className="hidden max-w-[9.5rem] shrink text-left sm:block">
