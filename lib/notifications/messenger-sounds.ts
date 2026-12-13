@@ -1,4 +1,4 @@
-import { canPlayPageSound, setAmbientAudioSession } from "@/lib/media/ambient-audio-session";
+import { canPlayAutomaticPageSound, setAmbientAudioSession } from "@/lib/media/ambient-audio-session";
 
 export const MESSENGER_SOUNDS = [
   { id: "classic", label: "SitGuru Chime", emoji: "🔔", description: "A bright two-note alert" },
@@ -38,13 +38,14 @@ let lastPlayedAt = 0;
 let activeContext: AudioContext | null = null;
 /** Original short synthesized tones; no external sound assets or tracking. */
 export async function playMessengerSound(sound: MessengerSound, preview = false) {
-  if (sound === "silent" || (!preview && !canPlayPageSound())) return;
+  if (sound === "silent" || (!preview && !canPlayAutomaticPageSound())) return;
   if (!preview && Date.now() - lastPlayedAt < 900) return;
   try {
     const Context = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Context) return;
     setAmbientAudioSession();
     if (activeContext && activeContext.state !== "closed") await activeContext.close().catch(() => {});
+    if (!preview && !canPlayAutomaticPageSound()) return;
     const context = new Context();
     activeContext = context;
     if (context.state === "suspended") await context.resume();
