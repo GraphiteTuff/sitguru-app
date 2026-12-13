@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlaidEnvironment, plaidClient } from "@/lib/plaid";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
+import { isVerifiedBusinessAccount, selectBusinessConnection } from "@/lib/admin/financials/business-connection";
 
 type PlaidItemRow = {
   id: string;
@@ -20,6 +21,9 @@ type PlaidAccountRow = {
   name?: string | null;
   official_name?: string | null;
   subtype?: string | null;
+  plaid_environment?: string | null;
+  iso_currency_code?: string | null;
+  is_business_account?: boolean | null;
 };
 
 type AutoCategory = {
@@ -83,19 +87,6 @@ function getPlaidErrorCode(error: unknown) {
 function asDateString(value?: string | null) {
   if (!value) return null;
   return value;
-}
-
-function isBusinessCheckingOrSavings(account: PlaidAccountRow) {
-  const name = `${account.name || ""} ${
-    account.official_name || ""
-  }`.toLowerCase();
-
-  const subtype = String(account.subtype || "").toLowerCase();
-
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
 }
 
 function autoCategorizeTransaction(transaction: {
@@ -580,49 +571,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    /*
-      Normal button sync should use the newest Plaid Item. During setup/testing,
-      multiple duplicate Items can exist for the same NFCU accounts. Syncing all of
-      them can fail when an older Item lacks Transactions consent.
-    */
-    if (!body.item_id && !body.sync_all_items) {
-      items = [items[0]];
-    }
-
-    const itemIds = items.map((item) => item.item_id);
-
+    // Resolve the eligible accounts before choosing an Item. The newest
+    // reconnect may contain only unverified or personal accounts.
     const { data: accountRows, error: accountError } = await supabaseAdmin
       .from("admin_plaid_accounts")
-      .select("account_id, item_id, name, official_name, subtype")
-      .in("item_id", itemIds);
-
-    if (accountError) {
-      console.error("Plaid business account lookup error:", accountError);
-
-      return NextResponse.json(
-        { error: "Unable to load business checking/savings accounts." },
-        { status: 500 },
-      );
-    }
-
-    const businessAccounts = ((accountRows || []) as PlaidAccountRow[]).filter(
-      isBusinessCheckingOrSavings,
-    );
-
-    const allowedAccountIds = new Set(
-      businessAccounts.map((account) => account.account_id),
-    );
-
-    if (!allowedAccountIds.size) {
-      return NextResponse.json(
-        {
-          error:
-            "No Business Checking or Business Savings accounts are saved for this Plaid environment.",
-          plaid_environment: currentPlaidEnvironment,
-        },
-        { status: 404 },
-      );
-    }
+      .select("account_id, item_id, name, official_name, subtype, plaid_environment, iso_currency_code, is_business_account")
+      .eq("plaid_environment", currentPlaidEnvironment)
+      .in("item_id", items.map(item=>item.item_id));
+    if (accountError) return NextResponse.json({error:"Unable to load business checking/savings accounts."},{status:500});
+    const connection=selectBusinessConnection(items,(accountRows||[]) as PlaidAccountRow[],currentPlaidEnvironment);
+    // Explicit item_id remains scoped to the requested Item. For normal
+    // sync, use only the latest eligible connection, never all duplicates.
+    if(!body.item_id && !body.sync_all_items) items=connection.activeItem?[connection.activeItem]:[];
+    const businessAccounts=((accountRows||[]) as PlaidAccountRow[]).filter(account=>isVerifiedBusinessAccount(account)&&items.some(item=>item.item_id===account.item_id));
+    const allowedAccountIds=new Set(businessAccounts.map(account=>account.account_id));
+    if(!allowedAccountIds.size) return NextResponse.json({error:"No verified business checking/savings accounts on the requested connection. Review Banking before reconnecting.",plaid_environment:currentPlaidEnvironment},{status:404});
 
     const results: ItemSyncResult[] = [];
 
@@ -681,16 +644,16 @@ export async function POST(request: NextRequest) {
       (result) => result.needs_reauthorization,
     );
 
-    if (!syncedResults.length && failedResults.length) {
+    if (!syncedResults.length) {
       return NextResponse.json(
         {
           ok: false,
           message: "Plaid transaction sync failed.",
           plaid_environment: currentPlaidEnvironment,
           results,
-          first_error: failedResults[0]?.error || "Unknown sync error.",
+          first_error: needsReauthorization.length ? "The saved business connection needs authorization. Use Authorize Transactions before syncing again." : "No business connection completed a transaction sync.",
         },
-        { status: 500 },
+        { status: needsReauthorization.length ? 409 : 502 },
       );
     }
 
@@ -701,6 +664,7 @@ export async function POST(request: NextRequest) {
           ? "Business checking/savings transactions synced and auto-categorized successfully."
           : "Plaid transaction sync completed. No new business transactions were returned yet.",
       plaid_environment: currentPlaidEnvironment,
+      incomplete_reconnect: connection.incompleteReconnect,
       items_requested: items.length,
       items_synced: syncedResults.length,
       items_skipped: skippedResults.length,
@@ -752,6 +716,7 @@ export async function GET(request: NextRequest) {
     added?: number;
     modified?: number;
     auto_categorized?: number;
+    incomplete_reconnect?: boolean;
   };
 
   const redirectUrl = new URL(
@@ -769,6 +734,7 @@ export async function GET(request: NextRequest) {
   } else {
     const summaryParts = [
       payload.message || "Plaid sync completed.",
+      payload.incomplete_reconnect ? "Used the last verified business connection; newer reconnect requires review." : null,
       typeof payload.added === "number" ? `Added ${payload.added}.` : null,
       typeof payload.modified === "number"
         ? `Modified ${payload.modified}.`
