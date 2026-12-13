@@ -10,6 +10,11 @@ on:
       - "components/reads/**"
       - "components/FloatingActionStack.tsx"
       - "lib/reads/**"
+      - "lib/media/ambient-audio-session*"
+      - "lib/notifications/messenger-sounds.ts"
+      - "components/AmbientAudioSession.tsx"
+      - "components/NotificationBell.tsx"
+      - "components/account/MessengerSoundSettings.tsx"
       - "lib/creators/**"
       - "components/creators/**"
       - "app/api/creators/**"
@@ -34,7 +39,7 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npx --no-install tsx --test lib/reads/__tests__/homepage-podcast.test.ts lib/reads/__tests__/public-presentation.test.ts lib/creators/model.test.ts
+      - run: npx --no-install tsx --test lib/reads/__tests__/homepage-podcast.test.ts lib/reads/__tests__/public-presentation.test.ts lib/creators/model.test.ts lib/media/ambient-audio-session.test.ts
       - run: npm run typecheck
       - run: npm run build:isolated
       - name: Install pinned browser test runner
