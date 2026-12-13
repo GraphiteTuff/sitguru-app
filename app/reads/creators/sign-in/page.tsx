@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {redirect} from "next/navigation";
+import {creatorAccess} from "@/lib/creators/server";
 import {ChevronDown,LifeBuoy,Mail,MessageCircle,ShieldCheck} from "lucide-react";
 import {requestCreatorSignIn} from "./actions";
 
@@ -7,16 +9,19 @@ export const metadata={title:"Creator sign in | SitGuru",robots:{index:false,fol
 
 export default async function SignIn({searchParams}:{searchParams:Promise<{result?:string}>}){
  const {result}=await searchParams;
+ const access=await creatorAccess().catch(()=>null);
+ if(access)redirect("/reads/creators/studio");
  const supportEmail="mailto:support@sitguru.com?subject="+encodeURIComponent("SitGuru Creator sign-in help")+"&body="+encodeURIComponent("Hi SitGuru team,\n\nI need help accessing my Creator Command Center.\n\nMy creator name:\nEmail used for my creator invitation:\nWhat I need help with:\n\nThank you!");
  return (
   <main className="mx-auto w-full min-w-0 max-w-lg space-y-4 px-4 py-8">
-   <header className="on-dark-surface rounded-2xl bg-[#102417] p-6">
-    <p className="text-xs font-bold tracking-wider !text-emerald-200">CREATOR NETWORK</p>
-    <h1 className="mt-2 text-3xl font-black !text-white">Creator sign in</h1>
-    <p className="mt-2 !text-white">Use your invited email to receive a secure sign-in link.</p>
+   <header className="on-dark-surface rounded-3xl bg-gradient-to-br from-emerald-900 via-teal-800 to-indigo-900 p-6 shadow-lg">
+    <p className="text-xs font-bold tracking-wider !text-emerald-200">SITGURU CREATOR NETWORK</p>
+    <h1 className="mt-2 text-3xl font-black !text-white">Welcome, creators</h1>
+    <p className="mt-2 !text-white">Sign in with your invited email to access your private Creator Command Center.</p>
    </header>
    {result&&<p role="status" className={"rounded-xl border p-4 text-sm leading-6 "+(result==="sent"?"border-emerald-200 bg-emerald-50 !text-emerald-900":"border-amber-200 bg-amber-50 !text-amber-900")}>{result==="sent"?"If this address is invited, check your inbox for a secure sign-in link. If you cannot find it, open the help guide below.":result==="invalid"?"Please enter a valid email address and try again.":"We could not complete the request. Please try again or open the help guide below."}</p>}
-   <form action={requestCreatorSignIn} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+   <form action={requestCreatorSignIn} aria-labelledby="creator-sign-in-title" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+    <h2 id="creator-sign-in-title" className="text-xl font-extrabold !text-slate-900">Creator sign in</h2>
     <label className="block text-sm font-bold !text-slate-900">
      Email address
      <input name="email" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="Enter your invited email" className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 text-base !text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-600"/>
