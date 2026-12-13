@@ -46,8 +46,7 @@ function Ring({points,unit="count",pie=false,status=false}:{points:VisualPoint[]
  const [selected,setSelected]=useState<string|null>(null);
  if(!total)return <Empty/>;
  const visible=valid.length>8?[...valid.slice(0,7),{label:"Other",value:valid.slice(7).reduce((a,p)=>a+p.value,0)}]:valid;
- let cursor=0;
- const stops=visible.map((point,i)=>{const from=cursor;cursor+=point.value/total*100;const color=status?statusColor(point.label,i):palette[i%palette.length];return {point,color,from,to:cursor};});
+ const stops=visible.map((point,i)=>{const from=visible.slice(0,i).reduce((sum,p)=>sum+p.value/total*100,0);const to=from+point.value/total*100;const color=status?statusColor(point.label,i):palette[i%palette.length];return {point,color,from,to};});
  const chosen=stops.find(x=>x.point.label===selected);
  return <div className="flex flex-wrap items-center justify-center gap-4">
   <div className="relative h-32 w-32 shrink-0 rounded-full sm:h-36 sm:w-36" role="img" aria-label={stops.map(x=>readable(x.point.label)+": "+fmt(x.point.value,unit)).join("; ")} style={{background:"conic-gradient("+stops.map(x=>x.color+" "+x.from+"% "+x.to+"%").join(",")+")"}}>
