@@ -4,9 +4,11 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   assertPlaidConfigured,
   getPlaidCountryCodes,
+  getPlaidEnvironment,
   plaidClient,
 } from "@/lib/plaid";
 import { requireFinanceAdminRedirect } from "@/lib/admin/financials/access";
+import { selectBusinessConnection } from "@/lib/admin/financials/business-connection";
 
 type PlaidItemRow = {
   item_id: string;
@@ -44,10 +46,6 @@ function getPlaidRedirectUri() {
   }
 
   return redirectUri;
-}
-
-function getPlaidEnvironment() {
-  return process.env.PLAID_ENV?.trim() || "production";
 }
 
 function getErrorMessage(error: unknown) {
@@ -89,23 +87,14 @@ async function requireAdminUser(): Promise<
 }
 
 async function getNewestPlaidItem() {
-  const plaidEnvironment = getPlaidEnvironment();
-
-  const { data, error } = await supabaseAdmin
-    .from("admin_plaid_items")
-    .select(
-      "item_id, access_token, institution_name, plaid_environment, created_at",
-    )
-    .eq("plaid_environment", plaidEnvironment)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`Unable to load Plaid item: ${error.message}`);
-  }
-
-  return data as PlaidItemRow | null;
+  const environment=getPlaidEnvironment();
+  const [itemResult,accountResult]=await Promise.all([
+    supabaseAdmin.from("admin_plaid_items").select("item_id,access_token,institution_name,plaid_environment,created_at").eq("plaid_environment",environment),
+    supabaseAdmin.from("admin_plaid_accounts").select("item_id,account_id,name,official_name,subtype,iso_currency_code,is_business_account,plaid_environment").eq("plaid_environment",environment),
+  ]);
+  if(itemResult.error||accountResult.error)throw new Error("Unable to load saved business connection.");
+  const connection=selectBusinessConnection((itemResult.data||[]) as PlaidItemRow[],accountResult.data||[],environment);
+  return connection.activeItem;
 }
 
 function buildUpdateModeHtml({
@@ -320,7 +309,7 @@ export async function GET(request: NextRequest) {
       const url = new URL("/admin/financials/plaid", getBaseUrl(request));
       url.searchParams.set(
         "error",
-        "No active Plaid item found. Connect NFCU again first.",
+        "No verified business connection found. Review the accounts returned by Plaid before authorizing.",
       );
       return NextResponse.redirect(url);
     }
