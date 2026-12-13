@@ -1,5 +1,6 @@
 "use client";
 
+import MessengerAvatar from "@/components/messaging/MessengerAvatar";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
@@ -9,7 +10,7 @@ import {
 } from "lucide-react";
 import { reportMessage } from "@/lib/messaging/staff-actions";
 import { sitguruTeamsHref } from "@/lib/admin/growth/teams-access";
-import { DESK_UI, deskInitials } from "@/lib/portal/desk-ui";
+import { DESK_UI } from "@/lib/portal/desk-ui";
 
 type Attachment = { url: string; mimeType: string; name: string };
 type Message = {
@@ -68,14 +69,7 @@ function relativeTime(value?: string) {
   return day === yesterday ? "Yesterday" : date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: ZONE });
 }
 function Face({ name, src, size = "md" }: { name: string; src?: string; size?: "sm" | "md" }) {
-  return (
-    <span className={"relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white font-black text-[#1D4ED8] ring-1 ring-slate-200 " + (size === "sm" ? "h-8 w-8 text-[10px]" : "h-11 w-11 text-xs")}>
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img alt="" src={src} className="h-full w-full object-cover object-center" />
-      ) : <span aria-hidden="true">{deskInitials(name)}</span>}
-    </span>
-  );
+  return <MessengerAvatar name={name} src={src} className={size === "sm" ? "h-8 w-8 text-[10px]" : "h-11 w-11 text-xs"} />;
 }
 function isAnnouncement(item: Conversation) {
   return /announce|broadcast/i.test(item.typeLabel + " " + item.fullSubject);
@@ -486,12 +480,12 @@ export default function ManagerMessagesHome({
                   const own = message.own === true || (message.id.startsWith("local-") && message.author === me.firstName);
                   return (
                     <article key={message.id} className={"flex items-end gap-2 " + (own ? "flex-row-reverse" : "")}>
-                      <Face name={message.author} src={message.avatarUrl} size="sm" />
+                      <Face name={message.author} src={own ? message.avatarUrl || me.avatarUrl : message.avatarUrl} size="sm" />
                       <div className="max-w-[85%] min-w-0 sm:max-w-[75%]">
                         {!own ? <p className="mb-1 text-xs font-black text-[#0F2744]">{message.author}</p> : null}
                         <div className={"rounded-2xl px-3 py-2.5 text-left text-sm font-medium leading-6 shadow-sm " +
                           (own ? "bg-[#2563EB] !text-white" : "border border-slate-200 bg-white text-[#0F2744]")}>
-                          <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                          <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{message.body}</p>
                           {(message.attachments || []).map(file => (
                             <a key={file.url} href={file.url} target="_blank" rel="noopener noreferrer"
                               className={"mt-2 inline-flex max-w-full items-center gap-2 break-all text-xs font-black underline " +
