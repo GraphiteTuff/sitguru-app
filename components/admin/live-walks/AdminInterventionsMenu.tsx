@@ -1,6 +1,7 @@
 // components/admin/live-walks/AdminInterventionsMenu.tsx
 "use client";
 
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useEffect, useRef, useState } from "react";
 import type { AdminOverrideAction } from "@/components/admin/live-walks/types";
 
@@ -42,6 +43,7 @@ export default function AdminInterventionsMenu({
 
       {open ? (
         <div className="absolute right-0 z-40 mt-2 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+          <MobilePopupDismiss onClose={() => setOpen(false)} label="Close Admin Interventions menu" />
           <button
             type="button"
             className="block w-full px-4 py-3 text-left text-sm font-bold text-rose-800 hover:bg-rose-50"
