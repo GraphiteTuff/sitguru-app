@@ -7,8 +7,8 @@ const date = (iso: string, monthOnly = false) => new Date(iso).toLocaleDateStrin
   month: "long", year: "numeric", ...(monthOnly ? {} : { day: "numeric" }), timeZone: "UTC",
 });
 
-export default async function CreatorPaymentHistory({ admin = false }: { admin?: boolean }) {
-  const sync = await db.rpc("ensure_wave_payment_periods");
+export default async function CreatorPaymentHistory({ admin = false, syncPeriods = true }: { admin?: boolean; syncPeriods?: boolean }) {
+  const sync = syncPeriods ? await db.rpc("ensure_wave_payment_periods") : {error:null};
   const { data, error } = await db.from("creator_payment_periods").select("*")
     .eq("creator_slug", "coach-t").order("period", { ascending: false });
   return <section id="creator-payments" className="space-y-3 rounded-2xl border border-violet-200 bg-violet-50 p-5 text-slate-900">
