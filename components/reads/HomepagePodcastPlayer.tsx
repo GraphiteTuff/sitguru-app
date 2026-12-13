@@ -10,12 +10,13 @@ import {isPetParentBottomNavPath} from "@/lib/customer/pet-parent-chrome";
 import {isPublicGuruProfilePath} from "@/lib/companions/scout-routes";
 import {canPlayEpisode,type HomepageEpisode} from "@/lib/reads/homepage-podcast";
 import {trackEvent} from "@/lib/analytics/track";
+import {isMessengerAudioRoute} from "@/lib/media/ambient-audio-session";
 
 type PlayerContext={episode:HomepageEpisode|null;open:(item:HomepageEpisode,startCompact?:boolean)=>void};
 const Context=createContext<PlayerContext>({episode:null,open:()=>{}});
 export const useHomepagePodcast=()=>useContext(Context);
 function allowsPlayer(path:string){
- return path==="/"||["/search","/find-care","/pet-gurus","/reads"].some(root=>path===root||path.startsWith(root+"/"))||isPublicGuruProfilePath(path)||/^\/(g|sitter|p)\/[^/]+\/?$/.test(path);
+ return isMessengerAudioRoute(path)||path==="/"||["/search","/find-care","/pet-gurus","/reads"].some(root=>path===root||path.startsWith(root+"/"))||isPublicGuruProfilePath(path)||/^\/(g|sitter|p)\/[^/]+\/?$/.test(path);
 }
 function clock(value:number){if(!Number.isFinite(value)||value<0)return "0:00";const n=Math.floor(value);return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");}
 function savedPosition(id:string){
@@ -34,6 +35,8 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
  const [position,setPosition]=useState(0),[duration,setDuration]=useState(0),[speed,setSpeed]=useState(1),[volume,setVolume]=useState(1);
  const [error,setError]=useState(""),[shareMessage,setShareMessage]=useState(""),[manualUrl,setManualUrl]=useState(""),[height,setHeight]=useState(0);
  const visible=Boolean(allowed&&episode);
+ const messaging=isMessengerAudioRoute(path);
+ const showControls=visible&&!messaging;
  const native=Boolean(episode?.audioUrl);
  function stop(){
   const item=current.current;const el=audio.current;
@@ -42,12 +45,12 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
  }
  useEffect(()=>{if(!allowed&&current.current)stop();},[allowed]);
  useEffect(()=>{
-  if(!visible){document.documentElement.style.removeProperty("--sg-podcast-player-lift");return;}
+  if(!showControls){document.documentElement.style.removeProperty("--sg-podcast-player-lift");return;}
   const measure=()=>{const value=bar.current?.getBoundingClientRect().height||64;setHeight(value);document.documentElement.style.setProperty("--sg-podcast-player-lift",Math.ceil(value+12)+"px");};
   measure();const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
   if(bar.current)observer?.observe(bar.current);
   return()=>{observer?.disconnect();document.documentElement.style.removeProperty("--sg-podcast-player-lift");};
- },[visible,expanded,native,episode?.id]);
+ },[showControls,expanded,native,episode?.id]);
  function startAudio(el:HTMLAudioElement,itemId:string){
   setError("");setBuffering(true);
   void el.play().catch(()=>{
@@ -110,8 +113,8 @@ export default function HomepagePodcastPlayer({children}:{children:ReactNode}){
     onEnded={()=>{setPlaying(false);setBuffering(false);if(current.current)savePosition(current.current.id,0);}}
     onError={()=>{if(current.current?.audioUrl){setBuffering(false);setPlaying(false);setError("This audio could not be loaded. Try again or open episode details.");}}}/>
   {visible&&episode&&<>
-   <div aria-hidden="true" style={{height:height||64}}/>
-   <aside data-video-expanded={Boolean(expanded&&youtubeId)} ref={bar} aria-label="SitGuru podcast player" className={"fixed left-0 right-0 z-[60] border-t border-[#DDD6FE] bg-[#FAF8FF] shadow-[0_-4px_20px_rgba(76,29,149,.12)] "+(dock?"bottom-[calc(6rem+env(safe-area-inset-bottom,0px)+var(--sg-chrome-bottom,0px))] md:bottom-0":"bottom-[var(--sg-chrome-bottom,0px)] md:bottom-0")} style={{paddingBottom:dock?undefined:"env(safe-area-inset-bottom,0px)"}}>
+   {showControls&&<div aria-hidden="true" style={{height:height||64}}/>}
+   <aside data-video-expanded={Boolean(!messaging&&expanded&&youtubeId)} ref={bar} aria-label="SitGuru podcast player" aria-hidden={messaging||undefined} inert={messaging} className={(messaging?"sr-only ":"")+"fixed left-0 right-0 z-[60] border-t border-[#DDD6FE] bg-[#FAF8FF] shadow-[0_-4px_20px_rgba(76,29,149,.12)] "+(dock?"bottom-[calc(6rem+env(safe-area-inset-bottom,0px)+var(--sg-chrome-bottom,0px))] md:bottom-0":"bottom-[var(--sg-chrome-bottom,0px)] md:bottom-0")} style={{paddingBottom:dock?undefined:"env(safe-area-inset-bottom,0px)"}}>
     {native&&<div className="relative h-3"><div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-violet-200"><div className="h-full bg-[#7C3AED]" style={{width:progress+"%"}}/></div><input aria-label="Seek through episode" aria-valuetext={clock(position)+" of "+clock(duration)} type="range" min={0} max={duration||1} step={0.1} value={Math.min(position,duration||1)} disabled={!canSeek} onChange={e=>seek(Number(e.target.value))} className="absolute inset-x-0 top-0 h-3 w-full cursor-pointer opacity-0 focus-visible:opacity-100"/></div>}
     <div className="mx-auto flex min-h-[52px] max-w-7xl items-center gap-2 px-3 pb-1 sm:gap-3 sm:px-6">
      <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-violet-100 text-violet-800">

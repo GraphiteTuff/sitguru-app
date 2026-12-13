@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
-import { setAmbientAudioSession } from "@/lib/media/ambient-audio-session";
+import { isMobileAudioSensitiveDevice, setAmbientAudioSession } from "@/lib/media/ambient-audio-session";
 
 export default function AmbientAudioSession() {
-  const pathname = usePathname();
-
   useEffect(() => {
-    setAmbientAudioSession();
-  }, [pathname]);
+    // Never acquire or reset mobile audio focus merely by opening a page.
+    if (!isMobileAudioSensitiveDevice()) setAmbientAudioSession();
+  }, []);
 
   return null;
 }

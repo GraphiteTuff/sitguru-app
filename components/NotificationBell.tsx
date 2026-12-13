@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { canPlayAutomaticPageSound, setAmbientAudioSession } from "@/lib/media/ambient-audio-session";
 
 type NotificationRow = {
   id: string;
@@ -182,8 +183,9 @@ function createTone({
   oscillator.stop(startTime + duration + 0.04);
 }
 
-async function playSoftBellSound() {
-  if (typeof window === "undefined") return;
+async function playSoftBellSound(preview = false) {
+  if (typeof window === "undefined" || (!preview && !canPlayAutomaticPageSound())) return;
+  setAmbientAudioSession();
 
   const AudioContextConstructor =
     window.AudioContext ||
@@ -271,18 +273,23 @@ async function playSoftBellSound() {
   }, 5000);
 }
 
+let notificationUtterance: SpeechSynthesisUtterance | null = null;
+
 function stopSpeaking() {
   if (typeof window === "undefined") return;
   if (!("speechSynthesis" in window)) return;
 
+  if (!notificationUtterance) return;
+  notificationUtterance = null;
   window.speechSynthesis.cancel();
 }
 
-function speakNewMessage() {
+function speakNewMessage(preview = false) {
   if (typeof window === "undefined") return;
-  if (!("speechSynthesis" in window)) return;
+  if (!("speechSynthesis" in window) || (!preview && !canPlayAutomaticPageSound())) return;
 
-  window.speechSynthesis.cancel();
+  stopSpeaking();
+  setAmbientAudioSession();
 
   const utterance = new SpeechSynthesisUtterance("You have a new message.");
 
@@ -302,6 +309,10 @@ function speakNewMessage() {
     utterance.voice = preferredVoice;
   }
 
+  notificationUtterance = utterance;
+  utterance.onend = utterance.onerror = () => {
+    if (notificationUtterance === utterance) notificationUtterance = null;
+  };
   window.speechSynthesis.speak(utterance);
 }
 
@@ -378,6 +389,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
         return;
       }
 
+      if (!canPlayAutomaticPageSound()) return;
       voiceTimeoutRef.current = window.setTimeout(() => {
         voiceTimeoutRef.current = null;
 
@@ -636,7 +648,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
 
   function handleTestSound() {
     audioUnlockedRef.current = true;
-    playSoftBellSound();
+    void playSoftBellSound(true);
   }
 
   function handleTestVoice() {
@@ -647,7 +659,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
       return;
     }
 
-    speakNewMessage();
+    speakNewMessage(true);
   }
 
   function toggleSound() {
