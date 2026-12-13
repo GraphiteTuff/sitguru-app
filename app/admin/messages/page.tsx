@@ -31,6 +31,7 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAdminIdentity, resolveAdminIdentityForUser } from "@/lib/admin/access";
 import { canReadAdminMessages, canWriteAdminMessages } from "@/lib/admin/messaging-access";
+import { findInstantDirectThread } from "@/lib/messaging/instant-direct-thread";
 import { mergeAdminBcc } from "@/lib/email/admin-bcc";
 import AdminMessageRealtimeNotifier from "@/components/admin/AdminMessageRealtimeNotifier";
 import AdminQueueCardActions from "@/components/admin/AdminQueueCardActions";
@@ -400,7 +401,6 @@ const chartColors = [
   "#f59e0b",
 ];
 
-const defaultAdminAvatar = "/images/sitguru-message-avatar.jpg";
 const superAdminEmails = new Set(["jason@sitguru.com", "nette@sitguru.com"]);
 
 function asString(value: unknown) {
@@ -517,13 +517,6 @@ function getProfileRole(profile?: ProfileRow | null) {
   );
 }
 
-function personFirstName(profile?: ProfileRow | null, snapshot?: string | null) {
-  const first = asString(profile?.first_name);
-  if (first) return first;
-  const source = asString(snapshot) || (profile ? getProfileName(profile) : "");
-  return source.split(/\s+/).filter(Boolean)[0] || "SitGuru";
-}
-
 function getProfileName(profile?: ProfileRow | null) {
   if (!profile) return "SitGuru User";
 
@@ -545,8 +538,8 @@ function getProfileAvatar(profile?: ProfileRow | null) {
   if (!profile) return "";
 
   return (
-    profile.avatar_url ||
     profile.profile_photo_url ||
+    profile.avatar_url ||
     profile.profile_picture_url ||
     profile.profile_image_url ||
     profile.photo_url ||
@@ -715,7 +708,7 @@ function getHomepageVisitorName(messages: MessageRow[]) {
 }
 
 function getAdminAvatar(profile?: ProfileRow | null) {
-  return getProfileAvatar(profile) || defaultAdminAvatar;
+  return getProfileAvatar(profile);
 }
 
 function getInitials(name: string) {
@@ -1729,173 +1722,6 @@ async function writeFirstMessageAuditLog(params: {
 }
 
 
-async function getOrCreateAdminUserConversation(params: {
-  adminUserId: string;
-  targetUserId: string;
-  roleContext: string;
-  recipientName?: string;
-  recipientEmail?: string;
-}) {
-  const targetUserId = asString(params.targetUserId);
-  const roleContext = normalizeRole(params.roleContext) || "user";
-
-  if (!targetUserId) {
-    throw new Error("A target user is required to start an admin message thread.");
-  }
-
-  const targetParticipantRows = await safeRows<ConversationParticipantRow>(
-    supabaseAdmin
-      .from("conversation_participants")
-      .select("conversation_id,user_id,role,created_at,updated_at")
-      .eq("user_id", targetUserId),
-    "admin_user_conversation_target_participants",
-  );
-
-  const candidateIds = Array.from(
-    new Set(
-      targetParticipantRows
-        .map((row) => asString(row.conversation_id))
-        .filter(Boolean),
-    ),
-  );
-
-  if (candidateIds.length > 0) {
-    const [candidateConversations, candidateParticipants] = await Promise.all([
-      safeRows<ConversationRow>(
-        supabaseAdmin
-          .from("conversations")
-          .select("id, customer_id, guru_id, booking_id, started_by_user_id, subject, status, topic, created_at, updated_at, last_message_at, last_message_preview")
-          .in("id", candidateIds),
-        "admin_user_conversation_candidates",
-      ),
-      safeRows<ConversationParticipantRow>(
-        supabaseAdmin
-          .from("conversation_participants")
-          .select("conversation_id,user_id,role,created_at,updated_at")
-          .in("conversation_id", candidateIds),
-        "admin_user_conversation_candidate_participants",
-      ),
-    ]);
-
-    const participantsByConversationId = new Map<string, ConversationParticipantRow[]>();
-
-    for (const participant of candidateParticipants) {
-      const conversationId = asString(participant.conversation_id);
-      if (!conversationId) continue;
-
-      const list = participantsByConversationId.get(conversationId) || [];
-      list.push(participant);
-      participantsByConversationId.set(conversationId, list);
-    }
-
-    const existing = candidateConversations
-      .filter((conversation) => !["archived", "deleted", "closed"].includes(asString(conversation.status).toLowerCase()))
-      .filter((conversation) => {
-        const participants = participantsByConversationId.get(conversation.id) || [];
-        const hasTarget = participants.some(
-          (participant) => asString(participant.user_id) === targetUserId,
-        );
-        const hasAdmin =
-          asString(conversation.started_by_user_id) === params.adminUserId ||
-          participants.some((participant) => {
-            const participantRole = normalizeRole(participant.role);
-            return (
-              asString(participant.user_id) === params.adminUserId ||
-              participantRole === "admin" ||
-              participantRole === "owner" ||
-              participantRole === "super_admin"
-            );
-          });
-
-        return hasTarget && hasAdmin;
-      })
-      .sort((a, b) => {
-        const aTime = Date.parse(asString(a.last_message_at) || asString(a.updated_at) || asString(a.created_at));
-        const bTime = Date.parse(asString(b.last_message_at) || asString(b.updated_at) || asString(b.created_at));
-        return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
-      })[0];
-
-    if (existing?.id) {
-      const now = new Date().toISOString();
-      await supabaseAdmin.from("conversation_participants").upsert(
-        [
-          {
-            conversation_id: existing.id,
-            user_id: params.adminUserId,
-            role: "admin",
-            created_at: now,
-            updated_at: now,
-          },
-          {
-            conversation_id: existing.id,
-            user_id: targetUserId,
-            role: roleContext,
-            created_at: now,
-            updated_at: now,
-          },
-        ],
-        { onConflict: "conversation_id,user_id", ignoreDuplicates: false },
-      );
-
-      return existing.id;
-    }
-  }
-
-  const recipientLabel =
-    asString(params.recipientName) ||
-    asString(params.recipientEmail) ||
-    roleContext.replaceAll("_", " ") ||
-    "SitGuru User";
-  const topic = roleContext === "guru"
-    ? "Guru Support"
-    : roleContext === "customer"
-      ? "Customer Support"
-      : roleContext === "ambassador"
-        ? "Partner"
-        : "Admin Follow-Up";
-  const now = new Date().toISOString();
-  const conversationPayload: Record<string, unknown> = {
-    subject: `Direct Message: SitGuru Admin ↔ ${recipientLabel}`,
-    status: "open",
-    topic,
-    started_by_user_id: params.adminUserId,
-    created_at: now,
-    updated_at: now,
-  };
-
-  if (roleContext === "guru") conversationPayload.guru_id = targetUserId;
-  if (roleContext === "customer") conversationPayload.customer_id = targetUserId;
-
-  const { data: conversation, error: conversationError } = await supabaseAdmin
-    .from("conversations")
-    .insert(conversationPayload)
-    .select("id")
-    .single();
-
-  if (conversationError || !conversation?.id) {
-    throw new Error(
-      conversationError?.message || "Unable to create an admin message thread.",
-    );
-  }
-
-  const conversationId = String(conversation.id);
-
-  const { error: participantError } = await supabaseAdmin
-    .from("conversation_participants")
-    .upsert(
-      [
-        { conversation_id: conversationId, user_id: params.adminUserId, role: "admin", created_at: now, updated_at: now },
-        { conversation_id: conversationId, user_id: targetUserId, role: roleContext, created_at: now, updated_at: now },
-      ],
-      { onConflict: "conversation_id,user_id", ignoreDuplicates: false },
-    );
-
-  if (participantError) {
-    console.warn("Admin user conversation participant create failed:", participantError.message);
-  }
-
-  return conversationId;
-}
 
 function buildComposeErrorRedirect(reason: string) {
   return `/admin/messages?compose_error=${encodeURIComponent(reason)}`;
@@ -2289,7 +2115,7 @@ async function createInternalThread(formData: FormData) {
   const subject = String(formData.get("subject") || "").trim() || defaultSubject;
   const body = String(formData.get("body") || "").trim();
 
-  if (!body || body.length < 3) {
+  if (!body) {
     redirect(buildComposeErrorRedirect("empty_message"));
   }
 
@@ -2354,19 +2180,31 @@ async function createInternalThread(formData: FormData) {
     conversationPayload.customer_id = recipientId;
   }
 
-  const { data: conversation, error: conversationError } = await supabaseAdmin
-    .from("conversations")
-    .insert(conversationPayload)
-    .select("id")
-    .single();
-
-  if (conversationError || !conversation?.id) {
-    console.error("Message thread create failed:", conversationError);
-
-    redirect(buildComposeErrorRedirect("thread_create_failed"));
+  let conversationId: string | null = null;
+  const reuseDirect = formData.get("instantMode") === "1" && !isExternalDelivery &&
+    !department && !isAmbassadorContextFromForm && senderId === user.id &&
+    messageCategory === "direct" && !ccEmails.length && !bccEmails.length &&
+    Boolean(recipientContact.userId && recipientContact.userId !== user.id);
+  if (reuseDirect && recipientContact.userId) {
+    try {
+      conversationId = await findInstantDirectThread(user.id, recipientContact.userId);
+    } catch (error) {
+      console.error("Direct conversation lookup failed:", error);
+      redirect(buildComposeErrorRedirect("thread_create_failed"));
+    }
   }
-
-  const conversationId = String(conversation.id);
+  if (!conversationId) {
+    const { data: conversation, error: conversationError } = await supabaseAdmin
+      .from("conversations")
+      .insert(conversationPayload)
+      .select("id")
+      .single();
+    if (conversationError || !conversation?.id) {
+      console.error("Message thread create failed:", conversationError);
+      redirect(buildComposeErrorRedirect("thread_create_failed"));
+    }
+    conversationId = String(conversation.id);
+  }
 
   const participantRows: ConversationParticipantRow[] = [
     {
@@ -2477,6 +2315,8 @@ async function createInternalThread(formData: FormData) {
       },
     );
   }
+
+  await supabaseAdmin.from("conversations").update({ last_message_at: now, last_message_preview: preview, updated_at: now }).eq("id", conversationId);
 
   const actualSenderId = senderId === "sitguru-support" ? user.id : senderId || user.id;
   const notificationTargets = isExternalDelivery ? [] : recipientContact.userId
@@ -3397,28 +3237,14 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
   const canDeleteMessages = Boolean(adminIdentity.isSuperUser);
   if (composeIntent && !canWriteAdminMessages(adminIdentity)) redirect("/admin/messages");
 
-  if (
-    composeIntent?.recipientId &&
-    composeIntent.threadType.startsWith("direct")
-  ) {
-    let conversationId = "";
-
+  if (composeIntent?.recipientId && composeIntent.threadType.startsWith("direct") && !composeIntent.isAmbassadorContext && !composeIntent.department) {
+    let existingId: string | null = null;
     try {
-      conversationId = await getOrCreateAdminUserConversation({
-        adminUserId: user.id,
-        targetUserId: composeIntent.recipientId,
-        roleContext:
-          composeIntent.recipientRole ||
-          composeIntent.threadType.replace("direct_", ""),
-        recipientName: composeIntent.recipientName,
-        recipientEmail: composeIntent.recipientEmail,
-      });
+      existingId = await findInstantDirectThread(user.id, composeIntent.recipientId);
     } catch (error) {
-      console.error("Admin direct message thread resolution failed:", error);
-      redirect(buildComposeErrorRedirect("thread_create_failed"));
+      console.warn("Existing direct message lookup failed:", error);
     }
-
-    redirect(`/admin/messages/${encodeURIComponent(conversationId)}`);
+    if (existingId) redirect(`/admin/messages/${encodeURIComponent(existingId)}`);
   }
 
   const [
@@ -3664,8 +3490,9 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
       "";
 
     const adminId =
-      participants.find((participant) => normalizeRole(participant.role) === "admin")
+      participants.find((participant) => normalizeRole(participant.role) === "admin" && participant.user_id !== user.id)
         ?.user_id ||
+      participants.find((participant) => normalizeRole(participant.role) === "admin")?.user_id ||
       messages.find((message) => {
         const senderRole =
           getProfileRole(profileMap.get(message.sender_id || "")) ||
@@ -3829,7 +3656,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
         : null,
       adminAvatar: adminProfileForThread
         ? getAdminAvatar(adminProfileForThread)
-        : defaultAdminAvatar,
+        : "",
       ambassadorName: ambassadorId
         ? ambassadorProfile
           ? getProfileName(ambassadorProfile)
@@ -3952,22 +3779,16 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
         avatar: getThreadAvatar(selectedCard),
         topic: selectedCard.topic,
         contactEmail: selectedCard.contactEmail,
+        viewerName: getProfileName(adminProfile),
+        viewerAvatar: getProfileAvatar(adminProfile),
         messages: selectedMessages.map((message) => {
           const senderRole = getMessageSenderRole(message);
-          const isAdminSender =
-            senderRole === "admin" || asString(message.sender_id) === user.id;
+          const isAdminSender = asString(message.sender_id) === user.id;
           const senderProfile = message.sender_id
             ? profileMap.get(message.sender_id) || null
             : null;
-          const senderName = personFirstName(
-            isAdminSender ? profileMap.get(user.id) || senderProfile : senderProfile,
-            isAdminSender ? null : message.sender_name_snapshot,
-          );
-          const senderAvatar = isAdminSender
-            ? (profileMap.get(user.id) ? getProfileAvatar(profileMap.get(user.id)) : "") ||
-              defaultAdminAvatar
-            : (senderProfile ? getProfileAvatar(senderProfile) : "") ||
-              getThreadAvatar(selectedCard);
+          const senderName = senderProfile ? getProfileName(senderProfile) : asString(message.sender_name_snapshot) || (senderRole === "admin" ? "SitGuru Admin" : "SitGuru User");
+          const senderAvatar = getProfileAvatar(senderProfile);
           const mediaUrls = Array.isArray(message.media_urls) ? message.media_urls : [];
           const mediaTypes = Array.isArray(message.media_mime_types) ? message.media_mime_types : [];
 
@@ -4059,6 +3880,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
               currentUser={{
                 id: user.id,
                 email: user.email || "",
+                avatarUrl: getProfileAvatar(adminProfile),
                 name:
                   getProfileName(adminProfile) ||
                   user.email ||

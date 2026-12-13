@@ -1,5 +1,6 @@
 "use client";
 
+import MessengerAvatar from "@/components/messaging/MessengerAvatar";
 import { useBrowserSnapshot } from "@/hooks/useBrowserSnapshot";
 import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -23,34 +24,8 @@ function readStoredListWidth() {
   return Math.min(LIST_WIDTH_MAX, Math.max(LIST_WIDTH_MIN, Math.round(raw)));
 }
 
-function initials(name: string) {
-  return (
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "SG"
-  );
-}
-
 function Avatar({ name, src }: { name: string; src?: string }) {
-  if (src) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        alt=""
-        src={src}
-        className="h-11 w-11 shrink-0 rounded-full border border-slate-200 bg-white object-cover sm:h-12 sm:w-12"
-      />
-    );
-  }
-
-  return (
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-black text-emerald-800 sm:h-12 sm:w-12">
-      {initials(name)}
-    </div>
-  );
+  return <MessengerAvatar name={name} src={src} className="h-11 w-11 text-xs sm:h-12 sm:w-12" />;
 }
 
 export default function AdminInboxWorkspace({
@@ -502,9 +477,7 @@ export default function AdminInboxWorkspace({
           }`}
         >
           {canReply && composeOpen && composeSlot ? (
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4 md:p-5">
-              <div className="mx-auto w-full max-w-3xl">{composeSlot}</div>
-            </div>
+            <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">{composeSlot}</div>
           ) : selectedThread ? (
             <AdminThreadChat
               key={selectedThread.id}

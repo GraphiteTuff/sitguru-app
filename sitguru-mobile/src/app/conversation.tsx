@@ -1590,7 +1590,7 @@ export default function ConversationScreen() {
                         : profileName(senderProfile, otherName);
                       const senderAvatar = isOwn
                         ? currentUserAvatar
-                        : profileAvatar(senderProfile) || otherAvatar;
+                        : profileAvatar(senderProfile) || (message.senderId === otherUserId ? otherAvatar : null);
                       const clusteredWithPrevious =
                         !showDay && sameMessageCluster(previousMessage, message);
                       const clusteredWithNext =
@@ -1599,7 +1599,7 @@ export default function ConversationScreen() {
                         sameMessageCluster(message, nextMessage);
                       const isFirstInCluster = !clusteredWithPrevious;
                       const isLastInCluster = !clusteredWithNext;
-                      const showAvatar = !isOwn && isLastInCluster;
+                      const showAvatar = isLastInCluster;
 
                       return (
                         <View key={message.id}>
@@ -1618,8 +1618,7 @@ export default function ConversationScreen() {
                               isLastInCluster ? styles.messageRowClusterEnd : styles.messageRowCluster,
                             ]}
                           >
-                            {!isOwn ? (
-                              showAvatar ? (
+                            {showAvatar ? (
                                 <ProfileAvatar
                                   fallbackName={senderName}
                                   size="message"
@@ -1627,10 +1626,9 @@ export default function ConversationScreen() {
                                   isDark={isDark}
                                   styles={styles}
                                 />
-                              ) : (
-                                <View style={styles.messageAvatarSpacer} />
-                              )
-                            ) : null}
+                            ) : (
+                              <View style={styles.messageAvatarSpacer} />
+                            )}
 
                             <View
                               style={[
@@ -2495,7 +2493,8 @@ function createStyles(isDark: boolean) {
       marginBottom: 10,
     },
     messageRowOwn: {
-      justifyContent: 'flex-end',
+      flexDirection: 'row-reverse',
+      justifyContent: 'flex-start',
     },
     messageRowOther: {
       justifyContent: 'flex-start',
@@ -2505,6 +2504,8 @@ function createStyles(isDark: boolean) {
       width: 32,
     },
     messageGroup: {
+      flexShrink: 1,
+      minWidth: 0,
       maxWidth: '78%',
     },
     messageGroupOwn: {

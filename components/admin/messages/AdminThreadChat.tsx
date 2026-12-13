@@ -1,39 +1,14 @@
 "use client";
 
+import MessengerAvatar from "@/components/messaging/MessengerAvatar";
 import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, MoreHorizontal, Paperclip, Send, Trash2 } from "lucide-react";
 import AdminQueueCardActions from "@/components/admin/AdminQueueCardActions";
 import type { AdminChatMessage, AdminSelectedThread } from "./types";
 
-function initials(name: string) {
-  return (
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "SG"
-  );
-}
-
 function Avatar({ name, src }: { name: string; src?: string }) {
-  if (src) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        alt=""
-        src={src}
-        className="h-9 w-9 shrink-0 rounded-full border border-slate-200 bg-white object-cover sm:h-10 sm:w-10"
-      />
-    );
-  }
-
-  return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0D5C3A] text-[11px] font-black text-white sm:h-10 sm:w-10">
-      {initials(name)}
-    </div>
-  );
+  return <MessengerAvatar name={name} src={src} className="h-8 w-8 text-[10px] sm:h-9 sm:w-9" />;
 }
 
 function formatStamp(value?: string | null) {
@@ -225,8 +200,8 @@ export default function AdminThreadChat({
         body,
         createdAt: new Date().toISOString(),
         isAdmin: true,
-        senderName: "You",
-        senderAvatar: "/images/sitguru-message-avatar.jpg",
+        senderName: thread.viewerName || "You",
+        senderAvatar: thread.viewerAvatar || "",
         senderRole: "admin",
         attachments: attached,
       },
@@ -408,11 +383,11 @@ export default function AdminThreadChat({
                     </label>
                   ) : null}
                   {!message.isAdmin ? <Avatar name={message.senderName} src={message.senderAvatar} /> : null}
-                  <div className={`flex min-w-0 max-w-[85%] flex-col ${message.isAdmin ? "items-end" : "items-start"}`}>
+                  <div className={`flex min-w-0 max-w-[calc(100%-2.75rem)] flex-col sm:max-w-[80%] ${message.isAdmin ? "items-end" : "items-start"}`}>
                     <div className="mb-1 flex max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       <p className="max-w-full truncate text-xs font-bold text-slate-700">
                         {message.senderName}
-                        {message.isAdmin ? (
+                        {message.senderRole === "admin" ? (
                           <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
                             Admin
                           </span>
@@ -447,6 +422,7 @@ export default function AdminThreadChat({
                       ))}
                     </div>
                   </div>
+                  {message.isAdmin ? <Avatar name={message.senderName} src={message.senderAvatar} /> : null}
                 </div>
               );
             })}

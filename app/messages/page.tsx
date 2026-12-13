@@ -1,3 +1,4 @@
+import MessengerAvatar from "@/components/messaging/MessengerAvatar";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -132,16 +133,6 @@ function firstName(name: string) {
   return name.trim().split(/\s+/).filter(Boolean)[0] || name;
 }
 
-function getInitials(name: string) {
-  const initials = name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
-
-  return initials || "SU";
-}
 
 function getMessagePreview(message?: MessageRow | null) {
   const value = message?.content || message?.body || "";
@@ -297,24 +288,8 @@ function getTopicLabel(
   return null;
 }
 
-function Avatar({
-  name,
-  imageUrl,
-}: {
-  name: string;
-  imageUrl?: string | null;
-}) {
-  return (
-    <span className="relative inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-emerald-100">
-      <span className="absolute inset-0 bg-white" />
-      {imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={imageUrl} alt="" className="relative z-[1] h-full w-full object-cover object-center" />
-      ) : (
-        <span className="relative z-[1] text-sm font-black text-[#0D5C3A]">{getInitials(name)}</span>
-      )}
-    </span>
-  );
+function Avatar({ name, imageUrl }: { name: string; imageUrl?: string | null;  }) {
+  return <MessengerAvatar name={name} src={imageUrl} className={"h-12 w-12 text-sm"} />;
 }
 
 async function safeRows<T>(

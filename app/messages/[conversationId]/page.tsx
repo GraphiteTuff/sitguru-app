@@ -1,3 +1,4 @@
+import MessengerAvatar from "@/components/messaging/MessengerAvatar";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { X } from "lucide-react";
@@ -11,7 +12,6 @@ import MessageRealtimeRefresh from "@/components/MessageRealtimeRefresh";
 
 export const dynamic = "force-dynamic";
 
-const SITGURU_MESSAGE_AVATAR_URL = "/images/sitguru-message-avatar.jpg";
 
 type ConversationRow = {
   id: string;
@@ -124,7 +124,7 @@ function getProfileName(profile?: ProfileRow | null) {
 function getDisplayNameForRole(profile: ProfileRow | null, role?: string | null) {
   const normalized = normalizeRole(role);
 
-  if (normalized === "admin") return "SitGuru Admin";
+  if (normalized === "admin" && !profile) return "SitGuru Admin";
 
   return getProfileName(profile);
 }
@@ -135,22 +135,6 @@ function getProfilePhotoUrl(profile?: ProfileRow | null) {
   return (
     profile.profile_photo_url || profile.avatar_url || profile.image_url || null
   );
-}
-
-function getMessageAvatarUrl({
-  senderRole,
-  profileImageUrl,
-}: {
-  senderRole?: string | null;
-  profileImageUrl?: string | null;
-}) {
-  const normalized = normalizeRole(senderRole);
-
-  if (normalized === "admin") {
-    return SITGURU_MESSAGE_AVATAR_URL;
-  }
-
-  return profileImageUrl || null;
 }
 
 function getGuruProfilePhotoUrl(guru?: GuruProfileRow | null) {
@@ -224,16 +208,6 @@ function getFirstName(name?: string | null) {
   return safeName.split(/\s+/)[0] || "Guru";
 }
 
-function getInitials(name: string) {
-  const initials = name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
-
-  return initials || "SU";
-}
 
 function getMessageContent(message?: MessageRow | null) {
   return String(message?.content || message?.body || "").trim();
@@ -486,37 +460,8 @@ function getSmsBubbleClasses({
   };
 }
 
-function Avatar({
-  name,
-  imageUrl,
-  compact = false,
-}: {
-  name: string;
-  imageUrl?: string | null;
-  compact?: boolean;
-}) {
-  const sizeClasses = compact
-    ? "h-8 w-8 rounded-full text-[11px]"
-    : "h-14 w-14 rounded-full text-lg";
-
-  if (imageUrl) {
-    return (
-      <div
-        className={`${sizeClasses} shrink-0 overflow-hidden border-2 border-white bg-white shadow-[0_8px_18px_rgba(15,23,42,0.14)] ring-1 ring-emerald-100`}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={imageUrl} alt={name} className="h-full w-full object-cover" />
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={`flex ${sizeClasses} shrink-0 items-center justify-center border-2 border-white bg-emerald-50 font-black text-emerald-700 shadow-[0_8px_18px_rgba(15,23,42,0.14)] ring-1 ring-emerald-100`}
-    >
-      {getInitials(name)}
-    </div>
-  );
+function Avatar({ name, imageUrl, compact = false }: { name: string; imageUrl?: string | null; compact?: boolean }) {
+  return <MessengerAvatar name={name} src={imageUrl} className={compact ? "h-9 w-9 text-[11px]" : "h-12 w-12 text-sm"} />;
 }
 
 function SitGuruQuickReplyBox({
@@ -918,10 +863,7 @@ export default async function MessageConversationPage({
 
   const otherName = getDisplayNameForRole(otherProfile, otherRole);
   const otherProfileImageUrl = getProfilePhotoUrl(otherProfile);
-  const otherImageUrl = getMessageAvatarUrl({
-    senderRole: otherRole,
-    profileImageUrl: otherProfileImageUrl,
-  });
+  const otherImageUrl = otherProfileImageUrl;
 
   const subject =
     String(conversation.topic || "").trim() ||
@@ -978,11 +920,11 @@ export default async function MessageConversationPage({
                         const senderRole = isCurrentUserMessage
                           ? currentUserRole ||
                             normalizeRole(fallbackSenderProfile?.role)
-                          : otherRole || normalizeRole(fallbackSenderProfile?.role);
+                          : normalizeRole(fallbackSenderProfile?.role) || otherRole;
 
                         const senderProfile = isCurrentUserMessage
                           ? currentUserProfile || fallbackSenderProfile
-                          : otherProfile || fallbackSenderProfile;
+                          : fallbackSenderProfile || (senderId === otherParticipantId ? otherProfile : null);
 
                         const senderName = getDisplayNameForRole(
                           senderProfile,
@@ -992,10 +934,7 @@ export default async function MessageConversationPage({
                         const senderProfileImageUrl =
                           getProfilePhotoUrl(senderProfile);
 
-                        const senderImageUrl = getMessageAvatarUrl({
-                          senderRole,
-                          profileImageUrl: senderProfileImageUrl,
-                        });
+                        const senderImageUrl = senderProfileImageUrl;
 
                         const senderRoleLabel =
                           normalizeRole(senderRole) === "guru"
@@ -1041,7 +980,7 @@ export default async function MessageConversationPage({
                                 compact
                               />
 
-                              <div className={`px-4 py-2.5 ${styles.bubble}`}>
+                              <div className={`min-w-0 px-4 py-2.5 [overflow-wrap:anywhere] ${styles.bubble}`}>
                                 <p
                                   className={`whitespace-pre-wrap text-[15px] leading-6 ${
                                     styles.body
