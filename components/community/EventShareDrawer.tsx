@@ -1,5 +1,6 @@
 "use client";
 
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import Image from "next/image";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
@@ -245,7 +246,7 @@ export default function EventShareDrawer({
         aria-labelledby="sitguru-share-title"
         className="relative z-[81] w-full max-w-[420px] overflow-hidden rounded-t-[1.75rem] bg-white shadow-[0_-8px_40px_rgba(15,23,42,0.18)] sm:rounded-[1.75rem] sm:shadow-2xl"
       >
-        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-200 sm:hidden" />
+        <div className="sm:hidden"><MobilePopupDismiss onClose={onClose} showClose={false} label="Close share panel" /></div>
 
         <div className="flex items-center justify-between gap-3 px-5 pb-1 pt-4">
           <h2
