@@ -206,7 +206,7 @@ export default function AdminMessageRealtimeNotifier({
 
   return (
     <div className="shrink-0 border-b border-slate-200 bg-[#F8FAFC]">
-      <div className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1 sm:px-4">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-0.5 px-3 sm:min-h-10 sm:px-4 sm:py-1">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600" role="status">
           <span className={`h-2 w-2 shrink-0 rounded-full ${connected ? "bg-emerald-600" : "bg-slate-400"}`} />
           {connected ? "Live" : "Connecting"}
@@ -214,7 +214,7 @@ export default function AdminMessageRealtimeNotifier({
             <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-emerald-800">{initialUnreadCount} unread</span>
           ) : null}
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {!notificationsEnabled && canRequestBrowserAlerts && permissionOverride === null ? (
             <button
               type="button"
@@ -226,8 +226,8 @@ export default function AdminMessageRealtimeNotifier({
               <span>Enable alerts</span>
             </button>
           ) : null}
-          <Link href="/account/settings#messenger-sounds" className="inline-flex min-h-9 items-center rounded-lg px-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">Sounds</Link>
-          <Link href="/admin/messages?view=history" className="inline-flex min-h-9 items-center rounded-lg px-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">
+          <Link href="/account/settings#messenger-sounds" className="hidden min-h-9 items-center rounded-lg px-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 sm:inline-flex">Sounds</Link>
+          <Link href="/admin/messages?view=history" className="hidden min-h-9 items-center rounded-lg px-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 sm:inline-flex">
             History
           </Link>
         </div>
