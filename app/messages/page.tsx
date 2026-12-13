@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Header from "@/components/Header";
+import MessengerFilterSelect from "@/components/messaging/MessengerFilterSelect";
+import { ArrowLeft, Search } from "lucide-react";
 import { resolvePetParentAvatarUrl } from "@/lib/pet-parent-avatar";
 
 export const dynamic = "force-dynamic";
@@ -362,14 +364,6 @@ function inboxHref(role: string, returnTo: string, filter = "all", query = "") {
   return search ? `/messages?${search}` : "/messages";
 }
 
-function getActiveFilterClasses(isActive: boolean) {
-  if (isActive) {
-    return "border-[#0D5C3A] bg-[#0D5C3A] !text-white";
-  }
-
-  return "border-slate-200 bg-white text-slate-700 hover:border-emerald-200 hover:bg-emerald-50";
-}
-
 export default async function MessagesPage({ searchParams }: PageProps) {
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const requestedRole = normalizeRoleValue(resolvedSearchParams.role || "");
@@ -685,65 +679,40 @@ export default async function MessagesPage({ searchParams }: PageProps) {
         fontWeight: 300,
       }}
     >
-      <Header />
+      <div className="hidden md:block"><Header /></div>
 
-      <section className="mx-auto max-w-3xl px-3 py-3 sm:px-6 sm:py-6">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <Link href={dashboardHref} className="text-sm font-bold text-[#0D5C3A]">
-              ← {viewerIsGuru ? "Guru dashboard" : "Dashboard"}
-            </Link>
-            <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
-              Messages
-            </h1>
-            <p className="mt-1 text-sm font-semibold text-slate-500">
-              {viewerIsGuru
-                ? "Pet parents and SitGuru, by first name."
-                : "Care chats, by first name."}{" "}
-              {unreadCount} unread
-            </p>
+      <section className="mx-auto max-w-3xl px-3 py-2 sm:px-6 sm:py-5">
+        <div className="flex min-h-12 items-center gap-2">
+          <Link href={dashboardHref} aria-label="Back to dashboard" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-emerald-800 hover:bg-emerald-50"><ArrowLeft size={21} aria-hidden="true" /></Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="!text-lg font-black leading-tight tracking-tight text-slate-950 sm:!text-2xl">Messages</h1>
+            <p className="truncate text-xs font-semibold text-slate-500">{unreadCount ? `${unreadCount} unread` : "All caught up"}</p>
           </div>
-          <Link
-            href={adminMessageHref}
-            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-[#0D5C3A] px-4 text-sm font-black !text-white"
-          >
-            SitGuru
-          </Link>
+          <Link href={adminMessageHref} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#0D5C3A] px-3 text-sm font-black !text-white">SitGuru</Link>
+        </div>
+        <div className="my-2 flex min-w-0 items-center gap-2">
+          <form action="/messages" role="search" className="relative min-w-0 flex-1">
+            <input type="hidden" name="role" value={currentUserRole || ""} />
+            <input type="hidden" name="returnTo" value={dashboardHref} />
+            {activeFilter !== "all" ? <input type="hidden" name="filter" value={activeFilter} /> : null}
+            <button type="submit" aria-label="Search conversations" className="absolute inset-y-0 left-0 grid w-10 place-items-center text-slate-500"><Search size={17} aria-hidden="true" /></button>
+            <input name="q" type="search" aria-label="Search messages" defaultValue={resolvedSearchParams.q || ""} placeholder="Search messages" enterKeyHint="search"
+              className="h-11 w-full min-w-0 rounded-xl border border-emerald-100 bg-white pl-10 pr-2 text-base font-medium text-slate-950 outline-none focus:border-[#0D5C3A]" />
+          </form>
+          <MessengerFilterSelect value={activeFilter} options={filterLinks.map(filter => ({
+            value: filter.value,
+            label: filter.value === "unread" && unreadCount > 0 ? `Unread (${unreadCount})` : filter.label,
+            href: inboxHref(currentUserRole, dashboardHref, filter.value, resolvedSearchParams.q || ""),
+          }))} />
         </div>
 
-        <form action="/messages" className="mt-4">
-          <input type="hidden" name="role" value={currentUserRole || ""} />
-          <input type="hidden" name="returnTo" value={dashboardHref} />
-          {activeFilter !== "all" ? <input type="hidden" name="filter" value={activeFilter} /> : null}
-          <input
-            name="q"
-            defaultValue={resolvedSearchParams.q || ""}
-            placeholder={viewerIsGuru ? "Search pet parents" : "Search messages"}
-            className="min-h-12 w-full rounded-full border border-emerald-100 bg-white px-4 text-sm font-semibold text-slate-950 outline-none focus:border-[#0D5C3A]"
-          />
-        </form>
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {filterLinks.map((filter) => (
-            <Link
-              key={filter.value}
-              href={filter.href}
-              className={`inline-flex min-h-12 shrink-0 items-center rounded-2xl border px-4 text-sm font-black ${getActiveFilterClasses(
-                activeFilter === filter.value ||
-                  (!resolvedSearchParams?.filter && filter.value === "all"),
-              )}`}
-            >
-              {filter.label}
-            </Link>
-          ))}
-        </div>
-
-        <div className="mt-4 overflow-hidden rounded-[1.5rem] border border-emerald-100 bg-white">
+        <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white">
           {filteredConversations.length ? (
             filteredConversations.map((conversation) => (
               <Link
                 key={conversation.id}
                 href={conversation.href}
-                className="flex min-h-16 items-center gap-3 border-b border-emerald-50 px-3 py-3 last:border-b-0 active:bg-emerald-50 sm:px-4"
+                className="flex min-h-16 items-center gap-2.5 border-b border-emerald-50 px-3 py-2 last:border-b-0 active:bg-emerald-50 sm:px-4"
               >
                 <Avatar
                   name={conversation.otherUserName}
@@ -752,7 +721,7 @@ export default async function MessagesPage({ searchParams }: PageProps) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
                     <p
-                      className={`truncate text-[17px] ${
+                      className={`truncate text-[15px] sm:text-[17px] ${
                         conversation.unread
                           ? "font-black text-slate-950"
                           : "font-bold text-slate-800"
