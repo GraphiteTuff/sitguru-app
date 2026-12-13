@@ -1,5 +1,6 @@
 "use client";
 
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useEffect, useId, useRef, useState } from "react";
 import { ClipboardList, X } from "lucide-react";
 import { saveManagerAssignment } from "@/lib/internship/manager-assignment-actions";
@@ -135,6 +136,7 @@ export default function CreateAssignmentDialog({
         className="flex max-h-[100dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[1.5rem] bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-[1.5rem]"
       >
         <form action={saveManagerAssignment} onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="shrink-0 sm:hidden"><MobilePopupDismiss onClose={requestClose} showClose={false} label="Close assignment form" /></div>
           <input type="hidden" name="taskId" value={form.taskId} />
           <input type="hidden" name="clientRequestId" value={form.clientRequestId} />
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
