@@ -6,6 +6,7 @@
  * /api/ai/officer-stream (Rogue admin route remains untouched).
  */
 
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import {
   useEffect,
@@ -586,6 +587,7 @@ export default function OfficerFloatingAssistant({
           role="dialog"
           aria-label={`${fullTitle} assistant`}
         >
+          <div className="shrink-0 sm:hidden"><MobilePopupDismiss onClose={closePanel} showClose={false} label={`Close ${displayName} assistant`} /></div>
           <div
             className="homepage-chat-panel__header relative shrink-0"
             role="banner"
