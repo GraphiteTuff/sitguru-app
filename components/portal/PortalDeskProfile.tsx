@@ -84,6 +84,7 @@ export function PortalDeskProfileLive({
   title,
   notifications = 0,
   notificationsHref,
+  compact = false,
 }: {
   title: string;
   notifications?: number;
@@ -104,7 +105,7 @@ export function PortalDeskProfileLive({
         ) : null}
       </Link>
       <div className="hidden h-8 w-px bg-slate-200 sm:block" />
-      <SiteAccountMenu variant="desk" deskTitle={title} />
+      <SiteAccountMenu variant="desk" deskTitle={title} compact={compact} />
     </div>
   );
 }
