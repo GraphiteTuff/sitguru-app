@@ -86,6 +86,7 @@ export default function InternPortalShell({
 }) {
   const currentPathname = usePathname() || "/intern";
   const pathname = process.env.NODE_ENV === "development" && localVerification ? "/intern" : currentPathname;
+  const isMessengerPage = pathname === "/intern/messages" || pathname.startsWith("/intern/messages/");
   const searchParams = useSearchParams();
   const search = searchParams?.toString() ? `?${searchParams.toString()}` : "";
   const messageAlert = useDeskMessageAlert("/intern/messages", assigned && onboarded && !localVerification, unreadMessages);
@@ -185,7 +186,7 @@ export default function InternPortalShell({
         <div className="flex min-w-0 flex-1 flex-col">
           {showFullChrome ? (
             <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur">
-              <div className="flex min-h-[4.75rem] items-center gap-3 px-3 py-2 sm:px-5 lg:px-6">
+              <div className={`flex items-center gap-3 px-3 sm:px-5 lg:px-6 ${isMessengerPage ? "min-h-12 py-0.5 md:min-h-[4.75rem] md:py-2" : "min-h-[4.75rem] py-2"}`}>
                 <Link href="/intern" className="flex min-h-11 min-w-0 items-center gap-2 xl:hidden">
                   <Image src="/images/brand/intern/sitguru-logo-mark.png" alt="SitGuru" width={32} height={32} className="h-8 w-8 shrink-0 object-contain" />
                   <span className="truncate text-sm font-black text-[#0F2744]">{INTERN_PORTAL_BRAND.title}</span>
@@ -200,13 +201,14 @@ export default function InternPortalShell({
                   title={profileTitle}
                   notifications={messageAlert.count}
                   notificationsHref={messageAlert.href}
+                compact={isMessengerPage}
                 />
               </div>
             </header>
           ) : null}
 
-          <main className="min-w-0 flex-1 px-3 py-4 pb-28 sm:px-5 lg:px-6 lg:py-6 xl:pb-8 xl:pr-22">{children}</main>
-          {showFullChrome ? <DeskChatDock mode="intern" aboveBottomNav /> : null}
+          <main className={`min-w-0 flex-1 px-3 pb-28 sm:px-5 lg:px-6 xl:pb-8 xl:pr-22 ${isMessengerPage ? "pt-1 lg:pt-3" : "py-4 lg:py-6"}`}>{children}</main>
+          {showFullChrome ? <DeskChatDock mode="intern" aboveBottomNav hideMobileLauncher={isMessengerPage} /> : null}
 
           {showFullChrome ? (
             <WebappBottomNav
