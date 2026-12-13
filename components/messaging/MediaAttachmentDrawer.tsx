@@ -2,6 +2,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { ImagePlus, X, Film } from "lucide-react";
 import type { ChatMediaItem } from "@/lib/messaging/types";
 
@@ -70,6 +71,7 @@ export default function MediaAttachmentDrawer({
 
   return (
     <div className="absolute inset-x-0 bottom-0 z-30 rounded-t-3xl border border-emerald-100 bg-white p-4 shadow-[0_-12px_40px_rgba(15,23,42,0.18)]">
+      <MobilePopupDismiss onClose={onClose} showClose={false} label="Close attachments" />
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-black text-slate-900">Attach photo or video</p>
         <button
