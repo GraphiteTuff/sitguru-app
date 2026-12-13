@@ -477,9 +477,7 @@ export default function AdminInboxWorkspace({
           }`}
         >
           {canReply && composeOpen && composeSlot ? (
-            <div className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-2 sm:p-4">
-              <div className="mx-auto w-full min-w-0 max-w-3xl">{composeSlot}</div>
-            </div>
+            <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">{composeSlot}</div>
           ) : selectedThread ? (
             <AdminThreadChat
               key={selectedThread.id}
