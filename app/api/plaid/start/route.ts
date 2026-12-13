@@ -266,7 +266,11 @@ function buildPlaidLaunchHtml({
         throw new Error(payload?.error || "Unable to exchange Plaid public token.");
       }
 
-      redirectWithMessage("status", "Bank account connected successfully.");
+      if (!(payload?.business_accounts_detected > 0)) {
+        redirectWithMessage("error", "Plaid saved the new connection, but did not identify a business checking or savings account. Review the masked accounts in Banking. The last verified connection remains available.");
+        return;
+      }
+      redirectWithMessage("status", "Business bank connection saved. Run Sync Transactions to retrieve available activity.");
     }
 
     function initializePlaid() {

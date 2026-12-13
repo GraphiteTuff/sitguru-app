@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
 import { getPlaidEnvironment } from "@/lib/plaid";
+import { selectBusinessConnection } from "@/lib/admin/financials/business-connection";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -12,20 +13,6 @@ function csvEscape(value: unknown) {
   const text = String(value ?? "");
   if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
   return text;
-}
-
-function isBusinessCheckingOrSavings(account: {
-  name?: string | null;
-  official_name?: string | null;
-  subtype?: string | null;
-}) {
-  const combinedName = `${account.name || ""} ${
-    account.official_name || ""
-  }`.toLowerCase();
-  const subtype = String(account.subtype || "").toLowerCase();
-  const isCheckingOrSavings = subtype === "checking" || subtype === "savings";
-  const looksBusiness = combinedName.includes("business");
-  return isCheckingOrSavings && looksBusiness;
 }
 
 export async function GET(request: NextRequest) {
@@ -42,7 +29,7 @@ export async function GET(request: NextRequest) {
 
   const { data: accountRows, error: accountError } = await supabaseAdmin
     .from("admin_plaid_accounts")
-    .select("account_id, name, official_name, subtype, mask")
+    .select("account_id,item_id,name,official_name,subtype,mask,plaid_environment,iso_currency_code,is_business_account")
     .eq("plaid_environment", plaidEnvironment);
 
   if (accountError) {
@@ -52,13 +39,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const accounts = ((accountRows || []) as AnyRow[]).filter((account) =>
-    isBusinessCheckingOrSavings({
-      name: String(account.name || ""),
-      official_name: String(account.official_name || ""),
-      subtype: String(account.subtype || ""),
-    }),
-  );
+  const itemResult=await supabaseAdmin.from("admin_plaid_items").select("item_id,plaid_environment,created_at").eq("plaid_environment",plaidEnvironment);
+  if(itemResult.error)return NextResponse.json({error:"Unable to load saved connection."},{status:500});
+  const connection=selectBusinessConnection(itemResult.data||[],accountRows||[],plaidEnvironment);
+  const accounts=connection.activeAccounts;
 
   const accountIds = accounts
     .map((account) => String(account.account_id || ""))
@@ -80,15 +64,18 @@ export async function GET(request: NextRequest) {
     ]),
   );
 
-  const { data: transactionRows, error: transactionError } = await supabaseAdmin
+  const { data: transactionRows, error: transactionError,count } = await supabaseAdmin
     .from("admin_plaid_transactions")
     .select(
-      "date, name, merchant_name, amount, iso_currency_code, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, review_status, manually_categorized, is_excluded_from_reports, sitguru_notes, account_id, transaction_id",
+      "date, name, merchant_name, amount, iso_currency_code, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, review_status, manually_categorized, is_excluded_from_reports, sitguru_notes, account_id, transaction_id", {count:"exact"}
     )
     .in("account_id", accountIds)
+    .eq("item_id",connection.activeItem!.item_id)
+    .eq("iso_currency_code","USD")
     .is("removed_at", null)
     .order("date", { ascending: false })
-    .limit(5000);
+    .order("transaction_id",{ascending:true})
+    .limit(1000);
 
   if (transactionError) {
     return NextResponse.json(
@@ -97,6 +84,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  if((count||0)>(transactionRows||[]).length)return NextResponse.json({error:"Export exceeds the 1,000-row safe limit. No partial CSV generated."},{status:422});
   let rows = (transactionRows || []) as AnyRow[];
 
   if (filter === "needs_review") {
@@ -109,6 +97,10 @@ export async function GET(request: NextRequest) {
         category === "uncategorized"
       );
     });
+  } else if(filter==="auto_categorized"){rows=rows.filter(row=>row.review_status==="auto_categorized");
+  } else if(filter==="manual"){rows=rows.filter(row=>row.manually_categorized===true);
+  } else if(filter==="pending"){rows=rows.filter(row=>Boolean(row.pending));
+  } else if(filter==="posted"){rows=rows.filter(row=>!row.pending);
   } else if (filter === "income") {
     rows = rows.filter(
       (row) =>
