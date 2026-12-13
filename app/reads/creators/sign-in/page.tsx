@@ -7,7 +7,7 @@ export const metadata={title:"Creator sign in | SitGuru",robots:{index:false,fol
 
 export default async function SignIn({searchParams}:{searchParams:Promise<{result?:string}>}){
  const {result}=await searchParams;
- const supportEmail="mailto:jason@sitguru.com?subject="+encodeURIComponent("SitGuru Creator sign-in help")+"&body="+encodeURIComponent("Hi SitGuru team,\n\nI need help accessing my Creator Command Center.\n\nMy creator name:\nEmail used for my creator invitation:\nWhat I need help with:\n\nThank you!");
+ const supportEmail="mailto:support@sitguru.com?subject="+encodeURIComponent("SitGuru Creator sign-in help")+"&body="+encodeURIComponent("Hi SitGuru team,\n\nI need help accessing my Creator Command Center.\n\nMy creator name:\nEmail used for my creator invitation:\nWhat I need help with:\n\nThank you!");
  return (
   <main className="mx-auto w-full min-w-0 max-w-lg space-y-4 px-4 py-8">
    <header className="on-dark-surface rounded-2xl bg-[#102417] p-6">
@@ -47,7 +47,7 @@ export default async function SignIn({searchParams}:{searchParams:Promise<{resul
        <a href={supportEmail} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2 text-sm font-bold !text-white"><Mail className="h-4 w-4 shrink-0" aria-hidden="true"/>Email creator support</a>
        <Link href="/contact?source=creator-sign-in-help" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-violet-200 bg-white px-4 py-2 text-sm font-bold !text-violet-900">Contact SitGuru</Link>
       </div>
-      <p className="mt-3 break-words text-xs leading-5 !text-slate-600">jason@sitguru.com · Never share your password or secure sign-in link.</p>
+      <p className="mt-3 break-words text-xs leading-5 !text-slate-600">support@sitguru.com · Never share your password or secure sign-in link.</p>
      </div>
     </div>
    </details>
