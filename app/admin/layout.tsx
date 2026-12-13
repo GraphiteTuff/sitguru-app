@@ -1060,14 +1060,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <div className={`flex items-center gap-3 px-3 sm:px-5 lg:px-6 ${isMessagesWorkspace ? (messageViewport?.keyboardOpen ? "hidden md:flex md:min-h-[4.75rem] md:py-2" : "min-h-12 py-0.5 md:min-h-[4.75rem] md:py-2") : "min-h-[4.75rem] py-2"}`}>
               <Link href="/admin" className={`min-w-0 flex-1 lg:hidden ${isMessagesWorkspace ? "flex min-h-11 items-center gap-2" : ""}`} aria-label="SitGuru Admin HQ home">
                 {isMessagesWorkspace ? <Home size={17} className="shrink-0 text-emerald-700 md:hidden" aria-hidden="true" /> : null}
-                <span className="min-w-0">
+                <div className="min-w-0">
                 <p className={`text-[10px] font-black uppercase leading-[1.15] tracking-[0.08em] text-[#2563EB] ${isMessagesWorkspace ? "hidden md:block" : ""}`}>
                   SitGuru · Administration
                 </p>
                 <p className="truncate text-sm font-black leading-tight text-[#0F2744]">
                   {isMessagesWorkspace ? "Admin HQ" : "My Admin Portal"}
                 </p>
-                </span>
+                </div>
               </Link>
 
               <AdminDeskSearch
