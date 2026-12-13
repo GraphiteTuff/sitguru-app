@@ -387,7 +387,7 @@ export default function AdminThreadChat({
                     <div className="mb-1 flex max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       <p className="max-w-full truncate text-xs font-bold text-slate-700">
                         {message.senderName}
-                        {message.isAdmin ? (
+                        {message.senderRole === "admin" ? (
                           <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
                             Admin
                           </span>
