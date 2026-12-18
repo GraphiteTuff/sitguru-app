@@ -68,18 +68,18 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: "SitGuru | Trusted Pet Care. Simplified.",
+    title: "SitGuru | Your Pet Care Marketplace",
     description:
-      "Find trusted local Pet Gurus for walks, sitting, boarding, training, and more.",
+      "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
     url: "https://www.sitguru.com",
     siteName: "SitGuru",
     images: [
       {
-        url: "/social-preview-v1.png",
+        url: "/social-preview-v2.jpg",
         width: 1200,
         height: 630,
-        type: "image/png",
-        alt: "SitGuru — Trusted Pet Care. Simplified. Find local pet care.",
+        type: "image/jpeg",
+        alt: "SitGuru: Join the Pack. Free to join. A golden retriever and tabby cat.",
       },
     ],
     locale: "en_US",
@@ -87,10 +87,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "SitGuru | Trusted Pet Care. Simplified.",
+    title: "SitGuru | Your Pet Care Marketplace",
     description:
-      "Find trusted local Pet Gurus for walks, sitting, boarding, training, and more.",
-    images: ["/social-preview-v1.png"],
+      "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
+    images: ["/social-preview-v2.jpg"],
   },
 };
 
