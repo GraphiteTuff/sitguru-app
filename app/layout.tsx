@@ -70,16 +70,16 @@ export const metadata: Metadata = {
   openGraph: {
     title: "SitGuru | Your Pet Care Marketplace",
     description:
-      "Find local pet care and connect with independent pet professionals. Free to join! Follow us on social media @SitGuruOfficial.",
+      "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
     url: "https://www.sitguru.com",
     siteName: "SitGuru",
     images: [
       {
-        url: "/social-preview-v4.jpg",
+        url: "/social-preview-v5.jpg",
         width: 1200,
         height: 630,
         type: "image/jpeg",
-        alt: "SitGuru: Join the Pack. Free to join. A friendly yellow Labrador and tabby-and-white cat relaxing at home.",
+        alt: "SitGuru: Join the Pack. Free to join. A friendly yellow Labrador and tabby-and-white cat relaxing at home, with Facebook, Instagram, TikTok, YouTube, X and LinkedIn icons.",
       },
     ],
     locale: "en_US",
@@ -89,8 +89,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "SitGuru | Your Pet Care Marketplace",
     description:
-      "Find local pet care and connect with independent pet professionals. Free to join! Follow us on social media @SitGuruOfficial.",
-    images: ["/social-preview-v4.jpg"],
+      "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
+    images: ["/social-preview-v5.jpg"],
   },
 };
 
