@@ -21,10 +21,10 @@ export default function SitGuruDarkLogo({
       aria-label="Go to SitGuru home"
     >
       <Image
-        src="/images/sitguru-thanksgiving-logo-footer-dark.svg"
+        src="/images/sitguru-christmas-logo-dark.webp"
         alt="SitGuru"
-        width={1800}
-        height={620}
+        width={1050}
+        height={375}
         priority={priority}
         unoptimized
         className={`h-auto w-[170px] sm:w-[210px] lg:w-[240px] ${imageClassName}`}
