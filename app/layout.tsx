@@ -75,11 +75,11 @@ export const metadata: Metadata = {
     siteName: "SitGuru",
     images: [
       {
-        url: "/social-preview-v3.jpg",
+        url: "/social-preview-v4.jpg",
         width: 1200,
         height: 630,
         type: "image/jpeg",
-        alt: "SitGuru: Join the Pack. Free to join. A relaxed black Labrador mix and tabby cat in a home.",
+        alt: "SitGuru: Join the Pack. Free to join. A friendly yellow Labrador and tabby-and-white cat relaxing at home.",
       },
     ],
     locale: "en_US",
@@ -90,7 +90,7 @@ export const metadata: Metadata = {
     title: "SitGuru | Your Pet Care Marketplace",
     description:
       "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
-    images: ["/social-preview-v3.jpg"],
+    images: ["/social-preview-v4.jpg"],
   },
 };
 
