@@ -8,12 +8,12 @@ import {
 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import MobileScreen from '@/components/mobile/MobileScreen';
 import StickyActionBar from '@/components/mobile/StickyActionBar';
@@ -194,7 +194,7 @@ export default function InternPortalScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={BrandColors.greenDark} />
+        <SitGuruLoadingIndicator color={BrandColors.greenDark} />
       </View>
     );
   }

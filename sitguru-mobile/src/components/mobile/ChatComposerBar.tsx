@@ -9,7 +9,6 @@ import {
 import { Camera, ImagePlus, Mic, Send, Square, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   StyleSheet,
@@ -17,6 +16,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import { useKeyboardSafe } from '@/components/mobile/KeyboardSafeHost';
@@ -276,7 +276,7 @@ export default function ChatComposerBar({
             style={styles.send}
           >
             {sending ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <SitGuruLoadingIndicator color="#FFFFFF" size="small" />
             ) : (
               <Send color="#FFFFFF" size={17} strokeWidth={2.6} />
             )}

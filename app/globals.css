@@ -2635,3 +2635,40 @@ body:has([data-video-expanded], [data-sitguru-video] iframe)
   outline: 3px solid #60a5fa;
   outline-offset: 3px;
 }
+
+
+/* Loading brand standard: real loading supersedes transient tap feedback.
+   This synchronous CSS guard also covers the frame before the React observer clears it. */
+body:has([data-sitguru-portal-loading], [data-sitguru-action-loading]) [data-sitguru-tap-paw] {
+  display: none !important;
+}
+
+/* Normalize legacy app-owned icon and border spinners, including small inline
+   button loaders. Keep their existing dimensions and inherited text color.
+   The shared mark above has a separately spinning ring; never mask that ring. */
+:root {
+  --sg-loading-mask: url("/images/sitguru-loading-mark.svg");
+}
+
+:is(svg.animate-spin, svg.lucide-loader, svg.lucide-loader-circle, svg.lucide-loader-2, svg.lucide-loader-pinwheel),
+:is(span, div, i).animate-spin[class*="border"]:not([data-sitguru-loading-ring]) {
+  -webkit-mask: var(--sg-loading-mask) center / contain no-repeat !important;
+  mask: var(--sg-loading-mask) center / contain no-repeat !important;
+  background-color: currentColor !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  animation: sg-loading-breathe 1.15s ease-in-out infinite !important;
+}
+:is(svg.animate-spin, svg.lucide-loader, svg.lucide-loader-circle, svg.lucide-loader-2, svg.lucide-loader-pinwheel) > * {
+  opacity: 0 !important;
+}
+@keyframes sg-loading-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.52; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(svg.animate-spin, svg.lucide-loader, svg.lucide-loader-circle, svg.lucide-loader-2, svg.lucide-loader-pinwheel),
+  :is(span, div, i).animate-spin[class*="border"]:not([data-sitguru-loading-ring]) {
+    animation: none !important;
+  }
+}

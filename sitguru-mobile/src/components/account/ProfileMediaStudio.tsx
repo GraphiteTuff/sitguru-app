@@ -2,13 +2,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { Camera, ImagePlus, Trash2, Video } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
 import SitGuruButton from '@/components/SitGuruButton';
@@ -405,7 +405,7 @@ export default function ProfileMediaStudio({
 
       {busy ? (
         <View style={styles.busyRow}>
-          <ActivityIndicator color={palette.primary} size="small" />
+          <SitGuruLoadingIndicator color={palette.primary} size="small" />
           <Text style={[styles.copy, { color: palette.muted }]}>Saving your media…</Text>
         </View>
       ) : null}

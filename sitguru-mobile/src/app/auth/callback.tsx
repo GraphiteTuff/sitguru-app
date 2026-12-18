@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import * as Linking from 'expo-linking';
 
 import SitGuruScreen from '@/components/SitGuruScreen';
@@ -52,7 +53,7 @@ export default function AuthCallbackScreen() {
   return (
     <SitGuruScreen>
       <View style={styles.wrap}>
-        <ActivityIndicator color="#0D5C3A" size="large" />
+        <SitGuruLoadingIndicator color="#0D5C3A" size="large" />
         <Text style={styles.copy}>{message}</Text>
       </View>
     </SitGuruScreen>

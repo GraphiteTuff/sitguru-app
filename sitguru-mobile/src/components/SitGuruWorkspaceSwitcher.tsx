@@ -20,7 +20,6 @@ import {
     useState,
 } from 'react';
 import {
-    ActivityIndicator,
     Image,
     Modal,
     Platform,
@@ -29,6 +28,7 @@ import {
     Text,
     View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BubblePressable from '@/components/BubblePressable';
@@ -617,7 +617,7 @@ export default function SitGuruWorkspaceSwitcher({
               ]}
             >
               {signingOut ? (
-                <ActivityIndicator
+                <SitGuruLoadingIndicator
                   color={
                     palette.muted
                   }

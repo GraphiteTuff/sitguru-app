@@ -27,7 +27,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   Pressable,
@@ -36,6 +35,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import SitGuruLogo from '@/components/SitGuruLogo';
@@ -1079,7 +1079,7 @@ function WorkspaceSheet({
           ]}
         >
           {signingOut ? (
-            <ActivityIndicator
+            <SitGuruLoadingIndicator
               color={palette.textMuted}
               size="small"
             />

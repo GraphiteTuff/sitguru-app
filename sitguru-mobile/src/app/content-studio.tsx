@@ -1,6 +1,7 @@
 import {router} from 'expo-router';
 import {useCallback,useEffect,useState} from 'react';
-import {ActivityIndicator,Linking,StyleSheet,Text,View} from 'react-native';
+import {Linking,StyleSheet,Text,View} from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import {LinearGradient} from 'expo-linear-gradient';
 import RoleGate from '@/components/RoleGate';
 import MobileScreen from '@/components/mobile/MobileScreen';
@@ -41,7 +42,7 @@ function Studio(){
         <TouchTarget onPress={()=>router.push('/guru-match-share')} style={styles.action}><Text style={styles.actionText}>Guru Match &amp; Share</Text></TouchTarget>
         <TouchTarget onPress={()=>router.push('/social-intelligence')} style={styles.action}><Text style={styles.actionText}>Social Intelligence</Text></TouchTarget>
       </View>
-      {loading&&<ActivityIndicator color="#2563EB"/>}
+      {loading&&<SitGuruLoadingIndicator color="#2563EB"/>}
       {!!error&&<Text style={styles.error}>{error}</Text>}
       {rows&&<View style={styles.grid}>
         {([

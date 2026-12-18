@@ -15,13 +15,13 @@ import {
 } from 'lucide-react-native';
 import { useEffect, useMemo } from 'react';
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import LiveRouteHeader from '@/components/mobile/LiveRouteHeader';
 import CachedRemoteImage from '@/components/mobile/CachedRemoteImage';
@@ -202,7 +202,7 @@ export default function PawReportLiveScreen() {
 
         {loading && !activeId ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={SitGuruColors.primary} />
+            <SitGuruLoadingIndicator color={SitGuruColors.primary} />
             <Text style={styles.loadingText}>Loading live care…</Text>
           </View>
         ) : (

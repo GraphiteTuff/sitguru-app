@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { MessageCircle } from "lucide-react-native";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import { AppFonts } from "@/constants/fonts";
 import { sitguruApiFetch } from "@/lib/data/api";
@@ -49,7 +50,7 @@ export default function PartnerEventMessageButton({
     <View style={styles.wrap}>
       <Pressable style={styles.button} disabled={pending} onPress={() => void openThread()}>
         {pending ? (
-          <ActivityIndicator color="#fff" size="small" />
+          <SitGuruLoadingIndicator color="#fff" size="small" />
         ) : (
           <MessageCircle color="#fff" size={18} />
         )}

@@ -1,5 +1,6 @@
 import { Settings2 } from 'lucide-react-native';
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import StickyActionBar from '@/components/mobile/StickyActionBar';
 import SitGuruButton from '@/components/SitGuruButton';
@@ -53,7 +54,7 @@ export default function NotificationPreferencePanel({
             </View>
 
             {busy ? (
-              <ActivityIndicator color={SitGuruColors.primary} size="small" />
+              <SitGuruLoadingIndicator color={SitGuruColors.primary} size="small" />
             ) : (
               <Switch
                 accessibilityLabel={option.label}

@@ -6,7 +6,6 @@ import {
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import {
-  ActivityIndicator,
   Modal,
   Platform,
   Pressable,
@@ -14,6 +13,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BubblePressable from '@/components/BubblePressable';
@@ -135,7 +135,7 @@ export default function PushPrimingSheet({
               style={[styles.primaryButton, busy && styles.disabled]}
             >
               {busy ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <SitGuruLoadingIndicator color="#FFFFFF" size="small" />
               ) : (
                 <Text style={styles.primaryButtonText}>Turn on updates</Text>
               )}

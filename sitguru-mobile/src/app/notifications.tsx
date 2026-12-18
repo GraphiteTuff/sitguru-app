@@ -20,7 +20,6 @@ import {
   useState,
 } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   RefreshControl,
@@ -29,6 +28,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import StickyActionBar from '@/components/mobile/StickyActionBar';
@@ -894,7 +894,7 @@ export default function NotificationsScreen() {
 
                   {loading ? (
                     <View style={styles.loadingCard}>
-                      <ActivityIndicator
+                      <SitGuruLoadingIndicator
                         color={theme.colors.primary}
                         size="small"
                       />

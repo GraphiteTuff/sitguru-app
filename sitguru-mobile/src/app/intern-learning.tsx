@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import { useLocalSearchParams } from 'expo-router';
 import MobileScreen from '@/components/mobile/MobileScreen';
 import TouchTarget from '@/components/mobile/TouchTarget';
@@ -59,7 +60,7 @@ export default function InternLearningScreen() {
         <Text style={styles.title}>{mode === 'instructor' ? 'SitGuru Speed Review' : 'Learning & Growth Center'}</Text>
         {workspace?.firstName ? <Text style={styles.welcome}>Welcome back, {workspace.firstName}</Text> : null}
       </View>
-      {loading || (session && refreshing && !workspace) ? <ActivityIndicator color={BrandColors.greenDark} /> : null}
+      {loading || (session && refreshing && !workspace) ? <SitGuruLoadingIndicator color={BrandColors.greenDark} /> : null}
       {!loading && !session ? <Text style={styles.body}>Sign in to open your SitGuru internship workspace.</Text> : null}
       {session && error ? (
         <View style={styles.card}>

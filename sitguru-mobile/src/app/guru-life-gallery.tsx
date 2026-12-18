@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -12,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import RoleGate from '@/components/RoleGate';
 import SitGuruScreen from '@/components/SitGuruScreen';
@@ -229,7 +229,7 @@ function GuruLifeGalleryEditor() {
         </View>
         {message ? <Text style={styles.success}>{message}</Text> : null}
         {error ? <Text style={styles.failure}>{error}</Text> : null}
-        {loading ? <ActivityIndicator color="#0D5C3A" /> : null}
+        {loading ? <SitGuruLoadingIndicator color="#0D5C3A" /> : null}
         {items.map((item, index) => (
           <View key={item.id} style={styles.card}>
             {item.mediaKind === 'video' && item.playbackUrl ? (
