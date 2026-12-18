@@ -17,6 +17,7 @@ import {fetchLandingBundle,fetchPublishedContent} from "@/lib/reads/queries";
 import {buildTeamPickRoster} from "@/lib/reads/team-roster";
 import {orderHomepageEpisodes,toHomepageEpisodes} from "@/lib/reads/homepage-podcast";
 import {READS_DEMO_BANNER} from "@/lib/reads/demo-data";
+import {COMMUNITY_SPOTLIGHTS,spotlightHref} from "@/lib/reads/community-spotlights";
 import type {ReadsContentDetail} from "@/lib/reads/types";
 
 export const dynamic="force-dynamic";
@@ -75,6 +76,15 @@ export default async function ReadsLandingPage(){
     </div>
    </section>
    <form action="/reads/search" className="flex min-w-0 items-center gap-2 rounded-full border border-white/15 bg-[#242334] p-1.5 pl-4"><Search className="h-5 w-5 shrink-0 text-violet-300"/><label htmlFor="reads-hub-search" className="sr-only">Search Reads &amp; Listens</label><input id="reads-hub-search" name="q" className="min-w-0 flex-1 bg-transparent text-sm !text-white outline-none placeholder:!text-slate-400" placeholder="Find books, podcasts, videos and more…"/><button type="submit" className="shrink-0 rounded-full bg-violet-700 px-4 py-2 text-sm font-bold !text-white">Search</button></form>
+   {COMMUNITY_SPOTLIGHTS[0]&&<section aria-labelledby="community-spotlight-heading" className="overflow-hidden rounded-[24px] border border-emerald-300/25 bg-gradient-to-br from-[#1c3956] via-[#1b3545] to-[#17372f] p-5 sm:p-7">
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="community-spotlight-heading" className="flex items-center gap-2 text-xl font-black !text-white"><Heart className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true"/>Community Spotlight</h2><Link href="/reads/community-spotlight" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold !text-emerald-200">All stories <ArrowRight className="h-4 w-4" aria-hidden="true"/></Link></div>
+    <div className="mt-4 rounded-2xl border border-white/10 bg-black/15 p-4 sm:p-5">
+     <p className="text-xs font-bold !text-emerald-200">{COMMUNITY_SPOTLIGHTS[0].organization}</p>
+     <h3 className="mt-2 text-2xl font-black !text-white sm:text-3xl">{COMMUNITY_SPOTLIGHTS[0].name}: {COMMUNITY_SPOTLIGHTS[0].title}</h3>
+     <p className="mt-3 max-w-2xl text-sm leading-6 !text-slate-200">{COMMUNITY_SPOTLIGHTS[0].summary}</p>
+     <Link href={spotlightHref(COMMUNITY_SPOTLIGHTS[0])} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0D5C3A] px-5 text-sm font-bold !text-white hover:bg-[#09462C] focus-visible:outline focus-visible:outline-emerald-300">Read the story <ArrowRight className="h-4 w-4" aria-hidden="true"/></Link>
+    </div>
+   </section>}
    <section id="explore-reads" className="scroll-mt-24">
     <SectionHeading title="Explore Reads & Listens"/>
     <nav aria-label="Explore Reads and Listens formats" className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
