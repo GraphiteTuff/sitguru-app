@@ -27,3 +27,19 @@ test("Creators is a direct public Reads navigation destination immediately after
  assert.equal(new Set(READS_PUBLIC_NAV.map(([href])=>href)).size,READS_PUBLIC_NAV.length);
  assert.ok(!READS_PUBLIC_NAV.some(([href])=>String(href).startsWith("/admin")||String(href).startsWith("/manager")||String(href).endsWith("/staff")));
 });
+
+import {COMMUNITY_SPOTLIGHTS,getSpotlight,searchSpotlights,spotlightHref} from "../community-spotlights";
+test("Community Spotlight is public and preserves existing primary navigation",()=>{
+ assert.ok(READS_PUBLIC_NAV.some(([href,label])=>href==="/reads/community-spotlight"&&label==="Community Spotlight"));
+ assert.equal(new Set(COMMUNITY_SPOTLIGHTS.map(story=>story.slug)).size,COMMUNITY_SPOTLIGHTS.length);
+});
+test("Community Spotlight stories resolve, return searchable matches and have attributed secure sources",()=>{
+ const camille=getSpotlight("camille-lasics");
+ assert.ok(camille);
+ assert.equal(spotlightHref(camille),"/reads/community-spotlight/camille-lasics");
+ assert.ok(searchSpotlights("Camille Lasics").some(story=>story.slug===camille.slug));
+ assert.ok(searchSpotlights("service dogs").some(story=>story.slug===camille.slug));
+ assert.equal(searchSpotlights("no matching story").length,0);
+ assert.equal(getSpotlight("unknown-story"),undefined);
+ assert.ok(COMMUNITY_SPOTLIGHTS.every(story=>story.sources.length>0&&story.sourceNote&&story.sources.every(source=>new URL(source.href).protocol==="https:")));
+});
