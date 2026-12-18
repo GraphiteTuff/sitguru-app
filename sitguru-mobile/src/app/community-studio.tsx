@@ -1,7 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, Platform, Share, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AppState, Image, Platform, Share, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import MobileScreen from '@/components/mobile/MobileScreen';
 import StickyActionBar from '@/components/mobile/StickyActionBar';
@@ -207,7 +208,7 @@ export default function CommunityStudioScreen() {
       {<CommunityAction busy={busy} buttonStyle={buttonStyle} label={'Add photos or video'} onPress={()=>{if(!session)router.push('/login');else {setMode('member');compose();setKind('gallery');}}} />}
       {session && <View style={styles.tabs}>{([{ id: 'public', label: 'The Pack' }, { id: 'member', label: 'My stories' }, { id: 'manager', label: 'Review' }] as const).filter(tab=>tab.id!=='manager'||workspace?.canModerate||mode==='manager').map((tab) => <TouchTarget key={tab.id} accessibilityRole="tab" accessibilityState={{ selected: mode === tab.id }} onPress={() => { if (tab.id !== mode) setFetching(true); setMode(tab.id); setWorkspace(null); setComposing(false); setReviewing(null); setError(''); }} style={[styles.tab, { backgroundColor: mode === tab.id ? colors.primarySoft : colors.card, borderColor: colors.border }]}><Text style={[styles.label, { color: mode === tab.id ? colors.primary : colors.text }]}>{tab.label}</Text></TouchTarget>)}</View>}
       {session && <CommunityAction busy={busy} buttonStyle={buttonStyle} label={'Pet Parent permission requests'} onPress={()=>router.push('/community-permissions')} />}
-      {loading || (fetching && !workspace) ? <ActivityIndicator color={colors.primary} /> : null}
+      {loading || (fetching && !workspace) ? <SitGuruLoadingIndicator color={colors.primary} /> : null}
       {error ? <Text accessibilityRole="alert" style={[styles.message, { color: colors.danger, backgroundColor: colors.card }]}>{error}</Text> : null}
       {notice ? <Text accessibilityLiveRegion="polite" style={[styles.message, { color: colors.success, backgroundColor: colors.card }]}>{notice}</Text> : null}
       {!session && mode !== 'public' ? <View style={cardStyle}><Text style={bodyStyle}>Sign in to save stories or open your authorized moderation queue.</Text>{<CommunityAction busy={busy} buttonStyle={buttonStyle} label={'Sign in'} onPress={() => router.push('/login')} />}</View> : null}

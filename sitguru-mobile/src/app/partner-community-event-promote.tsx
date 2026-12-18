@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ChevronLeft, Share2, BarChart3 } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   Share,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import PartnerEventMessageButton from "@/components/community/PartnerEventMessageButton";
 import SitGuruScreen from "@/components/SitGuruScreen";
@@ -83,7 +83,7 @@ export default function PartnerCommunityEventPromoteScreen() {
   if (loading) {
     return (
       <SitGuruScreen scroll center={false}>
-        <ActivityIndicator color="#0D5C3A" style={{ marginTop: 40 }} />
+        <SitGuruLoadingIndicator color="#0D5C3A" style={{ marginTop: 40 }} />
       </SitGuruScreen>
     );
   }

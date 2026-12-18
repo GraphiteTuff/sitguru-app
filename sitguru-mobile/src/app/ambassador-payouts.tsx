@@ -21,7 +21,6 @@ import {
     type ReactNode,
 } from 'react';
 import {
-    ActivityIndicator,
     Image,
     KeyboardAvoidingView,
     Linking,
@@ -35,6 +34,7 @@ import {
     View,
     type TextStyle,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import { SitGuruIcon } from '@/components/SitGuruIcon';
@@ -894,7 +894,7 @@ export default function AmbassadorPayoutsScreen() {
   if (authLoading || loading) {
     return (
       <View style={styles.centerScreen}>
-        <ActivityIndicator
+        <SitGuruLoadingIndicator
           size="large"
           color={theme.colors.primary}
         />
@@ -1346,7 +1346,7 @@ export default function AmbassadorPayoutsScreen() {
                               theme={theme}
                               icon={
                                 savingProvider === 'stripe' ? (
-                                  <ActivityIndicator
+                                  <SitGuruLoadingIndicator
                                     color="#FFFFFF"
                                     size="small"
                                   />
@@ -1436,7 +1436,7 @@ export default function AmbassadorPayoutsScreen() {
                               theme={theme}
                               icon={
                                 savingProvider === 'paypal' ? (
-                                  <ActivityIndicator
+                                  <SitGuruLoadingIndicator
                                     color="#FFFFFF"
                                     size="small"
                                   />
@@ -1510,7 +1510,7 @@ export default function AmbassadorPayoutsScreen() {
                               theme={theme}
                               icon={
                                 savingProvider === 'venmo' ? (
-                                  <ActivityIndicator
+                                  <SitGuruLoadingIndicator
                                     color="#FFFFFF"
                                     size="small"
                                   />
@@ -1579,7 +1579,7 @@ export default function AmbassadorPayoutsScreen() {
                     theme={theme}
                     icon={
                       savingProvider === 'set_up_later' ? (
-                        <ActivityIndicator
+                        <SitGuruLoadingIndicator
                           color={theme.colors.primary}
                           size="small"
                         />

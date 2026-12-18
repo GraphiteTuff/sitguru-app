@@ -21,7 +21,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import {
   Alert,
-  ActivityIndicator,
   Image,
   Platform,
   RefreshControl,
@@ -31,6 +30,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import SitGuruButton from '@/components/SitGuruButton';
 import SitGuruIconButton from '@/components/SitGuruIconButton';
@@ -339,7 +339,7 @@ export default function GuruProfileScreen() {
 
                 {loading ? (
                   <View style={styles.emptyState}>
-                    <ActivityIndicator color={palette.primary} size="small" />
+                    <SitGuruLoadingIndicator color={palette.primary} size="small" />
                     <Text style={styles.emptyTitle}>Loading Guru profile</Text>
                     <Text style={styles.emptyText}>
                       SitGuru is checking live Guru data for this profile.

@@ -2,12 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, Pencil, Trash2 } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import FocusTextInput from '@/components/mobile/FocusTextInput';
@@ -634,7 +634,7 @@ export default function PetPassportsScreen() {
 
       {loading && pets.length === 0 ? (
         <View style={styles.emptyCard}>
-          <ActivityIndicator color={SitGuruColors.primary} />
+          <SitGuruLoadingIndicator color={SitGuruColors.primary} />
           <Text style={styles.emptyText}>Loading passports…</Text>
         </View>
       ) : pets.length === 0 ? (

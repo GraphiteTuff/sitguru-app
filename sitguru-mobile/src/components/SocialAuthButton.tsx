@@ -1,8 +1,8 @@
 import {
-    ActivityIndicator,
     StyleSheet,
     Text,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import SocialAuthBrandIcon from '@/components/SocialAuthBrandIcon';
@@ -57,7 +57,7 @@ export default function SocialAuthButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator
+        <SitGuruLoadingIndicator
           color={isApple ? '#FFFFFF' : '#087449'}
           size="small"
         />

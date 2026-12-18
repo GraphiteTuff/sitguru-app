@@ -8,7 +8,6 @@ import {
 } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   StyleSheet,
@@ -17,6 +16,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import ConvertActionBar from "@/components/mobile/ConvertActionBar";
 import MobileScreen from "@/components/mobile/MobileScreen";
@@ -160,7 +160,7 @@ export default function CommunityEventsScreen() {
       />
 
       {loading ? (
-        <ActivityIndicator color={BRAND} style={{ marginTop: 24 }} />
+        <SitGuruLoadingIndicator color={BRAND} style={{ marginTop: 24 }} />
       ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
 

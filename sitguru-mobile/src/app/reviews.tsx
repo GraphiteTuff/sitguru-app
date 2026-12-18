@@ -24,7 +24,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   ScrollView,
@@ -34,6 +33,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import StickyActionBar from '@/components/mobile/StickyActionBar';
@@ -1731,7 +1731,7 @@ export default function ReviewsScreen() {
 
           {loading ? (
             <View style={styles.loadingState}>
-              <ActivityIndicator
+              <SitGuruLoadingIndicator
                 color={theme.colors.primary}
                 size="small"
               />
@@ -1875,7 +1875,7 @@ export default function ReviewsScreen() {
                             onPress={() => void submitGuruResponse(item)}
                             icon={
                               savingResponse ? (
-                                <ActivityIndicator
+                                <SitGuruLoadingIndicator
                                   color="#FFFFFF"
                                   size="small"
                                 />

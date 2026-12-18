@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import { LinearGradient } from 'expo-linear-gradient';
 import RoleGate from '@/components/RoleGate';
 import MobileScreen from '@/components/mobile/MobileScreen';
@@ -182,7 +183,7 @@ function Dashboard() {
           ))}
         </View>
         </View>
-        {loading ? <View style={styles.center}><ActivityIndicator color={SocialDeskColors.primary}/><Text style={styles.muted}>Loading verified metrics…</Text></View> : null}
+        {loading ? <View style={styles.center}><SitGuruLoadingIndicator color={SocialDeskColors.primary}/><Text style={styles.muted}>Loading verified metrics…</Text></View> : null}
         {error ? <View style={styles.card}><Text style={styles.error}>{error}</Text><Pressable onPress={() => void load()} style={styles.chip}><Text style={styles.chipText}>Retry</Text></Pressable></View> : null}
         {snapshot ? (
           <>

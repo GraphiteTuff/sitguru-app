@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import MobileScreen from '@/components/mobile/MobileScreen';
 import RoleGate from '@/components/RoleGate';
 import { useAuth } from '@/hooks/useAuth';
@@ -180,7 +181,7 @@ function HelpBody() {
             ):null}
           </>
         )}
-        {loading?<View style={styles.center}><ActivityIndicator color="#2563EB"/><Text style={styles.muted}>Searching SitGuru Help…</Text></View>:null}
+        {loading?<View style={styles.center}><SitGuruLoadingIndicator color="#2563EB"/><Text style={styles.muted}>Searching SitGuru Help…</Text></View>:null}
         {error?<View style={styles.card}><Text style={styles.error}>{error}</Text><Pressable style={styles.outlineButton} onPress={()=>setReload(x=>x+1)}><Text style={styles.link}>Try again</Text></Pressable></View>:null}
         <Pressable accessibilityRole="button" onPress={()=>router.push('/growth-insights')} style={styles.outlineButton}>
           <Text style={styles.link}>← Back to Growth Insights</Text>

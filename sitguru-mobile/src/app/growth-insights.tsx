@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import RoleGate from '@/components/RoleGate';
 import { useAuth } from '@/hooks/useAuth';
@@ -111,7 +111,7 @@ function GrowthInsightsBody({showRegistrationDetails}:{showRegistrationDetails:b
 
         {loading ? (
           <View style={styles.center}>
-            <ActivityIndicator color={SitGuruColors.primary} />
+            <SitGuruLoadingIndicator color={SitGuruColors.primary} />
             <Text style={styles.muted}>Loading live growth metrics…</Text>
           </View>
         ) : null}

@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import Svg, { Line, Polyline, Circle, Text as SvgText } from 'react-native-svg';
 import { getSitGuruApiBaseUrl, sitguruApiFetch } from '@/lib/data/api';
 
@@ -74,7 +75,7 @@ function NativeScoutAdvisor({period}:{period:Period}){
     {prompts.map(prompt=><Pressable key={prompt} disabled={busy} style={styles.action} onPress={()=>void ask(prompt)}><Text style={styles.actionText}>{prompt}</Text></Pressable>)}
     <TextInput accessibilityLabel="Ask Scout" placeholder="Ask Scout about growth..." style={styles.question} maxLength={600} value={question} onChangeText={setQuestion} multiline/>
     <Pressable accessibilityRole="button" disabled={busy||!question.trim()} style={[styles.action,{backgroundColor:'#17634B',opacity:busy||!question.trim()?0.6:1}]} onPress={()=>void ask(question)}><Text style={{color:'#fff',fontWeight:'800'}}>{busy?'Analyzing…':'Ask Scout'}</Text></Pressable>
-    {busy&&<ActivityIndicator color="#17634B"/>}
+    {busy&&<SitGuruLoadingIndicator color="#17634B"/>}
     {!!error&&<Text style={styles.error}>{error}</Text>}
     {reply&&<View style={styles.details}>
       <Text style={styles.heading}>{reply.mode==='ai'?'AI analysis':'Rule-based briefing · AI unavailable'}</Text>
@@ -154,7 +155,7 @@ export default function GrowthRegistrations(){
     <Text style={styles.title}>Growth Intelligence</Text>
     <Text style={styles.muted}>Live registrations · authorized staff only</Text>
     <View style={styles.wrap}>{periods.map(([value,label])=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:period===value}} onPress={()=>{setPeriod(value);setLoading(true);setSnapshot(null);setMarket(null);setExpanded(null);}} style={[styles.chip,period===value&&styles.selected]}><Text style={[styles.chipText,period===value&&styles.selectedText]}>{label}</Text></Pressable>)}</View>
-    {loading&&<ActivityIndicator color="#17634B"/>}
+    {loading&&<SitGuruLoadingIndicator color="#17634B"/>}
     {!!error&&<><Text style={styles.error}>{error}</Text><Pressable style={styles.action} onPress={()=>{setLoading(true);setRefresh(n=>n+1);}}><Text style={styles.actionText}>Retry</Text></Pressable></>}
     {snapshot&&<>
       {!!snapshot.issues.length&&<Text style={styles.error}>Partial reporting coverage · {snapshot.issues.join('; ')}</Text>}

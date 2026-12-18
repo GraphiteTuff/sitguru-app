@@ -19,7 +19,6 @@ import {
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -28,6 +27,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BubblePressable from '@/components/BubblePressable';
@@ -1561,7 +1561,7 @@ export default function ConversationScreen() {
                 >
                   {loadingThread ? (
                     <View style={styles.loadingState}>
-                      <ActivityIndicator color={palette.primary} size="small" />
+                      <SitGuruLoadingIndicator color={palette.primary} size="small" />
                       <Text style={styles.loadingText}>Loading secure conversation…</Text>
                     </View>
                   ) : messages.length === 0 ? (
@@ -1835,7 +1835,7 @@ function VoiceNotePlayer({
     >
       <View style={[styles.voiceNoteIcon, isOwn && styles.voiceNoteIconOwn]}>
         {loading ? (
-          <ActivityIndicator color={iconColor} size="small" />
+          <SitGuruLoadingIndicator color={iconColor} size="small" />
         ) : playing ? (
           <Pause color={iconColor} size={14} fill={iconColor} />
         ) : (

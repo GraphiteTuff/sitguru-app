@@ -31,7 +31,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   ScrollView,
@@ -41,6 +40,7 @@ import {
   useWindowDimensions,
   View
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import { SitGuruIcon } from '@/components/SitGuruIcon';
@@ -1265,7 +1265,7 @@ export default function SupportScreen() {
           label={submitting ? 'Sending request…' : 'Submit support request'}
           icon={
             submitting ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <SitGuruLoadingIndicator color="#FFFFFF" size="small" />
             ) : (
               <Send color="#FFFFFF" size={17} strokeWidth={2.4} />
             )
@@ -1295,7 +1295,7 @@ export default function SupportScreen() {
             scaleTo={0.88}
             style={styles.refreshButton}>
             {loadingRequests ? (
-              <ActivityIndicator
+              <SitGuruLoadingIndicator
                 color={theme.colors.primary}
                 size="small"
               />
@@ -1330,7 +1330,7 @@ export default function SupportScreen() {
           </View>
         ) : loadingRequests ? (
           <View style={styles.loadingState}>
-            <ActivityIndicator
+            <SitGuruLoadingIndicator
               color={theme.colors.primary}
               size="small"
             />

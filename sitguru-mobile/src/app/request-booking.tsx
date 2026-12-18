@@ -16,7 +16,6 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -27,6 +26,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import MarketplaceTrustNote from '@/components/mobile/MarketplaceTrustNote';
@@ -1799,7 +1799,7 @@ export default function RequestBookingScreen() {
             {requestSent ? (
               <CheckCircle2 color="#FFFFFF" size={24} strokeWidth={2.4} />
             ) : submitting ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <SitGuruLoadingIndicator color="#FFFFFF" />
             ) : (
               <Send color="#FFFFFF" size={22} strokeWidth={2.4} />
             )}

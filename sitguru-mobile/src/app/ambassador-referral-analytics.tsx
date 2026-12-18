@@ -26,7 +26,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   Platform,
@@ -37,6 +36,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import SitGuruTabBar from '@/components/SitGuruTabBar';
@@ -1094,7 +1094,7 @@ export default function AmbassadorReferralAnalyticsScreen() {
   if (authLoading || loading) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator
+        <SitGuruLoadingIndicator
           color={theme.colors.primary}
           size="large"
         />

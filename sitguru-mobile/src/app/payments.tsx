@@ -31,7 +31,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   ScrollView,
@@ -41,6 +40,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import StickyActionBar from '@/components/mobile/StickyActionBar';
@@ -2200,7 +2200,7 @@ export default function PaymentsScreen() {
             disabled={startingCheckout}
             icon={
               startingCheckout ? (
-                <ActivityIndicator
+                <SitGuruLoadingIndicator
                   color={
                     effectiveRole === 'pet_parent' && accepted
                       ? '#FFFFFF'
@@ -2662,7 +2662,7 @@ export default function PaymentsScreen() {
                   disabled={openingPayoutSetup}
                   icon={
                     openingPayoutSetup ? (
-                      <ActivityIndicator color="#FFFFFF" size="small" />
+                      <SitGuruLoadingIndicator color="#FFFFFF" size="small" />
                     ) : (
                       <Banknote
                         color="#FFFFFF"
@@ -2698,7 +2698,7 @@ export default function PaymentsScreen() {
           styles={styles}>
           {loading ? (
             <View style={styles.loadingState}>
-              <ActivityIndicator
+              <SitGuruLoadingIndicator
                 color={theme.colors.primary}
                 size="small"
               />

@@ -1,6 +1,7 @@
 import {router} from 'expo-router';
 import {useCallback,useEffect,useState} from 'react';
-import {ActivityIndicator,Image,Linking,Share,StyleSheet,Text,TextInput,useWindowDimensions,View} from 'react-native';
+import {Image,Linking,Share,StyleSheet,Text,TextInput,useWindowDimensions,View} from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 import {LinearGradient} from 'expo-linear-gradient';
 import RoleGate from '@/components/RoleGate';
 import MobileScreen from '@/components/mobile/MobileScreen';
@@ -354,7 +355,7 @@ function Body(){
                       setMiniChannel(c);void prepareMini(g,c,miniService);
                     })}
                   </View>)}</View>}
-                {busy&&!mini&&<ActivityIndicator color={SocialDeskColors.primary}/>}
+                {busy&&!mini&&<SitGuruLoadingIndicator color={SocialDeskColors.primary}/>}
                 {mini&&<>
                   <Image source={{uri:mini.cardUrl}} resizeMode="contain" style={styles.shareImage}
                     accessibilityLabel={g.canFeatureGuru?g.name+' promotional card and QR code':'SitGuru discovery card and QR code'}/>
@@ -470,7 +471,7 @@ function Body(){
         </View>
         <Text style={styles.small}>Page {historyPage+1} of {historyCount}</Text>
       </View>}
-      {loading&&<ActivityIndicator color={SocialDeskColors.primary}/>}
+      {loading&&<SitGuruLoadingIndicator color={SocialDeskColors.primary}/>}
       <Text style={styles.small}>Counts are recorded actions, not unique people. Inquiry clicks do not mean confirmed requests, bookings or revenue. Availability must be confirmed with the Guru.</Text>
     </View>
   </MobileScreen>;

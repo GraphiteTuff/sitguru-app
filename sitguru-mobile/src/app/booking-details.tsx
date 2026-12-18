@@ -18,7 +18,6 @@ import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   Platform,
@@ -27,6 +26,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import { SitGuruIcon } from '@/components/SitGuruIcon';
@@ -632,7 +632,7 @@ export default function BookingDetailsScreen() {
                   />
                 ) : bookingLoading ? (
                   <View style={styles.stateCard}>
-                    <ActivityIndicator color={palette.primary} />
+                    <SitGuruLoadingIndicator color={palette.primary} />
                     <Text style={styles.stateTitle}>Loading booking…</Text>
                     <Text style={styles.stateText}>
                       Pulling the saved schedule, care notes, and payment

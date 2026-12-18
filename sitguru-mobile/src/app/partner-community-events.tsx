@@ -2,12 +2,12 @@ import { router } from "expo-router";
 import { ChevronLeft, Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import SitGuruScreen from "@/components/SitGuruScreen";
 import { AppFonts } from "@/constants/fonts";
@@ -87,7 +87,7 @@ export default function PartnerCommunityEventsScreen() {
         ))}
       </View>
 
-      {loading ? <ActivityIndicator color="#0D5C3A" style={{ marginTop: 24 }} /> : null}
+      {loading ? <SitGuruLoadingIndicator color="#0D5C3A" style={{ marginTop: 24 }} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {!loading && sorted.length === 0 && !error ? (

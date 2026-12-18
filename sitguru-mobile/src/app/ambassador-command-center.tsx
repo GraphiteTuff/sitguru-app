@@ -34,7 +34,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -50,6 +49,7 @@ import {
   View,
   type TextStyle,
 } from 'react-native';
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import BubblePressable from '@/components/BubblePressable';
 import { SitGuruIcon } from '@/components/SitGuruIcon';
@@ -993,7 +993,7 @@ function ActivityCard({
             theme={theme}
             icon={
               busyId === record.id ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <SitGuruLoadingIndicator color="#FFFFFF" size="small" />
               ) : (
                 <Check color="#FFFFFF" size={16} strokeWidth={2.4} />
               )
@@ -1071,7 +1071,7 @@ function LeadCard({
             theme={theme}
             icon={
               busyId === record.id ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <SitGuruLoadingIndicator color="#FFFFFF" size="small" />
               ) : (
                 <BadgeCheck color="#FFFFFF" size={16} strokeWidth={2.4} />
               )
@@ -1152,7 +1152,7 @@ function FormModal({
           theme={theme}
           icon={
             saving ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <SitGuruLoadingIndicator color="#FFFFFF" size="small" />
             ) : undefined
           }
         />
@@ -1795,7 +1795,7 @@ export default function AmbassadorCommandCenterScreen() {
   if (authLoading || loading) {
     return (
       <View style={styles.centerScreen}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <SitGuruLoadingIndicator size="large" color={theme.colors.primary} />
         <Text style={styles.centerTitle}>Loading your Ambassador tools</Text>
         <Text style={styles.centerBody}>Getting your activity, leads, rewards, and payout status.</Text>
       </View>

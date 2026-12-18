@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
-import { PawPrint } from "lucide-react";
+import SitGuruLoadingMark from "@/components/sitguru/SitGuruLoadingMark";
 import {
   PAWPULSE_HANDOFF_KEY,
   PAWPULSE_SHOW_DELAY_MS,
@@ -31,23 +31,14 @@ type PawPulseApi = {
 const PawPulseContext = createContext<PawPulseApi | null>(null);
 
 function PawMark({ phase }: { phase: PawPulseItem["phase"] }) {
-  const spinning = phase === "pending" || phase === "loading";
+  if (phase === "pending" || phase === "loading") return <SitGuruLoadingMark />;
   return (
-    <span
-      className={`relative grid h-9 w-9 shrink-0 place-items-center ${spinning ? "motion-reduce:animate-none" : ""}`}
-      aria-hidden
-    >
-      <span
-        className={`absolute inset-0 rounded-full border-2 border-[#D1FAE5] border-t-[#0D5C3A] ${
-          spinning ? "animate-spin motion-reduce:animate-none" : ""
-        }`}
-      />
+    <span className="relative grid h-9 w-9 shrink-0 place-items-center" aria-hidden="true">
+      <span className="absolute inset-0 rounded-full border-2 border-[#D1FAE5] border-t-[#0D5C3A]" />
       {phase === "error" ? (
         <span className="text-sm font-black text-rose-700">!</span>
-      ) : phase === "success" ? (
-        <span className="text-sm font-black text-[#0D5C3A]">✓</span>
       ) : (
-        <PawPrint className="h-4 w-4 text-[#0D5C3A]" />
+        <span className="text-sm font-black text-[#0D5C3A]">✓</span>
       )}
     </span>
   );
@@ -152,6 +143,7 @@ export function PawPulseProvider({ children }: { children: ReactNode }) {
             <div
               key={item.id}
               role={item.phase === "error" ? "alert" : "status"}
+              data-sitguru-action-loading={item.phase === "loading" ? "" : undefined}
               className="pointer-events-auto flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-[0_12px_40px_rgba(15,39,68,0.16)]"
             >
               <PawMark phase={item.phase} />

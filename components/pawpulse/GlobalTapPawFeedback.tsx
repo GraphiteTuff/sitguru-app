@@ -2,12 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { PawPrint } from "lucide-react";
+import SitGuruLoadingMark from "@/components/sitguru/SitGuruLoadingMark";
 import {
   classifyTapFeedback,
   tapFeedbackLifetime,
   type TapFeedbackIntent,
 } from "@/lib/pawpulse/tap-feedback";
+
+const PRIMARY_LOADING_SELECTOR = "[data-sitguru-portal-loading], [data-sitguru-action-loading]";
+
+function hasVisiblePrimaryLoading() {
+  return Array.from(document.querySelectorAll(PRIMARY_LOADING_SELECTOR)).some(
+    (element) => element.getClientRects().length > 0,
+  );
+}
 
 type VisiblePaw = {
   id: number;
@@ -41,6 +49,11 @@ export default function GlobalTapPawFeedback() {
 
   useEffect(() => {
     const show = (intent: TapFeedbackIntent) => {
+      // Real route or async-action feedback always takes priority over a tap acknowledgement.
+      if (hasVisiblePrimaryLoading()) {
+        clearPaw();
+        return;
+      }
       if (timer.current !== null) window.clearTimeout(timer.current);
       id.current += 1;
       setPaw({ id: id.current, intent });
@@ -96,7 +109,20 @@ export default function GlobalTapPawFeedback() {
       if (timer.current !== null) window.clearTimeout(timer.current);
       timer.current = null;
     };
-  }, []);
+  }, [clearPaw]);
+
+  useEffect(() => {
+    if (!paw) return;
+    const suppressTap = () => {
+      if (hasVisiblePrimaryLoading()) clearPaw();
+    };
+    suppressTap();
+    // Observe only while the tap overlay exists; stop as soon as the real loader mounts.
+    const observer = new MutationObserver(suppressTap);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true,
+      attributeFilter: ["data-sitguru-portal-loading", "data-sitguru-action-loading"] });
+    return () => observer.disconnect();
+  }, [paw, clearPaw]);
 
   return paw ? (
     <div
@@ -107,10 +133,7 @@ export default function GlobalTapPawFeedback() {
       className="pointer-events-none fixed inset-0 z-[250] grid place-items-center"
     >
       <div className="absolute inset-0 bg-[#0F2744]/10" />
-      <div className="relative grid h-24 w-24 place-items-center rounded-full border border-[#D1FAE5] bg-white/95 text-[#0D5C3A] shadow-[0_18px_50px_rgba(15,39,68,0.25)] sm:h-28 sm:w-28 lg:h-36 lg:w-36">
-        <span className="absolute inset-2 animate-spin rounded-full border-[7px] border-[#D1FAE5] border-t-[#059669] motion-reduce:animate-none sm:inset-2.5 sm:border-[8px] lg:inset-3 lg:border-[9px]" />
-        <PawPrint className="relative h-11 w-11 sm:h-12 sm:w-12 lg:h-16 lg:w-16" strokeWidth={2.3} />
-      </div>
+      <SitGuruLoadingMark variant="overlay" />
     </div>
   ) : null;
 }

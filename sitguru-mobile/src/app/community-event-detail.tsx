@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, ChevronLeft, MapPin, PawPrint, Share2, Users } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   Share,
@@ -11,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import SitGuruLoadingIndicator from '@/components/mobile/SitGuruLoadingIndicator';
 
 import SitGuruScreen from "@/components/SitGuruScreen";
 import CommunityDelilahPanel from "@/components/community/CommunityDelilahPanel";
@@ -181,7 +181,7 @@ export default function CommunityEventDetailScreen() {
           <ChevronLeft color="#0D5C3A" size={22} />
           <Text style={styles.backText}>Back</Text>
         </Pressable>
-        <ActivityIndicator color="#0D5C3A" style={{ marginTop: 40 }} />
+        <SitGuruLoadingIndicator color="#0D5C3A" style={{ marginTop: 40 }} />
       </SitGuruScreen>
     );
   }
