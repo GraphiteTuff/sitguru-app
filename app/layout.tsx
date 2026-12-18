@@ -70,7 +70,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "SitGuru | Your Pet Care Marketplace",
     description:
-      "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
+      "Find local pet care and connect with independent pet professionals. Free to join! Follow us on social media @SitGuruOfficial.",
     url: "https://www.sitguru.com",
     siteName: "SitGuru",
     images: [
@@ -89,7 +89,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "SitGuru | Your Pet Care Marketplace",
     description:
-      "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
+      "Find local pet care and connect with independent pet professionals. Free to join! Follow us on social media @SitGuruOfficial.",
     images: ["/social-preview-v4.jpg"],
   },
 };
