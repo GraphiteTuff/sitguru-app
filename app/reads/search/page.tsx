@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { searchSpotlights, spotlightHref } from "@/lib/reads/community-spotlights";
 import ReadsPodcastSpotlight from "@/components/reads/ReadsPodcastSpotlight";
 import {COACH_T} from "@/lib/reads/featured-creator";
 import ContentCard from "@/components/reads/ContentCard";
@@ -40,6 +42,7 @@ export default async function ReadsSearchPage({ searchParams }: PageProps) {
     limit: 48,
   });
 
+  const stories = q.trim() && format === "all" && !topic && !teamPick ? searchSpotlights(q) : [];
   const showCreator=Boolean(q.trim())&&["all","author","expert"].includes(format)&&!topic&&!teamPick&&[COACH_T.name,COACH_T.displayName,COACH_T.featureLabel,"War2Wisdom"].join(" ").toLowerCase().includes(q.trim().toLowerCase());
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -108,7 +111,8 @@ export default async function ReadsSearchPage({ searchParams }: PageProps) {
       </form>
 
       {showCreator&&<div className="mt-4"><ReadsPodcastSpotlight/></div>}
-      {!results.length&&!showCreator&&<p className="mt-4 rounded-xl border border-dashed bg-white p-5 text-sm text-slate-600">No published resources match your search. Try another phrase or format.</p>}
+      {!results.length&&!showCreator&&!stories.length&&<p className="mt-4 rounded-xl border border-dashed bg-white p-5 text-sm text-slate-600">No published resources match your search. Try another phrase or format.</p>}
+      {stories.length > 0 && <section className="mt-5" aria-label="Community Spotlight results"><h2 className="text-xl font-black text-[#0F2744]">Community Spotlight</h2><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{stories.map((story) => <article key={story.slug} className="rounded-2xl border border-emerald-200 bg-white p-5"><p className="text-xs font-bold text-[#0D5C3A]">{story.organization}</p><h3 className="mt-2 text-lg font-black text-[#0F2744]"><Link href={spotlightHref(story)} className="hover:underline">{story.name}: {story.title}</Link></h3><p className="mt-2 text-sm leading-6 text-slate-600">{story.summary}</p><Link href={spotlightHref(story)} className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-[#0D5C3A] hover:underline">Read the story →</Link></article>)}</div></section>}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {results.map((item) => (
           <ContentCard key={item.id} item={item} />
