@@ -6,14 +6,14 @@ type SiteLogoProps = {
   priority?: boolean;
   imageClassName?: string;
   wrapperClassName?: string;
-  variant?: "default" | "halloween" | "thanksgiving";
+  variant?: "default" | "halloween" | "thanksgiving" | "christmas";
 };
 
 const logos = {
   default: {
-    src: "/images/sitguru-logo-cropped.png",
-    width: 1003,
-    height: 357,
+    src: "/images/sitguru-christmas-logo.webp",
+    width: 1050,
+    height: 375,
   },
   halloween: {
     src: "/images/sitguru-halloween-logo-footer.png",
@@ -24,6 +24,11 @@ const logos = {
     src: "/images/sitguru-thanksgiving-logo-footer.svg",
     width: 1800,
     height: 620,
+  },
+  christmas: {
+    src: "/images/sitguru-christmas-logo.webp",
+    width: 1050,
+    height: 375,
   },
 } as const;
 
@@ -47,7 +52,7 @@ export default function SiteLogo({
         width={logoFile.width}
         height={logoFile.height}
         priority={priority}
-        unoptimized={logoFile.src.endsWith(".svg")}
+        unoptimized={logoFile.src.endsWith(".svg") || logoFile.src.endsWith(".webp")}
         className={
           variant !== "default"
             ? `h-auto w-full object-contain object-left ${imageClassName}`

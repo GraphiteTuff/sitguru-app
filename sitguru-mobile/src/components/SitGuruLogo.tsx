@@ -1,7 +1,7 @@
 import { Image, StyleSheet, type ImageSourcePropType, type ImageStyle, type StyleProp } from 'react-native';
 
-import sitGuruLogoHorizontal from '@/assets/images/sitguru-logo-horizontal.jpg';
-import sitGuruSymbolGreen from '@/assets/images/sitguru-symbol-green.jpg';
+import sitGuruLogoHorizontal from '@/assets/images/sitguru-christmas-logo.png';
+import sitGuruSymbolGreen from '@/assets/images/sitguru-christmas-mark.png';
 
 type SitGuruLogoVariant = 'symbol' | 'horizontal';
 type SitGuruLogoSize = 'small' | 'medium' | 'large';

@@ -4,7 +4,7 @@ import assetSitguruGivingThanksHomepagePoster from '../assets/images/sitguru-giv
 import assetSitguruHomepageHero from '../assets/videos/sitguru-homepage-hero.mp4';
 import assetSitguruHomepageHero2 from '../assets/videos/sitguru-homepage-hero-2.mp4';
 import assetSitguruHomepageHero3Ambassadors from '../assets/videos/sitguru-homepage-hero-3-ambassadors.mp4';
-import assetSitguruThanksgivingLogoDark from '../assets/images/sitguru-thanksgiving-logo-dark.png';
+import assetSitguruChristmasLogoDark from '../assets/images/sitguru-christmas-logo-dark.png';
 import assetPawBackgroundMark from '../assets/images/paw-background-mark.png';
 import assetSitguruWalksIcon from '../assets/images/sitguru-walks-icon.png';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
@@ -125,7 +125,7 @@ function loadHeroVideoAssets() {
 }
 
 const sitGuruLogoDark =
-  assetSitguruThanksgivingLogoDark;
+  assetSitguruChristmasLogoDark;
 
 const pawBackgroundAsset =
   assetPawBackgroundMark;

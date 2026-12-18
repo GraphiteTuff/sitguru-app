@@ -1443,11 +1443,12 @@ function SignupPageContent() {
             </div>
 
             <Image
-              src="/images/sitguru-logo-cropped.png"
+              src="/images/sitguru-christmas-logo-dark.webp"
               alt="SitGuru"
-              width={180}
-              height={48}
-              className="h-10 w-auto object-contain brightness-0 invert"
+              width={168}
+              height={60}
+              unoptimized
+              className="h-10 w-auto object-contain"
               priority
             />
 
@@ -1550,10 +1551,11 @@ function SignupPageContent() {
             </div>
 
             <Image
-              src="/images/sitguru-logo-cropped.png"
+              src="/images/sitguru-christmas-logo.webp"
               alt="SitGuru"
-              width={120}
-              height={36}
+              width={112}
+              height={40}
+              unoptimized
               className="hidden h-9 w-auto object-contain sm:block"
               priority
             />

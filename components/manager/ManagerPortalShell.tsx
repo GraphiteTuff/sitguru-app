@@ -113,7 +113,8 @@ export default function ManagerPortalShell({
                 src={DESK_LOGO}
                 alt="SitGuru. Trusted Pet Care Simplified."
                 width={420}
-                height={140}
+                height={150}
+                unoptimized
                 className="h-14 w-full object-contain object-left mix-blend-multiply"
                 priority
               />

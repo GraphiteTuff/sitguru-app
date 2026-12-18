@@ -44,7 +44,7 @@ export default function CustomerDashboardHeader(_props: CustomerDashboardHeaderP
         <Link href="/customer/dashboard" className="flex min-w-fit items-center gap-3" aria-label="SitGuru Pet Parent dashboard">
           <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-2xl bg-sky-50 ring-1 ring-sky-100">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/sitguru-logo-cropped.png" alt="SitGuru" className="h-9 w-9 object-contain" />
+            <img src="/images/sitguru-christmas-mark.webp" alt="SitGuru" className="h-9 w-9 object-contain" />
           </span>
           <span className="hidden leading-tight sm:block">
             <span className="block text-sm font-black tracking-tight text-slate-950">SitGuru</span>

@@ -350,7 +350,8 @@ function AdminLogo({ compact = false }: { compact?: boolean }) {
         src={DESK_LOGO}
         alt="SitGuru. Trusted Pet Care Simplified."
         width={420}
-        height={140}
+        height={150}
+        unoptimized
         priority
         className={`h-auto w-full object-contain object-left mix-blend-multiply ${
           compact ? "max-h-10 max-w-[140px]" : "max-h-12 max-w-[168px]"
