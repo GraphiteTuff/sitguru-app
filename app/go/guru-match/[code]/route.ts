@@ -7,7 +7,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{code:str
   const {code}=await params;
   const share=await findApprovedShare(code);
   if(!share)return NextResponse.redirect(new URL("/find-care","https://www.sitguru.com"),307);
-  const inquiry=request.nextUrl.searchParams.get("intent")==="inquiry";
+  const inquiry=!share.profileOnly&&share.promotionType!=="community"&&request.nextUrl.searchParams.get("intent")==="inquiry";
   const requestedChannel=request.nextUrl.searchParams.get("via")||"";
   const channel=isDeliveryChannel(requestedChannel)||requestedChannel==="qr"||requestedChannel==="other"?requestedChannel:share.channel;
   const agent=request.headers.get("user-agent")||"";

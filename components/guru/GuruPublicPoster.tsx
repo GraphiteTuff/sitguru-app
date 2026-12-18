@@ -6,10 +6,10 @@ import GuruScanQr from "./GuruScanQr";
 
 /** Display-only customer card. All promotion and distribution tools live in authenticated workspaces. */
 export default function GuruPublicPoster({
-  name, location, services = [], photo, cardHref, qrHref, community = false,
+  name, location, services = [], photo, cardHref, qrHref, community = false, profileOnly = false,
 }:{
   name:string; location:string; services?:string[]; photo?:string|null;
-  cardHref:string; qrHref?:string; community?:boolean;
+  cardHref:string; qrHref?:string; community?:boolean; profileOnly?:boolean;
 }){
   const [failedCard,setFailedCard]=useState("");
   const title=community?"Explore local pet care":("Meet "+name+" on SitGuru");
@@ -31,7 +31,7 @@ export default function GuruPublicPoster({
           {services.length>0&&<ul className="mt-3 flex flex-wrap justify-center gap-2">{services.map(service=><li key={service} className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-950">{service}</li>)}</ul>}
         </div>
       )}
-      {qrHref?<GuruScanQr qrHref={qrHref} cta={cta}/>:null}
+      {qrHref?<GuruScanQr qrHref={qrHref} cta={cta} profileOnly={profileOnly||community}/>:null}
     </figure>
   );
 }

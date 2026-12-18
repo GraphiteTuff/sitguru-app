@@ -182,7 +182,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
   const toggleGuru=(g:GuruDirectoryEntry)=>{
     if(expandedGuru===g.id){setExpandedGuru("");setPreparedMini(null);return;}
     setExpandedGuru(g.id);
-    const service=g.serviceKeys[0]||"custom_care";
+    const service=g.profileOnly?"custom_care":g.serviceKeys[0]||"custom_care";
     const nextChannel=selectedGroup?.channel||quickChannel;
     setMiniChannel(nextChannel);
     setMiniService(service);setPreparedMini(null);
@@ -216,7 +216,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
   const quickShare=async(g:GuruDirectoryEntry)=>{
     if(!g.canPromote||busy)return;
     const group=selectedGroup;
-    const service=g.serviceKeys[0]||"custom_care";
+    const service=g.profileOnly?"custom_care":g.serviceKeys[0]||"custom_care";
     const nextChannel=group?.channel||quickChannel;
     const socialComposer=Boolean(group)||nextChannel==="facebook"||nextChannel==="x";
     const popup=socialComposer?window.open("about:blank","_blank"):null;
@@ -436,7 +436,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
                   {g.city||"Location missing"}{g.state?", "+g.state:""} · {g.serviceKeys.length?g.serviceKeys.map(k=>GURU_MATCH_SERVICES.find(v=>v.key===k)?.label||k).slice(0,3).join(" · "):"Services not configured"}
                 </span>
                 <span className={g.canPromote?"mt-1 block text-xs font-bold text-emerald-700":"mt-1 block text-xs font-bold text-amber-700"}>
-                  {g.canFeatureGuru?"Guru profile card ready":g.canPromote?"SitGuru discovery card ready":g.reason}
+                  {g.profileOnly?"Personalized profile card ready":g.canFeatureGuru?"Guru profile card ready":g.canPromote?"SitGuru discovery card ready":g.reason}
                 </span>
               </span>
               <span className="shrink-0 rounded-lg bg-[#EFF6FF] p-2 text-blue-700" aria-hidden>
@@ -453,13 +453,13 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
               {g.canPromote ? <>
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="min-w-36 flex-1 text-xs font-black text-[#0F2744]">Guru service
-                    {g.serviceKeys.length>0?
+                    {g.serviceKeys.length>0&&!g.profileOnly?
                       <select className={control+" mt-1"} value={miniService}
                         onChange={e=>changeMiniService(g,e.target.value)}>
                         {g.serviceKeys.map(key=><option key={key} value={key}>{GURU_MATCH_SERVICES.find(v=>v.key===key)?.label||key}</option>)}
                       </select>:
                       <div className="mt-1 rounded-lg bg-[#EFF6FF] p-2 text-xs text-blue-700">
-                        {g.canFeatureGuru?"General Guru profile · no specific service claim":"SitGuru discovery · no booking claim"}
+                        {g.profileOnly?"Personalized profile · no booking claim":g.canFeatureGuru?"General Guru profile · no specific service claim":"SitGuru discovery · no booking claim"}
                       </div>}
                   </label>
                   <label className="min-w-36 flex-1 text-xs font-black text-[#0F2744]">Social channel
@@ -481,7 +481,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
                     </a>
                   </div>
                   <div className="min-w-0 space-y-3">
-                    <p className="text-xs font-black uppercase tracking-wide text-[#0D5C3A]">Share this approved {g.canFeatureGuru?"Guru":"SitGuru discovery"} card</p>
+                    <p className="text-xs font-black uppercase tracking-wide text-[#0D5C3A]">Share this approved {g.profileOnly?"personalized profile":g.canFeatureGuru?"Guru":"SitGuru discovery"} card</p>
                     <div className="flex flex-wrap gap-2">
                       {selectedGroup&&<a className={primary} href={selectedGroup.group_url}
                         target="_blank" rel="noopener noreferrer">Open local group</a>}
@@ -490,7 +490,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
                     <CardDeliveryActions imageHref={ready.cardUrl} url={ready.shareUrl}
                       title={g.canFeatureGuru?"Meet "+g.name+" on SitGuru":"Explore local pet care with SitGuru"}
                       location={[g.city,g.state].filter(Boolean).join(", ")}
-                      services={g.canFeatureGuru?g.serviceKeys.map(key=>GURU_MATCH_SERVICES.find(v=>v.key===key)?.label||key):[]}
+                      services={g.canFeatureGuru&&!g.profileOnly?g.serviceKeys.map(key=>GURU_MATCH_SERVICES.find(v=>v.key===key)?.label||key):[]}
                       showSocial />
                     <div className="break-all rounded-lg bg-[#EFF6FF] p-3 text-xs font-semibold text-[#1D4ED8]">{ready.shareUrl}</div>
                     <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-3 text-sm text-[#0F2744]">

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {buildGuruDirectory,distanceMiles,matchGuruCandidates,normalizeMatchFilters,type GuruCandidate,type ServiceRow} from "./matching";
+import {buildGuruDirectory,canSharePersonalProfile,canBookGuruPromotion,distanceMiles,matchGuruCandidates,normalizeMatchFilters,type GuruCandidate,type ServiceRow} from "./matching";
 
 const base:GuruCandidate={
   id:"00000000-0000-4000-8000-000000000011",
@@ -63,21 +63,34 @@ test("every publicly listed Guru has a safe marketing option without changing bo
   ],rates);
   assert.equal(records.length,4);
   assert.equal(records.filter(r=>r.canPromote).length,4);
-  assert.equal(records.filter(r=>r.canFeatureGuru).length,1);
-  assert.equal(records.filter(r=>r.promotionKind==="community").length,3);
-  assert.equal(records.find(r=>r.id.endsWith("0012"))?.canFeatureGuru,false);
-  assert.match(records[1].reason,/discovery card/i);
+  assert.equal(records.filter(r=>r.canFeatureGuru).length,2);
+  assert.equal(records.filter(r=>r.promotionKind==="community").length,2);
+  assert.equal(records.find(r=>r.id.endsWith("0012"))?.canFeatureGuru,true);
+  assert.equal(records.find(r=>r.id.endsWith("0012"))?.profileOnly,true);
+  assert.match(records.find(r=>r.id.endsWith("0012"))!.reason,/no booking claim/i);
   const privateEntry=buildGuruDirectory([{...base,is_public:false}],rates)[0];
   assert.equal(privateEntry.canPromote,false);
   assert.equal(privateEntry.canFeatureGuru,false);
   assert.equal(privateEntry.reason,"Public listing or location unavailable");
   const bookableNoServices=buildGuruDirectory([{...base,services:[]}],[])[0];
   assert.equal(bookableNoServices.canPromote,true);
-  assert.equal(bookableNoServices.canFeatureGuru,true); // Generic profile link makes no service claim.
+  assert.equal(bookableNoServices.canFeatureGuru,true);
+  assert.equal(bookableNoServices.profileOnly,true);
   // Booking matcher is intentionally still strict: marketing does not enable booking.
   assert.equal(matchGuruCandidates(filters,[{...base,is_bookable:false}],rates).length,0);
   assert.equal(matchGuruCandidates(filters,[{...base,status:"suspended"}],rates).length,0);
 });
 test("a disabled service rate overrides stale legacy public labels",()=>{
   assert.equal(matchGuruCandidates(filters,[base],[{guru_id:base.id,service_key:"dog_walking",is_enabled:false}]).length,0);
+});
+
+test("public incomplete Guru introduction preserves the full public name and photo without enabling booking",()=>{
+ const listed={...base,display_name:"vanessa quinonez",status:"pending_setup",is_bookable:false,is_public_visible:true,services:[],profile_photo_url:"https://example.com/profile.jpg"};
+ const entry=buildGuruDirectory([listed],[])[0];
+ assert.equal(entry.name,"Vanessa Quinonez");
+ assert.equal(entry.photoUrl,listed.profile_photo_url);
+ assert.equal(entry.profileOnly,true);
+ assert.equal(canBookGuruPromotion(listed),false);
+ assert.equal(matchGuruCandidates(filters,[listed],[]).length,0);
+ for(const overrides of [{status:"suspended"},{is_archived:true},{is_public:false},{is_public_visible:false},{is_test_account:true},{is_demo:true},{public_status:"private"},{admin_status:"rejected"}])assert.equal(canSharePersonalProfile({...listed,...overrides}),false);
 });

@@ -1,3 +1,4 @@
+import { formatDisplayName } from "@/lib/gurus/display-name";
 import { SOCIAL_CARD_VERSION } from "@/lib/social-cards/metadata";
 import { randomBytes } from "node:crypto";
 import { guruFirstName, guruPublicIntro } from "./public-intro";
@@ -7,7 +8,7 @@ import type { CommunityActor } from "@/lib/community-studio/service";
 import { getInternOnboarding } from "@/lib/internship/queries";
 import { internOnboardingComplete } from "@/lib/internship/onboarding";
 import {
-  matchGuruCandidates,buildGuruDirectory,normalizeMatchFilters,serviceKeys,isServiceKey,GURU_MATCH_SERVICES,type GuruDirectoryEntry,type GuruMatch,type MatchFilters,type GuruCandidate,type ServiceRow,
+  matchGuruCandidates,buildGuruDirectory,normalizeMatchFilters,serviceKeys,isServiceKey,GURU_MATCH_SERVICES,canSharePersonalProfile,canBookGuruPromotion,PROFILE_ONLY_SERVICE_KEY,type GuruDirectoryEntry,type GuruMatch,type MatchFilters,type GuruCandidate,type ServiceRow,
 } from "./matching";
 
 const SITE="https://www.sitguru.com";
@@ -74,7 +75,7 @@ async function permittedCreatorIds(actor:CommunityActor){
   return [actor.user.id,...(data||[]).map(x=>clean(x.user_id)).filter(isUuid)];
 }
 
-const GURU_SELECT="id,slug,display_name,full_name,name,city,state,service_city,service_state,service_latitude,service_longitude,service_radius_miles,service_area_enabled,services,experience_years,years_experience,profile_photo_url,avatar_url,photo_url,image_url,is_active,is_public,is_bookable,is_public_visible,is_accepting_bookings,accepting_bookings,is_archived,is_test_account,is_demo,status";
+const GURU_SELECT="id,slug,display_name,full_name,name,city,state,service_city,service_state,service_latitude,service_longitude,service_radius_miles,service_area_enabled,services,experience_years,years_experience,profile_photo_url,avatar_url,photo_url,image_url,is_active,is_public,is_bookable,is_public_visible,is_accepting_bookings,accepting_bookings,is_archived,is_test_account,is_demo,status,application_status,public_status,admin_status,booking_status";
 
 async function loadAllGuruCandidates():Promise<{gurus:GuruCandidate[]; rates:ServiceRow[]}>{
   const gurus:GuruCandidate[]=[];
@@ -149,7 +150,7 @@ export async function loadCampaignDashboard(actor:CommunityActor,filters:MatchFi
     campaigns:campaigns.map(c=>{
       const g=guruMap.get(c.guru_id);
       return {...c,
-        guru:{name:initialsName(g?.display_name||g?.full_name||g?.name),city:clean(g?.city),
+        guru:{name:formatDisplayName(clean(g?.display_name||g?.full_name||g?.name),"SitGuru Guru"),city:clean(g?.city),
           state:clean(g?.state),slug:safeGuruSlug(g?.slug),photoUrl:photoUrl(g?.profile_photo_url||g?.avatar_url||g?.photo_url||g?.image_url)},
         metrics:byCampaign.get(c.id)||emptyMetrics(),
         shareUrl:guruMatchPublicUrl(c.code,c.channel),qrUrl:guruMatchQrImage(c.code),cardUrl:guruMatchCardImage(c.code),
@@ -157,8 +158,8 @@ export async function loadCampaignDashboard(actor:CommunityActor,filters:MatchFi
     }),
     totals, period:"90d",
     matchesNotice:filters?
-      "All publicly listed profiles can be promoted through the staff library. Individual Guru cards require valid booking and local service eligibility; incomplete profiles use SitGuru discovery cards.":
-      "Browse all publicly listed profiles. Guru cards link to verified bookable profiles; the remaining records use tracked SitGuru discovery cards without booking claims.",
+      "All publicly listed profiles can be promoted through the staff library. Public setup-in-progress profiles may use personalized introduction cards without booking or service claims.":
+      "Browse all publicly listed profiles. Personalized cards link to public profiles; only eligible services may be promoted for booking.",
   };
 }
 export async function makeGuruShare(actor:CommunityActor,input:Record<string,unknown>,approvedGuruTemplate=false){
@@ -170,10 +171,20 @@ export async function makeGuruShare(actor:CommunityActor,input:Record<string,unk
   if(!filters||!isUuid(guruId))throw new Error("Choose a city, state, service and eligible Guru.");
   const promotionType: "guru"|"community" =
     approvedGuruTemplate && input.promotionType==="community"?"community":"guru";
-  const matches=promotionType==="guru"?await findEligibleGuruMatches(filters):[];
+  const profileOnly=approvedGuruTemplate&&promotionType==="guru"&&input.profileOnly===true;
+  const matches=promotionType==="guru"&&!profileOnly?await findEligibleGuruMatches(filters):[];
   const guru=matches.find(g=>g.id===guruId);
   let unspecifiedGuruName="";
-  if(promotionType==="guru"&&!guru){
+  let profileOnlyName="";
+  if(profileOnly){
+    const {data:profile,error:profileError}=await supabaseAdmin.from("gurus").select(GURU_SELECT).eq("id",guruId).maybeSingle();
+    if(profileError||!profile||!canSharePersonalProfile(profile as GuruCandidate)||filters.service!=="custom_care"||
+      clean(profile.service_city||profile.city).toLowerCase()!==filters.city.toLowerCase()||
+      clean(profile.service_state||profile.state).toUpperCase()!==filters.state)
+      throw new Error("This public introduction requires the Guru's actual listed city and state.");
+    profileOnlyName=formatDisplayName(clean(profile.display_name||profile.full_name||profile.name),"SitGuru Guru");
+  }
+  if(promotionType==="guru"&&!guru&&!profileOnly){
     if(!approvedGuruTemplate||filters.service!=="custom_care")
       throw new Error("This Guru does not currently meet the selected location, service and pet requirements.");
     const {data:profile,error:profileError}=await supabaseAdmin.from("gurus")
@@ -196,7 +207,8 @@ export async function makeGuruShare(actor:CommunityActor,input:Record<string,unk
       throw new Error("This profile is not available for a SitGuru discovery promotion.");
   }
   const code=randomBytes(16).toString("base64url");
-  const reply=promotionType==="guru"&&guru
+  const reply=profileOnly?`Hi! Meet ${profileOnlyName} on SitGuru in ${filters.city}, ${filters.state}. Explore their public profile and learn more as their services become available: ${guruMatchPublicUrl(code,channel)} 🐾`
+    : promotionType==="guru"&&guru
     ? `Hi! If you're looking for ${guru.serviceLabel.toLowerCase()} in ${filters.city}, ${filters.state}, SitGuru can help you find local pet care. Meet ${guru.name} and check their services and availability: ${guruMatchPublicUrl(code,channel)} 🐾`
     : promotionType==="guru"&&unspecifiedGuruName
       ? `Hi! Meet ${unspecifiedGuruName} on SitGuru near ${filters.city}, ${filters.state}. View their profile to check offered services and current availability: ${guruMatchPublicUrl(code,channel)} 🐾`
@@ -208,7 +220,7 @@ export async function makeGuruShare(actor:CommunityActor,input:Record<string,unk
     code,guru_id:guruId,promotion_type:promotionType,created_by_user_id:actor.user.id,
     intern_id:!manager&&actor.intern?actor.intern.id:null,group_id:groupId||null,
     city:filters.city,state:filters.state,radius_miles:filters.radius,
-    service_key:filters.service,pet_type:filters.pet,channel,reply_text:reply,
+    service_key:profileOnly?PROFILE_ONLY_SERVICE_KEY:filters.service,pet_type:filters.pet,channel,reply_text:reply,
     status,approved_by_user_id:manager?actor.user.id:null,
     approved_at:status==="approved"?new Date().toISOString():null,
   }).select("id,code,status,reply_text").single();
@@ -238,14 +250,13 @@ export async function prepareGuruMiniCard(actor:CommunityActor,input:Record<stri
     throw new Error("This profile is not publicly listed for SitGuru promotion.");
   const available=serviceKeys(guru,candidates.rates);
   const requested=clean(input.service);
-  const service=isServiceKey(requested)?requested:
+  let service=isServiceKey(requested)?requested:
     GURU_MATCH_SERVICES.find(item=>available.has(item.key))?.key || "custom_care";
-  const slug=safeGuruSlug(guru.slug);
-  const named=Boolean(clean(guru.display_name||guru.full_name||guru.name));
-  const canFeatureGuru=guru.is_bookable===true &&
-    clean(guru.status).toLowerCase()==="active" && Boolean(slug) && named;
+  const canFeatureGuru=canSharePersonalProfile(guru);
   const promotionType: "guru"|"community"=canFeatureGuru?"guru":"community";
-  const unspecifiedPersonal=canFeatureGuru && available.size===0 && service==="custom_care";
+  const profileOnly=canFeatureGuru&&(!canBookGuruPromotion(guru)||available.size===0);
+  if(profileOnly)service="custom_care";
+  const unspecifiedPersonal=profileOnly;
   if(canFeatureGuru&&!available.has(service)&&!unspecifiedPersonal)
     throw new Error("The selected Guru service is not enabled.");
   const city=clean(group?.city||guru.service_city||guru.city);
@@ -265,7 +276,7 @@ export async function prepareGuruMiniCard(actor:CommunityActor,input:Record<stri
   let existingQuery=supabaseAdmin.from("guru_match_share_campaigns")
     .select("id,code,reply_text").eq("guru_id",guruId)
     .eq("created_by_user_id",actor.user.id).eq("channel",channel)
-    .eq("service_key",service).eq("city",city).eq("state",state)
+    .eq("service_key",profileOnly?PROFILE_ONLY_SERVICE_KEY:service).eq("city",city).eq("state",state)
     .eq("pet_type","any").eq("status","approved").eq("promotion_type",promotionType);
   existingQuery=groupId?existingQuery.eq("group_id",groupId):existingQuery.is("group_id",null);
   const {data:existing,error:queryError}=await existingQuery
@@ -277,7 +288,7 @@ export async function prepareGuruMiniCard(actor:CommunityActor,input:Record<stri
     cardUrl:guruMatchCardImage(existing.code),qrUrl:guruMatchQrImage(existing.code),
   };
   return makeGuruShare(actor,{
-    guruId,city,state,service,pet:"any",radius,channel,groupId,promotionType,
+    guruId,city,state,service,pet:"any",radius,channel,groupId,promotionType,profileOnly,
   },true);
 }
 
@@ -358,38 +369,41 @@ export async function findApprovedShare(code:string){
     .eq("code",code).eq("status","approved").maybeSingle();
   if(error||!data)return null;
   const {data:g,error:gError}=await supabaseAdmin.from("gurus")
-    .select("id,slug,display_name,full_name,name,city,state,service_city,service_state,services,bio,experience_years,years_experience,profile_photo_url,avatar_url,photo_url,image_url,is_active,is_public,is_bookable,is_archived,status")
+    .select("id,slug,display_name,full_name,name,city,state,service_city,service_state,services,bio,experience_years,years_experience,profile_photo_url,avatar_url,photo_url,image_url,is_active,is_public,is_public_visible,is_bookable,is_archived,is_test_account,is_demo,status,application_status,public_status,admin_status,booking_status")
     .eq("id",data.guru_id).maybeSingle();
   if(gError||!g||g.is_public!==true||g.is_archived===true)return null;
   const promotionType=data.promotion_type==="community"?"community" as const:"guru" as const;
+  const profileOnly=promotionType==="guru"&&data.service_key===PROFILE_ONLY_SERVICE_KEY;
   if(promotionType==="community"){
     // Do not expose a pending, suspended, unbookable or incomplete Guru as available.
     // The branded card directs visitors to general SitGuru care discovery instead.
-    return {...data,promotionType,guru:{
+    return {...data,promotionType,profileOnly:false,guru:{
       slug:"",name:"SitGuru Pet Care",city:clean(data.city),state:clean(data.state),
       photoUrl:null,photoUrls:[] as string[],experienceYears:null,firstName:"",intro:null,
     }};
   }
-  if(g.is_bookable!==true||clean(g.status).toLowerCase()!=="active")return null;
+  if(profileOnly){
+    if(!canSharePersonalProfile(g as GuruCandidate)||clean(data.city).toLowerCase()!==clean(g.service_city||g.city).toLowerCase()||clean(data.state).toUpperCase()!==clean(g.service_state||g.state).toUpperCase())return null;
+  }else if(g.is_bookable!==true||clean(g.status).toLowerCase()!=="active")return null;
   const slug=safeGuruSlug(g.slug);
   if(!slug)return null;
   // A personal Guru card must stop working when booking or documented services change.
   const filters=normalizeMatchFilters({
-    city:data.city,state:data.state,service:data.service_key,pet:data.pet_type,
+    city:data.city,state:data.state,service:profileOnly?"custom_care":data.service_key,pet:data.pet_type,
     radius:data.radius_miles,
   });
   if(!filters)return null;
   const genericPersonalCard=data.service_key==="custom_care" &&
     clean(data.city).toLowerCase()===clean(g.service_city||g.city).toLowerCase() &&
     clean(data.state).toUpperCase()===clean(g.service_state||g.state).toUpperCase();
-  if(!genericPersonalCard){
+  if(!profileOnly&&!genericPersonalCard){
     const eligible=await findEligibleGuruMatches(filters);
     if(!eligible.some(item=>item.id===data.guru_id))return null;
   }
-  const publicName=initialsName(g.display_name||g.full_name||g.name);
+  const publicName=profileOnly?formatDisplayName(clean(g.display_name||g.full_name||g.name),"SitGuru Guru"):initialsName(g.display_name||g.full_name||g.name);
   const firstName=guruFirstName(publicName);
-  return {...data,promotionType,guru:{slug,
-    name:publicName.replace(/^\S+/,firstName),firstName,intro:guruPublicIntro(g.bio,firstName),
+  return {...data,promotionType,profileOnly,guru:{slug,
+    name:publicName.replace(/^\S+/,firstName),firstName,intro:profileOnly?null:guruPublicIntro(g.bio,firstName),
     city:clean(g.city),state:clean(g.state),
     photoUrl:photoUrl(g.profile_photo_url||g.avatar_url||g.photo_url||g.image_url),
     photoUrls:[...new Set(

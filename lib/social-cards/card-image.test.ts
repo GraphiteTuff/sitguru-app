@@ -8,11 +8,11 @@ test("large branded preview replaces icon and uses safe public URLs",()=>{
  const meta=publicSocialMetadata(card),image=Array.isArray(meta.openGraph?.images)?meta.openGraph.images[0]:null;
  assert.ok(image&&typeof image==="object"&&"width" in image);
  assert.equal(image.width,1200);assert.equal(image.height,630);
- assert.equal(String(image.url),"https://www.sitguru.com/api/social-card/guru/alex-rivera-12345678/landscape?v=friendly-20261203-v3-qr");
+ assert.equal(String(image.url),"https://www.sitguru.com/api/social-card/guru/alex-rivera-12345678/landscape?v=friendly-20261207-v4-profile");
  assert.equal(meta.twitter?.card,"summary_large_image");
  assert.deepEqual(publicSocialMetadata(null),{});
  assert.equal(socialCardPath("guru","../private"),"");
- assert.equal(guruCardPathFromUrl(card.pageUrl),"/api/social-card/guru/alex-rivera-12345678/portrait?v=friendly-20261203-v3-qr");
+ assert.equal(guruCardPathFromUrl(card.pageUrl),"/api/social-card/guru/alex-rivera-12345678/portrait?v=friendly-20261207-v4-profile");
 });
 test("both complete card formats render with and without a photo",async()=>{
  const photo=await sharp({create:{width:120,height:240,channels:3,background:"#B96545"}}).png().toBuffer();
@@ -206,4 +206,17 @@ test("QR signup attribution respects disabled codes, locked prior referrals, and
  assert.match(provision,/prior.canonical_code_id!==owner.canonicalCodeId/);
  assert.match(provision,/GURU_QR_CODE_PATTERN.test\(owner.code\)&&intent!=="guru"&&intent!=="both"/);
  assert.match(report,/QR conversions use the locked relationship/);
+});
+
+test("profile-only introductions render personalized cards without requiring configured services",async()=>{
+ const intro:PublicSocialCard={...card,kind:"guru-match",name:"Vanessa Quinonez",profileOnly:true,services:[],detail:"View profile",footer:"View profile · no booking offer."};
+ const photo=await sharp({create:{width:120,height:240,channels:3,background:"#B96545"}}).png().toBuffer();
+ assert.equal(personalizedCardCta(intro),"Scan to Meet Vanessa Today!");
+ for(const format of ["portrait","landscape"] as const){
+   const png=await renderPublicSocialCard(intro,format,photo);
+   const meta=await sharp(png).metadata();
+   assert.equal(meta.format,"png");
+   assert.equal(meta.width,format==="portrait"?1080:1200);
+   assert.equal(meta.height,format==="portrait"?1350:630);
+ }
 });
