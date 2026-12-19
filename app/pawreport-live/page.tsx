@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo/site-seo";
 /**
  * Public PawReport Live explainer.
  * Booking-specific streams live under the authenticated customer / Guru dashboards.
@@ -24,11 +26,11 @@ import {
 } from "lucide-react";
 import { PawReportLiveDashboard } from "@/components/pawreport";
 
-export const metadata = {
-  title: "PawReport Live | Walk Updates, Pet Photos & Visit Notes | SitGuru",
-  description:
-    "Explore SitGuru PawReport Live. See how pet parents can follow available walk details, view care photos and notes, and review completed visit history.",
-};
+export const metadata: Metadata = publicPageMetadata(
+  "/pawreport-live",
+  "PawReport Live: Pet Walk and Visit Updates",
+  "See how SitGuru’s PawReport Live helps Pet Parents follow available walk details, care photos and visit notes shared by their Pet Gurus.",
+);
 
 const benefits = [
   {

@@ -1,11 +1,12 @@
+import { publicPageMetadata } from "@/lib/seo/site-seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: "Pet Parents | Find Trusted Local Pet Care Near You",
-  description:
-    "Find trusted local pet care with SitGuru. Connect with Pet Gurus for dog walking, pet sitting, boarding, drop-in visits, training, and more.",
-};
+export const metadata: Metadata = publicPageMetadata(
+  "/pet-parents",
+  "Find Local Pet Care for Pet Parents",
+  "Join SitGuru free and discover local dog walkers, pet sitters, boarding and drop-in care. Compare independent Pet Gurus and choose the right fit.",
+);
 
 const services = [
   "Dog walking",

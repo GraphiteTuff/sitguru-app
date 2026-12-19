@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
-import { SITGURU_OFFICIAL_SOCIAL_LINKS } from "@/lib/chat/sitguru-social";
+import { SITE_CONFIG } from "@/lib/config/site";
+import { sitguruSocialPreview } from "@/lib/seo/social-preview";
 
 import "./globals.css";
 import CrispWidget from "@/components/CrispWidget";
@@ -29,9 +30,9 @@ const plusJakartaSans = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.sitguru.com"),
+  metadataBase: new URL(SITE_CONFIG.productionOrigin),
   title: {
-    default: "SitGuru | Trusted Pet Care. Simplified.",
+    default: "SitGuru | Your Free Pet Care Marketplace",
     template: "%s | SitGuru",
   },
   description:
@@ -67,57 +68,16 @@ export const metadata: Metadata = {
       },
     ],
   },
-  openGraph: {
-    title: "SitGuru | Your Pet Care Marketplace",
-    description:
-      "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
-    url: "https://www.sitguru.com",
-    siteName: "SitGuru",
-    images: [
-      {
-        url: "/social-preview-v6.jpg",
-        width: 1200,
-        height: 630,
-        type: "image/jpeg",
-        alt: "SitGuru: Join the Pack. Free to join. A friendly yellow Labrador and tabby-and-white cat relaxing at home, with a Follow us invitation and Facebook, Instagram, TikTok, YouTube, X and LinkedIn icons.",
-      },
-    ],
-    locale: "en_US",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "SitGuru | Your Pet Care Marketplace",
-    description:
-      "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
-    images: ["/social-preview-v6.jpg"],
-  },
+  ...sitguruSocialPreview(
+    SITE_CONFIG.productionOrigin,
+    "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
+  ),
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-};
-
-const organizationSchema = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "SitGuru",
-  alternateName: ["Sit Guru", "SitGuru Pet Care"],
-  url: "https://www.sitguru.com",
-  logo: "https://www.sitguru.com/apple-touch-icon.png",
-  sameAs: SITGURU_OFFICIAL_SOCIAL_LINKS.map((social) => social.href),
-  description:
-    "SitGuru helps Pet Parents find trusted local Gurus for walks, sitting, boarding, training, and more.",
-};
-
-const websiteSchema = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "SitGuru",
-  alternateName: ["Sit Guru", "SitGuru Pet Care"],
-  url: "https://www.sitguru.com",
 };
 
 export default function RootLayout({
@@ -152,20 +112,6 @@ export default function RootLayout({
             }}
           />
         </noscript>
-
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(organizationSchema),
-          }}
-        />
-
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(websiteSchema),
-          }}
-        />
 
         <AmbientAudioSession />
         <PawPulseProvider>

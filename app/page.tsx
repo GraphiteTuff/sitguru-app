@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { sitguruSocialPreview } from "@/lib/seo/social-preview";
+import JsonLd from "@/components/seo/JsonLd";
+import { HOME_TITLE, HOME_DESCRIPTION, homepageSchema, publicPageMetadata } from "@/lib/seo/site-seo";
 import HomePageClient from "./_home-page";
 
-export const metadata: Metadata = sitguruSocialPreview(
-  "https://www.sitguru.com",
-  "Find local pet care, connect with independent pet professionals, and join our growing community. Free to join!",
-);
+export const metadata: Metadata = publicPageMetadata("/", HOME_TITLE, HOME_DESCRIPTION);
 
 export default function HomePage() {
-  return <HomePageClient />;
+  return (
+    <>
+      <JsonLd data={homepageSchema()} />
+      <HomePageClient />
+    </>
+  );
 }

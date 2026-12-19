@@ -1,3 +1,4 @@
+import { publicPageMetadata } from "@/lib/seo/site-seo";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -25,27 +26,11 @@ import { SCOUT_AVATAR } from "@/lib/companions/avatar-assets";
 import { buildGuruApplyLink } from "@/lib/referrals/member-program";
 import { VETERANS_MILITARY_FAMILIES_PROGRAM } from "@/lib/programs/veterans-military-families";
 
-export const metadata: Metadata = {
-  title: "Become a Guru | Earn Caring for Pets on SitGuru",
-  description:
-    "Become a SitGuru Guru — build a trusted local profile, set your services and rates, share PawReports, get discovered by Pet Parents, and earn on your schedule.",
-  alternates: {
-    canonical: "/become-a-guru",
-  },
-  openGraph: {
-    title: "Become a Guru | Earn Caring for Pets on SitGuru",
-    description:
-      "More than a sitter. Build your pet care business with SitGuru — local discovery, schedule control, PawReports, and payouts.",
-    url: "/become-a-guru",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Become a Guru | Earn Caring for Pets on SitGuru",
-    description:
-      "More than a sitter. Build your pet care business with SitGuru — local discovery, schedule control, PawReports, and payouts.",
-  },
-};
+export const metadata: Metadata = publicPageMetadata(
+  "/become-a-guru",
+  "Become a Pet Sitter or Dog Walker",
+  "Join SitGuru free as an independent Pet Guru. Set your own rates, services and availability, connect with local pet parents and share PawReport updates.",
+);
 
 const guruLoginLink = "/login?role=guru&next=/guru/dashboard";
 const addGuruToExistingAccountLink =

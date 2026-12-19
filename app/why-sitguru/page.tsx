@@ -1,14 +1,13 @@
+import { publicPageMetadata } from "@/lib/seo/site-seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, MapPin, MessageCircle, Heart, Megaphone, CalendarDays, QrCode, Smartphone, GraduationCap, UsersRound } from "lucide-react";
-export const metadata: Metadata = {
-  title: { absolute: "Why Choose SitGuru? | Local Pet Care & Independent Pet Sitters" },
-  keywords: ["SitGuru","Rover alternative","Wag alternative","independent pet sitters","independent pet care professionals","local pet care"],
-  description: "Find local pet care or grow as an independent pet care professional with SitGuru. Dedicated growth teams, PawReport Live and advanced technology that is simple to use.",
-  alternates: { canonical: "/why-sitguru" },
-  openGraph: { title: "Why Choose SitGuru?", description: "Local care. Real connections. Independent Gurus.", url: "/why-sitguru", images: ["/social-preview-v1.png"] },
-};
+export const metadata: Metadata = publicPageMetadata(
+  "/why-sitguru",
+  "Why Choose Independent Pet Care?",
+  "Compare SitGuru’s free-to-join marketplace with traditional pet care platforms. Connect directly with independent sitters and walkers, with PawReport updates.",
+);
 const signup = "/signup?role=pet_parent&next=/customer/dashboard";
 const primary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#0D5C3A] px-5 py-3 font-extrabold !text-white hover:bg-[#09462c] focus-visible:outline-2 focus-visible:outline-offset-4";
 const secondary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-5 py-3 font-extrabold !text-emerald-950 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-4";

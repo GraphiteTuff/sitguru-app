@@ -12,102 +12,100 @@ import {
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = SITE_CONFIG.productionOrigin;
-  const now = new Date();
 
   const core: MetadataRoute.Sitemap = [
     {
-      url: `${baseUrl}`,
-      lastModified: now,
+      url: `${baseUrl}/`,
       changeFrequency: "daily",
       priority: 1,
     },
     {
-      url: `${baseUrl}/find-care`,
-      lastModified: now,
+      url: `${baseUrl}/pet-parents`,
       changeFrequency: "daily",
       priority: 0.9,
     },
     {
+      url: `${baseUrl}/about`,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    {
+      url: `${baseUrl}/pawreport-live`,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/events`,
+      changeFrequency: "daily",
+      priority: 0.8,
+    },
+    {
       url: `${baseUrl}/why-sitguru`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.85,
     },
     {
       url: `${baseUrl}/become-a-guru`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${baseUrl}/contact`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.6,
     },
     {
       url: `${baseUrl}/partners`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: `${baseUrl}/programs`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.7,
     },
     {
       url: `${baseUrl}/reads`,
-      lastModified: now,
       changeFrequency: "daily",
       priority: 0.85,
     },
     {
       url: `${baseUrl}/reads/books`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: `${baseUrl}/reads/magazines`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.75,
     },
     {
       url: `${baseUrl}/reads/podcasts`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.75,
     },
     {
       url: `${baseUrl}/reads/videos`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.75,
     },
     {
       url: `${baseUrl}/reads/authors`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.75,
     },
     {
       url: `${baseUrl}/reads/team-picks`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.7,
     },
     {
       url: `${baseUrl}/reads/topics`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.7,
     },
     {
       url: `${baseUrl}/reads/partner`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.65,
     },
@@ -115,7 +113,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const helpIndex: MetadataRoute.Sitemap = helpHubPaths().map((path) => ({
     url: `${baseUrl}${path}`,
-    lastModified: now,
     changeFrequency: HELP_SEO_CONFIG.changeFrequency,
     priority:
       path === "/help"
@@ -126,7 +123,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const helpArticles: MetadataRoute.Sitemap = helpArticlePaths().map(
     (path) => ({
       url: `${baseUrl}${path}`,
-      lastModified: now,
       changeFrequency: HELP_SEO_CONFIG.changeFrequency,
       priority: HELP_SEO_CONFIG.articlePriority,
     }),
@@ -144,7 +140,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!byUrl.has(url)) {
       byUrl.set(url, {
         url,
-        lastModified: now,
         changeFrequency: HELP_SEO_CONFIG.changeFrequency,
         priority: HELP_SEO_CONFIG.articlePriority,
       });

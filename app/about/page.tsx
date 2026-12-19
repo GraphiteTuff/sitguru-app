@@ -1,3 +1,4 @@
+import { publicPageMetadata } from "@/lib/seo/site-seo";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -20,27 +21,11 @@ import {
   UsersRound,
 } from "lucide-react";
 
-export const metadata: Metadata = {
-  title: "About SitGuru | Trusted Pet Care. Simplified.",
-  description:
-    "SitGuru is a trusted pet care marketplace built by Pet Parents. Connect with local Gurus, grow as an Ambassador, join Programs, earn PetPerks, and partner with the pack.",
-  alternates: {
-    canonical: "/about",
-  },
-  openGraph: {
-    title: "About SitGuru | Trusted Pet Care. Simplified.",
-    description:
-      "Trusted local pet care for Pet Parents, Gurus, Ambassadors, and partners — built by Pet Parents who get it.",
-    url: "/about",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "About SitGuru | Trusted Pet Care. Simplified.",
-    description:
-      "Trusted local pet care for Pet Parents, Gurus, Ambassadors, and partners — built by Pet Parents who get it.",
-  },
-};
+export const metadata: Metadata = publicPageMetadata(
+  "/about",
+  "About Our Free Pet Care Marketplace",
+  "Learn about SitGuru, a free-to-join pet care marketplace connecting Pet Parents and independent local Pet Gurus for walks, sitting, boarding and more.",
+);
 
 const audiences = [
   {

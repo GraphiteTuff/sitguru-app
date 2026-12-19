@@ -90,7 +90,7 @@ jobs:
       - name: Test executive dashboard access, reporting dates and metric integrity
         run: npx tsx --test lib/admin/owner-dashboard/model.test.ts
       - name: Test public SEO directory and location eligibility
-        run: npx tsx --test lib/seo/local-care.test.ts
+        run: npx tsx --test lib/seo/local-care.test.ts lib/seo/site-seo.test.ts
       - name: Test AI Search Intelligence attribution and aggregation
         run: npx tsx --test lib/ai-search/model.test.ts lib/ai-search/signature.test.ts lib/admin/growth/manager-routes.test.ts lib/admin/hq-nav.test.ts
       - name: Test strict Guru matching
