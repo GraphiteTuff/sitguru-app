@@ -1,3 +1,6 @@
+import { NATIONWIDE_DISCOVERY_MARKETS } from "./nationwide-markets";
+import { US_METRO_CHIPS } from "./us-metros";
+import { discoveredEventTimezone,parseDiscoveryTiming,explicitlyFree,explicitlyPetFriendly } from "./discovery-timing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { mergeUniqueCommunityEvents } from "@/lib/community/dedupe-events";
 import { GOOGLE_DISCOVERY_EVENT_TYPE } from "@/lib/community/event-preview";
@@ -31,6 +34,7 @@ export type CommunityEventDiscoveryRow = {
   qualifying_pet_event?: boolean | null;
   status?: string;
   synced_at: string;
+  raw_payload?: {date?:string|{start_date?:string;when?:string};time?:string} | null;
   created_at?: string;
   updated_at?: string;
   community_markets?: {
@@ -38,6 +42,9 @@ export type CommunityEventDiscoveryRow = {
     name: string;
     slug: string;
     county_name: string | null;
+    city?: string | null;
+    state?: string | null;
+    city_anchors?: string[] | null;
     latitude?: number | null;
     longitude?: number | null;
   } | null;
@@ -54,30 +61,29 @@ function marketLabel(row: CommunityEventDiscoveryRow) {
   return "Community Market";
 }
 
-function discoveryCountyLabel(row: CommunityEventDiscoveryRow) {
-  if (row.community_markets?.county_name?.trim()) {
-    return row.community_markets.county_name.trim();
+function discoveryLocation(row: CommunityEventDiscoveryRow) {
+  const city=row.city?.trim().toLowerCase();
+  const state=row.state?.trim().toUpperCase();
+  const market=row.community_markets;
+  const known=[...NATIONWIDE_DISCOVERY_MARKETS.map(m=>({city:m.city,state:m.state,county:m.county_name,latitude:m.latitude,longitude:m.longitude})),...US_METRO_CHIPS]
+    .find(m=>m.state===state&&m.city.toLowerCase()===city);
+  if(known)return {label:known.county,latitude:known.latitude,longitude:known.longitude};
+  if(market && market.state===state&&city&&(market.city?.toLowerCase()===city||market.city_anchors?.some(a=>a.toLowerCase()===city))){
+    return {label:market.county_name||row.city,latitude:market.latitude??null,longitude:market.longitude??null};
   }
-  if (row.community_markets?.name?.trim()) {
-    return row.community_markets.name.split(",")[0]?.trim() || null;
-  }
-  if (row.county === "bucks") return "Bucks County";
-  if (row.county === "montgomery") return "Montgomery County";
-  if (row.county?.includes("county") || row.county?.includes("-")) {
-    return row.county
-      .replace(/-/g, " ")
-      .replace(/\bpa\b/gi, "")
-      .trim()
-      .replace(/\b\w/g, (c) => c.toUpperCase());
-  }
-  return row.city?.trim() || null;
+  // An event from another city should not be pinned at the search anchor.
+  return {label:row.city,latitude:null,longitude:null};
 }
 
 export function mapDiscoveryToCommunityEvent(
   row: CommunityEventDiscoveryRow,
 ): CommunityEventWithPartner {
   const label = marketLabel(row);
+  const location=discoveryLocation(row);
   const petScore = effectivePetRelevanceScore(row);
+  const zone=discoveredEventTimezone(row.state||"PA",row.city);
+  // Correct legacy rows whose stored source times were interpreted as UTC.
+  const sourceTiming=row.raw_payload?parseDiscoveryTiming(row.raw_payload,zone,new Date(row.synced_at)):null;
 
   // Priority 3: highly relevant SerpApi pet events (lower number = higher in DB featured,
   // but discoveries never enter partner featured query — used for discovery sort only).
@@ -104,9 +110,9 @@ export function mapDiscoveryToCommunityEvent(
     social_landscape_url: null,
     image_storage_bucket: null,
     image_storage_path: null,
-    start_at: row.start_at,
-    end_at: row.end_at,
-    timezone: row.timezone || "America/New_York",
+    start_at: sourceTiming?.startAt || row.start_at,
+    end_at: sourceTiming ? sourceTiming.endAt : row.end_at,
+    timezone: sourceTiming?.timezone || row.timezone || zone,
     venue_name: row.venue_name,
     address_line_1: row.address_line,
     address_line_2: null,
@@ -114,12 +120,12 @@ export function mapDiscoveryToCommunityEvent(
     state: row.state || "PA",
     postal_code: null,
     country: "US",
-    latitude: row.community_markets?.latitude ?? null,
-    longitude: row.community_markets?.longitude ?? null,
-    pet_friendly: row.pet_friendly || petScore >= 40,
-    family_friendly: true,
-    outdoor: true,
-    is_free: row.is_free,
+    latitude: location.latitude,
+    longitude: location.longitude,
+    pet_friendly: row.raw_payload ? explicitlyPetFriendly(row.title,row.short_description||"") : row.pet_friendly,
+    family_friendly: false,
+    outdoor: false,
+    is_free: row.raw_payload ? explicitlyFree(row.title,row.short_description||"") : row.is_free,
     registration_required: false,
     ticket_url: null,
     event_url: row.event_url,
@@ -129,7 +135,7 @@ export function mapDiscoveryToCommunityEvent(
     featured_priority: featuredPriority,
     featured_start_at: null,
     featured_end_at: null,
-    featured_market_city: discoveryCountyLabel(row),
+    featured_market_city: location.label,
     featured_market_state: row.state || "PA",
     moderation_note: null,
     moderated_by: null,
@@ -142,7 +148,7 @@ export function mapDiscoveryToCommunityEvent(
       id: "00000000-0000-0000-0000-000000000001",
       business_name: "Pet Event",
       slug: null,
-      city: discoveryCountyLabel(row) || row.city,
+      city: location.label || row.city,
       state: row.state || "PA",
       website: row.event_url,
       email: null,
@@ -212,6 +218,9 @@ export async function fetchDiscoveredHomepageEvents(opts?: {
           name,
           slug,
           county_name,
+          city,
+          state,
+          city_anchors,
           latitude,
           longitude
         )
@@ -273,7 +282,7 @@ export async function fetchDiscoveredHomepageEvents(opts?: {
     if (countyNeedle) {
       const needle = countyNeedle.replace(/\s+county$/i, "");
       rows = rows.filter((row) => {
-        const label = discoveryCountyLabel(row)?.toLowerCase() || "";
+        const label = discoveryLocation(row).label?.toLowerCase() || "";
         const marketCounty =
           row.community_markets?.county_name?.toLowerCase() || "";
         return (
@@ -321,6 +330,9 @@ const DISCOVERY_DETAIL_SELECT = `
     name,
     slug,
     county_name,
+    city,
+    state,
+    city_anchors,
     latitude,
     longitude
   )

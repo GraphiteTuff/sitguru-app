@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import { discoveredEventTimezone, parseDiscoveryTiming, explicitlyFree, explicitlyPetFriendly } from "./discovery-timing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   buildMarketSearchQueries,
@@ -9,15 +10,16 @@ import {
 } from "@/lib/community/markets";
 import {
   isMarketDueForSync,
+  orderScheduledMarkets,
   planSyncBudget,
   sortMarketsByDiscoveryPriority,
 } from "@/lib/community/market-intelligence";
 import {
   getCommunityMarketById,
+  ensureNationwideDiscoveryMarkets,
   incrementSerpUsage,
   listCommunityMarkets,
   markMarketSyncResult,
-  refreshMarketDiscoveryCount,
   getSerpUsageToday,
 } from "@/lib/community/market-queries";
 import {
@@ -58,6 +60,7 @@ type ParsedDiscovery = {
   state: string;
   start_at: string;
   end_at: string | null;
+  timezone: string;
   image_url: string | null;
   event_url: string;
   is_free: boolean;
@@ -87,12 +90,13 @@ function normalizeKeyPart(value: string | null | undefined) {
 export function buildContentFingerprint(input: {
   title: string;
   startAt: string;
+  localDay?: string;
   venueName?: string | null;
   city?: string | null;
   addressLine?: string | null;
   eventUrl?: string | null;
 }) {
-  const day = input.startAt.slice(0, 10);
+  const day = input.localDay || input.startAt.slice(0, 10);
   const urlHostPath = (() => {
     try {
       if (!input.eventUrl) return "";
@@ -115,13 +119,6 @@ export function buildContentFingerprint(input: {
   return hashExternalId(`fp:${raw}`);
 }
 
-function inferIsFree(title: string, description: string) {
-  const text = `${title} ${description}`.toLowerCase();
-  if (/ticket|admission|\$\d|paid|fee required/.test(text)) return false;
-  if (/free/.test(text)) return true;
-  return true;
-}
-
 function parseLocation(
   addressParts: string[] | string | undefined,
   fallbackState: string,
@@ -135,8 +132,8 @@ function parseLocation(
         .filter(Boolean);
   const joined = parts.join(", ");
   const venue = venueHint || parts[0]?.trim() || null;
-  const cityState = parts[parts.length - 1] || joined;
-  const cityMatch = cityState.match(/^([^,]+),\s*([A-Z]{2})$/i);
+  const cityState = joined.replace(/,?\s*(?:United States|USA)$/i,"");
+  const cityMatch = cityState.match(/(?:^|,\s*)([^,]+),\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?$/i);
 
   return {
     venue_name: venue,
@@ -146,33 +143,9 @@ function parseLocation(
   };
 }
 
-function eventDateParts(event: SerpEventResult) {
-  if (typeof event.date === "string") {
-    const when = [event.date, event.time].filter(Boolean).join(", ");
-    return { startDate: event.date, when };
-  }
-  return {
-    startDate: event.date?.start_date,
-    when:
-      event.date?.when ||
-      [event.date?.start_date, event.time].filter(Boolean).join(", "),
-  };
-}
-
 function eventVenueName(event: SerpEventResult) {
   if (typeof event.venue === "string") return event.venue.trim() || null;
   return event.venue?.name?.trim() || null;
-}
-
-function fallbackEventUrl(
-  title: string,
-  market: CommunityMarketRow,
-  venue?: string | null,
-) {
-  const q = [title, venue, market.city || market.county_name || market.name]
-    .filter(Boolean)
-    .join(" ");
-  return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 }
 
 function normalizeSerpEvent(
@@ -186,11 +159,13 @@ function normalizeSerpEvent(
   const description = String(event.description || "").trim();
   const venueHint = eventVenueName(event);
   const location = parseLocation(event.address, market.state, venueHint);
-  const { startDate, when } = eventDateParts(event);
-  const startAt = parseEventStartAt(when, startDate);
-  const eventUrl =
-    String(event.link || "").trim() ||
-    fallbackEventUrl(title, market, location.venue_name);
+  // Reject cross-state/ambiguous addresses and events without an organizer link.
+  if (!location.city || location.state !== market.state) return {parsed:null,rejected:true,score:0};
+  const timezone = discoveredEventTimezone(location.state,location.city);
+  const timing = parseDiscoveryTiming(event,timezone);
+  const eventUrl=String(event.link||"").trim();
+  if(!timing || !/^https?:\/\//i.test(eventUrl))return {parsed:null,rejected:true,score:0};
+  const startAt=timing.startAt;
 
   const score = scorePetRelevance({
     title,
@@ -206,6 +181,7 @@ function normalizeSerpEvent(
   const fingerprint = buildContentFingerprint({
     title,
     startAt,
+    localDay:timing.localDay,
     venueName: location.venue_name,
     city: location.city || market.city,
     addressLine: location.address_line,
@@ -231,112 +207,20 @@ function normalizeSerpEvent(
       city: location.city || market.city,
       state: location.state || market.state,
       start_at: startAt,
-      end_at: parseEventEndAt(startAt, when),
+      end_at: timing.endAt,
+      timezone,
       image_url: event.image || event.thumbnail || null,
       event_url: eventUrl,
-      is_free: inferIsFree(title, description),
+      is_free: explicitlyFree(title, description),
       pet_relevance_score: score,
       qualifying_pet_event: isQualifyingPetEvent(score),
-      pet_friendly: score >= 40,
+      pet_friendly: explicitlyPetFriendly(title,description),
       raw_payload: event as Record<string, unknown>,
     },
   };
 }
 
 const MAX_EVENT_HORIZON_MS = 400 * 86_400_000;
-
-function clampEventStart(date: Date, now = new Date()) {
-  const min = now.getTime() - 86_400_000;
-  const max = now.getTime() + MAX_EVENT_HORIZON_MS;
-  let t = date.getTime();
-  if (Number.isNaN(t)) {
-    const fallback = new Date(now);
-    fallback.setDate(fallback.getDate() + 14);
-    fallback.setHours(11, 0, 0, 0);
-    return fallback;
-  }
-  while (t > max) {
-    date.setFullYear(date.getFullYear() - 1);
-    t = date.getTime();
-  }
-  while (t < min) {
-    date.setFullYear(date.getFullYear() + 1);
-    t = date.getTime();
-    if (t > max) {
-      const fallback = new Date(now);
-      fallback.setDate(fallback.getDate() + 21);
-      fallback.setHours(11, 0, 0, 0);
-      return fallback;
-    }
-  }
-  return date;
-}
-
-function parseEventStartAt(when?: string, startDate?: string) {
-  const now = new Date();
-  const text = `${when || ""} ${startDate || ""}`.trim();
-
-  if (!text) {
-    const fallback = new Date(now);
-    fallback.setDate(fallback.getDate() + 14);
-    fallback.setHours(11, 0, 0, 0);
-    return fallback.toISOString();
-  }
-
-  const monthDay = text.match(
-    /(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})/i,
-  );
-
-  if (monthDay) {
-    const yearMatch = text.match(/\b(20\d{2})\b/);
-    let year = yearMatch ? Number(yearMatch[1]) : now.getFullYear();
-    if (year > now.getFullYear() + 1) year = now.getFullYear();
-
-    let date = new Date(Date.parse(`${monthDay[0]} ${year}`));
-    if (Number.isNaN(date.getTime())) {
-      date = new Date(now);
-      date.setDate(date.getDate() + 14);
-    }
-    if (!yearMatch && date.getTime() < now.getTime() - 86_400_000) {
-      date.setFullYear(date.getFullYear() + 1);
-    }
-    date.setHours(11, 0, 0, 0);
-    return clampEventStart(date, now).toISOString();
-  }
-
-  const parsed = Date.parse(text);
-  if (!Number.isNaN(parsed)) {
-    return clampEventStart(new Date(parsed), now).toISOString();
-  }
-
-  const fallback = new Date(now);
-  fallback.setDate(fallback.getDate() + 21);
-  fallback.setHours(11, 0, 0, 0);
-  return fallback.toISOString();
-}
-
-function parseEventEndAt(startAt: string, when?: string) {
-  const start = new Date(startAt);
-  const range = when?.match(
-    /(\d{1,2}:\d{2}\s*[AP]M)\s*[–-]\s*(\d{1,2}:\d{2}\s*[AP]M)/i,
-  );
-
-  if (range) {
-    const end = Date.parse(`${range[2]}`);
-    if (!Number.isNaN(end)) {
-      const endDate = new Date(start);
-      const parsedEnd = new Date(end);
-      endDate.setHours(parsedEnd.getHours(), parsedEnd.getMinutes(), 0, 0);
-      if (endDate.getTime() > start.getTime()) {
-        return endDate.toISOString();
-      }
-    }
-  }
-
-  const end = new Date(start);
-  end.setHours(end.getHours() + 3);
-  return end.toISOString();
-}
 
 async function readSerpCache(marketId: string, queryHash: string) {
   const now = new Date().toISOString();
@@ -396,7 +280,12 @@ async function fetchSerpGoogleEvents(query: string, location: string) {
   url.searchParams.set("google_domain", "google.com");
   url.searchParams.set("api_key", apiKey);
 
-  const response = await fetch(url.toString(), { cache: "no-store" });
+  let response:Response;
+  try{
+    response=await fetch(url.toString(),{cache:"no-store",signal:AbortSignal.timeout(15_000)});
+  }catch{
+    return {ok:false as const,skipped:false,events:[] as SerpEventResult[],error:"SerpAPI request timed out or could not connect."};
+  }
 
   let payload: {
     events_results?: SerpEventResult[];
@@ -512,6 +401,11 @@ async function upsertDiscoveriesForMarket(
           pet_relevance_score: row.pet_relevance_score,
           qualifying_pet_event: row.qualifying_pet_event,
           pet_friendly: row.pet_friendly,
+          is_free:row.is_free,
+          start_at:row.start_at,
+          end_at:row.end_at,
+          timezone:row.timezone,
+          raw_payload:row.raw_payload,
           image_url: row.image_url,
           short_description: row.short_description,
         })
@@ -528,7 +422,6 @@ async function upsertDiscoveriesForMarket(
         {
           ...row,
           source: "google",
-          timezone: "America/New_York",
           status: "active",
           last_seen_at: syncedAt,
           synced_at: syncedAt,
@@ -622,12 +515,13 @@ async function syncOneMarket(
       break;
     }
 
+    // Count attempted provider calls too: a failed response may still use quota.
+    liveSearches += 1;
     if (!result.ok) {
       errors.push(`${market.slug}: ${result.error}`);
       continue;
     }
 
-    liveSearches += 1;
     await writeSerpCache({
       marketId: market.id,
       queryHash,
@@ -816,7 +710,11 @@ export async function syncGoogleCommunityEventDiscoveries(opts?: {
   /** When true, sync due markets only (cron). */
   respectSchedule?: boolean;
 }) {
+  const startedAt = Date.now();
   await expirePastDiscoveries();
+  if (opts?.respectSchedule && !opts.marketId) {
+    await ensureNationwideDiscoveryMarkets();
+  }
 
   const allMarkets = opts?.marketId
     ? ([await getCommunityMarketById(opts.marketId)].filter(
@@ -829,17 +727,17 @@ export async function syncGoogleCommunityEventDiscoveries(opts?: {
   );
 
   if (opts?.respectSchedule && !opts?.marketId) {
-    markets = markets.filter((m) => isMarketDueForSync(m));
+    markets = orderScheduledMarkets(markets.filter((m) => isMarketDueForSync(m)));
   }
 
   if (!markets.length) {
     return {
-      ok: false,
+      ok: allMarkets.length > 0,
       skipped: true,
       syncedAt: new Date().toISOString(),
       upserted: 0,
       markets: [] as Array<Record<string, unknown>>,
-      errors: ["No enabled community markets configured."],
+      errors: allMarkets.length ? [] : ["No enabled community markets configured."],
       budgetPlan: await previewCommunityMarketSync(opts),
     };
   }
@@ -851,6 +749,9 @@ export async function syncGoogleCommunityEventDiscoveries(opts?: {
   let deferredCount = 0;
 
   for (const market of markets) {
+    // Leave enough time for a final source request and the response. More due
+    // markets stay eligible for the next scheduled run.
+    if (opts?.respectSchedule && Date.now() - startedAt > 80_000) break;
     if (!market.enabled && !opts?.marketId) continue;
     if (market.market_tier === "paused" && !opts?.marketId) continue;
 
@@ -858,6 +759,7 @@ export async function syncGoogleCommunityEventDiscoveries(opts?: {
     const budget = dailySerpBudget();
     const remaining = Math.max(0, budget - usage.searchCount);
     const needed = Math.max(1, market.max_queries_per_sync || 1);
+    if (opts?.respectSchedule && remaining < 1) break;
 
     if (remaining < 1 && opts?.forceRefresh) {
       // Still allow cache-only path inside syncOneMarket with budgetRemaining 0
@@ -912,10 +814,6 @@ export async function syncGoogleCommunityEventDiscoveries(opts?: {
 
   if (deferredCount > 0) {
     await incrementSerpUsage({ marketsDeferred: 0 }); // already counted per market
-  }
-
-  for (const market of markets) {
-    await refreshMarketDiscoveryCount(market.id);
   }
 
   return {

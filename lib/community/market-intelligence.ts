@@ -60,6 +60,18 @@ export function sortMarketsByDiscoveryPriority(markets: CommunityMarketRow[]) {
   });
 }
 
+/** Keep core markets first, then give the oldest unserved national anchors a fair turn. */
+export function orderScheduledMarkets(markets: CommunityMarketRow[]) {
+  const sorted = sortMarketsByDiscoveryPriority(markets);
+  const core = sorted.filter(m => m.market_tier === "core");
+  const national = sorted.filter(m => m.slug.startsWith("national-") && m.market_tier !== "core")
+    .sort((a,b) => (a.last_successful_sync_at || "").localeCompare(b.last_successful_sync_at || "")
+      || (a.last_sync_attempt_at || "").localeCompare(b.last_sync_attempt_at || "")
+      || a.sort_order - b.sort_order);
+  const local = sorted.filter(m => m.market_tier !== "core" && !m.slug.startsWith("national-"));
+  return [...core, ...national.slice(0, 6), ...local, ...national.slice(6)];
+}
+
 export function defaultSyncFrequencyHours(tier: CommunityMarketTier) {
   switch (tier) {
     case "core":

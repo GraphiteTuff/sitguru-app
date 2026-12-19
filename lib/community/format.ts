@@ -1,3 +1,4 @@
+import { NATIONWIDE_DISCOVERY_MARKETS } from "@/lib/community/nationwide-markets";
 import { COMMUNITY_MARKET_SEEDS } from "@/lib/community/market-seed";
 import type { CommunityEventRow } from "@/lib/community/types";
 
@@ -135,16 +136,16 @@ const PHILADELPHIA_NEIGHBORHOODS = new Set(
   ].map((s) => s.toLowerCase()),
 );
 
-function resolveCountyFromCity(city: string | null | undefined) {
+function resolveCountyFromCity(city: string | null | undefined, state?: string | null) {
   const needle = city?.trim().toLowerCase();
   if (!needle) return null;
-  if (PHILADELPHIA_NEIGHBORHOODS.has(needle) || needle === "philly") {
+  if ((!state || state.toUpperCase() === "PA") && (PHILADELPHIA_NEIGHBORHOODS.has(needle) || needle === "philly")) {
     return "Philadelphia County";
   }
-  const seed = COMMUNITY_MARKET_SEEDS.find(
-    (market) =>
-      market.city.toLowerCase() === needle ||
-      market.city_anchors.some((anchor) => anchor.toLowerCase() === needle),
+  const seed = [...COMMUNITY_MARKET_SEEDS,...NATIONWIDE_DISCOVERY_MARKETS].find(
+    (market) => (!state || market.state === state.toUpperCase()) &&
+      (market.city.toLowerCase() === needle ||
+      market.city_anchors.some((anchor) => anchor.toLowerCase() === needle)),
   );
   return seed?.county_name || null;
 }
@@ -154,21 +155,21 @@ export function getEventCountyLabel(
   event: Pick<
     CommunityEventRow,
     "city" | "featured_market_city"
-  > & {
+  > & { state?: string | null; featured_market_state?: string | null;
     partners?: { city?: string | null } | null;
   },
 ) {
   // City / neighborhood truth wins over a mis-stamped county (e.g. Manayunk
   // incorrectly labeled Montgomery County).
   const cityCounty =
-    resolveCountyFromCity(event.city) ||
-    resolveCountyFromCity(event.partners?.city);
+    resolveCountyFromCity(event.city, event.state || event.featured_market_state) ||
+    resolveCountyFromCity(event.partners?.city, event.state || event.featured_market_state);
   if (cityCounty === "Philadelphia County") return cityCounty;
 
   const stamped = event.featured_market_city?.trim();
   if (stamped && /county/i.test(stamped)) return stamped;
   if (stamped) {
-    return resolveCountyFromCity(stamped) || stamped;
+    return resolveCountyFromCity(stamped, event.state || event.featured_market_state) || stamped;
   }
   return (
     cityCounty ||
@@ -182,7 +183,7 @@ export function eventMatchesCounty(
   event: Pick<
     CommunityEventRow,
     "city" | "featured_market_city"
-  > & {
+  > & { state?: string | null; featured_market_state?: string | null;
     partners?: { city?: string | null } | null;
   },
   countyQuery: string,

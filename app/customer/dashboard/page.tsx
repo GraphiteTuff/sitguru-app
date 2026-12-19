@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
+import MemberLocalEventsFeed from "@/components/community/MemberLocalEventsFeed";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
@@ -3593,6 +3594,7 @@ export default function CustomerDashboardPage() {
             }
             onZipReady={refreshNearbyGurusForZip}
           />
+          <MemberLocalEventsFeed role="pet_parent" zip={customerProfile?.zip_code || careZip} city={customerProfile?.city} state={customerProfile?.state} profileHref={routes.serviceLocation} />
           <details className="group rounded-[1.7rem] border border-emerald-100 bg-white/80 px-4 py-4 shadow-sm sm:px-6">
             <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 text-base font-black text-emerald-900 marker:content-none">
               More care details, rewards & shortcuts

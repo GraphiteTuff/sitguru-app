@@ -1,3 +1,4 @@
+import MemberLocalEventsFeed from "@/components/community/MemberLocalEventsFeed";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -66,6 +67,10 @@ type SocialPlatformStats = Record<SocialPlatformKey, number>;
 type AmbassadorRecord = {
   id: string;
   user_id?: string | null;
+  city?: string | null;
+  state?: string | null;
+  zip_code?: string | null;
+  base_zip_code?: string | null;
   full_name?: string | null;
   email?: string | null;
   contact_email?: string | null;
@@ -101,6 +106,12 @@ type AmbassadorRecord = {
 };
 
 type ProfileRow = {
+  city?: string | null;
+  state?: string | null;
+  zip_code?: string | null;
+  service_city?: string | null;
+  service_state?: string | null;
+  service_zip?: string | null;
   avatar_url?: string | null;
   profile_photo_url?: string | null;
   photo_url?: string | null;
@@ -1229,6 +1240,7 @@ export default async function AmbassadorDashboardPage() {
           </details>
         </div>
 
+        <MemberLocalEventsFeed role="ambassador" zip={ambassadorRecord.base_zip_code || ambassadorRecord.zip_code || profile?.service_zip || profile?.zip_code} city={ambassadorRecord.city || profile?.service_city || profile?.city} state={ambassadorRecord.state || profile?.service_state || profile?.state} profileHref="/account/settings" />
         <div id="ambassador-workspace" className="scroll-mt-24">
           <AmbassadorWorkspace embedded />
         </div>

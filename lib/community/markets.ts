@@ -1,3 +1,4 @@
+import { stateName } from "@/lib/community/nationwide-markets";
 import { DEFAULT_PET_SEARCH_INTENTS } from "@/lib/community/pet-relevance";
 
 export type CommunityMarketSyncStatus =
@@ -120,7 +121,7 @@ export function buildMarketSearchQueries(market: CommunityMarketRow) {
       : [...DEFAULT_PET_SEARCH_INTENTS];
 
   // Rotate intents with anchor index so consecutive syncs diversify.
-  const rotatedIntents = rotateArray(intentPool, anchorIndex);
+  const rotatedIntents = rotateArray(intentPool, market.slug.startsWith("national-") ? market.searches_performed_total || 0 : anchorIndex);
 
   const queries: string[] = [];
   const push = (q: string) => {
@@ -182,13 +183,7 @@ export function buildMarketSerpLocation(market: CommunityMarketRow) {
       : market.city?.trim() || null;
 
   if (activeAnchor) {
-    const stateName =
-      market.state === "NJ"
-        ? "New Jersey"
-        : market.state === "PA"
-          ? "Pennsylvania"
-          : market.state;
-    return `${activeAnchor}, ${stateName}, United States`;
+    return `${activeAnchor}, ${stateName(market.state)}, United States`;
   }
 
   const raw = market.location_query?.trim() || market.name;

@@ -256,6 +256,42 @@ export async function ensureCommunityMarketsSeeded(opts?: {
   };
 }
 
+/** Add nationwide anchor markets without changing existing admin settings or sync history. */
+export async function ensureNationwideDiscoveryMarkets() {
+  const { NATIONWIDE_DISCOVERY_MARKETS,memberDemandMarket } = await import("@/lib/community/nationwide-markets");
+  const existing = await listCommunityMarkets();
+  const key=(city:string,state:string)=>`${city.trim().toLowerCase()}|${state.toUpperCase()}`;
+  const known=new Set(existing.flatMap(m=>[m.city||"",...(m.city_anchors||[])].map(c=>key(c,m.state))));
+  const rows = NATIONWIDE_DISCOVERY_MARKETS.filter(m => !known.has(key(m.city,m.state)));
+  for(const row of rows)known.add(key(row.city,row.state));
+
+  // Add a small batch of areas with actual member demand, using only city
+  // and state. Existing admin-disabled/paused markets are never overwritten.
+  const [profiles,gurus,ambassadors]=await Promise.all([
+    supabaseAdmin.from("profiles").select("city,state,service_city,service_state").limit(1000),
+    supabaseAdmin.from("gurus").select("city,state").limit(1000),
+    supabaseAdmin.from("ambassadors").select("city,state").limit(1000),
+  ]);
+  const demand=new Map<string,{city:string;state:string;count:number}>();
+  for(const row of [...(profiles.data||[]),...(gurus.data||[]),...(ambassadors.data||[])]){
+    const city=String(("service_city" in row && row.service_city)||row.city||"").trim();
+    const state=String(("service_state" in row && row.service_state)||row.state||"").trim();
+    const seed=memberDemandMarket(city,state,0);
+    if(!seed || known.has(key(seed.city,seed.state)))continue;
+    const id=key(seed.city,seed.state);
+    demand.set(id,{city:seed.city,state:seed.state,count:(demand.get(id)?.count||0)+1});
+  }
+  const memberRows=[...demand.values()].sort((a,b)=>b.count-a.count||a.city.localeCompare(b.city)).slice(0,10)
+    .map((d,index)=>memberDemandMarket(d.city,d.state,index)).filter((row):row is NonNullable<typeof row>=>Boolean(row));
+  const inserts=[...rows,...memberRows];
+  if (!inserts.length) return;
+  const { error } = await supabaseAdmin.from("community_markets").upsert(inserts, {
+    onConflict: "slug",
+    ignoreDuplicates: true,
+  });
+  if (error) throw new Error(`Nationwide market setup: ${error.message}`);
+}
+
 /** Re-score active discoveries that still have default/zero pet relevance. */
 export async function backfillDiscoveryPetRelevance(limit = 400) {
   const { data, error } = await supabaseAdmin

@@ -16,12 +16,9 @@ import ProviderMap from "@/components/ProviderMap";
 import EventAttendingButtons from "@/components/community/EventAttendingButtons";
 import PlaceListCard from "@/components/community/PlaceListCard";
 import {
-  eventMatchesCounty,
-  eventMatchesDateRange,
   formatEventCountyState,
   formatEventDateRange,
   getEventCardImage,
-  getEventCountyLabel,
 } from "@/lib/community/format";
 import {
   getEventBannerHref,
@@ -34,9 +31,12 @@ import {
   saveCommunityLocationPreference,
 } from "@/lib/community/location-preference";
 import CommunityCountySuggestInput from "@/components/community/CommunityCountySuggestInput";
+import { US_EVENT_STATES } from "@/lib/community/nationwide-markets";
+import { EMPTY_NATIONWIDE_FILTERS, nationwideFilterParams, type NationwideEventFilters } from "@/lib/community/nationwide-search-shared";
+import { defaultMetroChips } from "@/lib/community/us-metros";
 import { mergeUniqueCommunityEvents } from "@/lib/community/dedupe-events";
 import type { CommunityEventWithPartner } from "@/lib/community/types";
-import {EVENT_PROMOTION_CATEGORIES,getEventPromotionInfo,getEventPromotionCategoryId,eventPromotionExpiry} from "@/lib/community/event-taxonomy";
+import {EVENT_PROMOTION_CATEGORIES,getEventPromotionInfo,eventPromotionExpiry} from "@/lib/community/event-taxonomy";
 import { placeGlyph } from "@/lib/community/place-icons";
 import {
   LANE_SEARCH_PLACEHOLDERS,
@@ -47,27 +47,9 @@ import {
   type PlaceLane,
 } from "@/lib/community/places";
 
-type Filters = {
-  q: string;
-  county: string;
-  city: string;
-  state: string;
-  category: string;
-  dateFrom: string;
-  dateTo: string;
-};
-
-const EMPTY_FILTERS: Filters = {
-  q: "",
-  county: "",
-  city: "",
-  state: "",
-  category: "",
-  dateFrom: "",
-  dateTo: "",
-};
-
-const DEFAULT_CENTER: [number, number] = [40.3368, -75.1113];
+type Filters = NationwideEventFilters;
+const EMPTY_FILTERS=EMPTY_NATIONWIDE_FILTERS;
+const DEFAULT_CENTER: [number,number]=[39.5,-98.35];
 
 function eventToMapMarker(event: CommunityEventWithPartner) {
   const href = getEventBannerHref(event);
@@ -158,6 +140,7 @@ function EventListCard({
         {imageUrl ? (
           <Image
             src={imageUrl}
+            unoptimized
             alt={event.title}
             fill
             className="object-cover"
@@ -352,21 +335,20 @@ export default function CommunityEventsMapSearch({
   initialView = "events",
   initialLane = "",
   initialCategory = "",
-  initialEventCategory = "",
+  initialFilters = EMPTY_FILTERS,
+  initialTotal = events.length,
+  initialHasMore = false,
 }: {
   events: CommunityEventWithPartner[];
   initialView?: "events" | "places";
   initialLane?: PlaceLane | "";
   initialCategory?: PlaceCategoryId | "";
-  initialEventCategory?: string;
+  initialFilters?: NationwideEventFilters;
+  initialTotal?: number;
+  initialHasMore?: boolean;
 }) {
   const router=useRouter();
   const [clock,setClock]=useState(Date.now);
-  useEffect(()=>{
-    const timer=setInterval(()=>setClock(Date.now()),60000);
-    const refresh=setInterval(()=>{if(!document.hidden)router.refresh();},3600000);
-    return ()=>{clearInterval(timer);clearInterval(refresh);};
-  },[router]);
   const [view, setView] = useState<"events" | "places">(initialView);
   const [lane, setLane] = useState<PlaceLane | "">(initialLane);
   const [placeCategory, setPlaceCategory] = useState<PlaceCategoryId | "">(
@@ -380,8 +362,17 @@ export default function CommunityEventsMapSearch({
   const [placesLoading, setPlacesLoading] = useState(false);
   const [placesError, setPlacesError] = useState<string | null>(null);
   const [placesErrorCode, setPlacesErrorCode] = useState<string | null>(null);
-  const [filters, setFilters] = useState<Filters>({...EMPTY_FILTERS,category:initialEventCategory});
-  const [draft, setDraft] = useState<Filters>({...EMPTY_FILTERS,category:initialEventCategory});
+  const [filters, setFilters] = useState<Filters>(initialFilters);
+  const [draft, setDraft] = useState<Filters>(initialFilters);
+  const [remoteEvents,setRemoteEvents]=useState(events);
+  const [eventTotal,setEventTotal]=useState(initialTotal);
+  const [hasMoreEvents,setHasMoreEvents]=useState(initialHasMore);
+  const [eventPage,setEventPage]=useState(1);
+  const [searchRevision,setSearchRevision]=useState(0);
+  const [eventLoading,setEventLoading]=useState(!events.length);
+  const [eventError,setEventError]=useState("");
+  const [eventTruncated,setEventTruncated]=useState(false);
+  const [mobileMap,setMobileMap]=useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [locationReady, setLocationReady] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -389,6 +380,12 @@ export default function CommunityEventsMapSearch({
     latitude: number;
     longitude: number;
   } | null>(null);
+
+  useEffect(()=>{
+    const timer=setInterval(()=>setClock(Date.now()),60000);
+    const refresh=setInterval(()=>{if(!document.hidden){setEventPage(1);setSearchRevision(v=>v+1);router.refresh();}},3600000);
+    return ()=>{clearInterval(timer);clearInterval(refresh);};
+  },[router]);
 
   async function locateFromDevice() {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -418,11 +415,11 @@ export default function CommunityEventsMapSearch({
       const next = {
         ...EMPTY_FILTERS,
         county: payload.county || "",
-        city: payload.city || "",
+        city: view==="events" && payload.county ? "" : payload.city || "",
         state: payload.state || "",
       };
       setDraft(next);
-      setFilters(next);
+      applySearch(next);
       setDeviceCenter({ latitude, longitude });
       saveCommunityLocationPreference({
         county: next.county,
@@ -538,80 +535,54 @@ export default function CommunityEventsMapSearch({
     filters.state,
     locationReady,
     hasPlaceAnchor,
-    deviceCenter?.latitude,
-    deviceCenter?.longitude,
+    deviceCenter,
   ]);
 
-  const filtered = useMemo(() => {
-    const unique = mergeUniqueCommunityEvents(
-      events,
-      [],
-      Math.max(events.length, 1),
-    );
-    const matched = unique.filter((event) => {
-      if(clock && eventPromotionExpiry(event)<=clock)return false;
-      if (
-        filters.category &&
-        getEventPromotionCategoryId(event)!==filters.category
-      ) {
-        return false;
-      }
-      if (filters.county && !eventMatchesCounty(event, filters.county)) {
-        return false;
-      }
-      if (
-        filters.city &&
-        !event.city?.toLowerCase().includes(filters.city.toLowerCase())
-      ) {
-        return false;
-      }
-      if (
-        filters.state &&
-        !(
-          event.state?.toLowerCase().includes(filters.state.toLowerCase()) ||
-          event.featured_market_state
-            ?.toLowerCase()
-            .includes(filters.state.toLowerCase())
-        )
-      ) {
-        return false;
-      }
-      if (!eventMatchesDateRange(event, filters.dateFrom, filters.dateTo)) {
-        return false;
-      }
-      if (filters.q) {
-        const haystack =
-          `${event.title} ${event.short_description || ""} ${event.venue_name || ""} ${formatEventCountyState(event)}`.toLowerCase();
-        if (!haystack.includes(filters.q.toLowerCase())) return false;
-      }
-      return true;
-    });
-
-    // All events show by county (then date).
-    return [...matched].sort((a, b) => {
-      const countyA = getEventCountyLabel(a) || "Other";
-      const countyB = getEventCountyLabel(b) || "Other";
-      const byCounty = countyA.localeCompare(countyB);
-      if (byCounty !== 0) return byCounty;
-      return new Date(a.start_at).getTime() - new Date(b.start_at).getTime();
-    });
-  }, [events, filters,clock]);
-
-  const groupedByCounty = useMemo(() => {
-    const groups: { county: string; events: CommunityEventWithPartner[] }[] =
-      [];
-    for (const event of filtered) {
-      const county =
-        formatEventCountyState(event) || getEventCountyLabel(event) || "Other";
-      const last = groups[groups.length - 1];
-      if (last && last.county === county) {
-        last.events.push(event);
-      } else {
-        groups.push({ county, events: [event] });
+  const eventParams=nationwideFilterParams(filters).toString();
+  const eventRequest=`${eventParams}|${eventPage}|${searchRevision}|${view}`;
+  const [previousEventRequest,setPreviousEventRequest]=useState(eventRequest);
+  if(previousEventRequest!==eventRequest){
+    setPreviousEventRequest(eventRequest);
+    if(view==="events"){
+      setEventLoading(true);
+      setEventError("");
+      if(eventPage===1){
+        setRemoteEvents([]);
+        setEventTotal(0);
+        setHasMoreEvents(false);
       }
     }
-    return groups;
-  }, [filtered]);
+  }
+  useEffect(()=>{
+    if(view!=="events")return;
+    const controller=new AbortController();
+    const params=new URLSearchParams(eventParams);
+    params.set("page",String(eventPage));
+    fetch(`/api/community/events/search?${params}`,{signal:controller.signal})
+      .then(async response=>{
+        const payload=await response.json();
+        if(!response.ok)throw new Error(payload.error||"Event search failed.");
+        if(controller.signal.aborted)return;
+        setRemoteEvents(previous=>eventPage===1?payload.events:mergeUniqueCommunityEvents(previous,payload.events,previous.length+payload.events.length+1));
+        setEventTotal(payload.total);
+        setHasMoreEvents(payload.hasMore);
+        setEventTruncated(payload.truncated);
+      })
+      .catch(error=>{
+        if(!controller.signal.aborted)setEventError(error instanceof Error?error.message:"Event search failed.");
+      })
+      .finally(()=>{if(!controller.signal.aborted)setEventLoading(false);});
+    return ()=>controller.abort();
+  },[eventParams,eventPage,searchRevision,view]);
+  const filtered=useMemo(()=>remoteEvents.filter(e=>eventPromotionExpiry(e)>clock),[remoteEvents,clock]);
+  const groupedByCounty=useMemo(()=>{
+    const groups=new Map<string,CommunityEventWithPartner[]>();
+    for(const event of filtered){
+      const key=formatEventCountyState(event)||"Location TBA";
+      groups.set(key,[...(groups.get(key)||[]),event]);
+    }
+    return [...groups].map(([county,events])=>({county,events}));
+  },[filtered]);
 
   const markers = useMemo(
     () =>
@@ -650,6 +621,8 @@ export default function CommunityEventsMapSearch({
     view === "events" ? filters.category : placeCategory,
     view === "events" ? filters.dateFrom : "",
     view === "events" ? filters.dateTo : "",
+    view === "events" && filters.freeOnly ? "1" : "",
+    view === "events" && filters.petFriendlyOnly ? "1" : "",
     view === "places" && highlyFriendly ? "1" : "",
     view === "places" && dogsIndoors ? "1" : "",
     view === "places" && outdoorPatio ? "1" : "",
@@ -670,11 +643,13 @@ export default function CommunityEventsMapSearch({
       setDraft(normalized);
     }
     setFilters(normalized);
+    setDeviceCenter(null);
+    setEventPage(1);
+    setSearchRevision(v=>v+1);
+    setHighlightedId(null);
     if(view==="events" && typeof window!=="undefined"){
-      const url=new URL(window.location.href);
-      if(normalized.category)url.searchParams.set("category",normalized.category);
-      else url.searchParams.delete("category");
-      window.history.replaceState({},"",url.pathname+url.search);
+      const params=nationwideFilterParams(normalized);
+      window.history.replaceState({}, "", `/events${params.size?"?"+params:""}`);
     }
     if (normalized.county || normalized.city || normalized.state) {
       saveCommunityLocationPreference({
@@ -716,7 +691,7 @@ export default function CommunityEventsMapSearch({
     syncCommunityView("places", next, category);
   }
 
-  function applyDatePreset(preset: "today" | "weekend" | "week") {
+  function applyDatePreset(preset: "today" | "weekend" | "week" | "month") {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
@@ -725,14 +700,14 @@ export default function CommunityEventsMapSearch({
 
     if (preset === "weekend") {
       const day = today.getDay(); // 0 Sun … 6 Sat
-      const daysUntilSaturday = (6 - day + 7) % 7;
+      const daysUntilSaturday = day===0 ? 0 : (6 - day + 7) % 7;
       from = new Date(today);
       from.setDate(today.getDate() + daysUntilSaturday);
       to = new Date(from);
-      to.setDate(from.getDate() + 1);
-    } else if (preset === "week") {
+      to.setDate(from.getDate() + (day===0?0:1));
+    } else if (preset === "week" || preset === "month") {
       to = new Date(today);
-      to.setDate(today.getDate() + 6);
+      to.setDate(today.getDate() + (preset==="month"?29:6));
     }
 
     const ymd = (d: Date) => {
@@ -761,12 +736,12 @@ export default function CommunityEventsMapSearch({
           <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
             {view === "places"
               ? "Go where tails are truly welcome"
-              : "Find events near you"}
+              : "Find pet events nationwide"}
           </h2>
           <p className="mt-2 text-sm font-semibold text-slate-600 sm:text-base">
             {view === "places"
               ? "Eat & Drink, Stay, Play, and Pet Services are open together. Pick a lane, or use your location, when you want to narrow the list."
-              : "Every upcoming pet event is open first. Pick a county or city, or use your location, when you want to narrow by area."}
+              : "Browse upcoming listings across the United States, or select your city, county or ZIP to find events near home."}
           </p>
           <div className="mt-5 inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">
             {(
@@ -796,11 +771,11 @@ export default function CommunityEventsMapSearch({
           <div className="flex gap-2 overflow-x-auto pb-2" aria-label="Browse pet event categories">
             <button type="button" aria-pressed={!filters.category} onClick={()=>{setDraft(v=>({...v,category:""}));applySearch({...filters,category:""});}}
               className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-black ${!filters.category?"border-emerald-700 bg-emerald-700 text-white":"border-emerald-200 bg-white text-emerald-900"}`}>All Events</button>
-            {EVENT_PROMOTION_CATEGORIES.filter(item=>item.id==="other"||events.some(e=>getEventPromotionCategoryId(e)===item.id && (!clock||eventPromotionExpiry(e)>clock))).map(item=>
+            {EVENT_PROMOTION_CATEGORIES.map(item=>
               <button type="button" key={item.id} aria-pressed={filters.category===item.id} onClick={()=>{setDraft(v=>({...v,category:item.id}));applySearch({...filters,category:item.id});}}
                 className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-black ${filters.category===item.id?"border-emerald-700 bg-emerald-700 text-white":"border-emerald-200 bg-white text-emerald-900"}`}>{item.label}</button>)}
           </div>
-          <p className="mt-1 text-xs font-semibold text-slate-600">Events are listed by their organizers and discovered by SitGuru; filters refresh as new events are added.</p>
+          <p className="mt-1 text-xs font-semibold text-slate-600">Events are listed by their organizers. Times are shown in the event’s local time zone.</p>
         </div>:null}
         <div className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_18px_60px_rgba(15,23,42,0.08)] sm:rounded-[28px] sm:p-6">
           <form
@@ -838,12 +813,12 @@ export default function CommunityEventsMapSearch({
 
               <label className="block min-w-0">
                 <span className="mb-2 block text-sm font-semibold text-slate-800">
-                  County
+                  County / ZIP
                 </span>
                 <CommunityCountySuggestInput
                   value={draft.county}
                   stateValue={draft.state}
-                  placeholder="Search any U.S. county"
+                  placeholder="County, city or ZIP"
                   onChange={(county) =>
                     setDraft((current) => ({
                       ...current,
@@ -853,9 +828,9 @@ export default function CommunityEventsMapSearch({
                   onSelect={(hit) => {
                     const next = {
                       ...draft,
-                      county: hit.county_name,
+                      county: view==="places" ? hit.county_name : hit.kind==="zip" && hit.zip ? hit.zip : hit.kind==="city" ? "" : hit.county_name,
                       state: hit.state,
-                      city: hit.city || draft.city,
+                      city: view==="places" || hit.kind==="city" ? hit.city || "" : "",
                     };
                     setDraft(next);
                   }}
@@ -880,18 +855,11 @@ export default function CommunityEventsMapSearch({
                 <span className="mb-2 block text-sm font-semibold text-slate-800">
                   State
                 </span>
-                <input
-                  value={draft.state}
-                  onChange={(e) =>
-                    setDraft((current) => ({
-                      ...current,
-                      state: e.target.value.toUpperCase().slice(0, 2),
-                    }))
-                  }
-                  placeholder="PA"
-                  maxLength={2}
-                  className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base uppercase text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 sm:text-sm"
-                />
+                <select value={draft.state} onChange={e=>setDraft(current=>({...current,state:e.target.value,city:current.state&&current.state!==e.target.value?"":current.city,county:current.state&&current.state!==e.target.value?"":current.county}))}
+                  className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none focus:border-emerald-500 sm:text-sm">
+                  <option value="">All states</option>
+                  {US_EVENT_STATES.map(state=><option key={state.code} value={state.code}>{state.name}</option>)}
+                </select>
               </label>
 
               {view === "events" ? (
@@ -1070,6 +1038,11 @@ export default function CommunityEventsMapSearch({
               </div>
             </div>
           ) : (
+          <>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" aria-pressed={filters.freeOnly} onClick={()=>{const next={...draft,freeOnly:!filters.freeOnly};setDraft(next);applySearch(next);}} className={`rounded-full border px-4 py-2 text-xs font-black ${filters.freeOnly?"bg-emerald-700 text-white":"border-slate-200 bg-white text-slate-700"}`}>Free events</button>
+            <button type="button" aria-pressed={filters.petFriendlyOnly} onClick={()=>{const next={...draft,petFriendlyOnly:!filters.petFriendlyOnly};setDraft(next);applySearch(next);}} className={`rounded-full border px-4 py-2 text-xs font-black ${filters.petFriendlyOnly?"bg-emerald-700 text-white":"border-slate-200 bg-white text-slate-700"}`}>Pet-friendly</button>
+          </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-xs font-black uppercase tracking-[0.12em] text-slate-500">
               Dates
@@ -1079,6 +1052,7 @@ export default function CommunityEventsMapSearch({
                 ["today", "Today"],
                 ["weekend", "This weekend"],
                 ["week", "Next 7 days"],
+                ["month", "Next 30 days"],
               ] as const
             ).map(([preset, label]) => (
               <button
@@ -1091,6 +1065,10 @@ export default function CommunityEventsMapSearch({
               </button>
             ))}
           </div>
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Popular cities">
+            {defaultMetroChips(10).map(metro=><button type="button" key={metro.id} onClick={()=>{const next={...draft,city:metro.city,state:metro.state,county:""};setDraft(next);applySearch(next);}} className="shrink-0 rounded-full border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-black text-sky-900">{metro.label}</button>)}
+          </div>
+          </>
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -1123,7 +1101,8 @@ export default function CommunityEventsMapSearch({
             </button>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-600">
+          {view==="events" && <button type="button" aria-pressed={mobileMap} onClick={()=>setMobileMap(v=>!v)} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 text-sm font-black text-emerald-900 xl:hidden"><MapPin className="h-4 w-4"/>{mobileMap?"Hide map":"Show map"}</button>}
+          <div aria-live="polite" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-600">
             <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-slate-700">
               {view === "places"
                 ? placesLoading
@@ -1133,11 +1112,7 @@ export default function CommunityEventsMapSearch({
                       "place",
                       Boolean(filters.county || filters.city || filters.state),
                     )
-                : resultCountLabel(
-                    filtered.length,
-                    "event",
-                    Boolean(filters.county || filters.city || filters.state),
-                  )}
+                : eventLoading && !filtered.length ? "Searching events…" : `${eventTotal} event${eventTotal===1?"":"s"} found`}
             </span>
             <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-slate-700">
               {activeFilterCount} active filter
@@ -1167,7 +1142,7 @@ export default function CommunityEventsMapSearch({
 
       <div className="mx-auto max-w-[1500px] px-5 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
-          <div className="order-1 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_8px_26px_rgba(15,23,42,0.05)] xl:order-2 xl:sticky xl:top-28 xl:self-start">
+          <div className={`order-1 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_8px_26px_rgba(15,23,42,0.05)] xl:order-2 xl:sticky xl:top-28 xl:self-start ${view==="events"&&!mobileMap?"hidden xl:block":""}`}>
             <div className="border-b border-slate-200 px-5 py-4">
               <h3 className="text-lg font-bold text-slate-900">
                 {view === "places"
@@ -1177,7 +1152,7 @@ export default function CommunityEventsMapSearch({
               <p className="mt-1 text-sm text-slate-600">
                 {view === "places"
                   ? "Pet-friendly restaurants, stays, parks, and pet services — scored for the pet experience."
-                  : "Pet friendly gatherings near you — partners first, community next."}
+                  : "Pins show loaded results; discovery locations may be approximate. Confirm details with the event host."}
               </p>
               {(filters.county || filters.city || filters.state) && (
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -1218,7 +1193,7 @@ export default function CommunityEventsMapSearch({
               <p className="text-sm font-black text-slate-800">
                 {view === "places"
                   ? `${places.length} place${places.length === 1 ? "" : "s"}`
-                  : `${filtered.length} event${filtered.length === 1 ? "" : "s"}`}
+                  : `${filtered.length} of ${eventTotal} events`}
               </p>
               <Link
                 href={view === "places" ? "/partners/apply?intent=pet_friendly_place&source=community_places" : "/events/host"}
@@ -1303,14 +1278,21 @@ export default function CommunityEventsMapSearch({
                   );
                 })
               )
+            ) : eventError ? (
+              <div role="alert" className="rounded-3xl border border-amber-200 bg-amber-50 p-5">
+                <h3 className="font-black text-slate-900">We could not load events</h3>
+                <p className="mt-2 text-sm text-slate-700">{eventError}</p>
+                <button type="button" onClick={()=>setSearchRevision(v=>v+1)} className="mt-3 rounded-full bg-emerald-700 px-4 py-2 text-sm font-black text-white">Try again</button>
+              </div>
+            ) : eventLoading && !filtered.length ? (
+              <div role="status" className="rounded-3xl border border-slate-200 bg-white p-6 text-sm font-semibold text-slate-600">Searching upcoming events…</div>
             ) : filtered.length === 0 ? (
               <div className="rounded-[28px] border border-slate-200 bg-white p-7 shadow-[0_8px_26px_rgba(15,23,42,0.05)]">
                 <h3 className="text-xl font-bold text-slate-900">
                   No events match just yet
                 </h3>
                 <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600">
-                  Try another county, city, category, or date range. Partner Events and local
-                  community listings show here when markets are syncing.
+                  No upcoming listings match this search. Try a wider area or a different date range. New markets populate as organizers post and discovery runs.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">
                   <button
@@ -1351,6 +1333,8 @@ export default function CommunityEventsMapSearch({
                 </div>
               ))
             )}
+            {view==="events" && !eventError && hasMoreEvents && <button type="button" disabled={eventLoading} onClick={()=>setEventPage(v=>v+1)} className="min-h-12 w-full rounded-full border border-emerald-200 bg-white px-5 font-black text-emerald-900 disabled:opacity-60">{eventLoading?"Loading…":"Load more events"}</button>}
+            {view==="events" && eventTruncated && <p className="text-xs text-slate-600">Narrow your location or dates to see more precise results.</p>}
           </div>
         </div>
       </div>

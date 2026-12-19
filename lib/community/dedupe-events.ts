@@ -14,7 +14,8 @@ function stem(value: string, length = 32) {
   return value.slice(0, length);
 }
 
-function eventDayKey(startAt: string | null | undefined) {
+function eventDayKey(startAt: string | null | undefined, timezone?: string | null) {
+  if(startAt && timezone){try{const parts=new Intl.DateTimeFormat("en-US",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(startAt));return ["year","month","day"].map(k=>parts.find(p=>p.type===k)?.value).join("-");}catch{/* Fall through to ISO. */}}
   const iso = String(startAt || "");
   if (iso.length >= 10) return iso.slice(0, 10);
   const parsed = Date.parse(iso);
@@ -42,22 +43,33 @@ type DedupeEventShape = {
   address_line_1?: string | null;
   event_url?: string | null;
   slug?: string | null;
+  city?: string | null;
+  state?: string | null;
+  featured_market_state?: string | null;
+  timezone?: string | null;
 };
 
 /** Same physical event across overlapping counties/markets. */
 export function communityEventDedupeKeys(event: DedupeEventShape) {
-  const title = normalizeDedupePart(event.title);
-  const day = eventDayKey(event.start_at);
+  let title = normalizeDedupePart(event.title);
+  const venue=normalizeDedupePart(event.venue_name);
+  if(venue && title.endsWith(` at ${venue}`))title=title.slice(0,-(` at ${venue}`).length);
+  const day = eventDayKey(event.start_at,event.timezone);
   const venueStem = stem(normalizeDedupePart(event.venue_name));
   const addressStem = stem(normalizeDedupePart(event.address_line_1));
   const url = stableEventUrlKey(event.event_url);
+  // A national directory must not collapse same-name adoption fairs at
+  // different PetSmart stores or towns.
+  const state = normalizeDedupePart(event.state || event.featured_market_state);
+  const city = normalizeDedupePart(event.city);
+  const location = `${state}|${city}`;
   const keys: string[] = [];
 
-  if (title && day && venueStem) keys.push(`venue:${title}|${day}|${venueStem}`);
+  if (title && day && venueStem) keys.push(`venue:${title}|${day}|${location}|${venueStem}`);
   if (title && day && addressStem) {
-    keys.push(`address:${title}|${day}|${addressStem}`);
+    keys.push(`address:${title}|${day}|${location}|${addressStem}`);
   }
-  if (title && day && url) keys.push(`url:${title}|${day}|${url}`);
+  if (title && day && url) keys.push(`url:${title}|${day}|${location}|${url}`);
 
   if (!keys.length) {
     keys.push(`slug:${title}|${day}|${normalizeDedupePart(event.slug)}`);

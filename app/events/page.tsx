@@ -4,14 +4,11 @@ import CommunityEventsMapSearch from "@/components/community/CommunityEventsMapS
 import CommunityFeaturedSection from "@/components/community/CommunityFeaturedSection";
 import CommunityPetParentCta from "@/components/community/CommunityPetParentCta";
 import CommunityJoinOptions from "@/components/community/CommunityJoinOptions";
-import { mergeUniqueCommunityEvents } from "@/lib/community/dedupe-events";
-import { fetchDiscoveredHomepageEvents } from "@/lib/community/discovered-events";
-import { getUpcomingCuratedBucksMontgomeryPetEvents } from "@/lib/community/homepage-demo-events";
+import { searchNationwideEvents } from "@/lib/community/nationwide-search";
+import { parseNationwideFilters } from "@/lib/community/nationwide-search-shared";
 import {
   fetchFeaturedCommunityPageEvents,
-  fetchPublicEvents,
 } from "@/lib/community/queries";
-import { EVENT_PROMOTION_CATEGORIES } from "@/lib/community/event-taxonomy";
 import {
   getPlaceCategory,
   parsePlaceLane,
@@ -74,20 +71,14 @@ export default async function CommunityPage({ searchParams }: PageProps) {
   const initialCategory = (
     getPlaceCategory(categoryParam) ? categoryParam : ""
   ) as PlaceCategoryId | "";
-  const initialEventCategory = EVENT_PROMOTION_CATEGORIES.some(c=>c.id===categoryParam)?categoryParam:"";
-  const [featuredEvents, partnerEvents, discovered] = await Promise.all([
+  const input = new URLSearchParams();
+  for (const [key,value] of Object.entries(params || {})) if(first(value))input.set(key,first(value));
+  const initialFilters = parseNationwideFilters(input);
+  if(view==="places")initialFilters.category="";
+  const [featuredEvents, directory] = await Promise.all([
     fetchFeaturedCommunityPageEvents({ limit: 3 }),
-    fetchPublicEvents({ limit: 200 }),
-    fetchDiscoveredHomepageEvents({ limit: 120 }),
+    searchNationwideEvents(initialFilters).catch(()=>({events:[],total:0,hasMore:false,lastSyncedAt:null,truncated:false})),
   ]);
-
-  // Lift curated Bucks & Montgomery listings into the map/search (same set as homepage).
-  const curated = getUpcomingCuratedBucksMontgomeryPetEvents();
-  const mapEvents = mergeUniqueCommunityEvents(
-    mergeUniqueCommunityEvents(partnerEvents, curated, 400),
-    discovered.events,
-    400,
-  );
 
   return (
     <main className="min-h-screen bg-[#f8fcfd]">
@@ -97,10 +88,10 @@ export default async function CommunityPage({ searchParams }: PageProps) {
             SitGuru Pet Events
           </p>
           <h1 className="mt-3 text-3xl font-black tracking-tight !text-white sm:text-4xl lg:text-5xl">
-            Discover pet events. Powered by SitGuru.
+            Discover pet events across America.
           </h1>
           <p className="mt-3 max-w-2xl text-base font-semibold text-emerald-50">
-            Find local adoption days, pet meetups, fundraisers, and more. Explore events,
+            Discover adoption days, pet meetups, fundraisers, and more across all 50 states and D.C. Explore events,
             RSVP, and join the SitGuru community as a Pet Parent or Guru. Events are
             organized by their listed hosts; SitGuru helps you discover them.
           </p>
@@ -128,11 +119,13 @@ export default async function CommunityPage({ searchParams }: PageProps) {
       </section>
 
       <CommunityEventsMapSearch
-        events={mapEvents}
+        events={directory.events}
+        initialTotal={directory.total}
+        initialHasMore={directory.hasMore}
+        initialFilters={initialFilters}
         initialView={view}
         initialLane={initialLane}
         initialCategory={initialCategory}
-        initialEventCategory={initialEventCategory}
       />
 
       <CommunityFeaturedSection events={featuredEvents} />

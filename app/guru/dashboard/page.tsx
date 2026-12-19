@@ -1,3 +1,4 @@
+import MemberLocalEventsFeed from "@/components/community/MemberLocalEventsFeed";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -2085,6 +2086,7 @@ export default async function GuruDashboardPage() {
             upcomingBookings.length > 0
           }
         />
+        <MemberLocalEventsFeed role="guru" zip={guruProfile.zip_code || guruProfile.postal_code || accountProfile?.service_zip || accountProfile?.zip_code} city={guruProfile.city || accountProfile?.service_city || accountProfile?.city} state={guruProfile.state || accountProfile?.service_state || accountProfile?.state} profileHref="/guru/dashboard/profile" />
         <details className="group rounded-[1.7rem] border border-emerald-100 bg-white p-4 shadow-sm sm:p-5">
           <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center justify-between gap-3 text-base font-black text-slate-950 [&::-webkit-details-marker]:hidden">
             <span>Business setup, milestones &amp; metrics</span>
