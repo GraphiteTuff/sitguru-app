@@ -2525,6 +2525,9 @@ export default function HomePage() {
               <p className="mt-2 text-sm font-semibold text-slate-600 sm:text-base">
                 Compare real profiles, services, availability, and reviews.
               </p>
+              <Link href="/pet-care" className="mt-2 inline-flex text-sm font-bold text-emerald-700 underline underline-offset-4">
+                Explore pet care by city, state and service
+              </Link>
             </div>
 
             <Link

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SITE_CONFIG } from "@/lib/config/site";
+import JsonLd from "@/components/seo/JsonLd";
+import { buildLocalCareMetadata, buildLocalCareSchema, localCareGuidance, localCareTitle } from "@/lib/seo/site-seo";
 import { directoryLocations, resolveDirectoryLocation, LOCAL_SERVICES, localGurus, localPath, localSearchHref, type DirectoryGuru, type LocalLocation, type LocalService } from "@/lib/seo/local-care";
 import { loadSeoGuruDirectory } from "@/lib/gurus/public-search-server";
 
@@ -16,12 +17,7 @@ export async function localCareMetadata(servicePath:string, {params}: LocalCareP
   const directory=await loadSeoGuruDirectory();
   const {service,location}=resolve(servicePath,(await params).location,directory);
   const gurus=localGurus(directory,service,location);
-  const url = SITE_CONFIG.productionOrigin + localPath(service,location);
-  const title = service.title + " in " + location.name;
-  const description = service.description + " Explore public SitGuru profiles in " + location.name + " and contact providers about availability.";
-  return {title,description,alternates:{canonical:url},robots:{index:gurus.length>0,follow:true},
-    openGraph:{title:title+" | SitGuru",description,url,type:"website",siteName:"SitGuru"},
-    twitter:{card:"summary",title,description}};
+  return buildLocalCareMetadata(service, location, gurus);
 }
 
 export async function LocalCarePage({servicePath,params}: LocalCareParams & {servicePath:string}) {
@@ -30,18 +26,18 @@ export async function LocalCarePage({servicePath,params}: LocalCareParams & {ser
   const gurus = localGurus(directory,service,location);
   const related = LOCAL_SERVICES.filter(s => s.path!==service.path && localGurus(directory,s,location).length>0);
   const nearby=directoryLocations(directory).filter(l=>l.slug!==location.slug&&l.state===location.state&&!l.region&&localGurus(directory,service,l).length>0).slice(0,24);
-  const url = SITE_CONFIG.productionOrigin+localPath(service,location);
-  const title=service.title+" in "+location.name;
-  const schema={"@context":"https://schema.org","@type":"CollectionPage",name:title,url,mainEntity:{"@type":"ItemList",itemListElement:gurus.map((g,i)=>({"@type":"ListItem",position:i+1,name:g.name,url:SITE_CONFIG.productionOrigin+"/guru/"+g.slug}))}};
+  const title = localCareTitle(service, location);
+  const schema = buildLocalCareSchema(service, location, gurus);
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
       <nav aria-label="Breadcrumb" className="mb-5 text-sm font-semibold text-emerald-800">
-        <Link href="/">Home</Link> <span aria-hidden="true"> / </span> <Link href="/pet-care">Local pet care</Link> <span aria-hidden="true"> / </span> {location.name}
+        <Link href="/">Home</Link> <span aria-hidden="true"> / </span> <Link href="/pet-care">Local pet care</Link> <span aria-hidden="true"> / </span> <span aria-current="page">{title}</span>
       </nav>
       <section className="rounded-[2rem] bg-gradient-to-br from-emerald-50 via-white to-sky-100 p-6 sm:p-10 border border-emerald-100">
         <p className="text-sm font-bold uppercase tracking-wide text-emerald-800">SitGuru · Local care</p>
         <h1 className="mt-3 text-3xl font-extrabold text-slate-900 sm:text-5xl">{title}</h1>
-        <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-700">{service.description} Compare public Guru profiles, ask about availability and find the right fit for your pets.</p>
+        <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-700">{service.description} Compare public Guru profiles in {location.name}, ask about availability and find the right fit for your pets.</p>
+        <p className="mt-3 text-sm font-semibold text-slate-600">Joining SitGuru is free. Independent Pet Gurus set their own rates and service availability.</p>
         <Link className="mt-6 inline-flex rounded-full bg-emerald-700 px-6 py-3 font-bold text-white hover:bg-emerald-800" href={localSearchHref(service,location)}>Search for care</Link>
       </section>
       <section className="mt-9" aria-labelledby="local-gurus-heading">
@@ -65,10 +61,10 @@ export async function LocalCarePage({servicePath,params}: LocalCareParams & {ser
         <div className="mt-3 flex flex-wrap gap-3">{nearby.map(l=><Link key={l.slug} className="rounded-full border border-emerald-200 px-4 py-2 font-semibold text-emerald-800" href={localPath(service,l)}>{l.name}</Link>)}</div></section>}
       <section className="mt-9 rounded-2xl bg-slate-50 p-6">
         <h2 className="text-xl font-bold text-slate-900">How to choose local care</h2>
-        <p className="mt-3 text-slate-700">Review each Guru&apos;s services, ask about your pet&apos;s routine, confirm dates and coverage, and agree on pricing before requesting a booking. Visit the public profile for service details and available contact or booking options.</p>
-        <Link href="/help" className="mt-3 inline-flex font-bold text-emerald-800">Visit the Help Center</Link>
+        <p className="mt-3 text-slate-700">{localCareGuidance(service)} Confirm coverage and pricing before booking, and visit each public profile for available contact or booking options.</p>
+        <div className="mt-3 flex flex-wrap gap-4"><Link href="/help" className="font-bold text-emerald-800">Visit the Help Center</Link><Link href="/pawreport-live" className="font-bold text-emerald-800">Learn about PawReport updates</Link></div>
       </section>
-      {gurus.length>0 && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>}
+      {schema && <JsonLd data={schema} />}
     </main>
   );
 }

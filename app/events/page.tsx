@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo/site-seo";
 import Link from "next/link";
 import { CalendarDays, PawPrint, Users } from "lucide-react";
 import CommunityEventsMapSearch from "@/components/community/CommunityEventsMapSearch";
@@ -16,6 +18,12 @@ import {
 } from "@/lib/community/places";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = publicPageMetadata(
+  "/events",
+  "Pet Events and Pet-Friendly Places",
+  "Discover pet events, adoption gatherings, educational opportunities and pet-friendly places across the US with SitGuru’s community search.",
+);
 
 const communityLinks = [
   {

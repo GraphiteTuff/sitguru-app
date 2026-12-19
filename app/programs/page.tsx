@@ -1,3 +1,4 @@
+import { publicPageMetadata } from "@/lib/seo/site-seo";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -18,14 +19,11 @@ import {
 } from "lucide-react";
 import { VETERANS_MILITARY_FAMILIES_PROGRAM } from "@/lib/programs/veterans-military-families";
 
-export const metadata: Metadata = {
-  title: "SitGuru Programs | Student, Community, Veterans & Ambassadors",
-  description:
-    "Find your SitGuru path: Student, Community, Veterans & Military Families, or Ambassador. Programs are readiness and referral pathways — not employment. Apply or become a Guru directly.",
-  alternates: {
-    canonical: "/programs",
-  },
-};
+export const metadata: Metadata = publicPageMetadata(
+  "/programs",
+  "Pet Care Community and Referral Programs",
+  "Explore SitGuru’s Student, Community, Veterans & Military Families and Ambassador pathways. Find ways to participate in the pet care marketplace.",
+);
 
 type ProgramKey =
   | "student-hire"
