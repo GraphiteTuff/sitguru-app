@@ -1,3 +1,4 @@
+import { sitguruSocialPreview } from "@/lib/seo/social-preview";
 import Link from "next/link";
 import type {Metadata} from "next";
 import {BookOpen,Headphones,Heart,Search,ArrowRight,Users,PawPrint,Newspaper,Video,Sparkles} from "lucide-react";
@@ -21,7 +22,12 @@ import {COMMUNITY_SPOTLIGHTS,spotlightHref} from "@/lib/reads/community-spotligh
 import type {ReadsContentDetail} from "@/lib/reads/types";
 
 export const dynamic="force-dynamic";
-export const metadata:Metadata={title:"SitGuru Reads & Listens | Overview",description:READS_SUPPORTING,alternates:{canonical:"https://www.sitguru.com/reads"}};
+export const metadata:Metadata={
+  title:"SitGuru Reads & Listens | Overview",
+  description:READS_SUPPORTING,
+  alternates:{canonical:"https://www.sitguru.com/reads"},
+  ...sitguruSocialPreview("https://www.sitguru.com/reads",READS_SUPPORTING),
+};
 const formatIcons={book:BookOpen,magazine:Newspaper,podcast:Headphones,video:Video,author:Users,expert:Users,publication:Newspaper,team:Sparkles,guru:PawPrint,pet_parent:Heart};
 const formatTones={book:"#1f6051",magazine:"#884f32",podcast:"#674096",video:"#315b8c",author:"#455d8c",expert:"#455d8c",publication:"#884f32",team:"#8b3c72",guru:"#326e65",pet_parent:"#94485d"};
 const outline="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full border border-white/30 px-4 py-2 text-center text-sm font-bold !text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-violet-300";
