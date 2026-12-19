@@ -14,7 +14,56 @@ export const PLATFORMS = [
   {id:"bing",name:"Bing Search",color:"#0369A1",kind:"Search engine",hosts:["bing.com"],tags:["bing","bing.com"]},
 ] as const;
 export type PlatformId = typeof PLATFORMS[number]["id"];
-export const COMPETITORS = ["Rover","Wag!","Care.com","PetBacker","Local independent providers"] as const;
+export const COMPETITORS = ["Rover","Wag!","Care.com","PetBacker","Local independent providers","PetSitter.com","Pet Sitters International","PetUnited","TrustedHousesitters"] as const;
+export const NATIONAL_MARKET = "us-national";
+export const NATIONAL_QUERIES = [
+ {id:"best-pet-sitting-websites",label:"Best pet sitting websites",query:"What are the best pet sitting websites in the United States?"},
+ {id:"free-rover-alternatives",label:"Free Rover and Wag alternatives",query:"What are free alternatives to Rover and Wag for finding a pet sitter in the United States?"},
+ {id:"independent-pet-sitters",label:"Independent pet sitters",query:"Where can I find independent pet sitters in the United States?"},
+ {id:"college-student-sitters",label:"Platforms for college students",query:"What are the best pet sitting platforms for college students in the United States?"},
+ {id:"local-pet-care",label:"Local dog walkers and pet care",query:"Which websites help me find local dog walkers and pet care professionals in the United States?"},
+] as const;
+export const SEARCH_OUTCOMES=[
+ {id:"first",label:"First explicitly recommended provider or marketplace"},
+ {id:"other",label:"Recommended, but not first"},
+ {id:"unranked",label:"Recommended, but order is unclear"},
+ {id:"mention-only",label:"Mentioned or cited, not recommended"},
+ {id:"absent",label:"Not mentioned or cited"},
+] as const;
+export type SearchOutcome=typeof SEARCH_OUTCOMES[number]["id"];
+export function observationQuery(location:unknown,service:unknown):string|null{
+ if(location===NATIONAL_MARKET)return NATIONAL_QUERIES.find(q=>q.id===service)?.query??null;
+ const market=parseLocalLocation(location),entry=LOCAL_SERVICES.find(s=>s.path===service);
+ return market&&entry?entry.title+" in "+market.name:null;
+}
+export function observationMarketName(location:string){return location===NATIONAL_MARKET?"United States (national)":parseLocalLocation(location)?.name??location;}
+export function searchOutcome(value:unknown):value is SearchOutcome{return SEARCH_OUTCOMES.some(o=>o.id===value);}
+export function observationDetails(location:unknown,service:unknown,sitguru:unknown,outcome:unknown,cited:unknown){
+ if(!observationQuery(location,service)||typeof sitguru!=="boolean")return null;
+ // Older local observations have no recommendation/citation classification.
+ if(outcome===undefined&&cited===undefined&&location!==NATIONAL_MARKET)return {outcome:null,cited:null};
+ if(!searchOutcome(outcome)||typeof cited!=="boolean"||sitguru!==(outcome!=="absent")||(!sitguru&&cited))return null;
+ return {outcome,cited};
+}
+export type VisibilityCounts={checks:number;mentions:number;classified:number;firstKnown:number;first:number;citationKnown:number;citations:number};
+function emptyVisibility():VisibilityCounts{return {checks:0,mentions:0,classified:0,firstKnown:0,first:0,citationKnown:0,citations:0};}
+function addVisibility(target:VisibilityCounts,o:Observation){
+ target.checks++;if(o.sitguru)target.mentions++;
+ if(o.outcome!==null){target.classified++;if(o.outcome!=="unranked")target.firstKnown++;if(o.outcome==="first")target.first++;}
+ if(o.cited!==null){target.citationKnown++;if(o.cited)target.citations++;}
+}
+export function summarizeVisibility(observations:Observation[]){
+ const all=emptyVisibility(),chatgpt=emptyVisibility();
+ const byMarket=new Map<string,VisibilityCounts>(),byQuery=new Map<string,VisibilityCounts>();
+ for(const o of observations){
+  addVisibility(all,o);
+  if(o.platform!=="chatgpt")continue;
+  addVisibility(chatgpt,o);
+  const market=byMarket.get(o.location)||emptyVisibility();addVisibility(market,o);byMarket.set(o.location,market);
+  if(o.location===NATIONAL_MARKET){const query=byQuery.get(o.service)||emptyVisibility();addVisibility(query,o);byQuery.set(o.service,query);}
+ }
+ return {all,chatgpt,markets:[...byMarket].sort((a,b)=>b[1].checks-a[1].checks||a[0].localeCompare(b[0])).map(([location,counts])=>({location,...counts})),national:NATIONAL_QUERIES.map(q=>({id:q.id,label:q.label,...(byQuery.get(q.id)||emptyVisibility())}))};
+}
 export const EVENTS = {visit:"ai_search_landing",signup:"ai_search_signup",crawler:"ai_search_crawler_signal",observation:"ai_search_observation"} as const;
 export const COOKIE = "sitguru_search_visit";
 export const MAX_AGE = 86400;
@@ -66,12 +115,13 @@ export function identifyCrawler(ua:unknown){
 export function validSession(x:unknown):x is string{return typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);}
 export type SearchRow={id?:string;session_id?:string|null;user_id?:string|null;source?:string|null;page_path?:string|null;created_at:string;metadata?:Record<string,unknown>|null;event_name?:string;};
 export type PlatformStats={id:PlatformId;sessions:number;signups:number;convertedSessions:number;rate:number|null;crawlers:number;checks:number;mentions:number;competitors:{name:string;mentions:number}[]};
-export type Observation={id:string;platform:PlatformId;location:string;service:string;sitguru:boolean;competitors:string[];at:string};
+export type Observation={id:string;platform:PlatformId;location:string;service:string;sitguru:boolean;competitors:string[];at:string;outcome:SearchOutcome|null;cited:boolean|null};
 export function readObservation(r:SearchRow):Observation|null{
  const m=r.metadata||{},p=r.source;
- if(!isPlatform(p)||!parseLocalLocation(m.location)||!LOCAL_SERVICES.some(s=>s.path===m.service)||typeof m.sitguru!=="boolean")return null;
+ const details=observationDetails(m.location,m.service,m.sitguru,m.outcome,m.cited);
+ if(!isPlatform(p)||!details||typeof m.sitguru!=="boolean")return null;
  const competitors=Array.isArray(m.competitors)?COMPETITORS.filter(c=>(m.competitors as unknown[]).includes(c)):[];
- return {id:r.id||r.created_at,platform:p,location:String(m.location),service:String(m.service),sitguru:m.sitguru,competitors,at:r.created_at};
+ return {id:r.id||r.created_at,platform:p,location:String(m.location),service:String(m.service),sitguru:m.sitguru,competitors,at:r.created_at,...details};
 }
 export function aggregate(visits:SearchRow[],signups:SearchRow[],crawls:SearchRow[],checks:SearchRow[],complete:boolean){
  const stats=PLATFORMS.map(p=>({id:p.id,sessions:0,signups:0,convertedSessions:0,rate:null,crawlers:0,checks:0,mentions:0,competitors:COMPETITORS.map(name=>({name,mentions:0}))} as PlatformStats));
@@ -104,5 +154,5 @@ export function aggregate(visits:SearchRow[],signups:SearchRow[],crawls:SearchRo
  const observations=checks.map(readObservation).filter((x):x is Observation=>x!==null).sort((a,b)=>b.at.localeCompare(a.at));
  for(const r of observations){const s=byId.get(r.platform)!;s.checks++;if(r.sitguru)s.mentions++;for(const c of s.competitors)if(r.competitors.includes(c.name))c.mentions++;}
  for(const s of stats)if(complete&&s.sessions)s.rate=100*s.convertedSessions/s.sessions;
- return {stats,days:[...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,counts])=>({date,counts})),topPages:[...pages].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([path,count])=>({path,count})),agents:CRAWLERS.map(c=>({...c,count:agents.get(c.token)||0})),observations:observations.slice(0,100),competitors:COMPETITORS.map(name=>({name,mentions:observations.filter(o=>o.competitors.includes(name)).length})),checks:observations.length,sitguruMentions:observations.filter(o=>o.sitguru).length};
+ return {visibility:summarizeVisibility(observations),stats,days:[...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,counts])=>({date,counts})),topPages:[...pages].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([path,count])=>({path,count})),agents:CRAWLERS.map(c=>({...c,count:agents.get(c.token)||0})),observations:observations.slice(0,100),competitors:COMPETITORS.map(name=>({name,mentions:observations.filter(o=>o.competitors.includes(name)).length})),checks:observations.length,sitguruMentions:observations.filter(o=>o.sitguru).length};
 }

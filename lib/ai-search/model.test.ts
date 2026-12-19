@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sourceFor,identifyCrawler,publicLanding,aggregate,readObservation } from "./model";
+import { sourceFor,identifyCrawler,publicLanding,aggregate,readObservation,observationDetails,observationQuery,NATIONAL_MARKET,NATIONAL_QUERIES } from "./model";
 test("platforms use specific hosts before shared search hosts and reject spoofed/paid signals",()=>{
  assert.equal(sourceFor("gemini.google.com","","")?.platform,"gemini");
  assert.equal(sourceFor("copilot.microsoft.com","","")?.platform,"copilot");
@@ -42,4 +42,35 @@ test("nationwide landing signals and staff observations accept valid state codes
  const event={created_at:"2026-12-10T12:00:00Z",source:"gemini",metadata:{location:"honolulu-hi",service:"pet-sitters",sitguru:false,competitors:[]}};
  assert.equal(readObservation(event)?.location,"honolulu-hi");
  assert.equal(readObservation({...event,metadata:{...event.metadata,location:"unlisted-city-xx"}}),null);
+});
+
+test("national benchmark prompts are fixed and newer observations require consistent evidence",()=>{
+ const query=NATIONAL_QUERIES[0].id;
+ assert.equal(observationQuery(NATIONAL_MARKET,query),NATIONAL_QUERIES[0].query);
+ assert.equal(observationQuery(NATIONAL_MARKET,"pet-sitters"),null);
+ assert.equal(observationDetails(NATIONAL_MARKET,query,true,undefined,undefined),null);
+ assert.equal(observationDetails(NATIONAL_MARKET,query,true,"absent",false),null);
+ assert.equal(observationDetails(NATIONAL_MARKET,query,false,"absent",true),null);
+ assert.deepEqual(observationDetails(NATIONAL_MARKET,query,true,"first",true),{outcome:"first",cited:true});
+ assert.deepEqual(observationDetails("quakertown-pa","pet-sitters",true,undefined,undefined),{outcome:null,cited:null});
+});
+test("recommendation and citation denominators preserve legacy and unclear observations",()=>{
+ const created_at="2026-12-19T12:00:00Z";
+ const row=(source:string,metadata:Record<string,unknown>)=>({source,created_at,metadata});
+ const base={location:NATIONAL_MARKET,service:NATIONAL_QUERIES[0].id};
+ const checks=[
+ row("chatgpt",{...base,sitguru:true,outcome:"first",cited:true}),
+ row("chatgpt",{...base,sitguru:true,outcome:"unranked",cited:false}),
+ row("chatgpt",{...base,sitguru:false,outcome:"absent",cited:false}),
+ row("chatgpt",{location:"quakertown-pa",service:"pet-sitters",sitguru:true}),
+ row("chatgpt",{location:"quakertown-pa",service:"pet-sitters",sitguru:true,outcome:"mention-only",cited:true}),
+ row("gemini",{...base,sitguru:true,outcome:"first",cited:true}),
+ row("chatgpt",{...base,sitguru:false,outcome:"first",cited:true}),
+ ];
+ const report=aggregate([],[],[],checks,true);
+ assert.deepEqual(report.visibility.chatgpt,{checks:5,mentions:4,classified:4,firstKnown:3,first:1,citationKnown:4,citations:2});
+ assert.equal(report.visibility.all.first,2);
+ assert.equal(report.visibility.national[0].checks,3);
+ assert.equal(report.visibility.national[1].checks,0);
+ assert.equal(report.visibility.markets.find(m=>m.location==="quakertown-pa")?.firstKnown,1);
 });
