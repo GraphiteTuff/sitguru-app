@@ -282,8 +282,7 @@ async function fetchHouseholdPets(userId: string): Promise<ProfilePet[]> {
     const { data, error } = await supabase
       .from("pets")
       .select("id,name,species,pet_type,breed,age,photo_url")
-      .eq(column, userId)
-      .limit(6);
+      .eq(column, userId);
     if (error || !data) continue;
     return data.map((pet) => ({
       id: String(pet.id),
@@ -766,6 +765,8 @@ export default function CustomerProfileSetupPage() {
           avatarSrc={showAvatarImage ? avatarSrc : ""}
           completion={Math.round((setupSteps.filter((step) => step.status === "complete").length / Math.max(setupSteps.length, 1)) * 100)}
           pets={pets}
+          galleryOwner={profile?.id}
+          onPortrait={(id,url)=>setPets(old=>old.map(p=>p.id===id ? {...p,photo:url}:p))}
           roles={buildProfileRoles([...(roles || []), profile?.account_role || ""])}
           careNotes={profile?.care_preferences || ""}
           emergency={profile?.emergency_contact_name || profile?.emergency_contact || "Not added yet"}

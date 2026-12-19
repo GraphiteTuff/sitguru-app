@@ -420,6 +420,7 @@ export default function MultiPetProfileCenter({ parent, onPetsChange }: Props) {
               <p className="mt-1 text-sm font-semibold text-slate-600">
                 Save with just a pet name — add breed, routines, and medical
                 details anytime.
+                <a className="block py-2 font-bold !text-emerald-800 underline" href="/customer/dashboard/profile#pet-gallery">Open pet photo and video gallery</a>
               </p>
             </div>
             <button

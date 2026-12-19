@@ -36,6 +36,9 @@ on:
       - "app/api/guru/profile-qr/**"
       - "components/guru/**"
       - "components/social/**"
+      - "lib/media/parent-gallery*"
+      - "components/media/SharedPetMoments.tsx"
+      - "app/api/parent-gallery/**"
       - "components/customer/**"
       - "lib/customer/profile-text*"
       - "app/customer/dashboard/profile/**"
@@ -98,7 +101,7 @@ jobs:
       - name: Test full social cards and all public services
         run: npx tsx --test lib/social-cards/card-image.test.ts lib/social-cards/delivery.test.ts lib/guru-match/card-image.test.ts
       - name: Test customer-facing profile readability and preserved care notes
-        run: npx tsx --test lib/customer/profile-text.test.ts
+        run: npx tsx --test lib/customer/profile-text.test.ts lib/media/parent-gallery.test.ts
       - name: Render production-template poster review images
         run: npx tsx scripts/render-social-card-review.ts
       - name: Save poster review images
