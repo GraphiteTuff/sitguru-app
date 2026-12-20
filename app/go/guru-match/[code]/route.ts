@@ -27,5 +27,16 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{code:str
   destination.searchParams.set("utm_campaign","guru-match-share");
   destination.searchParams.set("utm_content",share.code);
   if(inquiry&&!community)destination.searchParams.set("sitguru_intent","booking");
-  return NextResponse.redirect(destination,307);
+  const response=NextResponse.redirect(destination,307);
+  response.headers.set("Cache-Control","private, no-store");
+  // Preserve campaign attribution across the same-site profile -> signup flow.
+  // These are public campaign values, not a visitor identifier or referral award.
+  if(!crawler&&!prefetch&&!request.cookies.get("sitguru_referral_code")?.value&&!request.cookies.get("sitguru_ambassador_code")?.value){
+    const opts={path:"/",sameSite:"lax" as const,secure:true,httpOnly:false,maxAge:7*86400};
+    for(const key of ["source","medium","campaign","content"]){
+      const value=destination.searchParams.get("utm_"+key);
+      if(value)response.cookies.set("sitguru_utm_"+key,value,opts);
+    }
+  }
+  return response;
 }

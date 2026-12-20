@@ -2,6 +2,8 @@
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import GuruCardPreview from "./GuruCardPreview";
+import GuruSocialPost from "./GuruSocialPost";
+import GuruSocialReport from "./GuruSocialReport";
 import CardDeliveryActions from "@/components/social/CardDeliveryActions";
 import {ArrowUpRight,BarChart3,CheckCircle2,ClipboardCopy,
   HeartHandshake,MapPin,PawPrint,QrCode,Search,ShieldCheck,Users,RefreshCw,ChevronDown,ChevronUp,Share2} from "lucide-react";
@@ -79,6 +81,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
   const [groupForm,setGroupForm]=useState({name:"",city:"",state:"PA",channel:"facebook" as ShareChannel,groupUrl:""});
   const [directoryPage,setDirectoryPage]=useState(0);
   const [historyPage,setHistoryPage]=useState(0);
+  const [reportRevision,setReportRevision]=useState(0);
   const [expandedGuru,setExpandedGuru]=useState<string>("");
   const [preparedMini,setPreparedMini]=useState<PreparedMiniCard|null>(null);
   const [miniChannel,setMiniChannel]=useState<ShareChannel>("facebook");
@@ -123,8 +126,8 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
       (directoryState==="all"||g.state===directoryState) &&
       (!q||`${g.name} ${g.city} ${g.state} ${g.serviceKeys.join(" ")}`.toLowerCase().includes(q));
   }).sort((a,b)=>directorySort==="name"?a.name.localeCompare(b.name):
-    directorySort==="state-desc"?(b.state.localeCompare(a.state)||a.name.localeCompare(b.name)):
-    (a.state.localeCompare(b.state)||a.name.localeCompare(b.name)));
+    directorySort==="state-desc"?(b.state.localeCompare(a.state)||a.city.localeCompare(b.city)||a.name.localeCompare(b.name)):
+    (a.state.localeCompare(b.state)||a.city.localeCompare(b.city)||a.name.localeCompare(b.name)));
   const active=cards.find(c=>c.code===currentCode);
   const pageCount=Math.max(1,Math.ceil(directoryItems.length/MINI_PAGE_SIZE));
   const shownDirectory=directoryItems.slice(directoryPage*MINI_PAGE_SIZE,(directoryPage+1)*MINI_PAGE_SIZE);
@@ -312,8 +315,8 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
     <section aria-label="Registered Guru directory" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-black text-[#0F2744]">Find &amp; share a Guru</h2>
-          <p className="mt-1 text-xs font-semibold text-slate-600">Search or sort by state, then use the Share button beside an eligible Guru. Expand a card only if you want the QR or image.</p>
+          <h2 className="text-xl font-black text-[#0F2744]">Nationwide Guru campaign library</h2>
+          <p className="mt-1 text-xs font-semibold text-slate-600">Expand any listed Guru to prepare or edit a complete Facebook post, copy its share link, and record where it was published.</p>
         </div>
         <p className="text-sm font-bold text-[#0F2744]">{directory.length} listed · {readyToShare} ready to share</p>
       </div>
@@ -357,7 +360,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
           </label>
           {selectedGroup&&<a href={selectedGroup.group_url} target="_blank" rel="noopener noreferrer"
             className={secondary}>Open group</a>}
-          {canApprove&&<button type="button" onClick={()=>setAddGroupOpen(open=>!open)}
+          {<button type="button" onClick={()=>setAddGroupOpen(open=>!open)}
             className={secondary}>{addGroupOpen?"Cancel":"Add a group"}</button>}
         </div>
         <a href={"https://www.facebook.com/search/groups/?q="+encodeURIComponent(
@@ -370,10 +373,10 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
           Sharing to <strong>{selectedGroup.name}</strong> in {selectedGroup.city}, {selectedGroup.state}.
           Tap Share on an eligible Guru to open the group and prepare its tracked reply.
         </p>:<p className="mt-2 text-xs text-slate-600">
-          Select a saved city/state group to share directly. Only Manager-approved group links are listed.
-          {!groups.length&&" No groups have been saved yet; a Manager or Admin can add the first one."}
+          Select a saved city/state group to share directly. Staff-maintained group links are listed. Check the group rules before publishing.
+          {!groups.length&&" No groups have been saved yet; add the first one."}
         </p>}
-        {addGroupOpen&&canApprove&&<div className="mt-3 grid gap-2 rounded-lg border border-blue-100 bg-white p-3 sm:grid-cols-2">
+        {addGroupOpen&&<div className="mt-3 grid gap-2 rounded-lg border border-blue-100 bg-white p-3 sm:grid-cols-2">
           <label className="text-xs font-bold">Group name
             <input className={control+" mt-1"} value={groupForm.name} maxLength={110}
               placeholder="e.g., Quakertown Local Pet Owners"
@@ -418,7 +421,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
         </select>
         <span className="text-xs font-semibold text-slate-600">Choose a channel once, then Share. Saved groups automatically use their platform.</span>
       </div>
-      <p className="mt-2 text-xs font-semibold text-slate-600">Showing {directoryItems.length} of {directory.length} listed profiles. All {readyToShare} have share cards; booking eligibility is unchanged.</p>
+      <p className="mt-2 text-xs font-semibold text-slate-600">Showing {directoryItems.length} of {directory.length} listed profiles. {readyToShare} have share options; booking eligibility is unchanged.</p>
       <div className="mt-3 space-y-2" data-mini-guru-card-library>
         {shownDirectory.map(g=>{
           const expanded=expandedGuru===g.id;
@@ -450,6 +453,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
                 </button>}
             </div>
             {expanded&&<div id={"guru-card-"+g.id} className="space-y-3 border-t border-slate-100 bg-[#FAFCFF] p-3 sm:p-4">
+              {g.canPromote && <GuruSocialPost key={g.id} guru={g} role={role} groups={groups} onPublished={()=>{setReportRevision(n=>n+1);void load(searched);}}/> }
               {g.canPromote ? <>
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="min-w-36 flex-1 text-xs font-black text-[#0F2744]">Guru service
@@ -525,6 +529,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
         </div>
       </div>
     </section>
+    {role!=="intern"&&<GuruSocialReport key={reportRevision}/>}
     <details className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
       aria-label="Advanced local matching and outreach analytics">
       <summary className="flex cursor-pointer items-center justify-between gap-3 text-base font-black text-[#0F2744]">

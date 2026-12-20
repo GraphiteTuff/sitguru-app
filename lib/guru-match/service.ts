@@ -79,7 +79,7 @@ const GURU_SELECT="id,slug,display_name,full_name,name,city,state,service_city,s
 async function loadAllGuruCandidates():Promise<{gurus:GuruCandidate[]; rates:ServiceRow[]}>{
   const gurus:GuruCandidate[]=[];
   // Explicitly paginate: a hard .limit(300) silently hides Gurus as the marketplace grows.
-  for(let start=0;start<10000;start+=500){
+  for(let start=0;;start+=500){
     const {data,error}=await supabaseAdmin.from("gurus").select(GURU_SELECT)
       .order("id",{ascending:true}).range(start,start+499);
     if(error)throw new Error("Could not load SitGuru's Guru directory.");
@@ -87,7 +87,7 @@ async function loadAllGuruCandidates():Promise<{gurus:GuruCandidate[]; rates:Ser
     if((data||[]).length<500)break;
   }
   const rates:ServiceRow[]=[];
-  for(let start=0;start<20000;start+=500){
+  for(let start=0;;start+=500){
     const {data,error}=await supabaseAdmin.from("guru_service_rates")
       .select("guru_id,service_key,is_enabled").order("guru_id",{ascending:true})
       .order("service_key",{ascending:true}).range(start,start+499);
@@ -238,7 +238,7 @@ export async function prepareGuruMiniCard(actor:CommunityActor,input:Record<stri
     throw new Error("This profile is not publicly listed for SitGuru promotion.");
   const available=serviceKeys(guru,candidates.rates);
   const requested=clean(input.service);
-  const service=isServiceKey(requested)?requested:
+  let service=isServiceKey(requested)?requested:
     GURU_MATCH_SERVICES.find(item=>available.has(item.key))?.key || "custom_care";
   const slug=safeGuruSlug(guru.slug);
   const named=Boolean(clean(guru.display_name||guru.full_name||guru.name));
@@ -253,11 +253,19 @@ export async function prepareGuruMiniCard(actor:CommunityActor,input:Record<stri
   const radiusValue=Number(guru.service_radius_miles);
   const radius=Number.isFinite(radiusValue)&&radiusValue>0
     ?Math.max(1,Math.min(50,Math.floor(radiusValue))):10;
-  const filters=normalizeMatchFilters({city,state,service,pet:"any",radius});
+  let filters=normalizeMatchFilters({city,state,service,pet:"any",radius});
   if(!filters)throw new Error("This listing needs a valid city and state before sharing.");
   if(canFeatureGuru&&!unspecifiedPersonal&&
-    !matchGuruCandidates(filters,[guru],candidates.rates).some(item=>item.id===guruId))
-    throw new Error("This Guru does not serve the selected local area or service. Choose a local group.");
+    !matchGuruCandidates(filters,[guru],candidates.rates).some(item=>item.id===guruId)){
+    // Local profile promotion is not a radius-qualified booking match. A Guru
+    // whose listed city centroid lies outside their service radius may still
+    // share a generic profile card in that exact city, without expanding coverage.
+    if(city.toLowerCase()!==clean(guru.service_city||guru.city).toLowerCase()||
+      state!==clean(guru.service_state||guru.state).toUpperCase())
+      throw new Error("This Guru does not serve the selected local area or service. Choose a local group.");
+    service="custom_care";
+    filters={...filters,service};
+  }
   if(unspecifiedPersonal&&(
     city.toLowerCase()!==clean(guru.service_city||guru.city).toLowerCase()||
     state!==clean(guru.service_state||guru.state).toUpperCase()))
@@ -284,7 +292,7 @@ export async function prepareGuruMiniCard(actor:CommunityActor,input:Record<stri
 /** Staff-maintained destination links. Browsing/opening groups is a manual flow;
  * the platform does not assume permission to post in any third-party group. */
 export async function addGuruSocialGroup(actor:CommunityActor,input:Record<string,unknown>){
-  if(!actor.canModerate)throw new Error("A Manager or Admin must approve group destinations.");
+  // The caller is authenticated growth staff; adding a destination does not grant permission to publish.
   const name=clean(input.name),city=clean(input.city),state=clean(input.state).toUpperCase();
   const channel=channelOf(input.channel);
   if(name.length<3||name.length>110||city.length<2||city.length>90||

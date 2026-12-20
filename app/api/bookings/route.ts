@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { recordGuruMatchBookingRequest } from "@/lib/guru-match/booking-attribution";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isRemovedGuruAccount, isRemovedGuruProfileIdentifier } from "@/lib/gurus/removed-account";
@@ -989,6 +990,8 @@ export async function POST(req: NextRequest) {
           "Booking was created, but no booking ID was returned to start checkout.",
       });
     }
+
+    await recordGuruMatchBookingRequest(req,{bookingId,userId:user.id,guru});
 
     await safeUpdateBooking(bookingId, {
       pet_id: resolvedPetId,
