@@ -98,8 +98,10 @@ function guruNotReady(guru:GuruCandidate) {
   return "";
 }
 export function buildGuruDirectory(gurus:GuruCandidate[], services:ServiceRow[]):GuruDirectoryEntry[] {
+  const byGuru=new Map<string,ServiceRow[]>();
+  for(const row of services){const list=byGuru.get(row.guru_id)||[];list.push(row);byGuru.set(row.guru_id,list);}
   return gurus.map(guru=>{
-    const keys=serviceKeys(guru,services);
+    const keys=serviceKeys(guru,byGuru.get(guru.id)||[]);
     const notReady=guruNotReady(guru);
     const names=clean(guru.display_name || guru.full_name || guru.name).split(/\s+/).filter(Boolean);
     const name=names.length>1?`${names[0]} ${names[names.length-1][0]}.`:names[0]||`Incomplete Guru profile (${guru.id.slice(0,8)})`;
@@ -107,7 +109,7 @@ export function buildGuruDirectory(gurus:GuruCandidate[], services:ServiceRow[])
     const serviceOptions=GURU_MATCH_SERVICES.map(s=>s.key).filter(k=>keys.has(k));
     // A bookable public Guru can be shared without claiming any particular
     // service when no service selections are configured yet.
-    const canFeatureGuru=!notReady;
+    const canFeatureGuru=!notReady && clean(guru.status).toLowerCase()==="active" && Boolean(clean(guru.display_name || guru.full_name || guru.name));
     const canPromote=guru.is_public===true && guru.is_archived!==true &&
       Boolean(clean(guru.service_city||guru.city)) && /^[A-Z]{2}$/.test(clean(guru.service_state||guru.state).toUpperCase());
     return {
