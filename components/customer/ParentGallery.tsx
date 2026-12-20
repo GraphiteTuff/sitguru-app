@@ -20,13 +20,20 @@ function Tile({url,video,alt}:{url:string;video:boolean;alt:string}) {
 }
 
 function Preview({file}:{file:File}) {
-  const [url,setUrl] = useState("");
+  const image = useRef<HTMLImageElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   useEffect(()=>{
+    const element = image.current || video.current;
+    if (!element) return;
     const src = URL.createObjectURL(file);
-    setUrl(src);
+    element.src = src + (video.current ? "#t=0.1" : "");
     return ()=>URL.revokeObjectURL(src);
   },[file]);
-  return <Tile url={url} video={file.type.startsWith("video/")} alt={file.name}/>;
+  const style = "absolute inset-0 size-full object-cover";
+  return file.type.startsWith("video/") ? <>
+    <video ref={video} muted playsInline preload="metadata" className={style} />
+    <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-1 text-xs !text-white"><Play size={13}/>Video</span>
+  </> : <img ref={image} className={style} alt={file.name}/>;
 }
 
 export default function ParentGallery({owner,pets,onPortrait}:{
@@ -60,10 +67,10 @@ export default function ParentGallery({owner,pets,onPortrait}:{
   },[owner]);
 
   useEffect(()=>{
-    void refresh();
+    const initial = window.setTimeout(refresh, 0);
     if (location.hash==="#pet-gallery") document.getElementById("pet-gallery")?.scrollIntoView();
     const timer = setInterval(refresh,50*60*1000);
-    return ()=>{version.current++;clearInterval(timer);};
+    return ()=>{version.current++;window.clearTimeout(initial);clearInterval(timer);};
   },[refresh]);
 
   useEffect(()=>{

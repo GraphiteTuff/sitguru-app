@@ -1,3 +1,5 @@
+import CommunityTexts from "@/components/messaging/CommunityTexts";
+import { canNotify } from "@/lib/community/server";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -2358,7 +2360,8 @@ async function createInternalThread(formData: FormData) {
     : notificationDelivery.emailSent;
 
   const smsSent =
-    !isExternalDelivery && recipientContact.phone
+    !isExternalDelivery && recipientContact.phone &&
+    (await canNotify(recipientContact.userId, normalizeUsPhone(recipientContact.phone)))
       ? await sendRecipientSms({
           toPhone: recipientContact.phone,
           conversationId,
@@ -3844,6 +3847,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <CommunityTexts />
       <AdminMessageRealtimeNotifier
         currentUserId={user.id}
         latestMessageId={latestLoadedMessageId}

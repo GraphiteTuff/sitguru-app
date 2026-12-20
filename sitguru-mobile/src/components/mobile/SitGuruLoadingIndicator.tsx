@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -28,7 +28,7 @@ export default function SitGuruLoadingIndicator({
 }: Props) {
   const diameter = typeof size === 'number' ? size : size === 'large' ? 36 : 20;
   const ringWidth = Math.max(1.5, diameter * 0.075);
-  const rotation = useRef(new Animated.Value(0)).current;
+  const [rotation] = useState(() => new Animated.Value(0));
   // Default to the static mark until the device's motion preference is known.
   const [reduceMotion, setReduceMotion] = useState(true);
 

@@ -1,3 +1,4 @@
+import { canNotify } from "@/lib/community/server";
 import { Buffer } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
@@ -1549,7 +1550,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    delivery.smsSent = await sendRecipientSms({
+    delivery.smsSent = (await canNotify(recipient.userId, normalizeUsPhone(recipient.phone))) && await sendRecipientSms({
       recipient,
       senderName,
       conversationId: conversation.id,

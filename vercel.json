@@ -4,6 +4,10 @@
   "buildCommand": "node scripts/verify-deployment-environment.mjs && npm run build",
   "crons": [
     {
+      "path": "/api/community/dispatch",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/cron/profile-completion-reminders",
       "schedule": "*/15 * * * *"
     },

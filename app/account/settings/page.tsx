@@ -1,3 +1,4 @@
+import TextPreferences from "@/components/messaging/TextPreferences";
 import Link from "next/link";
 import MessengerSoundSettings from "@/components/account/MessengerSoundSettings";
 import AdvancedAccountOptionsCard from "@/components/account/AdvancedAccountOptionsCard";
@@ -67,6 +68,7 @@ export default function AccountSettingsPage() {
             </p>
           </section>
 
+          <TextPreferences />
           <MessengerSoundSettings />
           <AdvancedAccountOptionsCard />
         </div>

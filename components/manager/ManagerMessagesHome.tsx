@@ -1,5 +1,6 @@
 "use client";
 
+import CommunityTexts from "@/components/messaging/CommunityTexts";
 import MessengerAvatar from "@/components/messaging/MessengerAvatar";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -373,6 +374,7 @@ export default function ManagerMessagesHome({
 
   return (
     <div className="min-w-0 space-y-2 lg:space-y-3">
+      <CommunityTexts />
       {notice ? (
         <p role={noticeError ? "alert" : "status"} className={"rounded-xl px-4 py-3 text-sm font-bold " +
           (noticeError ? "bg-rose-50 text-rose-800" : "bg-[#F0FDF4] text-[#166534]")}>{notice}</p>
