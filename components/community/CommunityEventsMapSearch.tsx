@@ -31,7 +31,7 @@ import {
   saveCommunityLocationPreference,
 } from "@/lib/community/location-preference";
 import CommunityCountySuggestInput from "@/components/community/CommunityCountySuggestInput";
-import { PLACE_RADIUS_OPTIONS, parsePlaceRadius, type PlaceRadius } from "@/lib/community/places-search-scope";
+import { PLACE_RADIUS_OPTIONS, parsePlaceRadius, writePlaceToggleFilters, type PlaceRadius, type PlaceToggleFilters } from "@/lib/community/places-search-scope";
 import { US_EVENT_STATES, statePlaceAnchor } from "@/lib/community/nationwide-markets";
 import { EMPTY_NATIONWIDE_FILTERS, nationwideFilterParams, type NationwideEventFilters } from "@/lib/community/nationwide-search-shared";
 import { defaultMetroChips, US_METRO_CHIPS } from "@/lib/community/us-metros";
@@ -340,6 +340,7 @@ export default function CommunityEventsMapSearch({
   initialTotal = events.length,
   initialHasMore = false,
   initialPlaceRadius = 20,
+  initialPlaceToggles = {highlyFriendly:false,dogsIndoors:false,outdoor:false,openNow:false},
 }: {
   events: CommunityEventWithPartner[];
   initialView?: "events" | "places";
@@ -349,6 +350,7 @@ export default function CommunityEventsMapSearch({
   initialTotal?: number;
   initialHasMore?: boolean;
   initialPlaceRadius?: PlaceRadius;
+  initialPlaceToggles?: PlaceToggleFilters;
 }) {
   const router=useRouter();
   const [clock,setClock]=useState(Date.now);
@@ -357,10 +359,10 @@ export default function CommunityEventsMapSearch({
   const [placeCategory, setPlaceCategory] = useState<PlaceCategoryId | "">(
     initialCategory,
   );
-  const [highlyFriendly, setHighlyFriendly] = useState(false);
-  const [dogsIndoors, setDogsIndoors] = useState(false);
-  const [outdoorPatio, setOutdoorPatio] = useState(false);
-  const [openNow, setOpenNow] = useState(false);
+  const [highlyFriendly, setHighlyFriendly] = useState(initialPlaceToggles.highlyFriendly);
+  const [dogsIndoors, setDogsIndoors] = useState(initialPlaceToggles.dogsIndoors);
+  const [outdoorPatio, setOutdoorPatio] = useState(initialPlaceToggles.outdoor);
+  const [openNow, setOpenNow] = useState(initialPlaceToggles.openNow);
   const [places, setPlaces] = useState<PetFriendlyPlace[]>([]);
   const [placesLoading, setPlacesLoading] = useState(false);
   const [radius, setRadius] = useState<PlaceRadius>(initialPlaceRadius);
@@ -560,8 +562,9 @@ export default function CommunityEventsMapSearch({
     if (lane) params.set("lane",lane);
     if (placeCategory) params.set("category",placeCategory);
     for (const key of ["q","county","city","state"] as const) if (filters[key]) params.set(key,filters[key]);
+    writePlaceToggleFilters(params,{highlyFriendly,dogsIndoors,outdoor:outdoorPatio,openNow});
     window.history.replaceState({}, "", `/events?${params}`);
-  }, [view,lane,placeCategory,radius,filters,locationReady]);
+  }, [view,lane,placeCategory,radius,filters,locationReady,highlyFriendly,dogsIndoors,outdoorPatio,openNow]);
 
   const eventParams=nationwideFilterParams(filters).toString();
   const eventRequest=`${eventParams}|${eventPage}|${searchRevision}|${view}`;

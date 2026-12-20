@@ -19,3 +19,19 @@ export function placeDistanceMeters(a: {latitude: number; longitude: number}, b:
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLng / 2) ** 2;
   return 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, h)));
 }
+
+export type PlaceToggleFilters = { highlyFriendly: boolean; dogsIndoors: boolean; outdoor: boolean; openNow: boolean };
+export function parsePlaceToggleFilters(params: URLSearchParams): PlaceToggleFilters {
+  return {
+    highlyFriendly: params.get("highlyFriendly") === "true",
+    dogsIndoors: params.get("dogsIndoors") === "true",
+    outdoor: params.get("outdoor") === "true",
+    openNow: params.get("openNow") === "true",
+  };
+}
+export function writePlaceToggleFilters(params: URLSearchParams, toggles: PlaceToggleFilters) {
+  for (const [key, value] of Object.entries(toggles)) {
+    if (value) params.set(key, "true");
+    else params.delete(key);
+  }
+}

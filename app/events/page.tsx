@@ -7,7 +7,7 @@ import CommunityFeaturedSection from "@/components/community/CommunityFeaturedSe
 import CommunityPetParentCta from "@/components/community/CommunityPetParentCta";
 import CommunityJoinOptions from "@/components/community/CommunityJoinOptions";
 import { searchNationwideEvents } from "@/lib/community/nationwide-search";
-import { parsePlaceRadius } from "@/lib/community/places-search-scope";
+import { parsePlaceRadius, parsePlaceToggleFilters } from "@/lib/community/places-search-scope";
 import { parseNationwideFilters } from "@/lib/community/nationwide-search-shared";
 import {
   fetchFeaturedCommunityPageEvents,
@@ -136,6 +136,7 @@ export default async function CommunityPage({ searchParams }: PageProps) {
         initialLane={initialLane}
         initialCategory={initialCategory}
         initialPlaceRadius={parsePlaceRadius(first(params?.radius))}
+        initialPlaceToggles={parsePlaceToggleFilters(input)}
       />
 
       <CommunityFeaturedSection events={featuredEvents} />

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { US_EVENT_STATES, statePlaceAnchor } from "./nationwide-markets";
-import { parsePlaceRadius, placeRadiusMeters, validPlaceCoordinates, placeDistanceMeters } from "./places-search-scope";
+import { parsePlaceRadius, placeRadiusMeters, validPlaceCoordinates, placeDistanceMeters, parsePlaceToggleFilters, writePlaceToggleFilters } from "./places-search-scope";
 import { resolvePlacesCenter, searchPetFriendlyPlaces } from "./google-places";
 
 test("all 50 states plus DC have a clearly labeled place discovery center", async () => {
@@ -47,4 +47,15 @@ test("places search filters results by actual distance, pet policy and open stat
   } finally {
     if(previous===undefined) delete process.env.GOOGLE_PLACES_API_KEY; else process.env.GOOGLE_PLACES_API_KEY=previous;
   }
+});
+
+test("shareable Places URLs restore every pet-friendly and opening-hours toggle", () => {
+  const url = new URLSearchParams("view=places&state=WA&radius=10&highlyFriendly=true&dogsIndoors=true&outdoor=true&openNow=true");
+  const toggles = parsePlaceToggleFilters(url);
+  assert.deepEqual(toggles,{highlyFriendly:true,dogsIndoors:true,outdoor:true,openNow:true});
+  writePlaceToggleFilters(url,{...toggles,openNow:false});
+  assert.deepEqual(parsePlaceToggleFilters(url),{...toggles,openNow:false});
+  assert.equal(url.get("state"),"WA");
+  assert.equal(url.get("radius"),"10");
+  assert.deepEqual(parsePlaceToggleFilters(new URLSearchParams()),{highlyFriendly:false,dogsIndoors:false,outdoor:false,openNow:false});
 });
