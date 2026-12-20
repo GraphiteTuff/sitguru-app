@@ -1,3 +1,4 @@
+import SharedPetMoments from "@/components/media/SharedPetMoments";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -1310,6 +1311,8 @@ export default async function GuruBookingsPage({
             </div>
           </div>
         </section>
+
+        <SharedPetMoments />
 
         <section className="grid items-start gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
           <aside className="self-start rounded-[28px] border border-[#dfeee7] bg-white p-5 shadow-[0_12px_32px_rgba(16,24,40,0.06)]">

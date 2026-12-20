@@ -1,3 +1,4 @@
+import ParentGallery from "./ParentGallery";
 import ReadableProfileText from "./ReadableProfileText";
 import Link from "next/link";
 import {
@@ -33,6 +34,7 @@ const card = "scroll-mt-24 rounded-3xl border border-emerald-100 bg-white p-4 sh
 const AREAS = [
   { href: "#my-profile", label: "My Profile" },
   { href: "#pets", label: "Pets" },
+  { href: "#pet-gallery", label: "Gallery" },
   { href: "#preferences", label: "Preferences" },
   { href: "#security", label: "Security" },
   { href: "#roles", label: "Roles" },
@@ -46,6 +48,8 @@ export default function CustomerProfileView({
   avatarSrc,
   completion,
   pets,
+  galleryOwner,
+  onPortrait,
   roles,
   emergency,
   notifications,
@@ -60,6 +64,8 @@ export default function CustomerProfileView({
   avatarSrc: string;
   completion: number;
   pets: ProfilePet[];
+  galleryOwner?: string;
+  onPortrait?: (id:string,url:string)=>void;
   roles: ProfileRole[];
   emergency: string;
   notifications: { booking: boolean; messages: boolean; offers: boolean };
@@ -152,6 +158,8 @@ export default function CustomerProfileView({
         <p className="mt-4 text-sm font-semibold text-slate-700">Emergency contact: {emergency}</p>
         <Link href="/customer/dashboard/profile/emergency-contact" className="mt-1 inline-flex text-sm font-bold text-[#0D5C3A]">Edit emergency contact</Link>
       </section>
+
+      {galleryOwner && onPortrait && <ParentGallery key={galleryOwner} owner={galleryOwner} pets={pets} onPortrait={onPortrait} />}
 
       <section id="preferences" className={card}>
         <div className="flex items-center gap-2">
