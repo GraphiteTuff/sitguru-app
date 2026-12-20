@@ -13,6 +13,13 @@ import GuruPageHero from "@/components/guru/GuruPageHero";
 
 const SECTIONS = [
   {
+    title: "Account settings",
+    description: "Shared privacy, security, text preferences and advanced account options.",
+    href: "/account/settings",
+    icon: ShieldCheck,
+    action: "Manage account",
+  },
+  {
     title: "My Profile",
     description: "Update your Guru identity, photos and public information.",
     href: "/guru/dashboard/profile",

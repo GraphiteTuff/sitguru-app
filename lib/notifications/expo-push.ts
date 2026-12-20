@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/utils/supabase/admin";
+import { loadAccountPushPreferences, optionalPushCategory } from "@/lib/notifications/account-push-preferences";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 
@@ -67,6 +68,14 @@ export async function sendExpoPushToUser(
   const tokens = await resolveExpoPushTokens(payload.userId);
   if (!tokens.length) {
     return { sent: 0, errors: [] };
+  }
+
+  const category = optionalPushCategory(payload.data?.type, payload.channelId);
+  if (category) {
+    const { data, error } = await supabaseAdmin.auth.admin.getUserById(payload.userId);
+    if (error || !data.user) return { sent: 0, errors: ["Could not verify push preferences"] };
+    const preferences = await loadAccountPushPreferences(supabaseAdmin, payload.userId, data.user.user_metadata?.notification_preferences);
+    if (!preferences[category]) return { sent: 0, errors: [] };
   }
 
   const messages = tokens.map((to) => ({

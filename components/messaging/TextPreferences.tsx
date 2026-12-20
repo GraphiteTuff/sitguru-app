@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Smartphone } from "lucide-react";
 import { SMS_TRANSACTIONAL_OPT_IN_LABEL } from "@/lib/sms/disclosures";
 type Choice = {
   last4?: string;
@@ -51,9 +52,12 @@ export default function TextPreferences() {
   return (
     <section
       id="texts"
-      className="rounded-3xl border border-teal-200 bg-white p-5 text-slate-900 shadow-sm"
+      className="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 !text-slate-900 shadow-sm sm:p-7"
     >
-      <h2 className="text-xl font-bold">Text messages</h2>
+      <div className="mb-4 flex items-center gap-3">
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-teal-50 text-teal-800"><Smartphone size={24}/></span>
+        <div><h2 className="text-xl font-black !text-slate-950">Text messages</h2><p className="text-sm !text-slate-600">Choose whether SitGuru can contact your verified mobile number.</p></div>
+      </div>
       {choice &&
         (!choice.last4 ? (
           <p>Verify a US mobile number on your account to enable texts.</p>
@@ -95,16 +99,16 @@ export default function TextPreferences() {
             </p>
             <button
               type="button"
-              className="rounded-xl bg-teal-800 px-4 py-3 font-bold text-white"
+              className="min-h-11 rounded-xl bg-teal-800 px-4 py-3 text-sm font-bold !text-white"
               onClick={() => {
                 void sync(choice);
               }}
             >
-              Save text preferences
+              {busy ? "Saving…" : "Save text preferences"}
             </button>
           </fieldset>
         ))}
-      <p role="status">{status}</p>
+      {status && <p role="status" className="mt-3 text-sm !text-slate-700">{status}</p>}
     </section>
   );
 }

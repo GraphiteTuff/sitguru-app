@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { loadAccountPushPreferences } from "@/lib/notifications/account-push-preferences";
 import {
   mobileCorsHeaders,
   optionsWithMobileCors,
@@ -43,6 +44,7 @@ function normalizePreferences(
   const liveWalkUpdates = asBoolean(
     payload?.liveWalkUpdates ??
       payload?.live_walk_updates ??
+      current?.liveWalkUpdates ??
       current?.live_walk_updates ??
       current?.pawreport_alerts,
     true,
@@ -50,6 +52,7 @@ function normalizePreferences(
   const chatMediaActivity = asBoolean(
     payload?.chatMediaActivity ??
       payload?.chat_media_activity ??
+      current?.chatMediaActivity ??
       current?.chat_media_activity ??
       current?.message_alerts,
     true,
@@ -57,6 +60,7 @@ function normalizePreferences(
   const financialTransactions = asBoolean(
     payload?.financialTransactions ??
       payload?.financial_transactions ??
+      current?.financialTransactions ??
       current?.financial_transactions ??
       current?.payment_alerts,
     true,
@@ -91,40 +95,8 @@ export async function GET(req: NextRequest) {
   const admin = createSupabaseAdminClient();
   const userId = resolved.user.id;
 
-  const meta =
-    (resolved.user.user_metadata?.notification_preferences as
-      | Record<string, unknown>
-      | undefined) ?? null;
-
-  let row: Record<string, unknown> | null = meta;
-
-  for (const table of [
-    "notification_preferences",
-    "user_notification_preferences",
-  ] as const) {
-    const result = await admin
-      .from(table)
-      .select("*")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (!result.error && result.data) {
-      row = result.data as Record<string, unknown>;
-      break;
-    }
-  }
-
-  const preferences = normalizePreferences(null, row);
-
-  return json(req, {
-    ok: true,
-    preferences: {
-      liveWalkUpdates: preferences.live_walk_updates,
-      chatMediaActivity: preferences.chat_media_activity,
-      financialTransactions: preferences.financial_transactions,
-    },
-    authSource: resolved.authSource,
-  });
+  const preferences = await loadAccountPushPreferences(admin, userId, resolved.user.user_metadata?.notification_preferences);
+  return json(req, { ok: true, preferences, authSource: resolved.authSource });
 }
 
 export async function POST(req: NextRequest) {

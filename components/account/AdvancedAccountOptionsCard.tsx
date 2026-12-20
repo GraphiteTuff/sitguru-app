@@ -27,7 +27,7 @@ export default function AdvancedAccountOptionsCard({
         </div>
 
         <Link
-          href="/account/advanced"
+          href="/account/advanced#account-actions"
           className="inline-flex shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
         >
           Manage options
@@ -41,7 +41,7 @@ export default function AdvancedAccountOptionsCard({
               Pause Guru services
             </p>
             <p className="mt-1 text-xs leading-5 text-emerald-700">
-              Temporarily hide yourself from new Guru requests.
+              Request a pause on new Guru requests.
             </p>
           </div>
         ) : null}
@@ -51,14 +51,14 @@ export default function AdvancedAccountOptionsCard({
             Deactivate account
           </p>
           <p className="mt-1 text-xs leading-5 text-slate-500">
-            Temporarily disable access without permanent deletion.
+            Request temporary account deactivation.
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
           <p className="text-sm font-black text-slate-800">Delete account</p>
           <p className="mt-1 text-xs leading-5 text-slate-500">
-            Review permanent deletion only after safer options.
+            Request review of permanent account deletion.
           </p>
         </div>
       </div>

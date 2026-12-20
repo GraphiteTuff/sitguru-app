@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BadgeCheck, CalendarDays, Handshake, MousePointerClick, QrCode, TrendingUp, Users } from "lucide-react";
+import { BadgeCheck, Handshake, MousePointerClick, QrCode, TrendingUp, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getAdminIdentity } from "@/lib/admin/access";
@@ -156,6 +156,7 @@ export default async function PartnerDashboardPage({
             <span className="rounded-full border border-white bg-white/90 px-4 py-2 text-xs font-black text-emerald-900">Status: {partner.status}</span>
             <span className="rounded-full border border-white bg-white/90 px-4 py-2 text-xs font-black text-emerald-900">{period === "history" ? "All-time activity" : period === "since_reset" ? "Since Reset" : `Last ${period} days · since reset`}</span>
             <Link href="/partners/dashboard/community/events" className="inline-flex min-h-11 items-center rounded-xl bg-emerald-800 px-4 text-xs font-black text-white">Pet Event Manager</Link>
+            <Link href="/account/settings" className="inline-flex min-h-11 items-center rounded-xl border border-emerald-200 bg-white px-4 text-sm font-bold !text-emerald-800">Account settings</Link>
           </div>
         </section>
 
