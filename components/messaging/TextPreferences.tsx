@@ -1,0 +1,96 @@
+"use client";
+import { useEffect, useState } from "react";
+import { SMS_TRANSACTIONAL_OPT_IN_LABEL } from "@/lib/sms/disclosures";
+type Choice = {
+  last4?: string;
+  blocked: boolean;
+  service: boolean;
+  promotions: boolean;
+};
+export default function TextPreferences() {
+  const [choice, set] = useState<Choice>(),
+    [status, note] = useState("Loading text preferences…"),
+    [busy, lock] = useState(false);
+  async function sync(value?: Choice) {
+    lock(true);
+    try {
+      const r = await fetch(
+        "/api/community/preferences",
+        value
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(value),
+            }
+          : { cache: "no-store" },
+      );
+      if (!r.ok) throw Error();
+      set(await r.json());
+      note(value ? "Text preferences saved." : "");
+    } catch {
+      note("Could not load or save preferences. Please refresh.");
+    } finally {
+      lock(false);
+    }
+  }
+  useEffect(() => {
+    void sync();
+  }, []);
+  return (
+    <section
+      id="texts"
+      className="rounded-3xl border border-teal-200 bg-white p-5 text-slate-900 shadow-sm"
+    >
+      <h2 className="text-xl font-bold">Text messages</h2>
+      {choice &&
+        (!choice.last4 ? (
+          <p>Verify a US mobile number on your account to enable texts.</p>
+        ) : choice.blocked ? (
+          <p>
+            Texts are stopped. Reply START to the SitGuru number, then return
+            here to choose your preferences.
+          </p>
+        ) : (
+          <fieldset disabled={busy} className="space-y-4 text-sm leading-6">
+            <legend className="mb-3">Mobile ending in {choice.last4}</legend>
+            {(["service", "promotions"] as const).map((key) => (
+              <label key={key} className="flex items-start gap-3">
+                <input
+                  className="mt-1 size-5 shrink-0 accent-teal-700"
+                  type="checkbox"
+                  checked={choice[key]}
+                  onChange={(e) => {
+                    set({ ...choice, [key]: e.target.checked });
+                    note("");
+                  }}
+                />
+                <span>
+                  {key === "service"
+                    ? SMS_TRANSACTIONAL_OPT_IN_LABEL
+                    : "I agree to receive recurring automated marketing texts from SitGuru about offers, events and community news at this number. Consent is optional and is not required to purchase. Frequency varies. Message and data rates may apply. Reply STOP to cancel or HELP for help."}
+                </span>
+              </label>
+            ))}
+            <p>
+              <a className="underline" href="/privacy">
+                Privacy Policy
+              </a>{" "}
+              ·{" "}
+              <a className="underline" href="/terms">
+                Terms
+              </a>{" "}
+              · support@sitguru.com
+            </p>
+            <button
+              type="button"
+              className="rounded-xl bg-teal-800 px-4 py-3 font-bold text-white"
+              onClick={() => void sync(choice)}
+            >
+              Save text preferences
+            </button>
+          </fieldset>
+        ))}
+      <p role="status">{status}</p>
+    </section>
+  );
+}

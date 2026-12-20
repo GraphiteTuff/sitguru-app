@@ -1,3 +1,4 @@
+import { canNotify } from "@/lib/community/server";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -427,6 +428,10 @@ export async function POST(request: NextRequest) {
     }
 
     const payload = validatePayload(requestPayload);
+    const test = payload.purpose === "test" && payload.to === process.env.COMMUNITY_SMS_TEST_TO;
+    if (!test && !(await canNotify(payload.userId, payload.to))) {
+      throw new SmsRouteError(403, "Verified service SMS consent required.", "sms_consent_required");
+    }
     const configuration = getTwilioConfiguration();
 
     const twilioResult = await sendThroughTwilio({
