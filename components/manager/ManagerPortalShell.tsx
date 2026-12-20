@@ -217,7 +217,7 @@ export default function ManagerPortalShell({
           </header>
 
           <main className={`w-full min-w-0 max-w-full flex-1 overflow-x-clip px-3 pb-28 sm:px-5 lg:px-6 xl:pb-8 ${isMessengerPage ? "pt-1 lg:pt-3" : "py-4 lg:py-6"}`}>{children}</main>
-          <DeskChatDock aboveBottomNav hideMobileLauncher={isMessengerPage || pathname === "/manager/referrals" || pathname.startsWith("/manager/referrals/")} />
+          <DeskChatDock aboveBottomNav hideMobileLauncher={pathname === "/manager/referrals" || pathname.startsWith("/manager/referrals/") || isMessengerPage} />
           <WebappBottomNav
             label="Manager navigation"
             items={[
