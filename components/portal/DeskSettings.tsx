@@ -344,7 +344,8 @@ export default function DeskSettings({
             <div>
               <h2 className="text-lg font-black text-[#0F2744]">Data & Export</h2>
               <button type="button" onClick={download} className="mt-3 rounded-full bg-[#2563EB] px-4 py-2 text-sm font-bold !text-white">Download My Data</button>
-              <Link href="/account/advanced" className="mt-4 block rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800">Delete my account options →</Link>
+              <Link href="/account/settings" className="mt-4 block rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">Shared account settings →</Link>
+              <Link href="/account/advanced#account-actions" className="mt-2 block rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800">Advanced account & data requests →</Link>
             </div>
           ) : null}
           {tab !== "Integrations" && tab !== "Data & Export" ? (

@@ -505,12 +505,13 @@ export default function AdminAccountMenu({
               className="flex items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-bold text-[#0F2744] transition hover:bg-[#EEF2F6]"
             >
               <Settings size={18} className="text-[#2563EB]" />
-              Settings
+              Workspace settings
             </Link>
             ) : null}
               </>
             )}
 
+            <Link href="/account/settings" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-bold text-[#0F2744] transition hover:bg-[#EEF2F6]"><Settings size={18} className="text-[#2563EB]"/> Account settings</Link>
             <Link
               href="/"
               role="menuitem"

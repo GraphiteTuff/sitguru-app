@@ -14,11 +14,9 @@ import {
   Heart,
   Loader2,
   Mail,
-  Megaphone,
   MessageCircle,
   PawPrint,
   ShieldCheck,
-  Smartphone,
 } from "lucide-react";
 import Header from "@/components/Header";
 import SitGuruPortalLoading from "@/components/sitguru/SitGuruPortalLoading";
@@ -189,12 +187,10 @@ async function fetchSetupStatus(userId: string): Promise<SetupStatus> {
 async function saveNotifications(userId: string, form: NotificationsForm) {
   const payload = {
     email_notifications: form.email_notifications,
-    text_notifications: form.text_notifications,
     push_notifications: form.push_notifications,
     booking_reminders: form.booking_reminders,
     care_updates: form.care_updates,
     message_alerts: form.message_alerts,
-    marketing_notifications: form.marketing_notifications,
   };
 
   const { error } = await supabase
@@ -206,17 +202,7 @@ async function saveNotifications(userId: string, form: NotificationsForm) {
     throw new Error(`Notifications did not save: ${error.message}`);
   }
 
-  try {
-    await fetch("/api/email-updates/me", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        subscribed: form.marketing_notifications,
-      }),
-    });
-  } catch {
-    // Preference list sync is best-effort; profile toggle already saved.
-  }
+
 }
 
 function SetupNavigation({ setupStatus }: { setupStatus: SetupStatus }) {
@@ -404,24 +390,20 @@ export default function CustomerNotificationsPage() {
   const notificationsComplete = useMemo(() => {
     return Boolean(
       form.email_notifications ||
-        form.text_notifications ||
         form.push_notifications,
     );
   }, [
     form.email_notifications,
-    form.text_notifications,
     form.push_notifications,
   ]);
 
   const channelCount = useMemo(() => {
     return [
       form.email_notifications,
-      form.text_notifications,
-      form.push_notifications,
+        form.push_notifications,
     ].filter(Boolean).length;
   }, [
     form.email_notifications,
-    form.text_notifications,
     form.push_notifications,
   ]);
 
@@ -430,13 +412,11 @@ export default function CustomerNotificationsPage() {
       form.booking_reminders,
       form.care_updates,
       form.message_alerts,
-      form.marketing_notifications,
     ].filter(Boolean).length;
   }, [
     form.booking_reminders,
     form.care_updates,
     form.message_alerts,
-    form.marketing_notifications,
   ]);
 
   const statusLabel = notificationsComplete ? "Complete" : "Recommended";
@@ -627,13 +607,13 @@ export default function CustomerNotificationsPage() {
                       Notification channels
                     </p>
                     <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                      {channelCount}/3 notification channels are enabled.
+                      {channelCount}/2 notification channels are enabled.
                     </p>
                     <div className="mt-4 h-3 overflow-hidden rounded-full bg-white ring-1 ring-slate-200">
                       <div
                         className="h-full rounded-full bg-emerald-500"
                         style={{
-                          width: `${Math.round((channelCount / 3) * 100)}%`,
+                          width: `${Math.round((channelCount / 2) * 100)}%`,
                         }}
                       />
                     </div>
@@ -644,13 +624,13 @@ export default function CustomerNotificationsPage() {
                       Alert types
                     </p>
                     <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                      {preferenceCount}/4 alert types are enabled.
+                      {preferenceCount}/3 alert types are enabled.
                     </p>
                     <div className="mt-4 h-3 overflow-hidden rounded-full bg-white ring-1 ring-slate-200">
                       <div
                         className="h-full rounded-full bg-emerald-500"
                         style={{
-                          width: `${Math.round((preferenceCount / 4) * 100)}%`,
+                          width: `${Math.round((preferenceCount / 3) * 100)}%`,
                         }}
                       />
                     </div>
@@ -659,12 +639,10 @@ export default function CustomerNotificationsPage() {
                   <div className="mt-5 grid gap-2">
                     {[
                       ["Email", form.email_notifications],
-                      ["Text", form.text_notifications],
                       ["Push", form.push_notifications],
                       ["Bookings", form.booking_reminders],
                       ["Care Updates", form.care_updates],
                       ["Messages", form.message_alerts],
-                      ["Email updates", form.marketing_notifications],
                     ].map(([label, complete]) => (
                       <div
                         key={String(label)}
@@ -740,19 +718,7 @@ export default function CustomerNotificationsPage() {
                         }
                       />
 
-                      <ToggleCard
-                        icon={<Smartphone className="h-5 w-5" />}
-                        title="Text notifications"
-                        description="Receive important booking and care reminders by text when phone messaging is available."
-                        checked={form.text_notifications}
-                        recommended
-                        onChange={(checked) =>
-                          setForm({
-                            ...form,
-                            text_notifications: checked,
-                          })
-                        }
-                      />
+                      <Link href="/account/settings#texts" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-bold !text-emerald-800 hover:bg-emerald-50">Manage SMS consent in shared account settings →</Link>
 
                       <ToggleCard
                         icon={<Bell className="h-5 w-5" />}
@@ -817,18 +783,7 @@ export default function CustomerNotificationsPage() {
                         }
                       />
 
-                      <ToggleCard
-                        icon={<Megaphone className="h-5 w-5" />}
-                        title="Email updates, offers, and announcements"
-                        description="Don’t miss out on SitGuru news, exclusive offers, and special announcements. You can change this anytime here in My Account, or unsubscribe from any marketing email."
-                        checked={form.marketing_notifications}
-                        onChange={(checked) =>
-                          setForm({
-                            ...form,
-                            marketing_notifications: checked,
-                          })
-                        }
-                      />
+                      <Link href="/account/settings#notifications" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-bold !text-emerald-800 hover:bg-emerald-50">Manage email news and marketing preferences →</Link>
                     </div>
                   </section>
 
