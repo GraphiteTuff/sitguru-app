@@ -11,30 +11,42 @@ export default function TextPreferences() {
   const [choice, set] = useState<Choice>(),
     [status, note] = useState("Loading text preferences…"),
     [busy, lock] = useState(false);
-  async function sync(value?: Choice) {
+  async function sync(value: Choice) {
     lock(true);
     try {
-      const r = await fetch(
-        "/api/community/preferences",
-        value
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(value),
-            }
-          : { cache: "no-store" },
-      );
+      const r = await fetch("/api/community/preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(value),
+      });
       if (!r.ok) throw Error();
       set(await r.json());
-      note(value ? "Text preferences saved." : "");
+      note("Text preferences saved.");
     } catch {
-      note("Could not load or save preferences. Please refresh.");
+      note("Could not save preferences. Please refresh.");
     } finally {
       lock(false);
     }
   }
   useEffect(() => {
-    void sync();
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetch("/api/community/preferences", { cache: "no-store", signal })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then((data) => {
+        if (!signal.aborted) {
+          set(data);
+          note("");
+        }
+      })
+      .catch(() => {
+        if (!signal.aborted)
+          note("Could not load preferences. Please refresh.");
+      });
+    return () => controller.abort();
   }, []);
   return (
     <section
@@ -84,7 +96,9 @@ export default function TextPreferences() {
             <button
               type="button"
               className="rounded-xl bg-teal-800 px-4 py-3 font-bold text-white"
-              onClick={() => void sync(choice)}
+              onClick={() => {
+                void sync(choice);
+              }}
             >
               Save text preferences
             </button>
