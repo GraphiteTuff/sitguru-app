@@ -7,6 +7,7 @@ import CommunityFeaturedSection from "@/components/community/CommunityFeaturedSe
 import CommunityPetParentCta from "@/components/community/CommunityPetParentCta";
 import CommunityJoinOptions from "@/components/community/CommunityJoinOptions";
 import { searchNationwideEvents } from "@/lib/community/nationwide-search";
+import { parsePlaceRadius } from "@/lib/community/places-search-scope";
 import { parseNationwideFilters } from "@/lib/community/nationwide-search-shared";
 import {
   fetchFeaturedCommunityPageEvents,
@@ -90,18 +91,17 @@ export default async function CommunityPage({ searchParams }: PageProps) {
 
   return (
     <main className="min-h-screen bg-[#f8fcfd]">
-      <section className="public-dark-section border-b border-emerald-900/20 bg-[#0D5C3A] py-10 text-white sm:py-12">
+      <section className="border-b border-emerald-900/20 bg-[#0D5C3A] py-10 text-white sm:py-12">
         <div className="mx-auto max-w-[1500px] px-5 sm:px-6 lg:px-8">
+          <div className="public-dark-section">
           <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-100">
             SitGuru Pet Events
           </p>
           <h1 className="mt-3 text-3xl font-black tracking-tight !text-white sm:text-4xl lg:text-5xl">
-            Discover pet events across America.
+            {view === "places" ? "Discover pet-friendly places across America." : "Discover pet events across America."}
           </h1>
           <p className="mt-3 max-w-2xl text-base font-semibold text-emerald-50">
-            Discover adoption days, pet meetups, fundraisers, and more across all 50 states and D.C. Explore events,
-            RSVP, and join the SitGuru community as a Pet Parent or Guru. Events are
-            organized by their listed hosts; SitGuru helps you discover them.
+            {view === "places" ? "Find restaurants, hotels, dog parks, veterinarians and more in any U.S. city or ZIP code. Explore your neighborhood or plan your next trip with your pets." : "Discover adoption days, pet meetups, fundraisers, and more across all 50 states and D.C. Explore events, RSVP, and join the SitGuru community."}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
@@ -117,9 +117,10 @@ export default async function CommunityPage({ searchParams }: PageProps) {
               Manage events
             </Link>
           </div>
+          </div>
           <div className="mt-6 max-w-3xl rounded-2xl border border-white/20 bg-white/95 p-4 text-[#0F2744]">
             <p className="mb-2 text-sm font-black text-emerald-900">Love pets? Join the SitGuru community — free.</p>
-            <p className="mb-3 text-xs font-semibold text-slate-600">Find care as a Pet Parent, grow your pet care business as a Guru, or help neighbors connect as an Ambassador.</p>
+            <p className="mb-3 text-xs font-semibold text-slate-700">Find care as a Pet Parent, grow your pet care business as a Guru, or help neighbors connect as an Ambassador.</p>
             <CommunityJoinOptions variant="compact" source="event_directory" campaign="event_directory_join" />
           </div>
           <p className="mt-3 text-xs font-semibold !text-emerald-100">Featured by SitGuru does not mean SitGuru organizes or sponsors third-party events.</p>
@@ -134,6 +135,7 @@ export default async function CommunityPage({ searchParams }: PageProps) {
         initialView={view}
         initialLane={initialLane}
         initialCategory={initialCategory}
+        initialPlaceRadius={parsePlaceRadius(first(params?.radius))}
       />
 
       <CommunityFeaturedSection events={featuredEvents} />
