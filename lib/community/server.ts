@@ -54,7 +54,7 @@ export async function member(id: string) {
   return data;
 }
 export async function canNotify(id: string | null | undefined, phone: string) {
-  if (!id) return false;
+  if (!id || process.env.TWILIO_MESSAGING_SERVICE_SID !== process.env.COMMUNITY_SMS_SERVICE_SID) return false;
   const row = await member(id).catch(() => null);
   return live() && Boolean(row?.service && row.phone === phone);
 }
@@ -65,7 +65,7 @@ export function live(promo = false) {
     Boolean(
       process.env.TWILIO_ACCOUNT_SID &&
       process.env.TWILIO_AUTH_TOKEN &&
-      process.env.TWILIO_MESSAGING_SERVICE_SID &&
+      process.env.COMMUNITY_SMS_SERVICE_SID &&
       process.env.COMMUNITY_SMS_ORIGIN,
     )
   );

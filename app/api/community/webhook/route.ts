@@ -55,8 +55,8 @@ export async function POST(req: Request) {
     return new Response(null, { status: 204 });
   }
   if (
-    !process.env.TWILIO_MESSAGING_SERVICE_SID ||
-    params.MessagingServiceSid !== process.env.TWILIO_MESSAGING_SERVICE_SID ||
+    !process.env.COMMUNITY_SMS_SERVICE_SID ||
+    params.MessagingServiceSid !== process.env.COMMUNITY_SMS_SERVICE_SID ||
     !params.From
   )
     return new Response(null, { status: 403 });

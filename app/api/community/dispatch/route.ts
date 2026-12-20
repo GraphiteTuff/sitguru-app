@@ -71,7 +71,7 @@ export async function GET(req: Request) {
           return finish("cancelled");
         attempted = true;
         const sent = await client.messages.create({
-          messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID!,
+          messagingServiceSid: process.env.COMMUNITY_SMS_SERVICE_SID!,
           to: p.phone,
           body: item.body,
           statusCallback:
