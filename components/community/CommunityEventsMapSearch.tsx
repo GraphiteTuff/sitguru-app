@@ -31,9 +31,10 @@ import {
   saveCommunityLocationPreference,
 } from "@/lib/community/location-preference";
 import CommunityCountySuggestInput from "@/components/community/CommunityCountySuggestInput";
-import { US_EVENT_STATES } from "@/lib/community/nationwide-markets";
+import { PLACE_RADIUS_OPTIONS, parsePlaceRadius, writePlaceToggleFilters, type PlaceRadius, type PlaceToggleFilters } from "@/lib/community/places-search-scope";
+import { US_EVENT_STATES, statePlaceAnchor } from "@/lib/community/nationwide-markets";
 import { EMPTY_NATIONWIDE_FILTERS, nationwideFilterParams, type NationwideEventFilters } from "@/lib/community/nationwide-search-shared";
-import { defaultMetroChips } from "@/lib/community/us-metros";
+import { defaultMetroChips, US_METRO_CHIPS } from "@/lib/community/us-metros";
 import { mergeUniqueCommunityEvents } from "@/lib/community/dedupe-events";
 import type { CommunityEventWithPartner } from "@/lib/community/types";
 import {EVENT_PROMOTION_CATEGORIES,getEventPromotionInfo,eventPromotionExpiry} from "@/lib/community/event-taxonomy";
@@ -338,6 +339,8 @@ export default function CommunityEventsMapSearch({
   initialFilters = EMPTY_FILTERS,
   initialTotal = events.length,
   initialHasMore = false,
+  initialPlaceRadius = 20,
+  initialPlaceToggles = {highlyFriendly:false,dogsIndoors:false,outdoor:false,openNow:false},
 }: {
   events: CommunityEventWithPartner[];
   initialView?: "events" | "places";
@@ -346,6 +349,8 @@ export default function CommunityEventsMapSearch({
   initialFilters?: NationwideEventFilters;
   initialTotal?: number;
   initialHasMore?: boolean;
+  initialPlaceRadius?: PlaceRadius;
+  initialPlaceToggles?: PlaceToggleFilters;
 }) {
   const router=useRouter();
   const [clock,setClock]=useState(Date.now);
@@ -354,12 +359,15 @@ export default function CommunityEventsMapSearch({
   const [placeCategory, setPlaceCategory] = useState<PlaceCategoryId | "">(
     initialCategory,
   );
-  const [highlyFriendly, setHighlyFriendly] = useState(false);
-  const [dogsIndoors, setDogsIndoors] = useState(false);
-  const [outdoorPatio, setOutdoorPatio] = useState(false);
-  const [openNow, setOpenNow] = useState(false);
+  const [highlyFriendly, setHighlyFriendly] = useState(initialPlaceToggles.highlyFriendly);
+  const [dogsIndoors, setDogsIndoors] = useState(initialPlaceToggles.dogsIndoors);
+  const [outdoorPatio, setOutdoorPatio] = useState(initialPlaceToggles.outdoor);
+  const [openNow, setOpenNow] = useState(initialPlaceToggles.openNow);
   const [places, setPlaces] = useState<PetFriendlyPlace[]>([]);
   const [placesLoading, setPlacesLoading] = useState(false);
+  const [radius, setRadius] = useState<PlaceRadius>(initialPlaceRadius);
+  const [placeCenter, setPlaceCenter] = useState<{latitude: number; longitude: number; label: string} | null>(null);
+  const [placeNeedsLocation, setPlaceNeedsLocation] = useState(false);
   const [placesError, setPlacesError] = useState<string | null>(null);
   const [placesErrorCode, setPlacesErrorCode] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>(initialFilters);
@@ -442,14 +450,14 @@ export default function CommunityEventsMapSearch({
   if (!locationReady && locationSnapshot !== null) {
     const preference = JSON.parse(locationSnapshot) as ReturnType<typeof readCommunityLocationPreference>;
 
-    if (
-      Number.isFinite(preference.latitude) &&
-      Number.isFinite(preference.longitude)
-    ) {
-      setDeviceCenter({
-        latitude: preference.latitude as number,
-        longitude: preference.longitude as number,
-      });
+    const explicitLocation = Boolean(initialFilters.county || initialFilters.city || initialFilters.state);
+    if (initialView === "places" && !explicitLocation) {
+      const saved = {...initialFilters, county: preference.county || (!preference.city && !preference.state ? preference.zip : "") || "", city: preference.city || "", state: preference.state || ""};
+      setDraft(saved);
+      setFilters(saved);
+      if (preference.source === "device" && Number.isFinite(preference.latitude) && Number.isFinite(preference.longitude)) {
+        setDeviceCenter({latitude: preference.latitude as number, longitude: preference.longitude as number});
+      }
     }
 
     setLocationReady(true);
@@ -459,12 +467,14 @@ export default function CommunityEventsMapSearch({
     filters.county || filters.city || filters.state || deviceCenter,
   );
 
-  const placesRequest = [view,lane,placeCategory,highlyFriendly,dogsIndoors,outdoorPatio,openNow,filters.q,filters.county,filters.city,filters.state,locationReady,hasPlaceAnchor,deviceCenter?.latitude,deviceCenter?.longitude] as const;
+  const placesRequest = [view,lane,placeCategory,highlyFriendly,dogsIndoors,outdoorPatio,openNow,radius,searchRevision,filters.q,filters.county,filters.city,filters.state,locationReady,hasPlaceAnchor,deviceCenter?.latitude,deviceCenter?.longitude] as const;
   const [previousPlacesRequest, setPreviousPlacesRequest] = useState<typeof placesRequest | null>(null);
   if (!previousPlacesRequest || placesRequest.some((value, i) => value !== previousPlacesRequest[i])) {
     setPreviousPlacesRequest(placesRequest);
     if (view === "places" && locationReady) {
-      if (!hasPlaceAnchor) setPlaces([]);
+      setPlaces([]);
+      setPlaceCenter(null);
+      setPlaceNeedsLocation(false);
       setPlacesLoading(hasPlaceAnchor);
       setPlacesError(null);
       setPlacesErrorCode(null);
@@ -475,7 +485,7 @@ export default function CommunityEventsMapSearch({
     if (view !== "places" || !locationReady) return;
     if (!hasPlaceAnchor) return;
     const controller = new AbortController();
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({radius: String(radius)});
     if (filters.q) params.set("q", filters.q);
     if (filters.county) params.set("county", filters.county);
     if (filters.city) params.set("city", filters.city);
@@ -499,6 +509,8 @@ export default function CommunityEventsMapSearch({
           places?: PetFriendlyPlace[];
           error?: string;
           code?: string;
+          center?: {latitude: number; longitude: number; label: string} | null;
+          needsLocation?: boolean;
         };
         if (!response.ok) {
           const err = new Error(
@@ -507,7 +519,10 @@ export default function CommunityEventsMapSearch({
           err.code = payload.code;
           throw err;
         }
+        if (controller.signal.aborted) return;
         setPlaces(payload.places || []);
+        setPlaceCenter(payload.center || null);
+        setPlaceNeedsLocation(Boolean(payload.needsLocation));
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -529,6 +544,8 @@ export default function CommunityEventsMapSearch({
     dogsIndoors,
     outdoorPatio,
     openNow,
+    radius,
+    searchRevision,
     filters.q,
     filters.county,
     filters.city,
@@ -537,6 +554,17 @@ export default function CommunityEventsMapSearch({
     hasPlaceAnchor,
     deviceCenter,
   ]);
+
+  // Keep manual searches shareable; never put precise device coordinates into a URL.
+  useEffect(() => {
+    if (view !== "places" || !locationReady) return;
+    const params = new URLSearchParams({view:"places", radius:String(radius)});
+    if (lane) params.set("lane",lane);
+    if (placeCategory) params.set("category",placeCategory);
+    for (const key of ["q","county","city","state"] as const) if (filters[key]) params.set(key,filters[key]);
+    writePlaceToggleFilters(params,{highlyFriendly,dogsIndoors,outdoor:outdoorPatio,openNow});
+    window.history.replaceState({}, "", `/events?${params}`);
+  }, [view,lane,placeCategory,radius,filters,locationReady,highlyFriendly,dogsIndoors,outdoorPatio,openNow]);
 
   const eventParams=nationwideFilterParams(filters).toString();
   const eventRequest=`${eventParams}|${eventPage}|${searchRevision}|${view}`;
@@ -593,6 +621,7 @@ export default function CommunityEventsMapSearch({
   );
 
   const mapCenter = useMemo<[number, number] | undefined>(() => {
+    if (view === "places" && placeCenter) return [placeCenter.latitude, placeCenter.longitude];
     const source =
       view === "places"
         ? places.map((place) => ({
@@ -611,7 +640,7 @@ export default function CommunityEventsMapSearch({
       return [Number(withCoords.latitude), Number(withCoords.longitude)];
     }
     return DEFAULT_CENTER;
-  }, [view, places, filtered]);
+  }, [view, places, filtered, placeCenter]);
 
   const activeFilterCount = [
     filters.q,
@@ -643,7 +672,7 @@ export default function CommunityEventsMapSearch({
       setDraft(normalized);
     }
     setFilters(normalized);
-    setDeviceCenter(null);
+    if (normalized.county !== filters.county || normalized.city !== filters.city || normalized.state !== filters.state) setDeviceCenter(null);
     setEventPage(1);
     setSearchRevision(v=>v+1);
     setHighlightedId(null);
@@ -657,12 +686,17 @@ export default function CommunityEventsMapSearch({
         city: normalized.city,
         state: normalized.state,
         source: "manual",
+        latitude: NaN,
+        longitude: NaN,
       });
     }
   }
 
   function clearFilters() {
     setDraft(EMPTY_FILTERS);
+    setDeviceCenter(null);
+    setRadius(20);
+    setLane("");
     setPlaceCategory("");
     setHighlyFriendly(false);
     setDogsIndoors(false);
@@ -687,6 +721,8 @@ export default function CommunityEventsMapSearch({
     setView("places");
     setLane(next);
     setPlaceCategory(category);
+    if (next === "services" || next === "play") setDogsIndoors(false);
+    if (next === "services") { setHighlyFriendly(false); setOutdoorPatio(false); }
     setHighlightedId(null);
     syncCommunityView("places", next, category);
   }
@@ -740,7 +776,7 @@ export default function CommunityEventsMapSearch({
           </h2>
           <p className="mt-2 text-sm font-semibold text-slate-600 sm:text-base">
             {view === "places"
-              ? "Eat & Drink, Stay, Play, and Pet Services are open together. Pick a lane, or use your location, when you want to narrow the list."
+              ? "Explore pet-friendly places in all 50 states and Washington, D.C. Choose any city, ZIP, or county, then select a distance and category."
               : "Browse upcoming listings across the United States, or select your city, county or ZIP to find events near home."}
           </p>
           <div className="mt-5 inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">
@@ -823,14 +859,15 @@ export default function CommunityEventsMapSearch({
                     setDraft((current) => ({
                       ...current,
                       county,
+                      ...(/^\d{5}$/.test(county) ? { city: "", state: "" } : {}),
                     }))
                   }
                   onSelect={(hit) => {
                     const next = {
                       ...draft,
-                      county: view==="places" ? hit.county_name : hit.kind==="zip" && hit.zip ? hit.zip : hit.kind==="city" ? "" : hit.county_name,
+                      county: hit.kind==="zip" && hit.zip ? hit.zip : hit.kind==="city" ? "" : hit.county_name,
                       state: hit.state,
-                      city: view==="places" || hit.kind==="city" ? hit.city || "" : "",
+                      city: hit.kind==="city" ? hit.city || "" : "",
                     };
                     setDraft(next);
                   }}
@@ -844,7 +881,7 @@ export default function CommunityEventsMapSearch({
                 <input
                   value={draft.city}
                   onChange={(e) =>
-                    setDraft((current) => ({ ...current, city: e.target.value }))
+                    setDraft((current) => ({ ...current, city: e.target.value, county: /^\d{5}$/.test(current.county) ? "" : current.county }))
                   }
                   placeholder="Any U.S. city"
                   className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 sm:text-sm"
@@ -862,6 +899,12 @@ export default function CommunityEventsMapSearch({
                 </select>
               </label>
 
+              {view === "places" && <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-semibold text-slate-800">Distance</span>
+                <select value={radius} onChange={e=>setRadius(parsePlaceRadius(e.target.value))} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none focus:border-emerald-500 sm:text-sm">
+                  {PLACE_RADIUS_OPTIONS.map(miles=><option key={miles} value={miles}>{miles} miles</option>)}
+                </select>
+              </label>}
               {view === "events" ? (
               <>
               <label className="block min-w-0">
@@ -918,7 +961,7 @@ export default function CommunityEventsMapSearch({
                       view === "places"
                         ? lane
                           ? LANE_SEARCH_PLACEHOLDERS[lane]
-                          : "Restaurants, stays, parks, vets…"
+                          : "Restaurants, hotels, dog parks, vets…"
                         : "Adoption, meetup, festival…"
                     }
                     className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white py-3 pl-11 pr-4 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 sm:text-sm"
@@ -946,6 +989,13 @@ export default function CommunityEventsMapSearch({
 
           {view === "places" ? (
             <div className="mt-4 space-y-3">
+              <div className="rounded-2xl border border-sky-100 bg-sky-50/60 p-3">
+                <p className="mb-2 text-sm font-bold text-slate-900">{draft.state ? "Explore cities in this state" : "Popular U.S. destinations"}</p>
+                <div className="flex flex-wrap gap-2">
+                  {(draft.state ? [statePlaceAnchor(draft.state), ...US_METRO_CHIPS.filter(city=>city.state===draft.state)].filter(city=>city!==null).filter((city,index,list)=>list.findIndex(item=>item.city===city.city)===index) : defaultMetroChips(10)).map(city=><button key={`${city.city}-${city.state}`} type="button" onClick={()=>{const next={...draft,city:city.city,state:city.state,county:""};setDraft(next);applySearch(next);}} className="min-h-10 rounded-full border border-sky-200 bg-white px-3 text-xs font-bold text-sky-900 hover:bg-sky-100">{city.city}, {city.state}</button>)}
+                </div>
+                <p className="mt-2 text-xs text-slate-700">Search any other city or ZIP above. State-only searches start in a representative city.</p>
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -1101,7 +1151,7 @@ export default function CommunityEventsMapSearch({
             </button>
           </div>
 
-          {view==="events" && <button type="button" aria-pressed={mobileMap} onClick={()=>setMobileMap(v=>!v)} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 text-sm font-black text-emerald-900 xl:hidden"><MapPin className="h-4 w-4"/>{mobileMap?"Hide map":"Show map"}</button>}
+          <button type="button" aria-pressed={mobileMap} onClick={()=>setMobileMap(v=>!v)} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 text-sm font-black text-emerald-900 xl:hidden"><MapPin className="h-4 w-4"/>{mobileMap?"Hide map":"Show map"}</button>
           <div aria-live="polite" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-600">
             <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-slate-700">
               {view === "places"
@@ -1110,10 +1160,11 @@ export default function CommunityEventsMapSearch({
                   : resultCountLabel(
                       places.length,
                       "place",
-                      Boolean(filters.county || filters.city || filters.state),
+                      Boolean(placeCenter),
                     )
                 : eventLoading && !filtered.length ? "Searching events…" : `${eventTotal} event${eventTotal===1?"":"s"} found`}
             </span>
+            {view === "places" && placeCenter && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-medium text-emerald-900">Within {radius} miles of {placeCenter.label}</span>}
             <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-slate-700">
               {activeFilterCount} active filter
               {activeFilterCount === 1 ? "" : "s"}
@@ -1142,7 +1193,7 @@ export default function CommunityEventsMapSearch({
 
       <div className="mx-auto max-w-[1500px] px-5 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
-          <div className={`order-1 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_8px_26px_rgba(15,23,42,0.05)] xl:order-2 xl:sticky xl:top-28 xl:self-start ${view==="events"&&!mobileMap?"hidden xl:block":""}`}>
+          <div className={`order-1 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_8px_26px_rgba(15,23,42,0.05)] xl:order-2 xl:sticky xl:top-28 xl:self-start ${!mobileMap?"hidden xl:block":""}`}>
             <div className="border-b border-slate-200 px-5 py-4">
               <h3 className="text-lg font-bold text-slate-900">
                 {view === "places"
@@ -1154,11 +1205,11 @@ export default function CommunityEventsMapSearch({
                   ? "Pet-friendly restaurants, stays, parks, and pet services — scored for the pet experience."
                   : "Pins show loaded results; discovery locations may be approximate. Confirm details with the event host."}
               </p>
-              {(filters.county || filters.city || filters.state) && (
+              {(view === "places" ? placeCenter : filters.county || filters.city || filters.state) && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700">
                     Centered on{" "}
-                    {[filters.county, filters.city, filters.state]
+                    {view === "places" ? placeCenter?.label : [filters.county, filters.city, filters.state]
                       .filter(Boolean)
                       .join(", ")}
                   </span>
@@ -1226,17 +1277,18 @@ export default function CommunityEventsMapSearch({
                   <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600">
                     {placesError}
                   </p>
+                  <button type="button" onClick={()=>setSearchRevision(v=>v+1)} className="mt-4 min-h-11 rounded-full bg-emerald-700 px-5 text-sm font-bold text-white">Try again</button>
                 </div>
               ) : places.length === 0 ? (
                 <div className="rounded-[28px] border border-slate-200 bg-white p-7">
                   <h3 className="text-xl font-bold text-slate-900">
-                    {!hasPlaceAnchor
-                      ? "Use your location to see places"
+                    {!hasPlaceAnchor || placeNeedsLocation
+                      ? "Choose a U.S. location to see places"
                       : "No places match just yet"}
                   </h3>
                   <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600">
-                    {!hasPlaceAnchor
-                      ? "Tap Use my location, or type a county, city, and state. Eat & Drink, Stay, Play, and Pet Services show together until you pick a lane."
+                    {!hasPlaceAnchor || placeNeedsLocation
+                      ? "Enter a valid city and state or five-digit ZIP, choose a popular destination, or use your device location."
                       : "Try another area, or switch lanes — Eat & Drink, Stay, Play, or Pet Services."}
                   </p>
                 </div>

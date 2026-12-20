@@ -55,6 +55,12 @@ const anchors = [
 ] as const;
 
 export const US_EVENT_STATES = anchors.map(([code,name])=>({code,name}));
+export function statePlaceAnchor(code: string) {
+  const match = anchors.find(a => a[0] === code.toUpperCase() || a[1].toUpperCase() === code.toUpperCase());
+  if (!match) return null;
+  const [state, name, city, county, latitude, longitude] = match;
+  return { state, name, city, county, latitude, longitude };
+}
 export function stateName(code: string) {
   return US_EVENT_STATES.find(s=>s.code===code.toUpperCase())?.name || code;
 }

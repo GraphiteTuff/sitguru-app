@@ -1,5 +1,9 @@
 import { createHash } from "crypto";
 import { COMMUNITY_MARKET_SEEDS } from "@/lib/community/market-seed";
+import { lookupZipLocation } from "@/lib/location/zip-lookup";
+import { statePlaceAnchor } from "@/lib/community/nationwide-markets";
+import { normalizeEventState } from "@/lib/community/nationwide-search-shared";
+import { placeRadiusMeters, validPlaceCoordinates, placeDistanceMeters } from "@/lib/community/places-search-scope";
 import { geocodeAddress } from "@/lib/geocoding/geocodeAddress";
 import {
   LANE_SEARCH_QUERIES,
@@ -135,6 +139,7 @@ export type PlacesSearchInput = {
   outdoor?: boolean;
   openNow?: boolean;
   linkedEvents?: LinkedCommunityEvent[];
+  radiusMiles?: number;
 };
 
 export type PlacesErrorCode =
@@ -305,67 +310,60 @@ export function passesAllowsDogsGate(place: GooglePlace) {
   return place.allowsDogs === true;
 }
 
-export async function resolvePlacesCenter(input: {
-  county?: string;
-  city?: string;
-  state?: string;
-  latitude?: number;
-  longitude?: number;
-}) {
-  const county = input.county?.trim();
-  const city = input.city?.trim();
-  const state = input.state?.trim().toUpperCase();
-  const hasCoords =
-    Number.isFinite(input.latitude) &&
-    Number.isFinite(input.longitude) &&
-    input.latitude !== 0 &&
-    input.longitude !== 0;
-
-  if (hasCoords) {
+export async function resolvePlacesCenter(input: Pick<PlacesSearchInput, "county" | "city" | "state" | "latitude" | "longitude" | "radiusMiles">) {
+  const county = input.county?.trim() || "";
+  const city = input.city?.trim() || "";
+  const state = normalizeEventState(input.state);
+  if (input.state?.trim() && !state) return null;
+  const radiusMeters = placeRadiusMeters(input.radiusMiles);
+  if (validPlaceCoordinates(input.latitude, input.longitude)) {
     return {
       latitude: input.latitude as number,
       longitude: input.longitude as number,
-      label: [city, county, state].filter(Boolean).join(", ") || "Near me",
-      radiusMeters: county && !city ? 35000 : 18000,
+      label: [city, county, state].filter(Boolean).join(", ") || "Your location",
+      radiusMeters,
     };
   }
 
-  const seed = COMMUNITY_MARKET_SEEDS.find((market) => {
-    if (county && market.county_name.toLowerCase().includes(county.toLowerCase().replace(/ county$/i, ""))) {
-      if (!state || market.state === state) return true;
-    }
-    if (city && market.city.toLowerCase() === city.toLowerCase()) {
-      if (!state || market.state === state) return true;
-    }
-    return false;
-  });
-
-  if (seed) {
-    return {
-      latitude: seed.latitude,
-      longitude: seed.longitude,
-      label: [city || seed.city, county || seed.county_name, state || seed.state]
-        .filter(Boolean)
-        .join(", "),
-      radiusMeters: county && !city ? 35000 : 18000,
-    };
-  }
-
-  const query = [city, county, state].filter(Boolean).join(", ");
-  if (query.length >= 3) {
-    try {
-      const geo = await geocodeAddress(query);
+  if (/^\d{5}$/.test(county)) {
+    const zip = await lookupZipLocation(county);
+    if (zip && validPlaceCoordinates(zip.latitude, zip.longitude)) {
       return {
-        latitude: geo.latitude,
-        longitude: geo.longitude,
-        label: geo.formatted_address || query,
-        radiusMeters: county && !city ? 35000 : 16000,
+        latitude: zip.latitude as number,
+        longitude: zip.longitude as number,
+        label: `${zip.city}, ${zip.state} ${county}`,
+        radiusMeters,
       };
-    } catch {
-      // Geocoding stays on GEOCODING_API_KEY; discovery still needs a center.
     }
   }
 
+  // Selecting a state alone starts in a clearly labeled representative city;
+  // it is not an exhaustive statewide search.
+  if (state && !city && !county) {
+    const anchor = statePlaceAnchor(state);
+    if (anchor) return {latitude: anchor.latitude, longitude: anchor.longitude, label: `${anchor.city}, ${anchor.state}`, radiusMeters};
+  }
+
+  // Prefer an exact city match over a broad county match.
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const seed = city
+    ? COMMUNITY_MARKET_SEEDS.find(market => same(market.city, city) && (!state || market.state === state))
+    : county && !/^\d{5}$/.test(county)
+      ? COMMUNITY_MARKET_SEEDS.find(market => same(market.county_name.replace(/ county$/i, ""), county.replace(/ county$/i, "")) && (!state || market.state === state))
+      : undefined;
+  if (seed && state) {
+    return {latitude: seed.latitude, longitude: seed.longitude, label: [city || seed.city, county || seed.county_name, state].filter(Boolean).join(", "), radiusMeters};
+  }
+  if (!city && !county) return null;
+  const query = (/^\d{5}$/.test(county) ? [county, "United States"] : [city, county, state, "United States"]).filter(Boolean).join(", ");
+  try {
+    const geo = await geocodeAddress(query);
+    if (validPlaceCoordinates(geo.latitude, geo.longitude)) {
+      return {latitude: geo.latitude, longitude: geo.longitude, label: geo.formatted_address || query, radiusMeters};
+    }
+  } catch {
+    // A location that cannot be resolved must never silently search another city.
+  }
   return null;
 }
 
@@ -658,7 +656,7 @@ function mapGooglePlace(
 
 async function loadMappedPlaces(
   input: PlacesSearchInput,
-  center: { latitude: number; longitude: number; radiusMeters: number },
+  center: { latitude: number; longitude: number; radiusMeters: number; label: string },
   textQuery?: string,
 ) {
   const mapRaw = (
@@ -715,6 +713,7 @@ async function loadMappedPlaces(
         latitude: center.latitude,
         longitude: center.longitude,
         radiusMeters: center.radiusMeters,
+        textQuery: category && center.label !== "Your location" ? `${getPlaceCategory(category)?.query || ""} near ${center.label}` : category ? getPlaceCategory(category)?.query : undefined,
         openNow: input.openNow,
       });
       return mapRaw(raw, category);
@@ -744,7 +743,7 @@ export async function searchPetFriendlyPlaces(input: PlacesSearchInput) {
   }
 
   const textQuery = freeText
-    ? `${freeText} in ${center.label}`
+    ? center.label === "Your location" ? freeText : `${freeText} near ${center.label}`
     : undefined;
   const cacheKey = hashKey(
     JSON.stringify({
@@ -757,6 +756,7 @@ export async function searchPetFriendlyPlaces(input: PlacesSearchInput) {
       lane: input.lane || "all",
       category: input.category || "",
       openNow: Boolean(input.openNow),
+      radiusMeters: center.radiusMeters,
     }),
   );
 
@@ -770,7 +770,9 @@ export async function searchPetFriendlyPlaces(input: PlacesSearchInput) {
     };
   }
 
-  const mapped = await loadMappedPlaces(input, center, textQuery);
+  const mapped = (await loadMappedPlaces(input, center, textQuery)).filter(place =>
+    placeDistanceMeters(center, place) <= center.radiusMeters,
+  );
 
   const unique = new Map<string, MappedPlace>();
   for (const place of mapped) {
@@ -787,7 +789,7 @@ export async function searchPetFriendlyPlaces(input: PlacesSearchInput) {
 
   const places = await attachPlacePhotos(ranked);
 
-  cache.set(cacheKey, { places, expiresAt: Date.now() + CACHE_TTL_MS });
+  cache.set(cacheKey, { places, expiresAt: Date.now() + (input.openNow ? 60_000 : CACHE_TTL_MS) });
 
   return {
     places: applyPlaceFilters(places, input),
@@ -799,12 +801,9 @@ export async function searchPetFriendlyPlaces(input: PlacesSearchInput) {
 
 function applyPlaceFilters(places: PetFriendlyPlace[], input: PlacesSearchInput) {
   return places.filter((place) => {
-    if (input.lane && place.lane !== input.lane) {
-      if (!input.q) return false;
-    }
-    if (input.category && place.category !== input.category) {
-      if (!input.q) return false;
-    }
+    if (input.lane && place.lane !== input.lane) return false;
+    if (input.category && place.category !== input.category) return false;
+    if (input.openNow && !place.hoursLabel?.startsWith("Open now")) return false;
     if (input.highlyFriendly && place.petFriendlyScore < 4) return false;
     if (input.dogsIndoors && place.access !== "indoor" && place.access !== "both") {
       return false;

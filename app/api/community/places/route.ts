@@ -9,7 +9,8 @@ import { getEventBannerHref } from "@/lib/community/event-preview";
 import { fetchPublicEvents } from "@/lib/community/queries";
 import { mergeUniqueCommunityEvents } from "@/lib/community/dedupe-events";
 import { fetchDiscoveredHomepageEvents } from "@/lib/community/discovered-events";
-import { parsePlaceLane } from "@/lib/community/places";
+import { parsePlaceRadius, validPlaceCoordinates } from "@/lib/community/places-search-scope";
+import { getPlaceCategory, parsePlaceLane } from "@/lib/community/places";
 import type { LinkedCommunityEvent, PlaceCategoryId } from "@/lib/community/places";
 import {
   mobileCorsHeaders,
@@ -73,19 +74,22 @@ export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const laneParam = searchParams.get("lane");
   const lane = laneParam ? parsePlaceLane(laneParam) : undefined;
-  const category = (searchParams.get("category") || "") as PlaceCategoryId | "";
+  const categoryParam = searchParams.get("category") || "";
+  const category = (getPlaceCategory(categoryParam) ? categoryParam : "") as PlaceCategoryId | "";
   const linkedEvents = await loadLinkedEvents();
 
   try {
-    const latitude = Number(searchParams.get("lat"));
-    const longitude = Number(searchParams.get("lng"));
+    const latitude = searchParams.get("lat")?.trim() ? Number(searchParams.get("lat")) : undefined;
+    const longitude = searchParams.get("lng")?.trim() ? Number(searchParams.get("lng")) : undefined;
+    const hasCoordinates = validPlaceCoordinates(latitude, longitude);
     const result = await searchPetFriendlyPlaces({
       q: searchParams.get("q") || undefined,
       county: searchParams.get("county") || undefined,
       city: searchParams.get("city") || undefined,
       state: searchParams.get("state") || undefined,
-      latitude: Number.isFinite(latitude) ? latitude : undefined,
-      longitude: Number.isFinite(longitude) ? longitude : undefined,
+      latitude: hasCoordinates ? latitude : undefined,
+      longitude: hasCoordinates ? longitude : undefined,
+      radiusMiles: parsePlaceRadius(searchParams.get("radius")),
       lane,
       category,
       highlyFriendly: searchParams.get("highlyFriendly") === "true",
