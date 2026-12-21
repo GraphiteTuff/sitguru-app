@@ -90,7 +90,26 @@ export default async function CommunityPage({ searchParams }: PageProps) {
   ]);
 
   return (
-    <main className="min-h-screen bg-[#f8fcfd]">
+    <main data-event-directory className="min-h-screen bg-[#f8fcfd]">
+      <style>{`
+        [data-event-directory] [data-join-card] > p {
+          color: #334155 !important;
+          margin-bottom: .75rem;
+        }
+        [data-event-directory] [data-join-card] > p:first-child {
+          color: #064e3b !important;
+          margin-bottom: .375rem;
+        }
+        [data-event-directory] input::placeholder {
+          color: #475569 !important;
+          opacity: 1;
+        }
+        @media (max-width: 767px) {
+          body:has([data-event-directory]) [data-ai-delilah-companion] > .homepage-chat-tip {
+            display: none;
+          }
+        }
+      `}</style>
       <section className="border-b border-emerald-900/20 bg-[#0D5C3A] py-10 text-white sm:py-12">
         <div className="mx-auto max-w-[1500px] px-5 sm:px-6 lg:px-8">
           <div className="public-dark-section">
@@ -118,12 +137,12 @@ export default async function CommunityPage({ searchParams }: PageProps) {
             </Link>
           </div>
           </div>
-          <div className="mt-6 max-w-3xl rounded-2xl border border-white/20 bg-white/95 p-4 text-[#0F2744]">
-            <p className="mb-2 text-sm font-black text-emerald-900">Love pets? Join the SitGuru community — free.</p>
-            <p className="mb-3 text-xs font-semibold text-slate-700">Find care as a Pet Parent, grow your pet care business as a Guru, or help neighbors connect as an Ambassador.</p>
+          <div data-join-card className="mt-6 max-w-3xl rounded-2xl border border-white/20 bg-white p-4 text-[#0F2744]">
+            <p className="text-base font-black leading-snug">Love pets? Join the SitGuru community — free.</p>
+            <p className="text-sm font-semibold leading-relaxed">Find care as a Pet Parent, grow your pet care business as a Guru, or help neighbors connect as an Ambassador.</p>
             <CommunityJoinOptions variant="compact" source="event_directory" campaign="event_directory_join" />
           </div>
-          <p className="mt-3 text-xs font-semibold !text-emerald-100">Featured by SitGuru does not mean SitGuru organizes or sponsors third-party events.</p>
+          <p className="mt-3 text-sm font-semibold !text-emerald-100">Featured by SitGuru does not mean SitGuru organizes or sponsors third-party events.</p>
         </div>
       </section>
 
