@@ -1,3 +1,4 @@
+import { StudyReview, SharedFindings } from "@/components/internship/StudyReview";
 import InstructorCenter from "@/components/internship/InstructorCenter";
 import SyllabusGrowthOverview from "@/components/internship/SyllabusGrowthOverview";
 import Link from "next/link";
@@ -76,6 +77,8 @@ export default async function InternshipPlaybookPage() {
 
       <InstructorCenter mode="admin" />
       <SyllabusGrowthOverview mode="admin" />
+      {actor.isSuperUser && <StudyReview students={academicRows.map(({id,fullName})=>({id,fullName}))}/>}
+      <SharedFindings/>
       <InternshipSyllabusEnhancements
         academicRows={academicRows}
         cohortName={cohort?.name || "Spring 2027"}

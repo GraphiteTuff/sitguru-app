@@ -1182,7 +1182,7 @@ export async function saveExperiment(formData: FormData) {
     next_step: text(formData, "nextStep"),
     final_section: text(formData, "finalSection") || "pet_parent_growth",
     intern_reported_result: text(formData, "internReportedResult"),
-    verified_result: text(formData, "verifiedResult"),
+    verified_result: mode === "supervisor" ? text(formData, "verifiedResult") : "",
     included_in_final: mode === "supervisor" && formData.get("includedInFinal") === "on",
   });
   if (error) bounce(workspacePath(internId, mode), "error", error.message);

@@ -1,3 +1,6 @@
+import AppliedGrowth from "@/components/internship/AppliedGrowth";
+import { SharedFindings } from "@/components/internship/StudyReview";
+import { internDocumentationModeEnabled } from "@/lib/internship/documentation-mode";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import InternshipFinalProjectBoard from "@/components/internship/InternshipFinalProjectBoard";
 import { loadInternSectionWorkspace } from "@/lib/internship/intern-section-data";
@@ -8,7 +11,60 @@ export default async function InternFinalProjectPage() {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
   const data = await loadInternSectionWorkspace();
-  if (!data) return <p className="rounded-2xl bg-white p-5">The final project requires a linked intern account.</p>;
+  if (!data)
+    return (
+      <p className="rounded-2xl bg-white p-5">
+        The final project requires a linked intern account.
+      </p>
+    );
 
-  return <InternshipFinalProjectBoard data={data.workspace} weekNumber={data.hourSummary.weekNumber} mode="intern" />;
+  const { intern, experiments } = data.workspace;
+  const studies = experiments.filter((e) =>
+    e.action.startsWith("Applied growth · Week "),
+  );
+  const enabled =
+    !internDocumentationModeEnabled() &&
+    !intern.isTest &&
+    intern.portalEnabled &&
+    intern.status === "active" &&
+    intern.approvalStatus === "approved";
+  return (
+    <div className="space-y-4">
+      <AppliedGrowth
+        week={data.hourSummary.weekNumber}
+        previous={studies[0]?.action}
+        student
+        enabled={enabled}
+      />
+      {!enabled && <p>Study submission opens for active, approved interns.</p>}
+      <section
+        id="research-history"
+        className="scroll-mt-24 rounded-2xl bg-sky-50 p-5 text-slate-950"
+      >
+        <h2 className="text-lg font-black">
+          My research · {studies.filter((e) => e.includedInFinal).length} of{" "}
+          {studies.length} approved for my report
+        </h2>
+        {studies.map((e) => (
+          <details className="break-words py-2" key={e.id}>
+            <summary className="cursor-pointer font-bold">
+              {e.includedInFinal ? "Approved" : "Awaiting review"} ·{" "}
+              {e.hypothesis}
+            </summary>
+            <p>{e.action}</p>
+            <p>{e.result}</p>
+            <p>{e.lesson}</p>
+            <p>Next · {e.nextStep}</p>
+            <p>{e.verifiedResult}</p>
+          </details>
+        ))}
+      </section>
+      {!internDocumentationModeEnabled() && <SharedFindings />}
+      <InternshipFinalProjectBoard
+        data={data.workspace}
+        weekNumber={data.hourSummary.weekNumber}
+        mode="intern"
+      />
+    </div>
+  );
 }

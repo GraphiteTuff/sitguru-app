@@ -6,6 +6,24 @@ import { staffCategoryLabel } from "@/lib/staff-time/categories";
 import MyTimePanel from "@/components/staff-time/MyTimePanel";
 
 export default function PaidInternPayrollPanel({ data, adminView = false }: { data: PaidInternPayroll; adminView?: boolean }) {
+  if (!adminView && data.engagement.employmentClassification !== "contractor") {
+    return <section className="space-y-3 rounded-3xl border border-sky-200 bg-white p-5 text-slate-900">
+      <h2 className="text-xl font-black">Academic timesheets</h2>
+      <p>Log your hours below. Confirm each completed period for manager review.</p>
+      {data.periods.map(p => <article key={p.start} id={p.id ? "period-"+p.id : undefined} className="rounded-2xl bg-sky-50 p-4">
+        <h3 className="font-bold">{p.start} – {p.end} · {formatHours(p.hours)} hrs</h3>
+        <p>{p.running ? "Finish your timer first." : p.lateEntries || p.outsideDates || p.missingRate ? "Contact your supervisor to reconcile these hours." : p.status === "paid" ? "Completed" : p.status.replaceAll("_", " ")}</p>
+        <details><summary className="cursor-pointer py-2 font-semibold">Review entries</summary>
+          {p.entries.map(e => <p key={e.id}>{e.workedOn} · {formatHours(e.hours)} hrs · {e.description}</p>)}
+        </details>
+        {p.canSubmit && <form action={submitPaidInternPeriod} className="grid gap-3">
+          <input type="hidden" name="periodStart" value={p.start}/>
+          <label><input type="checkbox" name="confirmHours" value="yes" required/> I confirm these hours are accurate.</label>
+          <button className="min-h-11 rounded-xl bg-emerald-800 font-bold !text-white">Submit hours for review</button>
+        </form>}
+      </article>)}
+    </section>;
+  }
   const adminHref = "/admin/hr/people/payments?person="+encodeURIComponent(data.engagement.userId);
   const setupHref = "/admin/hr/onboarding?person="+encodeURIComponent(data.engagement.userId);
   const buttonClass = "inline-flex min-h-11 items-center justify-center rounded-2xl px-4 text-sm font-black";
