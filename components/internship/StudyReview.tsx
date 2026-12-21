@@ -1,3 +1,5 @@
+import LivingGrowthPlaybook from "./LivingGrowthPlaybook";
+import {playbookChapters,recommendationStates,parsePlaybookFinding} from "@/lib/internship/growth-program-plan";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { reviewStudy } from "@/lib/internship/study-actions";
 
@@ -57,17 +59,19 @@ export async function StudyReview({
                       required
                       maxLength={1600}
                       className="mt-1 block w-full rounded-xl border p-3"
-                      defaultValue={String(r.verified_result || "").replace(
-                        /^(Reviewed • |Playbook • [\d-]+ • )/,
-                        "",
-                      )}
+                      defaultValue={parsePlaybookFinding(String(r.verified_result||"")).summary}
                     />
                   </label>
                   <label>
-                    <input type="checkbox" name="publish" /> I removed personal
+                    <input type="checkbox" name="publish" defaultChecked={String(r.verified_result||"").startsWith("Playbook • ")} /> I removed personal
                     and private information. Share only my summary with current
                     and future interns.
                   </label>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <label>Playbook chapter<select name="chapter" className="mt-1 block min-h-11 w-full rounded-xl border p-2" defaultValue={parsePlaybookFinding(String(r.verified_result||"")).chapter}>{playbookChapters.map(c=><option key={c}>{c}</option>)}</select></label>
+                    <label>Recommendation status<select name="recommendation" className="mt-1 block min-h-11 w-full rounded-xl border p-2" defaultValue={parsePlaybookFinding(String(r.verified_result||"")).status}>{recommendationStates.map(c=><option key={c}>{c}</option>)}</select></label>
+                  </div>
+                  <p className="text-xs">Include the research question, method, aggregate results, cost, limitations, recommendation and next validation step. Update status and results as management acts on recommendations.</p>
                   <button
                     name="decision"
                     value="approve"
@@ -103,23 +107,6 @@ export async function SharedFindings() {
     .like("action", "Applied growth · Week %")
     .like("verified_result", "Playbook • %")
     .order("created_at", { ascending: false });
-  return (
-    <details className="rounded-2xl bg-violet-50 p-5 text-violet-950">
-      <summary className="cursor-pointer font-bold">
-        Living Growth Playbook · Supervisor handoffs
-      </summary>
-      {error
-        ? "Unable to load shared findings."
-        : data.length
-          ? data.map((row) => (
-              <p
-                key={row.id}
-                className="break-words border-b border-violet-200 py-3"
-              >
-                {row.verified_result}
-              </p>
-            ))
-          : "No findings have been shared yet."}
-    </details>
-  );
+  if(error) return <p role="alert">Unable to load shared findings.</p>;
+  return <LivingGrowthPlaybook findings={data.map(r=>({id:String(r.id),verified_result:String(r.verified_result)}))}/>;
 }

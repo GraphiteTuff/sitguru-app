@@ -29,3 +29,21 @@ export const capstoneOutputs = [
 export function readResearchFocus(snapshot: Record<string, unknown> | undefined) {
   return lenses.find(lens => lens === snapshot?.growthResearchFocus);
 }
+
+export const playbookChapters = [
+  "Startup Business Strategy","Competitive Intelligence","Product & Service Effectiveness",
+  "Pet Parent Acquisition & Activation","Guru Development & Sharing","Personalized CRM",
+  "Campus Growth & Student Organizations","Pet Care & Business Partnerships","Content Creator Development",
+  "Reads & Listens Growth Strategy","Social Media & Digital Marketing","Vendor Booths & Physical Marketing",
+  "Promotional Resources & Merchandise","Customer Retention","Marketing Costs & ROI",
+  "Business Sustainability & Profitability","Lessons Learned & Future Recommendations",
+] as const;
+export const recommendationStates=["Proposed","Testing","Adopted","Revised","Retired"] as const;
+
+export function parsePlaybookFinding(value:string) {
+  const fields=value.split(" • ");
+  if(fields[0]==="Playbook" && fields.length>=6 && /^\d{4}-\d{2}-\d{2}$/.test(fields[1]) && playbookChapters.some(c=>c===fields[3]) && recommendationStates.some(c=>c===fields[4])) {
+    return {date:fields[1],semester:fields[2],chapter:fields[3],status:fields[4],summary:fields.slice(5).join(" • ")};
+  }
+  return {date:fields[0]==="Playbook"?fields[1]||"":"",semester:"Prior findings",chapter:playbookChapters[16],status:"Proposed",summary:fields[0]==="Playbook"?fields.slice(2).join(" • "):value.replace(/^Reviewed • /,"")};
+}

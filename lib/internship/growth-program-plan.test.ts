@@ -11,3 +11,10 @@ test("semester targets and per-student research focus are read without overridin
  for(const lens of lenses) assert.equal(readResearchFocus({growthResearchFocus:lens}),lens);
  assert.equal(readResearchFocus({growthResearchFocus:"unknown"}),undefined);
 });
+import {playbookChapters,parsePlaybookFinding} from "./growth-program-plan";
+test("all playbook chapters and semester editions preserve only reviewed summary",()=>{
+ assert.equal(playbookChapters.length,17);
+ const row=parsePlaybookFinding("Playbook • 2027-03-01 • Spring 2027 • Personalized CRM • Adopted • Reviewed results • next test");
+ assert.equal(row.semester,"Spring 2027");assert.equal(row.status,"Adopted");assert.equal(row.summary,"Reviewed results • next test");
+ assert.equal(parsePlaybookFinding("Playbook • 2026-12-21 • Legacy").summary,"Legacy");
+});
