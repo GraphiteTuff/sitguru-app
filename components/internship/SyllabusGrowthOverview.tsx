@@ -1,3 +1,4 @@
+import GrowthProgramPlan from "./GrowthProgramPlan";
 import AppliedGrowth from "@/components/internship/AppliedGrowth";
 import Link from "next/link";
 import { GROWTH_PILLARS, GROWTH_AUDIENCES, GROWTH_ALLOCATION_RULE, SYLLABUS_PHASES } from "@/lib/internship/university-syllabus";
@@ -9,6 +10,7 @@ export default function SyllabusGrowthOverview({ mode }: { mode: "intern" | "man
  <p className="text-sm text-slate-700">{GROWTH_ALLOCATION_RULE}</p><p className="text-sm text-slate-700">Both pillars serve {GROWTH_AUDIENCES.join(", ")}.</p>
  <details className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer font-bold text-slate-950">Existing semester milestones</summary><ol className="mt-3 space-y-3">{SYLLABUS_PHASES.map(p=><li key={p.label}><p className="font-bold text-slate-950">{p.label} · {p.title}</p><p className="text-sm text-slate-700">{p.description}</p></li>)}</ol></details>
  <p className="text-sm text-slate-700">Use the existing assignment record to submit evidence, review feedback and revise work. Approved contributions feed the existing Business Growth Report. Employer feedback is distinct from university grading.</p>
+ {mode==="intern" && <GrowthProgramPlan mode="intern"/>}
  <details><summary className="cursor-pointer py-3 font-bold text-violet-900">15-week applied research plan and evaluation</summary><AppliedGrowth student={mode==="intern"} /></details>
  {mode==="intern" && <Link className="block py-3 font-bold !text-blue-800" href="/intern/final-project#growth-study">Record research and review previous findings →</Link>}
  <nav className="grid gap-2 sm:grid-cols-3">{links.map(l=><Link key={l.href} href={l.href} className="flex min-h-12 items-center justify-center rounded-xl bg-[#10583F] px-3 py-2 text-center text-sm font-bold !text-white">{l.label}</Link>)}</nav></section>;

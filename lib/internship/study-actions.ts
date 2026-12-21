@@ -1,5 +1,6 @@
 "use server";
 
+import {playbookChapters,recommendationStates} from "./growth-program-plan";
 import { studyOpen } from "./study-access";
 import { resourceTypes } from "./applied-growth";
 import { revalidatePath } from "next/cache";
@@ -141,13 +142,18 @@ export async function reviewStudy(f: FormData) {
   const summary = field(f, "summary");
   if (approved && !summary) throw Error("Provide a reviewed finding.");
   const share = approved && !intern.isTest && field(f, "publish") === "on";
+  const chapter=playbookChapters.find(c=>c===field(f,"chapter"));
+  const recommendation=recommendationStates.find(c=>c===field(f,"recommendation"));
+  if(share && (!chapter||!recommendation)) throw Error("Choose a playbook chapter and recommendation status.");
+  const edition=/^(Spring|Summer|Fall|Winter) 20\d{2}$/i.test(intern.semester||"") ? intern.semester : "Unassigned semester";
+  const publishedPrefix=["Playbook", new Date().toISOString().slice(0,10), edition, chapter, recommendation].join(" • ")+" • ";
   const { error } = await supabaseAdmin
     .from("internship_experiments")
     .update({
       included_in_final: approved,
       verified_result: approved
         ? (share
-            ? "Playbook • " + new Date().toISOString().slice(0, 10) + " • "
+            ? publishedPrefix
             : "Reviewed • ") + summary
         : "",
     })

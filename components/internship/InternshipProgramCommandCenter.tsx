@@ -1,3 +1,4 @@
+import GrowthProgramPlan from "./GrowthProgramPlan";
 import CohortReadiness from "@/components/internship/CohortReadiness";
 import { applicationFiles } from "@/lib/internship/application-list";
 import Link from "next/link";
@@ -344,6 +345,7 @@ export default async function InternshipProgramCommandCenter({
       ) : null}
 
       <CohortReadiness interns={interns} files={files} admin />
+      <GrowthProgramPlan mode="admin" interns={interns.filter(i=>!i.isTest && ["approved","accepted"].includes(i.approvalStatus) && i.status!=="withdrawn")}/>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Stat icon={<Users className="h-5 w-5" />} tint="bg-emerald-50 text-emerald-700" value={String(roster.length)} label="Total Interns (Planned)" helper="Spring 2027 cohort" />
         <Stat icon={<Users className="h-5 w-5" />} tint="bg-sky-50 text-sky-700" value={String(activeCount)} label="Active Interns" helper="Currently active" />
