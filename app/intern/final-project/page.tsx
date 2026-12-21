@@ -1,3 +1,4 @@
+import { studyOpen } from "@/lib/internship/study-access";
 import AppliedGrowth from "@/components/internship/AppliedGrowth";
 import { SharedFindings } from "@/components/internship/StudyReview";
 import { internDocumentationModeEnabled } from "@/lib/internship/documentation-mode";
@@ -22,21 +23,25 @@ export default async function InternFinalProjectPage() {
   const studies = experiments.filter((e) =>
     e.action.startsWith("Applied growth · Week "),
   );
-  const enabled =
-    !internDocumentationModeEnabled() &&
-    !intern.isTest &&
-    intern.portalEnabled &&
-    intern.status === "active" &&
-    intern.approvalStatus === "approved";
+  const enabled = !internDocumentationModeEnabled() && studyOpen(intern);
   return (
     <div className="space-y-4">
       <AppliedGrowth
         week={data.hourSummary.weekNumber}
+        campaigns={data.workspace.campaigns.map(({ id, name }) => ({
+          id,
+          name,
+        }))}
         previous={studies[0]?.action}
         student
         enabled={enabled}
       />
-      {!enabled && <p>Study submission opens for active, approved interns.</p>}
+      {!enabled && (
+        <p>
+          Browse the plan now. Submission is available during active internship
+          dates after SitGuru and school approval.
+        </p>
+      )}
       <section
         id="research-history"
         className="scroll-mt-24 rounded-2xl bg-sky-50 p-5 text-slate-950"

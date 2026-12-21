@@ -114,3 +114,37 @@ export function campaignMetrics(
         : "Unestablished",
   };
 }
+
+export const focusProjects = [
+  [
+    "Campus Growth Playbook",
+    "How could a second campus reproduce your results?",
+    "Map local supply and demand, propose a student organization collaboration and compare a campus QR campaign with a community channel.",
+  ],
+  [
+    "Integrated Marketing Playbook",
+    "Which mix of digital and physical promotion is affordable?",
+    "Compare local Guru sharing with printed materials. Record distribution, cost, attributed inquiries and failed attempts.",
+  ],
+  [
+    "CRM and Customer Engagement Playbook",
+    "Why do registered Pet Parents hesitate to contact Gurus?",
+    "Test search and messaging, compare neighborhoods with active service coverage and gather voluntary feedback on barriers.",
+  ],
+  [
+    "Creator and Partnership Playbook",
+    "Which reciprocal relationships lead to relevant visits?",
+    "Compare pet care partners with podcasters, authors and other creators. Document terms, permissions, attribution and outcomes.",
+  ],
+] as const;
+
+export const resourceTypes = [
+  "Marketplace research",
+  "Guru promotion",
+  "Campus or student club",
+  "Pet care partner",
+  "Creator or publisher",
+  "Vendor booth and merchandise",
+  "Member CRM",
+  "Supporting service",
+] as const;

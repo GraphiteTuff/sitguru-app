@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
+  focusProjects,
+  resourceTypes,
   rotations,
   lenses,
   campaignMetrics,
@@ -16,7 +18,11 @@ const tools = [
   ["Member CRM", "/intern/pack-crm"],
   ["Follow-ups", "/intern/pack-followups"],
   ["Social media", "/intern/social-intelligence"],
-  ["Partners & creators", "/reads"],
+  ["Reads & Listens", "/reads"],
+  ["Partner proposals", "/intern/growth/partners"],
+  ["Market intelligence", "/intern/growth/intelligence"],
+  ["Referral tracking", "/intern/growth/referrals"],
+  ["Campaign manager", "/intern/growth/campaigns"],
   ["Events & places", "/events"],
   ["Print & digital assets", "/intern/toolkit/brand"],
   ["Campaigns", "/intern/community-studio"],
@@ -54,11 +60,13 @@ export default function AppliedGrowth({
   week = 1,
   student = false,
   enabled = false,
+  campaigns = [],
   previous = "",
 }: {
   week?: number;
   student?: boolean;
   enabled?: boolean;
+  campaigns?: { id: string; name: string }[];
   previous?: string;
 }) {
   const [index, setIndex] = useState(Math.max(0, Math.min(14, week - 1)));
@@ -66,6 +74,7 @@ export default function AppliedGrowth({
     lenses.find((l) => previous.includes(l)) || lenses[0],
   );
   const [numbers, setNumbers] = useState(["", "", "", "", ""]);
+  const [project, question, approach] = focusProjects[lenses.indexOf(lens)];
   const [topic, why, how] = rotations[index];
   const metrics = campaignMetrics(
     Number(numbers[0]),
@@ -127,6 +136,14 @@ export default function AppliedGrowth({
             ))}
           </select>
         </label>
+      </div>
+      <div
+        className="rounded-2xl bg-sky-50 p-4 text-sky-950"
+        aria-live="polite"
+      >
+        <strong>{project}</strong>
+        <p>{question}</p>
+        <p>{approach}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl bg-violet-50 p-4 text-violet-950">
@@ -253,6 +270,36 @@ export default function AppliedGrowth({
                 <option>Social Media Growth</option>
                 <option>Community Growth</option>
               </select>
+            </label>
+            <label className="block py-2 font-bold">
+              Research area
+              <select className={input} name="area">
+                {resourceTypes.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            {campaigns.length > 0 && (
+              <label className="block py-2 font-bold">
+                Related campaign
+                <select name="campaign" className={input}>
+                  <option value="">Independent study</option>
+                  {campaigns.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="block py-2 font-bold">
+              Resources used and permissions (optional)
+              <textarea
+                name="assets"
+                maxLength={1000}
+                className={input}
+                placeholder="Club, service, creator category, booth, quantities, QR source or campaign assets"
+              />
             </label>
             {fields.map(([key, label]) => (
               <label key={key} className="block py-2 font-bold">

@@ -1,5 +1,7 @@
 "use server";
 
+import { studyOpen } from "./study-access";
+import { resourceTypes } from "./applied-growth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -29,15 +31,27 @@ function refresh() {
 export async function submitStudy(f: FormData) {
   const auth = await requireGrowthActor();
   const intern = await currentAssignedIntern();
-  if (
-    !auth.ok ||
-    auth.actor.kind !== "intern" ||
-    !intern?.portalEnabled ||
-    intern.status !== "active" ||
-    intern.approvalStatus !== "approved" ||
-    intern.isTest
-  )
+  if (!auth.ok || auth.actor.kind !== "intern" || !intern || !studyOpen(intern))
     throw Error("An active approved internship is required.");
+  const area = resourceTypes.find((x) => x === field(f, "area"));
+  if (!area) throw Error("Choose a research area.");
+  const campaign = field(f, "campaign");
+  let campaignName = "";
+  if (campaign) {
+    const { data } = await supabaseAdmin
+      .from("internship_campaigns")
+      .select("name")
+      .eq("id", campaign)
+      .or(
+        "intern_id.eq." +
+          intern.id +
+          ",primary_owner_intern_id.eq." +
+          intern.id,
+      )
+      .maybeSingle();
+    if (!data) throw Error("Choose one of your own campaigns.");
+    campaignName = data.name;
+  }
   const week = Number(field(f, "week"));
   const lens = lenses.find((l) => l === field(f, "lens"));
   const pillar = field(f, "pillar");
@@ -85,6 +99,7 @@ export async function submitStudy(f: FormData) {
   }
   const { error } = await supabaseAdmin.from("internship_experiments").insert({
     intern_id: intern.id,
+    campaign_id: campaign || null,
     hypothesis,
     audience,
     action: [
@@ -92,9 +107,14 @@ export async function submitStudy(f: FormData) {
       rotations[week - 1][0],
       lens,
       pillar,
+      area,
+      campaignName,
+      field(f, "assets"),
       audience,
       method,
-    ].join(" · "),
+    ]
+      .filter(Boolean)
+      .join(" · "),
     result: outcome,
     intern_reported_result: outcome,
     lesson,
