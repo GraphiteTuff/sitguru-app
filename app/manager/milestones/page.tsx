@@ -1,3 +1,4 @@
+import GrowthProgramPlan from "@/components/internship/GrowthProgramPlan";
 import { StudyReview, SharedFindings } from "@/components/internship/StudyReview";
 import SyllabusGrowthOverview from "@/components/internship/SyllabusGrowthOverview";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export default async function ManagerMilestonesPage() {
     today,
   });
   return (
-    <div className="space-y-4"><SyllabusGrowthOverview mode="manager" /><StudyReview students={interns.filter(i=>desk.cards.some(c=>c.id===i.id) && (access.actor.isSuperUser || i.managerUserId===access.actor.id)).map(({id,fullName})=>({id,fullName}))}/><SharedFindings/><ManagerMilestonesHome
+    <div className="space-y-4"><GrowthProgramPlan mode="manager" interns={interns.filter(i=>!i.isTest && desk.cards.some(c=>c.id===i.id) && (access.actor.isSuperUser||i.managerUserId===access.actor.id))} /><SyllabusGrowthOverview mode="manager" /><StudyReview students={interns.filter(i=>desk.cards.some(c=>c.id===i.id) && (access.actor.isSuperUser || i.managerUserId===access.actor.id)).map(({id,fullName})=>({id,fullName}))}/><SharedFindings/><ManagerMilestonesHome
       summary={summary}
       cohortLabel={cohort?.name || "Current internship cohort"}
       canManageProgram={access.actor.isSuperUser}

@@ -1,3 +1,4 @@
+import {readResearchFocus} from "@/lib/internship/growth-program-plan";
 import { studyOpen } from "@/lib/internship/study-access";
 import AppliedGrowth from "@/components/internship/AppliedGrowth";
 import { SharedFindings } from "@/components/internship/StudyReview";
@@ -32,7 +33,7 @@ export default async function InternFinalProjectPage() {
           id,
           name,
         }))}
-        previous={studies[0]?.action}
+        previous={studies[0]?.action} assignedFocus={readResearchFocus(intern.academicSnapshot)}
         student
         enabled={enabled}
       />

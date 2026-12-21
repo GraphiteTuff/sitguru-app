@@ -62,16 +62,18 @@ export default function AppliedGrowth({
   enabled = false,
   campaigns = [],
   previous = "",
+  assignedFocus,
 }: {
   week?: number;
   student?: boolean;
   enabled?: boolean;
   campaigns?: { id: string; name: string }[];
   previous?: string;
+  assignedFocus?: (typeof lenses)[number];
 }) {
   const [index, setIndex] = useState(Math.max(0, Math.min(14, week - 1)));
   const [lens, setLens] = useState(
-    lenses.find((l) => previous.includes(l)) || lenses[0],
+    lenses.find((l) => previous.includes(l)) || assignedFocus || lenses[0],
   );
   const [numbers, setNumbers] = useState(["", "", "", "", ""]);
   const [project, question, approach] = focusProjects[lenses.indexOf(lens)];
@@ -109,6 +111,7 @@ export default function AppliedGrowth({
           markets. Choose a deeper focus with your supervisor.
         </p>
       </header>
+      {assignedFocus && <p className="rounded-xl bg-sky-50 p-3 font-bold text-sky-950">Your starting research concentration · {assignedFocus}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="font-bold">
           Research focus
