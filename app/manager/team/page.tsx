@@ -3,7 +3,7 @@ import { applicationFiles } from "@/lib/internship/application-list";
 import { getActiveCohort } from "@/lib/internship/queries";
 import { mapIntern } from "@/lib/internship/mappers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { internshipActorKind } from "@/lib/internship/manager-access";
+import { canViewAssignedCohort } from "@/lib/internship/manager-access";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { loadManagerDeskBundle } from "@/lib/admin/growth/manager-desk-data";
 import { listGrowthTeamSummary } from "@/lib/admin/growth/team-summary";
@@ -42,9 +42,9 @@ export default async function ManagerTeamPage({
   const managerId=desk.viewingUserId || access.actor.id;
   const cohort=await getActiveCohort();
   const eligibility=await supabaseAdmin.from("internship_staff_eligibility").select("can_manage_interns").eq("user_id",managerId).maybeSingle();
-  const allowed=access.actor.isSuperUser || (internshipActorKind(access.actor)==="manager" && eligibility.data?.can_manage_interns===true);
+  const allowed=canViewAssignedCohort(access.actor, eligibility.data?.can_manage_interns===true);
   const assigned=allowed && cohort ? await supabaseAdmin.from("internship_interns")
-    .select("id,full_name,email,status,approval_status,university_verification_status,academic_start_date,planned_weekly_hours,academic_program,portal_enabled,avatar_url")
+    .select("id,full_name,email,status,approval_status,university_verification_status,academic_start_date,planned_weekly_hours,academic_program,portal_enabled,avatar_url,is_test")
     .eq("cohort_id",cohort.id).eq("manager_user_id",managerId) : null;
   const seats=(assigned?.data || []).map(mapIntern);
   const files=seats.length ? await applicationFiles() : [];

@@ -30,6 +30,14 @@ export function internshipActorKind(input: {
   return "none";
 }
 
+export function canViewAssignedCohort(
+  actor: { isSuperUser?: boolean; kind?: string | null },
+  eligible: boolean,
+) {
+  if (actor.isSuperUser) return true;
+  return actor.kind === "manager" && eligible;
+}
+
 export function canReadPrivateInternRecord(input: {
   actor: InternshipActorKind;
   actorUserId?: string | null;
