@@ -147,20 +147,22 @@ export default function InternBaselineBriefPanel({
   const metricRows = baselineMetricsFromWorkspace(payload, metrics);
 
   useEffect(() => {
-    if (readOnly) {
-      setBriefDraftReady(true);
-      return;
-    }
-    const draft = readInternDraft(briefDraftKey);
-    const raw = draft?.payload;
-    if (typeof raw === "string" && raw.trim()) {
-      try {
-        setPayload(parseBaselineBriefPayload(JSON.parse(raw)));
-      } catch {
-        // Keep the saved brief if the device draft is unreadable.
+    void Promise.resolve().then(() => {
+      if (readOnly) {
+        setBriefDraftReady(true);
+        return;
       }
-    }
-    setBriefDraftReady(true);
+      const draft = readInternDraft(briefDraftKey);
+      const raw = draft?.payload;
+      if (typeof raw === "string" && raw.trim()) {
+        try {
+          setPayload(parseBaselineBriefPayload(JSON.parse(raw)));
+        } catch {
+          // Keep the saved brief if the device draft is unreadable.
+        }
+      }
+      setBriefDraftReady(true);
+    });
   }, [briefDraftKey, readOnly]);
 
   useEffect(() => {

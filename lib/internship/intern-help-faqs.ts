@@ -177,6 +177,26 @@ export function internHelpFaqById(id: string) {
   return INTERN_HELP_FAQS.find((item) => item.id === id) || null;
 }
 
+export function mergeInternHelpFaqCatalog(
+  extras: readonly InternHelpFaq[] = [],
+  builtins: readonly InternHelpFaq[] = INTERN_HELP_FAQS,
+) {
+  const overrides = new Map<string, InternHelpFaq>();
+  const added: InternHelpFaq[] = [];
+  for (const item of extras) {
+    if (builtins.some((builtin) => builtin.id === item.id)) overrides.set(item.id, item);
+    else added.push(item);
+  }
+  return [...builtins.map((item) => overrides.get(item.id) || item), ...added];
+}
+
+export function internHelpFaqInCatalog(
+  id: string,
+  catalog: readonly InternHelpFaq[] = INTERN_HELP_FAQS,
+) {
+  return catalog.find((item) => item.id === id) || null;
+}
+
 export function rankInternHelpFaqs(
   faqs: readonly InternHelpFaq[],
   counts: InternHelpFaqCounts = {},
@@ -188,8 +208,12 @@ export function rankInternHelpFaqs(
   });
 }
 
-export function topInternHelpFaqs(counts: InternHelpFaqCounts = {}, limit = 10) {
-  return rankInternHelpFaqs(INTERN_HELP_FAQS, counts).slice(0, limit);
+export function topInternHelpFaqs(
+  counts: InternHelpFaqCounts = {},
+  limit = 10,
+  catalog: readonly InternHelpFaq[] = INTERN_HELP_FAQS,
+) {
+  return rankInternHelpFaqs(catalog, counts).slice(0, limit);
 }
 
 const SEARCH_STOP_WORDS = new Set([
@@ -236,10 +260,11 @@ export function internHelpFaqScore(item: InternHelpFaq, query: string) {
 export function searchInternHelpFaqs(
   query: string,
   counts: InternHelpFaqCounts = {},
+  catalog: readonly InternHelpFaq[] = INTERN_HELP_FAQS,
 ) {
   const q = query.trim().toLowerCase();
-  if (!q) return rankInternHelpFaqs(INTERN_HELP_FAQS, counts);
-  return INTERN_HELP_FAQS.map((item) => ({
+  if (!q) return rankInternHelpFaqs(catalog, counts);
+  return catalog.map((item) => ({
     item,
     score: internHelpFaqScore(item, q),
   }))
@@ -256,8 +281,9 @@ export function searchInternHelpFaqs(
 export function bestInternHelpFaqMatch(
   query: string,
   counts: InternHelpFaqCounts = {},
+  catalog: readonly InternHelpFaq[] = INTERN_HELP_FAQS,
 ) {
-  return searchInternHelpFaqs(query, counts)[0] || null;
+  return searchInternHelpFaqs(query, counts, catalog)[0] || null;
 }
 
 export function mergeInternHelpFaqCounts(

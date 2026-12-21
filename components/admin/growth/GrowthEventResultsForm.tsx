@@ -34,7 +34,7 @@ export default function GrowthEventResultsForm({
 
   useEffect(() => {
     const onIntern = window.location.pathname.startsWith("/intern");
-    setIntern(onIntern);
+    void Promise.resolve().then(() => setIntern(onIntern));
     if (!onIntern || !formRef.current) return;
     const draft = readInternDraft(draftKey);
     if (draft) applyInternDraft(formRef.current, draft);

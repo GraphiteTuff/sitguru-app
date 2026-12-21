@@ -177,8 +177,10 @@ export default function ManagerMessagesHome({
   useEffect(() => {
     if (audience !== "intern" || !selectedId) return;
     const stored = readInternDraft(messageDraftKey);
-    setDraft(typeof stored?.body === "string" ? stored.body : "");
-    restoredDraftFor.current = selectedId;
+    void Promise.resolve().then(() => {
+      setDraft(typeof stored?.body === "string" ? stored.body : "");
+      restoredDraftFor.current = selectedId;
+    });
   }, [audience, messageDraftKey, selectedId]);
   useEffect(() => {
     if (audience !== "intern" || restoredDraftFor.current !== selectedId) return;

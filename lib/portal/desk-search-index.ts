@@ -27,6 +27,7 @@ const MANAGER: DeskSearchHit[] = [
   { href: "/manager/training", title: "Training", detail: "Modules and guides", keywords: "training learn modules" },
   { href: "/manager/resources", title: "Resources", detail: "Templates, links, and files", keywords: "resources files templates sharepoint" },
   { href: "/manager/help", title: "Help", detail: "Guides for the manager desk", keywords: "help support faq" },
+  { href: "/manager/intern-help", title: "Intern Success Center", detail: "Add intern questions and answers", keywords: "intern help faq success center ava answers" },
   { href: "/manager/weekly-work", title: "My Weekly Work", detail: "Initiatives and weekly learning", keywords: "weekly work initiative goals" },
   { href: "/manager/campaigns-content", title: "Content Studio", detail: "Review, approve, and record intern content", keywords: "campaign content review approve publish" },
   { href: "/admin/growth/content", title: "Content overview", detail: "Read-only intern content pipeline", keywords: "content review approved published escalation" },

@@ -51,8 +51,10 @@ export default function InternAutosaveForm({
     const draft = readInternDraft(storageKey);
     if (draft && internDraftHasContent(draft)) {
       applyInternDraft(form, draft);
-      setStatus("local");
-      setDirty(true);
+      void Promise.resolve().then(() => {
+        setStatus("local");
+        setDirty(true);
+      });
     }
   }, [disabled, storageKey]);
 
