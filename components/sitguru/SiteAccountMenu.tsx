@@ -19,7 +19,7 @@ import {
   switchPortalRoles,
   type DashboardSwitchRole,
 } from "@/lib/dashboard/role-switch";
-import { fetchInternPortalAccess } from "@/lib/internship/portal-access";
+import { fetchInternPortalIdentity } from "@/lib/internship/portal-access";
 import {
   normalizePetParentAvatarUrl,
   resolvePetParentAvatarUrl,
@@ -57,6 +57,7 @@ export function SiteAccountMenu({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [failedAvatar, setFailedAvatar] = useState("");
   const menuViewport = useVisualViewportBounds(open);
   const [account, setAccount] = useState<LoadedAccount | null>(null);
 
@@ -73,7 +74,7 @@ export function SiteAccountMenu({
       }
 
       const email = user.email || "";
-      const [{ data: profile }, { data: roleRows }, { data: hqAccess }, { data: guru }, { data: ambassador }, hasInternRecord] =
+      const [{ data: profile }, { data: roleRows }, { data: hqAccess }, { data: guru }, { data: ambassador }, internIdentity] =
         await Promise.all([
           supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
           supabase.from("user_roles").select("role").eq("user_id", user.id),
@@ -99,7 +100,7 @@ export function SiteAccountMenu({
             .select("id")
             .eq("user_id", user.id)
             .maybeSingle(),
-          fetchInternPortalAccess(),
+          fetchInternPortalIdentity(),
         ]);
 
       const authorizedRoles = mergeApprovedAdminSwitchRole(
@@ -115,7 +116,7 @@ export function SiteAccountMenu({
         email,
         hasGuruRecord: Boolean(guru?.id),
         hasAmbassadorRecord: Boolean(ambassador?.id),
-        hasInternRecord,
+        hasInternRecord: internIdentity.intern,
       }),
         {
           email,
@@ -132,7 +133,7 @@ export function SiteAccountMenu({
         name,
         email,
         avatarUrl: normalizePetParentAvatarUrl(
-          resolvePetParentAvatarUrl(profile, { ...(user.user_metadata || {}), ...(user.app_metadata || {}) }),
+          internIdentity.avatarUrl || resolvePetParentAvatarUrl(profile, { ...(user.user_metadata || {}), ...(user.app_metadata || {}) }),
         ),
         authorizedRoles,
       });
@@ -259,9 +260,10 @@ export function SiteAccountMenu({
         }
       >
         {desk ? <span className="absolute inset-0 bg-white" /> : null}
-        {loadedAccount.avatarUrl ? (
+        {loadedAccount.avatarUrl && failedAvatar !== loadedAccount.avatarUrl ? (
           <Image
             src={loadedAccount.avatarUrl}
+            onError={() => setFailedAvatar(loadedAccount.avatarUrl || "")}
             alt={`${loadedAccount.name} profile photo`}
             width={64}
             height={64}

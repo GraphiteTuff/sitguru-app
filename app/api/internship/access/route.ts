@@ -10,7 +10,7 @@ import {
 export const dynamic = "force-dynamic";
 
 function json(req: NextRequest, body: Record<string, unknown>, status = 200) {
-  return NextResponse.json(body, { status, headers: mobileCorsHeaders(req) });
+  return NextResponse.json(body, { status, headers: { ...mobileCorsHeaders(req), "Cache-Control": "private, no-store" } });
 }
 
 export function OPTIONS(req: NextRequest) {
@@ -30,6 +30,7 @@ export async function GET(req: NextRequest) {
   const state = internOnboardingPublicState(ack);
   return json(req, {
     intern: true,
+    avatarUrl: intern.userId === resolved.user.id ? intern.avatarUrl || "" : "",
     onboarded: state.onboarded,
     requiredPolicyVersion: state.requiredPolicyVersion,
     policyVersion: state.policyVersion,

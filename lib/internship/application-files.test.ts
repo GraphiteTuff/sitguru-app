@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { applicationPath,canReviewFiles } from "./application-files";
+import { applicationPath,canReviewFiles,canViewOwnHeadshot } from "./application-files";
 import { canViewAssignedCohort } from "./manager-access";
 test("private file paths and reviewer scope",()=>{
  const id="12345678-1234-4567-8888-123456789012";
@@ -20,4 +20,12 @@ test("manager workplace actors can open assigned cohort readiness",()=>{
  assert.equal(canViewAssignedCohort({kind:"manager"},false),false);
  assert.equal(canViewAssignedCohort({kind:"admin",isSuperUser:true},false),true);
  assert.equal(canViewAssignedCohort({kind:"intern"},true),false);
+});
+
+test("linked interns can see their own headshot but not private application documents or another person's photo",()=>{
+ assert.equal(canViewOwnHeadshot("headshot","owner","owner"),true);
+ assert.equal(canViewOwnHeadshot("resume","owner","owner"),false);
+ assert.equal(canViewOwnHeadshot("headshot","other","owner"),false);
+ assert.equal(canViewOwnHeadshot("headshot",null,null),false);
+ assert.equal(canViewOwnHeadshot("headshot","owner",null),false);
 });
