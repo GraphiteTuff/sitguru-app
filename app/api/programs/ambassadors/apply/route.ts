@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { mergeAdminBcc } from "@/lib/email/admin-bcc";
 import { notifyHqCareerApplication } from "@/lib/admin/customers/signup-alerts";
+import { recordInternReferralSignup } from "@/lib/internship/intern-referrals-store";
 
 export const dynamic = "force-dynamic";
 
@@ -467,6 +468,19 @@ export async function POST(request: Request) {
         "Ambassador application saved, but ambassador_leads dual-write failed:",
         leadError,
       );
+    }
+
+    if (referralCode) {
+      void recordInternReferralSignup({
+        code: referralCode,
+        referredUserId: applicantUserId,
+        referredEmail: email,
+        referredName: fullName,
+        referredRole: "ambassador",
+        source: "ambassador_apply",
+      }).catch((internReferralError) => {
+        console.warn("Intern ambassador referral credit skipped:", internReferralError);
+      });
     }
 
     void notifyHqCareerApplication({

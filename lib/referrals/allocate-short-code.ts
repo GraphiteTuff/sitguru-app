@@ -16,6 +16,7 @@ const namespaces = [
   ["partners", "referral_code"],
   ["ambassador_leads", "referral_code"],
   ["affiliates", "referral_code"],
+  ["internship_intern_referral_codes", "code"],
 ] as const;
 
 /** Fail closed if the registry cannot be checked. Never reuse a legacy alias. */

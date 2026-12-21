@@ -163,6 +163,14 @@ export const INTERN_HELP_FAQS: InternHelpFaq[] = [
     articleSlug: "work-tasks",
     keywords: ["autosave is on", "saved on this device", "status"],
   }),
+  faq("intern-referral-qr", 19, {
+    question: "How do I share my intern referral QR and earn growth credit?",
+    answer:
+      "Open My Referral QR from the left menu or More on a phone. Share your personal QR or invitation link. When someone joins as a Pet Parent, Guru, Ambassador, Creator, or Partner with your code, SitGuru records intern growth credit. SitGuru verifies the signup before that credit is earned.",
+    category: "Growth",
+    articleSlug: "referrals",
+    keywords: ["referral", "qr", "signup", "earn", "credit", "guru", "pet parent", "ambassador", "creator", "partner"],
+  }),
   faq("login-help", 18, {
     question: "I cannot sign in. What should I do?",
     answer:

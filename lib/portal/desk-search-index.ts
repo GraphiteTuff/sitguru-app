@@ -53,6 +53,7 @@ const INTERN: DeskSearchHit[] = [
   { href: "/intern/growth", title: "Business Growth Report", detail: "Your growth report", keywords: "report growth" },
   { href: "/intern/toolkit", title: "Intern Toolkit", detail: "Brand and tracking tools", keywords: "toolkit tools" },
   { href: "/intern/campus-growth", title: "Campus Growth", detail: "Campus opportunities, QR codes, and leads", keywords: "campus university qr petperks event" },
+  { href: "/intern/referrals", title: "My Referral QR", detail: "Personal intern invitation, signups, and growth credit", keywords: "referral qr code signup guru pet parent ambassador creator partner earn" },
   { href: "/intern/training", title: "Training", detail: "Modules and lessons", keywords: "training learn" },
   { href: "/intern/resources", title: "Resources", detail: "Templates and guides", keywords: "resources files templates" },
   { href: "/intern/help", title: "Success Center", detail: "Search intern questions and answers", keywords: "help support faq success center" },

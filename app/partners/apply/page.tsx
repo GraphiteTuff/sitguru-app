@@ -10,14 +10,15 @@ export const metadata: Metadata = {
 export default async function PartnerApplyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ intent?: string | string[]; source?: string | string[] }>;
+  searchParams: Promise<{ intent?: string | string[]; source?: string | string[]; ref?: string | string[] }>;
 }) {
-  const [{ intent, source }, controls] = await Promise.all([searchParams, getAffiliatePublisherControls()]);
+  const [{ intent, source, ref }, controls] = await Promise.all([searchParams, getAffiliatePublisherControls()]);
   return (
     <PartnerInquiryPage
       showAffiliateEnrollment={controls.public_visibility && controls.public_enrollment}
       intent={typeof intent === "string" ? intent : undefined}
       source={typeof source === "string" && /^[a-z0-9_]{1,60}$/.test(source) ? source : undefined}
+      referralCode={typeof ref === "string" ? ref.trim().slice(0, 64) : undefined}
     />
   );
 }

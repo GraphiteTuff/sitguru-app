@@ -239,7 +239,7 @@ function TextArea({
   );
 }
 
-export default function PartnerInquiryPage({ intent, source, showAffiliateEnrollment }: { intent?: string; source?: string; showAffiliateEnrollment: boolean }) {
+export default function PartnerInquiryPage({ intent, source, showAffiliateEnrollment, referralCode }: { intent?: string; source?: string; showAffiliateEnrollment: boolean; referralCode?: string }) {
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -303,6 +303,7 @@ export default function PartnerInquiryPage({ intent, source, showAffiliateEnroll
         message,
         source: source ? `partners-apply:${source}` : "partners-apply",
         pagePath: "/partners/apply",
+        referralCode,
       });
 
       if (!result.success) {

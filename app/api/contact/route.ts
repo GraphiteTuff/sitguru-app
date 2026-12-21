@@ -17,9 +17,10 @@ type ContactPayload = {
   pagePath?: string;
   referrer?: string;
   trafficSource?: string;
+  referralCode?: string;
 };
 
-type NormalizedContactPayload = Required<ContactPayload>;
+type NormalizedContactPayload = Required<Omit<ContactPayload, "referralCode">>;
 
 type InsertResult = {
   ok: boolean;
@@ -459,6 +460,24 @@ export async function POST(request: Request) {
   }
 
   const successfulInsert = insertResults.find((result) => result.ok) || null;
+  const referralCode = truncate(cleanText(payload.referralCode), 64);
+
+  if ((successfulInsert || emailSent || smsSent > 0) && topic === "partners" && referralCode) {
+    try {
+      const { recordInternReferralSignup } = await import(
+        "@/lib/internship/intern-referrals-store"
+      );
+      await recordInternReferralSignup({
+        code: referralCode,
+        referredEmail: email,
+        referredName: fullName,
+        referredRole: "partner",
+        source: "partner_apply",
+      });
+    } catch (internReferralError) {
+      console.warn("Intern partner referral credit skipped:", internReferralError);
+    }
+  }
 
   if (successfulInsert || emailSent || smsSent > 0) {
     return NextResponse.json({

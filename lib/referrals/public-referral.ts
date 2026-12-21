@@ -102,6 +102,7 @@ export async function resolvePublicReferral(raw: string): Promise<PublicReferral
 }
 
 export function referralCampaign(referral: PublicReferral): string {
+  if (referral.ownerType === "intern") return "intern_referral";
   return referral.partnerId ? "partner_referral" :
     referral.ambassadorId ? "ambassador_referral" : "community_referral";
 }
@@ -112,7 +113,7 @@ export function referralSignupUrl(referral: PublicReferral, role: "pet_parent" |
   const params = new URLSearchParams({
     role, type: role, ref: referral.code,
     source: tracking.source, medium: tracking.medium,
-    campaign: tracking.campaign, program: referral.partnerId ? "partner" : referral.ambassadorId ? "ambassador" : "referral",
+    campaign: tracking.campaign, program: referral.partnerId ? "partner" : referral.ambassadorId ? "ambassador" : referral.ownerType === "intern" ? "intern" : "referral",
     utm_source: tracking.source, utm_medium: tracking.medium, utm_campaign: tracking.campaign,
     next: role === "guru" ? "/guru/dashboard" : "/customer/dashboard",
   });

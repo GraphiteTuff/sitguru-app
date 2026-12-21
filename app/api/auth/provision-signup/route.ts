@@ -70,6 +70,7 @@ type ReferralOwnerType =
   | "campaign"
   | "system"
   | "multi_role"
+  | "intern"
   | "unknown";
 
 type ReferralCandidate = {
@@ -265,7 +266,8 @@ function normalizeOwnerType(value: unknown): ReferralOwnerType {
     normalized === "business" ||
     normalized === "campaign" ||
     normalized === "system" ||
-    normalized === "multi_role"
+    normalized === "multi_role" ||
+    normalized === "intern"
   ) {
     return normalized as ReferralOwnerType;
   }
@@ -2197,6 +2199,29 @@ export async function POST(request: NextRequest) {
       referredName,
       intent: requestedIntent,
     });
+
+    if (
+      referralResolution.status === "resolved" &&
+      referralResolution.owner.ownerType === "intern" &&
+      referral.status !== "self_referral"
+    ) {
+      try {
+        const { recordInternReferralFromOwner } = await import(
+          "@/lib/internship/intern-referrals-store"
+        );
+        await recordInternReferralFromOwner({
+          ownerType: "intern",
+          code: referralResolution.owner.code,
+          referredUserId: userId,
+          referredEmail,
+          referredName,
+          referredRole: requestedIntent,
+          source: "signup",
+        });
+      } catch (internReferralError) {
+        console.warn("Intern referral signup credit skipped:", internReferralError);
+      }
+    }
 
     const publisherAttributed = verifiedUserId === userId && (requestedIntent === "pet_parent" || requestedIntent === "both")
       && referralResolution.status === "none" && (existingPublisherAttribution || await claimPublisherSignup(userId));

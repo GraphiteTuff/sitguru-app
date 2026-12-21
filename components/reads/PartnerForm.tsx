@@ -7,7 +7,7 @@ import ActionFeedback, {
 } from "@/components/reads/ActionFeedback";
 import { READS_PARTNER_TYPES, type ReadsPartnerType } from "@/lib/reads/types";
 
-export default function PartnerForm({initialType="author"}:{initialType?:ReadsPartnerType}={}) {
+export default function PartnerForm({initialType="author",referralCode=""}:{initialType?:ReadsPartnerType;referralCode?:string}={}) {
   const [feedback, setFeedback] = useState<ActionFeedbackState>({
     status: "idle",
   });
@@ -46,6 +46,7 @@ export default function PartnerForm({initialType="author"}:{initialType?:ReadsPa
         permission_agreed: data.get("permission_agreed") === "on",
         privacy_acknowledged: data.get("privacy_acknowledged") === "on",
         turnstileToken,
+        referral_code: referralCode,
       };
 
       const res = await fetch("/api/reads/partner", {

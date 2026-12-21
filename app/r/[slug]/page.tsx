@@ -4,6 +4,7 @@ import { getPartnerReferralSocialCard } from "@/lib/social-cards/referral";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, BadgeCheck, Handshake, PawPrint, QrCode, ShieldCheck, Users } from "lucide-react";
+import { internReferralJoinLinks } from "@/lib/internship/intern-referrals";
 import { resolvePublicReferral, referralCampaign, referralSignupUrl } from "@/lib/referrals/public-referral";
 import { normalizePublisherCode } from "@/lib/affiliates/links";
 import { resolvePublisherVisit } from "@/lib/affiliates/publisher-visit";
@@ -53,7 +54,7 @@ export default async function PublicReferralInvitation({ params, searchParams }:
   const via = fromQuery(query, "via") === "qr" ? "qr" : "link";
   const medium = via === "qr" ? "qr" : fromQuery(query, "utm_medium") || "link";
   const source = fromQuery(query, "utm_source") ||
-    (referral.partnerId ? "partner_website" : referral.ambassadorId ? "sitguru_ambassador" : "sitguru_referrals");
+    (referral.partnerId ? "partner_website" : referral.ambassadorId ? "sitguru_ambassador" : referral.ownerType === "intern" ? "sitguru_intern" : "sitguru_referrals");
   const campaign = fromQuery(query, "utm_campaign") || referralCampaign(referral);
 
   await trackReferralClick({
@@ -70,6 +71,8 @@ export default async function PublicReferralInvitation({ params, searchParams }:
   const partnerUrl = `/partners?ref=${encodeURIComponent(referral.code)}&utm_source=${encodeURIComponent(source)}&utm_campaign=${encodeURIComponent(campaign)}`;
   const isAmbassador = Boolean(referral.ambassadorId);
   const isPartner = Boolean(referral.partnerId);
+  const isIntern = referral.ownerType === "intern";
+  const internLinks = isIntern ? internReferralJoinLinks(referral.code) : null;
   const identity = referral.displayName;
   const posterUrl = isAmbassador
     ? `/api/ambassador/card/${encodeURIComponent(referral.code)}` : null;
@@ -89,10 +92,10 @@ export default async function PublicReferralInvitation({ params, searchParams }:
         <div className="grid overflow-hidden rounded-[2rem] border border-emerald-100 bg-white shadow-[0_24px_72px_rgba(15,80,55,0.09)] lg:grid-cols-2">
           <div className="bg-[radial-gradient(circle_at_90%_10%,#d8f1ff_0%,transparent_31%),linear-gradient(130deg,#cbf6e5_0%,#f5fdfb_64%,#eff8ff_100%)] p-6 sm:p-9 lg:p-12">
             <p className="text-xs font-black uppercase tracking-[0.16em] text-emerald-800">
-              {isPartner ? "SitGuru Partner Invitation" : isAmbassador ? "Your SitGuru Ambassador" : "You're invited to SitGuru"}
+              {isPartner ? "SitGuru Partner Invitation" : isAmbassador ? "Your SitGuru Ambassador" : isIntern ? "Your SitGuru Intern Invitation" : "You're invited to SitGuru"}
             </p>
             <h1 className="mt-4 max-w-xl text-4xl font-black leading-[1.08] tracking-tight !text-slate-950 sm:text-5xl">
-              {identity} {isPartner ? "welcomes you to SitGuru." : isAmbassador ? "invites you to SitGuru!" : "invited you to join SitGuru."}
+              {identity} {isPartner ? "welcomes you to SitGuru." : isAmbassador ? "invites you to SitGuru!" : isIntern ? "invites you to grow with SitGuru." : "invited you to join SitGuru."}
             </h1>
             {referral.region ? <p className="mt-3 text-sm font-bold text-emerald-800">{referral.region}</p> : null}
             <p className="mt-5 max-w-lg text-base font-semibold leading-7 text-slate-700">
@@ -113,9 +116,23 @@ export default async function PublicReferralInvitation({ params, searchParams }:
                 <Users size={21} aria-hidden="true" /> Become a Guru
               </Link>
             </div>
-            <Link href={partnerUrl} className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-black text-emerald-800 underline-offset-4 hover:underline">
-              <Handshake size={18} aria-hidden="true" /> Interested in partnering with SitGuru? <ArrowRight size={16} aria-hidden="true" />
-            </Link>
+            {internLinks ? (
+              <div className="mt-4 grid gap-2">
+                <Link href={internLinks.ambassador} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 text-sm font-black text-emerald-950 hover:bg-emerald-50">
+                  Become an Ambassador
+                </Link>
+                <Link href={internLinks.creator} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 text-sm font-black text-emerald-950 hover:bg-emerald-50">
+                  Become a Creator
+                </Link>
+                <Link href={internLinks.partner} className="flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-black text-emerald-800 underline-offset-4 hover:underline">
+                  <Handshake size={18} aria-hidden="true" /> Interested in partnering with SitGuru? <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            ) : (
+              <Link href={partnerUrl} className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-black text-emerald-800 underline-offset-4 hover:underline">
+                <Handshake size={18} aria-hidden="true" /> Interested in partnering with SitGuru? <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            )}
           </div>
 
           <div className="flex flex-col items-center justify-center gap-5 bg-white px-5 py-7 sm:px-9 lg:py-9">

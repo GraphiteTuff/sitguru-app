@@ -1640,6 +1640,27 @@ export const INTERN_HELP_ARTICLES: InternHelpArticle[] = [
     ],
     shots: [],
   }),
+  article("referrals", {
+    title: "Share your intern referral QR",
+    summary: "Use your personal SitGuru QR to invite Pet Parents, Gurus, Ambassadors, Creators, and Partners, then watch growth credit as people join.",
+    purpose: "Community growth is part of the internship. Your personal referral QR works like an Ambassador invitation. Campus Growth QR codes stay separate and track campus outreach visits.",
+    contributes: "Recorded signups become intern growth credit. SitGuru verifies each person before that credit is earned. Verified credit can support Live Results, Metrics, and your Business Growth Report.",
+    category: "Weekly work",
+    tags: ["referral", "qr", "signup", "growth credit"],
+    keywords: ["my referral qr", "intern qr", "earn", "signup", "guru", "pet parent", "ambassador", "creator", "partner"],
+    steps: [
+      "Open My Referral QR from the left menu or More on a phone.",
+      "Copy your invitation link or download the QR.",
+      "Share it with people who want to join SitGuru. Do not spam or send unsolicited mass messages.",
+      "The visitor chooses Pet Parent, Guru, Ambassador, Creator, or Partner. Your code stays attached.",
+      "Watch pending and verified growth credit on the same page. A scan is a visit, not a signup.",
+    ],
+    tips: [
+      "Campus Growth QR codes are for approved campus campaigns. Use My Referral QR for your personal community-growth invitation.",
+      "SitGuru verifies signups before credit is earned. Do not promise a reward you cannot confirm.",
+    ],
+    shots: [],
+  }),
   article("campus-growth", {
     title: "Explore Campus Growth and earn Campus Quest badges",
     summary: "Explore your campus, research ethical outreach, submit ideas and celebrate real progress with optional SitGuru quest badges.",
