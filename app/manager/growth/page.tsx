@@ -96,7 +96,8 @@ export default async function ManagerGrowthWorkspacePage({
               program: card.school,
               hoursSubmitted: card.summary.submittedHours || 0,
               hoursApproved: card.summary.approvedHours || 0,
-              managerDeskHref: `/intern/manage?intern=${card.id}`,
+              hoursRequired: card.summary.requiredHours,
+              managerDeskHref: `/manager/interns/${card.id}`,
               avatarUrl: card.avatarUrl || "",
             }))
       }

@@ -6,6 +6,7 @@ import ManagerPortalShell from '@/components/manager/ManagerPortalShell';
 import ManagerDeskHome from '@/components/manager/ManagerDeskHome';
 import InternPortalShell from '@/components/internship/InternPortalShell';
 import InternDeskVerification from '@/components/dev/InternDeskVerification';
+import IndividualInternDashboard from '@/components/internship/IndividualInternDashboard';
 import InternAssignmentsVerification from '@/components/dev/InternAssignmentsVerification';
 import AdminLayout from '@/app/admin/layout';
 import MarketGrowthBoard from '@/components/admin/MarketGrowthBoard';
@@ -15,7 +16,7 @@ import {buildMarketDensityMarket,summarizeMarkets} from '@/lib/admin/market-dens
 import {buildActivityHeatmap} from '@/lib/internship/activity-heatmap';
 
 export const dynamic='force-dynamic';
-const pages=['pack','community','manager','intern','assignments','admin','market'] as const;
+const pages=['pack','community','manager','intern','intern-dashboard','assignments','admin','market'] as const;
 export default async function VerificationPage({searchParams}:{searchParams:Promise<{page?:string;width?:string;canvas?:string}>}) {
   if(process.env.NODE_ENV!=='development'||process.env.VERCEL||process.env.SITGURU_LOCAL_PREVIEW!=='true')notFound();
   const params=await searchParams;
@@ -31,6 +32,11 @@ export default async function VerificationPage({searchParams}:{searchParams:Prom
     const data=documentationInternWorkspace();
     const hourSummary=summarizeInternshipHours({requiredHours:150,requirementStatus:'set',plannedWeeklyHours:20,internshipWeeks:16,startDate:data.intern.academicStartDate,entries:[],exceptions:[],weekZeroReady:true,internshipStatus:'active'});
     return <InternPortalShell assigned onboarded localVerification><p className="mb-3 text-xs text-amber-900">Synthetic Intern fixture · authenticated identity unverified</p><InternDeskVerification data={data} hourSummary={hourSummary}/></InternPortalShell>;
+  }
+  if(page==='intern-dashboard') {
+    const data=documentationInternWorkspace();
+    const hourSummary=summarizeInternshipHours({requiredHours:150,requirementStatus:'set',plannedWeeklyHours:20,internshipWeeks:16,startDate:data.intern.academicStartDate,entries:[],exceptions:[],weekZeroReady:true,internshipStatus:'active'});
+    return <ManagerPortalShell><p className="mb-3 text-xs text-amber-900">Synthetic individual intern dashboard · authenticated identity unverified</p><IndividualInternDashboard intern={data.intern} card={{id:data.intern.id,name:data.intern.fullName,school:'Example University',weekLabel:'Week 3',phase:'Learning',milestone:'Campus outreach',requiredLabel:'150',expectedLabel:'40',submittedLabel:'12',approvedLabel:String(hourSummary.approvedHours),remainingLabel:String(hourSummary.remainingHours ?? 150),paceLabel:hourSummary.paceLabel,paceTone:hourSummary.paceTone,awaitingReview:1,questions:1,nextDeadline:'Jan 19',lastSubmission:'Jan 12',statuses:['On track'],summary:hourSummary,avatarUrl:data.intern.avatarUrl}} reviews={[{id:'review-1',internId:data.intern.id,internName:data.intern.fullName,targetType:'task',title:'Campus story draft',weekLabel:'Week 3',submittedAt:'2026-01-12',hours:'',reportSection:'',statusLabel:'Needs review',stage:'submitted_to_ava',evidence:'',ceo:false}]} questions={[{id:'q-1',internId:data.intern.id,targetType:'task',targetId:'task-1',targetTitle:'Campus story',question:'Can I post this after Ava reviews the caption?',urgency:'normal',status:'open',answer:'',askedByRole:'intern',askedAt:'2026-01-12',answeredAt:null,internName:data.intern.fullName}]} canCeo={false} /></ManagerPortalShell>;
   }
   const markets=[buildMarketDensityMarket({key:'fixture-market',city:'Doylestown',state:'PA',zip:'18901',latitude:40.31,longitude:-75.13,guruCount:4,bookableCount:3,petParentCount:12,ambassadorCount:2,bookingCount:8})];
   return <ManagerPortalShell><p className="mb-3 text-xs text-amber-900">Synthetic market counts · map tiles are external public resources</p><MarketGrowthBoard markets={markets} summary={summarizeMarkets(markets)}/></ManagerPortalShell>;

@@ -48,6 +48,8 @@ export default async function InternManagerPage({
   }
 
   const params = searchParams ? await searchParams : {};
+  const requestedIntern = first(params.intern);
+  if (requestedIntern) redirect(`/manager/interns/${encodeURIComponent(requestedIntern)}`);
   const requestedManager = kind === "supervisor" ? first(params.manager) : "";
   if (founderPersonal && !requestedManager) {
     const { data: avaProfile } = await supabaseAdmin

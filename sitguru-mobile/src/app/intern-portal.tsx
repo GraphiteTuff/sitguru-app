@@ -8,6 +8,7 @@ import {
 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Linking,
   StyleSheet,
   Text,
   TextInput,
@@ -21,7 +22,7 @@ import TouchTarget from '@/components/mobile/TouchTarget';
 import { BrandColors } from '@/constants/theme';
 import { TOUCH_MIN } from '@/constants/mobile-layout';
 import { useAuth } from '@/hooks/useAuth';
-import { sitguruApiFetch } from '@/lib/data/api';
+import { getSitGuruApiBaseUrl, sitguruApiFetch } from '@/lib/data/api';
 import { useWorkspaceLiveSync } from '@/hooks/data/useWorkspaceLiveSync';
 import InternOnboardingFlow, {
   type InternOnboardingPayload,
@@ -90,7 +91,7 @@ export default function InternPortalScreen() {
   const [onboarding, setOnboarding] = useState<InternOnboardingPayload | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [internId, setInternId] = useState('');
+  const internId = '';
   const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
   const [workUrl, setWorkUrl] = useState('');
   const [notes, setNotes] = useState('');
@@ -264,11 +265,35 @@ export default function InternPortalScreen() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         {payload?.mode === 'intern' ? (
+          <View style={styles.metricRow}>
+            <View style={[styles.metric, { backgroundColor: '#1D4ED8' }]}>
+              <Text style={styles.metricValue}>{growth?.assignmentCount ?? '—'}</Text>
+              <Text style={styles.metricLabel}>Assignments</Text>
+            </View>
+            <View style={[styles.metric, { backgroundColor: '#047857' }]}>
+              <Text style={styles.metricValue}>{growth ? growth.hoursThisWeek : '—'}</Text>
+              <Text style={styles.metricLabel}>Hours this week</Text>
+            </View>
+            <View style={[styles.metric, { backgroundColor: '#B45309' }]}>
+              <Text style={styles.metricValue}>{growth?.messages.length ?? '—'}</Text>
+              <Text style={styles.metricLabel}>Messages</Text>
+            </View>
+          </View>
+        ) : null}
+        {payload?.mode === 'intern' ? (
           <TouchTarget accessibilityRole="button" onPress={() => router.push('/intern-learning')} style={styles.card}>
             <Text style={styles.cardTitle}>Learning &amp; Growth Center</Text>
             <Text style={styles.body}>Growth pillars, deadlines, grades, announcements and partnerships.</Text>
           </TouchTarget>
         ) : null}
+        <TouchTarget
+          accessibilityRole="button"
+          onPress={() => void Linking.openURL(`${getSitGuruApiBaseUrl()}/intern/messages`)}
+          style={[styles.card, styles.cardMessage]}
+        >
+          <Text style={styles.cardTitle}>Message Ava and the team</Text>
+          <Text style={styles.body}>Open SitGuru messages. Formal assignment feedback still lives on the assignment itself.</Text>
+        </TouchTarget>
         <TouchTarget accessibilityRole="button" onPress={() => router.push('/community-studio' as never)} style={styles.card}>
           <Text style={styles.cardTitle}>Community Studio</Text>
           <Text style={styles.body}>Create Pack stories, nominate Pet of the Week, and follow manager feedback.</Text>
@@ -293,11 +318,12 @@ export default function InternPortalScreen() {
             {(payload.interns || []).map((row) => (
               <TouchTarget
                 key={row.id}
-                onPress={() => setInternId(row.id)}
+                onPress={() => void Linking.openURL(`${getSitGuruApiBaseUrl()}/manager/interns/${encodeURIComponent(row.id)}`)}
                 style={styles.row}
               >
                 <Text style={styles.rowTitle}>{row.fullName}</Text>
                 <Text style={styles.caption}>{row.email}</Text>
+                <Text style={styles.caption}>Open dashboard, assign work, and give feedback</Text>
               </TouchTarget>
             ))}
           </View>
@@ -423,14 +449,20 @@ const styles = StyleSheet.create({
   },
   body: { color: BrandColors.charcoal, fontSize: 15, fontWeight: '600', marginTop: 8 },
   error: { color: BrandColors.danger, fontSize: 14, fontWeight: '700', marginTop: 10 },
+  metricRow: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  metric: { borderRadius: 18, flex: 1, minHeight: 84, padding: 12 },
+  metricValue: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
+  metricLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', marginTop: 4 },
   card: {
     backgroundColor: BrandColors.white,
     borderColor: BrandColors.border,
     borderRadius: 24,
+    borderTopWidth: 4,
     borderWidth: 1,
     marginTop: 14,
     padding: 16,
   },
+  cardMessage: { borderTopColor: '#F59E0B' },
   cardSelected: { borderColor: '#2563EB' },
   cardTitle: { color: BrandColors.ink, fontSize: 17, fontWeight: '800' },
   caption: { color: BrandColors.slate, fontSize: 13, fontWeight: '600', marginTop: 4 },

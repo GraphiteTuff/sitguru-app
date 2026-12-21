@@ -89,15 +89,15 @@ export default function ManagerTeamHome({
           <h2 className="text-lg font-black text-[#0F2744]">Team Overview</h2>
           <ul className="mt-4 space-y-3">
             {team.map((member) => {
-              const required = 150;
+              const required = member.hoursRequired && member.hoursRequired > 0 ? member.hoursRequired : 0;
               const approved = member.hoursApproved || 0;
-              const pct = Math.min(100, Math.round((approved / required) * 100));
+              const pct = required ? Math.min(100, Math.round((approved / required) * 100)) : 0;
               const attention =
                 member.statusLabel.toLowerCase().includes("attention") ||
                 member.status === "at_risk";
               return (
-                <li key={member.id} className="rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3">
-                  <div className="flex items-start gap-3">
+                <li key={member.id} className="rounded-2xl border border-t-4 border-slate-100 border-t-emerald-500 bg-[#F8FAFC] p-3">
+                  <Link href={member.managerDeskHref} className="flex items-start gap-3">
                     <PersonFace name={member.name} src={member.avatarUrl} size="lg" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -118,13 +118,13 @@ export default function ManagerTeamHome({
                         </span>
                       </div>
                       <p className="mt-2 text-sm font-semibold text-slate-700">
-                        {approved} / {required} hours
+                        {required ? `${approved} / ${required} hours` : `${approved} hours approved`}
                       </p>
                       <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
                         <div className="h-full rounded-full bg-[#3B82F6]" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 </li>
               );
             })}
@@ -138,31 +138,25 @@ export default function ManagerTeamHome({
               This Week
             </span>
           </div>
-          <div className="mt-4 grid grid-cols-5 items-end gap-2">
-            {["Mon", "Tue", "Wed", "Thu", "Fri"].map((day, index) => {
-              const heights = [70, 55, 85, 60, 75];
+          <div className="mt-4 space-y-3">
+            {team.map((member, index) => {
+              const required = member.hoursRequired && member.hoursRequired > 0 ? member.hoursRequired : 0;
+              const approved = member.hoursApproved || 0;
+              const pct = required ? Math.min(100, Math.round((approved / required) * 100)) : Math.min(100, approved);
+              const fills = ["bg-emerald-600", "bg-sky-600", "bg-violet-600", "bg-amber-500", "bg-pink-600"];
               return (
-                <div key={day} className="flex flex-col items-center gap-2">
-                  <div className="flex h-28 w-full flex-col justify-end gap-0.5">
-                    <div className="w-full rounded-t bg-[#60A5FA]" style={{ height: `${heights[index]}%` }} />
-                    <div className="w-full bg-[#A78BFA]" style={{ height: `${heights[index] * 0.45}%` }} />
-                    <div className="w-full rounded-b bg-[#93C5FD]" style={{ height: `${heights[index] * 0.3}%` }} />
+                <Link key={member.id} href={member.managerDeskHref} className="block">
+                  <div className="flex justify-between gap-2 text-xs font-bold text-slate-700">
+                    <span>{member.name}</span>
+                    <span>{required ? `${approved} / ${required}` : `${approved} approved`}</span>
                   </div>
-                  <span className="text-[10px] font-bold text-slate-500">{day}</span>
-                </div>
+                  <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                    <div className={`h-full rounded-full ${fills[index % fills.length]}`} style={{ width: `${pct}%` }} />
+                  </div>
+                </Link>
               );
             })}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-slate-500">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#60A5FA]" /> Ryan
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#A78BFA]" /> Lola
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#93C5FD]" /> Jordan
-            </span>
+            {!team.length ? <p className="text-sm font-medium text-slate-500">No assigned interns yet.</p> : null}
           </div>
         </article>
 
@@ -294,19 +288,21 @@ export default function ManagerTeamHome({
             </thead>
             <tbody>
               {team.map((member) => {
-                const required = 150;
+                const required = member.hoursRequired && member.hoursRequired > 0 ? member.hoursRequired : 0;
                 const approved = member.hoursApproved || 0;
-                const pct = Math.min(100, Math.round((approved / required) * 100));
+                const pct = required ? Math.min(100, Math.round((approved / required) * 100)) : 0;
                 return (
                   <tr key={member.id} className="border-t border-slate-100">
                     <td className="px-4 py-3 font-bold text-[#0F2744]">
-                      <InternName name={member.name} src={member.avatarUrl} />
+                      <Link href={member.managerDeskHref} className="hover:underline">
+                        <InternName name={member.name} src={member.avatarUrl} />
+                      </Link>
                     </td>
                     <td className="px-4 py-3 text-slate-600">
                       {member.program || member.school || "Intern"}
                     </td>
                     <td className="px-4 py-3 text-slate-600">
-                      {approved} / {required}
+                      {required ? `${approved} / ${required}` : `${approved} approved`}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">

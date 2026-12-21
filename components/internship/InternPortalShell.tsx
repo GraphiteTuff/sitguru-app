@@ -217,8 +217,8 @@ export default function InternPortalShell({
               items={[
                 { label: "Home", href: "/intern", icon: Home, match: (path) => path === "/intern" || path === "/intern/" },
                 { label: "Work", href: "/intern/work", icon: Briefcase, match: (path) => path.startsWith("/intern/work") },
+                { label: "Messages", href: messageAlert.href, icon: MessageCircle, match: (path) => path.startsWith("/intern/messages") },
                 { label: "Hours", href: "/intern/time", icon: Clock3, match: (path) => path.startsWith("/intern/time") },
-                { label: "Check-In", href: "/intern/check-ins", icon: ClipboardCheck, match: (path) => path.startsWith("/intern/check-ins") },
               ]}
               more={INTERN_PORTAL_MOBILE_MORE.map((item) => ({ label: item.label, href: item.href }))}
             />

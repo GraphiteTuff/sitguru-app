@@ -108,8 +108,8 @@ export const INTERN_PORTAL_SIDEBAR = [
 export const INTERN_PORTAL_MOBILE_PRIMARY = [
   { id: "home", href: INTERN_ROUTES.home, label: "Home" },
   { id: "work", href: INTERN_ROUTES.work, label: "Work" },
+  { id: "messages", href: INTERN_ROUTES.messages, label: "Messages" },
   { id: "hours", href: INTERN_ROUTES.hours, label: "Hours" },
-  { id: "checkins", href: INTERN_ROUTES.checkIns, label: "Check-In" },
   { id: "more", href: "#more", label: "More" },
 ] as const;
 
@@ -119,6 +119,7 @@ export const INTERN_PORTAL_MOBILE_MORE = [
   { href: "/intern/community-studio/guru-match", label: "Guru Match & Share" },
   { href: INTERN_ROUTES.assignments, label: "My Assignments" },
   { href: INTERN_ROUTES.milestones, label: "My Milestones" },
+  { href: INTERN_ROUTES.checkIns, label: "My Check-Ins" },
   { href: INTERN_ROUTES.messages, label: "Messages" },
   { href: INTERN_ROUTES.results, label: "Live Results" },
   { href: "/intern/pack-crm", label: "Pack Relationship Center" },

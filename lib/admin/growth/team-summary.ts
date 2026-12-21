@@ -12,6 +12,7 @@ export type GrowthTeamMember = {
   program: string;
   hoursSubmitted: number;
   hoursApproved: number;
+  hoursRequired?: number | null;
   managerDeskHref: string;
   avatarUrl: string;
 };
@@ -94,7 +95,8 @@ export async function listGrowthTeamSummary(input: {
       program: intern.academicProgram || "",
       hoursSubmitted: Math.round(hours.submitted * 10) / 10,
       hoursApproved: Math.round(hours.approved * 10) / 10,
-      managerDeskHref: `/intern/manage`,
+      hoursRequired: intern.requiredHours,
+      managerDeskHref: `/manager/interns/${intern.id}`,
       avatarUrl: intern.avatarUrl || "",
     };
   });

@@ -35,6 +35,7 @@ export default function ManagerAssignmentsHome({
   today,
   initialOpen = false,
   initialMarket,
+  initialInternId = "",
   links = {},
 }: {
   rows: ManagerAssignmentRow[];
@@ -45,10 +46,11 @@ export default function ManagerAssignmentsHome({
   today: string;
   initialOpen?: boolean;
   initialMarket?: string;
+  initialInternId?: string;
   links?: Record<string, { planner: string; files: string; teams: string; plannerUrl: string; filesUrl: string; teamsUrl: string }>;
 }) {
   const [open, setOpen] = useState(initialOpen);
-  const [focusIntern, setFocusIntern] = useState(false);
+  const [focusIntern, setFocusIntern] = useState(Boolean(initialInternId));
   const [editing, setEditing] = useState<AssignmentFormValue | null>(null);
   const [marketDraft,setMarketDraft]=useState(initialMarket);
   const active = rows.filter((row) => row.statusLabel !== "Draft").length;
@@ -240,6 +242,7 @@ export default function ManagerAssignmentsHome({
         projects={projects}
         focusIntern={focusIntern}
         initial={editing}
+        initialInternId={editing ? undefined : initialInternId}
         initialMarket={editing?undefined:marketDraft}
         onClose={() => setOpen(false)}
       /> : null}

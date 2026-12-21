@@ -128,7 +128,8 @@ export async function loadStaffInbox(userId: string, founder: boolean, audience:
       const type = text(row.conversation_type) || "internal_direct";
       const fallbackPeer = [text(row.assigned_user_id), text(row.started_by_user_id)]
         .find(candidate => candidate && candidate !== userId) || "";
-      const peer = people.get(peers.get(id)?.[0] || fallbackPeer);
+      const peerId = peers.get(id)?.[0] || fallbackPeer;
+      const peer = people.get(peerId);
       const subjectName =
         peer?.firstName ||
         chatDisplayName({ fullName: text(row.subject), fallback: "Conversation" });
@@ -151,6 +152,7 @@ export async function loadStaffInbox(userId: string, founder: boolean, audience:
         statusLabel: text(row.workflow_status) || "open",
         preview: safePreview,
         updatedAt: text(row.updated_at),
+        recipientId: peerId || undefined,
         unreadCount: ((messages || []) as Record<string, unknown>[])
           .filter((message) => text(message.conversation_id) === id)
           .filter(message => text(message.visibility) === "participant" && (
@@ -237,6 +239,7 @@ type InboxConversation = {
   preview: string;
   updatedAt?: string;
   unreadCount?: number;
+  recipientId?: string;
   messages: {
     id: string;
     own: boolean;

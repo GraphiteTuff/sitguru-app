@@ -13,6 +13,13 @@ import { INTERN_ROUTES } from "@/lib/internship/intern-routes";
 import { taskStatusLabel } from "@/lib/internship/labels";
 import type { InternshipWorkspaceData } from "@/lib/internship/types";
 import { INTERN_BANNER } from "@/lib/portal/desk-ui";
+import {
+  INTERN_CRM_CARD,
+  INTERN_CRM_HERO,
+  INTERN_CRM_METRIC,
+  INTERN_CRM_STRIPE,
+} from "@/lib/internship/intern-crm-theme";
+import { staffMessageHref } from "@/lib/internship/intern-dashboard";
 
 const learningLinks = [
   { label: "Syllabus", href: "/intern/milestones#syllabus", icon: BookOpen },
@@ -36,7 +43,7 @@ const growthLinks = [
   { label: "Referral & Partner Results", href: "/intern/growth/referrals", icon: Handshake },
 ];
 
-const card = "min-w-0 rounded-2xl border border-emerald-950/10 bg-white p-4 shadow-sm sm:p-5";
+const card = INTERN_CRM_CARD;
 const row = "flex min-h-12 min-w-0 items-center gap-3 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-[#183b31] hover:border-emerald-700 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700";
 const dateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
@@ -57,34 +64,63 @@ export default function InternPortalHome({
   const { assignments, pillars, unclassified, upcoming } = buildLearningDashboard(data, today);
   const feedback = data.comments.filter((comment) => comment.authorRole === "supervisor").slice(-3).reverse();
   const targetHours = hourSummary.pendingRequirement ? null : hourSummary.requiredHours;
+  const messageHref = staffMessageHref("intern", data.intern.managerUserId);
 
   return (
     <div className="space-y-5">
-      <section className="grid overflow-hidden rounded-3xl bg-[#10583f] text-white sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-brand-green>
+      <section
+        className="grid overflow-hidden rounded-3xl border border-emerald-200 shadow-sm sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+        style={{ background: INTERN_CRM_HERO }}
+      >
         <div className="min-w-0 p-5 sm:p-7 lg:p-9">
-          <p className="flex items-center gap-2 text-sm font-bold !text-white">
-            <PawPrint size={19} aria-hidden="true" className="shrink-0 text-orange-300" />
+          <p className="flex items-center gap-2 text-sm font-bold !text-emerald-900">
+            <PawPrint size={19} aria-hidden="true" className="shrink-0 text-emerald-800" />
             Learning &amp; Growth Center
           </p>
           <div className="mt-3 flex items-center gap-3 sm:gap-4">
             <InternAvatar name={data.intern.fullName} email={data.intern.email} src={data.intern.avatarUrl} size="md" />
-            <h1 className="min-w-0 break-words text-3xl font-black tracking-tight !text-white sm:text-4xl">
+            <h1 className="min-w-0 break-words text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
               Welcome back, {firstName}
             </h1>
           </div>
           {!preview ? (
-            <Link href={INTERN_ROUTES.assignments} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold !text-[#10583f] hover:bg-emerald-50">
-              Open assignments <ArrowRight size={17} aria-hidden="true" />
-            </Link>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link href={INTERN_ROUTES.assignments} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold !text-white hover:bg-emerald-800">
+                Open assignments <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+              <Link href={messageHref} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-800">
+                Message Ava <MessageCircle size={17} aria-hidden="true" />
+              </Link>
+            </div>
           ) : null}
         </div>
         <div className="relative h-32 sm:h-auto">
           <Image src={INTERN_BANNER} alt="" fill priority sizes="(max-width: 639px) 100vw, 40vw" className="object-cover object-[center_45%]" />
         </div>
       </section>
+      <section aria-label="Intern dashboard metrics" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          { label: "Assignments", value: String(assignments.length), href: INTERN_ROUTES.assignments, gradient: INTERN_CRM_METRIC.assignments },
+          { label: "Hours approved", value: formatHours(hourSummary.approvedHours), href: INTERN_ROUTES.hours, gradient: INTERN_CRM_METRIC.hours },
+          { label: "Deadlines", value: String(upcoming.length), href: INTERN_ROUTES.calendar, gradient: INTERN_CRM_METRIC.reviews },
+          { label: "Messages", value: "Open", href: messageHref, gradient: INTERN_CRM_METRIC.messages },
+        ].map((item) => (
+          preview ? (
+            <div key={item.label} className={`min-w-0 overflow-hidden rounded-2xl bg-gradient-to-br p-4 shadow-sm ${item.gradient}`}>
+              <p className="text-2xl font-black !text-white">{item.value}</p>
+              <p className="mt-1 text-xs font-bold !text-white">{item.label}</p>
+            </div>
+          ) : (
+            <Link key={item.label} href={item.href} className={`min-w-0 overflow-hidden rounded-2xl bg-gradient-to-br p-4 shadow-sm ${item.gradient}`}>
+              <p className="text-2xl font-black !text-white">{item.value}</p>
+              <p className="mt-1 text-xs font-bold !text-white">{item.label}</p>
+            </Link>
+          )
+        ))}
+      </section>
       <Link href="/intern/final-project#growth-study" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-violet-100 p-4 font-bold !text-violet-950">Weekly research, campaign costs &amp; Living Growth Playbook <ArrowRight className="shrink-0" /></Link>
 
-      <section aria-labelledby="intern-pillar-heading" className={card}>
+      <section aria-labelledby="intern-pillar-heading" className={`${card} ${INTERN_CRM_STRIPE.growth}`}>
         <h2 id="intern-pillar-heading" className="text-xl font-black text-[#183b31]">Growth pillar progress</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {pillars.map((pillar) => (
@@ -117,7 +153,7 @@ export default function InternPortalHome({
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-5">
           {!preview ? (
-            <section className={card} aria-labelledby="intern-learning-heading">
+            <section className={`${card} ${INTERN_CRM_STRIPE.assignments}`} aria-labelledby="intern-learning-heading">
               <h2 id="intern-learning-heading" className="text-xl font-black text-[#183b31]">Learning workspace</h2>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {learningLinks.map(({ label, href, icon: Icon }) => (
@@ -132,7 +168,7 @@ export default function InternPortalHome({
               </ul>
             </section>
           ) : null}
-          <section className={card} aria-labelledby="intern-assignments-heading">
+          <section className={`${card} ${INTERN_CRM_STRIPE.assignments}`} aria-labelledby="intern-assignments-heading">
             <h2 id="intern-assignments-heading" className="text-xl font-black text-[#183b31]">My assignments</h2>
             {assignments.length ? (
               <ul className="mt-3 divide-y divide-slate-100">
@@ -149,7 +185,7 @@ export default function InternPortalHome({
           </section>
         </div>
         <div className="min-w-0 space-y-5">
-          <section className={card} aria-labelledby="intern-deadlines-heading">
+          <section className={`${card} ${INTERN_CRM_STRIPE.reviews}`} aria-labelledby="intern-deadlines-heading">
             <h2 id="intern-deadlines-heading" className="text-xl font-black text-[#183b31]">Upcoming deadlines</h2>
             {upcoming.length ? (
               <ul className="mt-3 divide-y divide-slate-100">
@@ -169,7 +205,7 @@ export default function InternPortalHome({
               </ul>
             ) : <p className="mt-3 text-sm text-slate-600">No upcoming assignment or milestone dates.</p>}
           </section>
-          <section className={card} aria-labelledby="intern-hours-heading">
+          <section className={`${card} ${INTERN_CRM_STRIPE.hours}`} aria-labelledby="intern-hours-heading">
             <h2 id="intern-hours-heading" className="text-xl font-black text-[#183b31]">Hours &amp; check-ins</h2>
             <p className="mt-3 text-sm text-slate-700">
               <strong>{formatHours(hourSummary.approvedHours)} hours approved</strong>
@@ -182,7 +218,7 @@ export default function InternPortalHome({
       </div>
 
       {!preview ? (
-        <section className={card} aria-labelledby="intern-growth-heading">
+        <section className={`${card} ${INTERN_CRM_STRIPE.growth}`} aria-labelledby="intern-growth-heading">
           <h2 id="intern-growth-heading" className="text-xl font-black text-[#183b31]">Growth workspace</h2>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {growthLinks.map(({ label, href, icon: Icon }) => (
@@ -198,7 +234,7 @@ export default function InternPortalHome({
         </section>
       ) : null}
 
-      <section className={card} aria-labelledby="intern-feedback-heading">
+      <section className={`${card} ${INTERN_CRM_STRIPE.feedback}`} aria-labelledby="intern-feedback-heading">
         <h2 id="intern-feedback-heading" className="text-xl font-black text-[#183b31]">Recent work feedback</h2>
         {feedback.length ? (
           <ul className="mt-3 divide-y divide-slate-100">

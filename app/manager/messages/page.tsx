@@ -17,6 +17,7 @@ export default async function ManagerMessagesPage({
   const notice = Array.isArray(params.ok) ? params.ok[0] : params.ok || "";
   const error = Array.isArray(params.error) ? params.error[0] : params.error || "";
   const initialConversationId = Array.isArray(params.c) ? params.c[0] : params.c || "";
+  const initialRecipientId = Array.isArray(params.to) ? params.to[0] : params.to || "";
   const admin = await getAdminIdentity();
   const kind = internshipActorKind({ role: admin?.role, isSuperUser: admin?.isSuperUser });
   const seeAll = kind === "supervisor" || Boolean(admin?.isSuperUser);
@@ -38,6 +39,7 @@ export default async function ManagerMessagesPage({
       notice={error || (inboxLoadError ? "Your inbox could not be loaded. Refresh to try again; no conversations were changed." : notice) || null}
       noticeError={Boolean(error) || inboxLoadError}
       initialConversationId={initialConversationId}
+      initialRecipientId={initialRecipientId}
     />
   );
 }

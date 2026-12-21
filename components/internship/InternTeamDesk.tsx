@@ -9,7 +9,6 @@ import {
   Filter,
   FolderOpen,
   GraduationCap,
-  MoreHorizontal,
   Plus,
   Search,
   Users,
@@ -25,6 +24,12 @@ import {
 import { saveMessagingPermission } from "@/lib/messaging/staff-actions";
 import { reviewInternWeek } from "@/lib/timekeeper/actions";
 import { DESK_UI } from "@/lib/portal/desk-ui";
+import { INTERN_CRM_HERO } from "@/lib/internship/intern-crm-theme";
+import {
+  managerAssignInternHref,
+  managerInternDashboardHref,
+  staffMessageHref,
+} from "@/lib/internship/intern-dashboard";
 
 export type DeskInternRow = {
   id: string;
@@ -177,21 +182,22 @@ export default function InternTeamDesk({
 
   return (
     <div className="space-y-4">
+      <div className="rounded-3xl border border-emerald-200 p-5 shadow-sm" style={{ background: INTERN_CRM_HERO }}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-slate-500">
+          <p className="text-xs font-semibold text-emerald-900">
             <Link href="/manager" className="hover:text-[#2563EB]">My Manager Portal</Link>
             <span className="px-1.5">›</span>
             Intern Team Desk
           </p>
-          <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight text-[#0F2744]">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#2563EB]">
+          <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight !text-slate-950">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 !text-white">
               <Users size={18} />
             </span>
             Intern Team Desk
           </h1>
-          <p className="mt-1 text-sm font-medium text-slate-500">
-            Coach the interns assigned to you, review their work, and keep university progress moving.
+          <p className="mt-1 text-sm font-medium text-slate-700">
+            Open one intern dashboard to message, assign work, and give feedback.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -205,6 +211,7 @@ export default function InternTeamDesk({
             <Plus size={16} /> Assign Task
           </Link>
         </div>
+      </div>
       </div>
 
       {managerNote ? (
@@ -286,7 +293,23 @@ export default function InternTeamDesk({
                     </button>
                   </div>
                 </div>
-                <div className="overflow-x-auto">
+                <div className="grid gap-3 p-4 md:hidden">
+                  {visibleInterns.map((intern) => (
+                    <article key={intern.id} id={`intern-card-${intern.id}`} className="rounded-2xl border border-t-4 border-slate-200 border-t-emerald-500 bg-white p-4 shadow-sm">
+                      <InternName name={intern.name} src={intern.avatarUrl} className="font-black text-[#0F2744]" />
+                      <p className="mt-1 text-sm font-medium text-slate-600">{intern.role}</p>
+                      <p className="mt-1 text-sm text-slate-700">{intern.focus}</p>
+                      <p className="mt-2 text-sm font-semibold text-slate-700">{intern.hoursLabel}</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Link href={managerInternDashboardHref(intern.id)} className="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-3 text-sm font-bold !text-white">Dashboard</Link>
+                        <Link href={staffMessageHref("manager", intern.userId)} className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-800">Message</Link>
+                        <Link href={managerAssignInternHref(intern.id)} className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-800">Assign</Link>
+                      </div>
+                    </article>
+                  ))}
+                  {!visibleInterns.length ? <p className="text-sm font-medium text-slate-500">No interns are assigned to this desk yet.</p> : null}
+                </div>
+                <div className="hidden overflow-x-auto md:block">
                   <table className="min-w-[760px] w-full text-left text-sm">
                     <thead className="text-xs font-semibold text-slate-500">
                       <tr>
@@ -299,7 +322,9 @@ export default function InternTeamDesk({
                       {visibleInterns.map((intern) => (
                         <tr key={intern.id} id={`intern-${intern.id}`} className="border-t border-slate-100">
                           <td className="px-4 py-3 font-bold text-[#0F2744]">
-                            <InternName name={intern.name} src={intern.avatarUrl} />
+                            <Link href={managerInternDashboardHref(intern.id)} className="hover:underline">
+                              <InternName name={intern.name} src={intern.avatarUrl} />
+                            </Link>
                           </td>
                           <td className="px-4 py-3 text-slate-600">{intern.role}</td>
                           <td className="px-4 py-3 text-slate-700">{intern.focus}</td>
@@ -311,12 +336,11 @@ export default function InternTeamDesk({
                             </span>
                           </td>
                           <td className="px-4 py-3">
-                            <span className="inline-flex items-center gap-1">
+                            <span className="inline-flex flex-wrap items-center gap-1">
+                              <Link href={managerInternDashboardHref(intern.id)} className="rounded-full px-2 py-1 text-xs font-bold text-emerald-800">Dashboard</Link>
+                              <Link href={staffMessageHref("manager", intern.userId)} className="rounded-full px-2 py-1 text-xs font-bold text-[#2563EB]">Message</Link>
+                              <Link href={managerAssignInternHref(intern.id)} className="rounded-full px-2 py-1 text-xs font-bold text-[#2563EB]">Assign</Link>
                               <Link href={`/intern?view=${intern.id}`} className="rounded-full px-2 py-1 text-xs font-bold text-[#2563EB]">Portal</Link>
-                              <Link href={`/intern/time?view=${intern.id}`} className="rounded-full px-2 py-1 text-xs font-bold text-[#2563EB]">Hours</Link>
-                              <Link href={`#intern-${intern.id}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400" aria-label={`Intern row for ${intern.name}`}>
-                                <MoreHorizontal size={16} />
-                              </Link>
                             </span>
                           </td>
                         </tr>

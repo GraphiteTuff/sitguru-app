@@ -15,6 +15,7 @@ export default async function InternMessagesPage({
   const notice = Array.isArray(params.ok) ? params.ok[0] : params.ok || "";
   const error = Array.isArray(params.error) ? params.error[0] : params.error || "";
   const initialConversationId = Array.isArray(params.c) ? params.c[0] : params.c || "";
+  const initialRecipientId = Array.isArray(params.to) ? params.to[0] : params.to || "";
   const inbox = await loadStaffInbox(access.actor.id, false, "intern");
 
   return (
@@ -27,6 +28,7 @@ export default async function InternMessagesPage({
       noticeError={Boolean(error)}
       audience="intern"
       initialConversationId={initialConversationId}
+      initialRecipientId={initialRecipientId}
     />
   );
 }

@@ -26,6 +26,7 @@ import {
   type ReviewAction,
 } from "@/lib/internship/review-flow";
 import { findInternByAccount, findInternById } from "@/lib/internship/queries";
+import { allowedStaffReviewReturnTo } from "@/lib/internship/intern-dashboard";
 import { createClient } from "@/lib/supabase/server";
 import {
   publishInternCheckinEvent,
@@ -54,6 +55,7 @@ function bounce(path: string, kind: "ok" | "error", message: string): never {
 function refresh(path: string) {
   revalidatePath("/intern");
   revalidatePath("/intern/manage");
+  revalidatePath("/manager/interns", "layout");
   revalidatePath("/manager/check-ins");
   revalidatePath("/intern/check-ins");
   revalidatePath("/intern/growth");
@@ -263,12 +265,17 @@ export async function askAva(formData: FormData) {
 
 export async function answerInternQuestion(formData: FormData) {
   const actor = await actorContext();
-  if (!canReviewRoutineWork(actor.kind)) bounce("/intern/manage", "error", "Only the assigned manager or formal supervisor can answer.");
   const internId = text(formData, "internId");
+  const returnTo = allowedStaffReviewReturnTo(
+    text(formData, "returnTo"),
+    internId,
+    "/intern/manage?tab=questions",
+  );
+  if (!canReviewRoutineWork(actor.kind)) bounce(returnTo, "error", "Only the assigned manager or formal supervisor can answer.");
   const intern = await assertCanTouchIntern(internId, actor);
-  if (!intern) bounce("/intern/manage?tab=questions", "error", "That intern is not on your team.");
+  if (!intern) bounce(returnTo, "error", "That intern is not on your team.");
   const answer = text(formData, "answer");
-  if (!answer) bounce("/intern/manage?tab=questions", "error", "Write a short answer.");
+  if (!answer) bounce(returnTo, "error", "Write a short answer.");
   const { error } = await supabaseAdmin
     .from("internship_questions")
     .update({
@@ -279,7 +286,7 @@ export async function answerInternQuestion(formData: FormData) {
     })
     .eq("id", text(formData, "id"))
     .eq("intern_id", internId);
-  if (error) bounce("/intern/manage?tab=questions", "error", "Answer could not be saved.");
+  if (error) bounce(returnTo, "error", "Answer could not be saved.");
   await publishInternQuestionEvent({
     intern,
     resourceId: text(formData, "id"),
@@ -287,7 +294,7 @@ export async function answerInternQuestion(formData: FormData) {
     answered: true,
   });
   refresh("/intern/manage");
-  bounce("/intern/manage?tab=questions", "ok", "Answer saved.");
+  bounce(returnTo, "ok", "Answer saved.");
 }
 
 export async function saveStartChecks(formData: FormData) {
@@ -344,7 +351,10 @@ export async function approveWeekZero(formData: FormData) {
 export async function reviewPortalSubmission(formData: FormData) {
   const actor = await actorContext();
   const destination = text(formData, "returnTo");
-  const returnTo = REVIEW_DESTINATIONS.has(destination) ? destination : "/intern/manage?tab=reviews";
+  const internIdForReturn = text(formData, "internId");
+  const returnTo = REVIEW_DESTINATIONS.has(destination)
+    ? destination
+    : allowedStaffReviewReturnTo(destination, internIdForReturn, "/intern/manage?tab=reviews");
   const internId = text(formData, "internId");
   const intern = await assertCanTouchIntern(internId, actor);
   if (!intern || !canReviewRoutineWork(actor.kind)) {

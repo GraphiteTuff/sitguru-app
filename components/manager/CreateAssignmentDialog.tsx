@@ -64,6 +64,7 @@ export default function CreateAssignmentDialog({
   focusIntern = false,
   initial,
   initialMarket,
+  initialInternId,
   onClose,
 }: {
   interns: AssignmentInternOption[];
@@ -72,6 +73,7 @@ export default function CreateAssignmentDialog({
   focusIntern?: boolean;
   initial?: AssignmentFormValue | null;
   initialMarket?: string;
+  initialInternId?: string;
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -79,6 +81,9 @@ export default function CreateAssignmentDialog({
   const [startingForm] = useState<AssignmentFormValue>(() => {
     if(initial) return initial;
     const form=blank(crypto.randomUUID());
+    if (initialInternId && interns.some((intern) => intern.id === initialInternId)) {
+      form.internId = initialInternId;
+    }
     if(!initialMarket) return form;
     return {...form,title:"Local outreach · "+initialMarket,category:"Community Outreach",finalSection:defaultFinalSectionForCategory("Community Outreach"),description:"Review SitGuru's recorded growth in "+initialMarket+". Confirm local Guru service availability and Pet Parent interest. Propose targeted, approved outreach and use tracked SitGuru links.",deliverables:["Identify local outreach opportunities and proposed audiences.","Submit approved outreach activity, tracked link results, and next-step recommendations."],notes:"Drafted from Growth Intelligence. Set an appropriate target, due date, and intern before publishing."};
   });

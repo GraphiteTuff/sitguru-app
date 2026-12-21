@@ -6,6 +6,7 @@ import { mapIntern } from "@/lib/internship/mappers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { canViewAssignedCohort } from "@/lib/internship/manager-access";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
+import { managerInternDashboardHref } from "@/lib/internship/intern-dashboard";
 import { loadManagerDeskBundle } from "@/lib/admin/growth/manager-desk-data";
 import { listGrowthTeamSummary } from "@/lib/admin/growth/team-summary";
 import { buildManagerDeskReviewQueue } from "@/lib/admin/growth/manager-desk-model";
@@ -65,7 +66,8 @@ export default async function ManagerTeamPage({
           program: card.school,
           hoursSubmitted: card.summary.submittedHours || 0,
           hoursApproved: card.summary.approvedHours || 0,
-          managerDeskHref: `/intern/manage?intern=${card.id}`,
+          hoursRequired: card.summary.requiredHours,
+          managerDeskHref: managerInternDashboardHref(card.id),
           avatarUrl: card.avatarUrl || "",
         }));
 

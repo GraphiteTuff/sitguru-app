@@ -88,6 +88,7 @@ export default function ManagerMessagesHome({
   noticeError = false,
   audience = "manager",
   initialConversationId = "",
+  initialRecipientId = "",
 }: {
   me: { firstName: string; avatarUrl: string };
   conversations: Conversation[];
@@ -97,11 +98,29 @@ export default function ManagerMessagesHome({
   noticeError?: boolean;
   audience?: "manager" | "intern";
   initialConversationId?: string;
+  initialRecipientId?: string;
 }) {
-  const [threads, setThreads] = useState(() => initialSort(conversations));
-  const [selectedId, setSelectedId] = useState(() => conversations.some(item => item.id === initialConversationId) ? initialConversationId : "");
+  const linkedRecipientConversation = conversations.find(item => item.recipientId === initialRecipientId)?.id || "";
+  const startingRecipient = Boolean(initialRecipientId) && !linkedRecipientConversation && !conversations.some(item => item.id === initialConversationId);
+  const [threads, setThreads] = useState(() => {
+    const sorted = initialSort(conversations);
+    if (!startingRecipient) return sorted;
+    return [{
+      id: "new-" + initialRecipientId,
+      subject: "New message",
+      peerName: "New message",
+      fullSubject: "SitGuru conversation",
+      typeLabel: "direct",
+      statusLabel: "open",
+      preview: "",
+      unreadCount: 0,
+      recipientId: initialRecipientId,
+      messages: [],
+    }, ...sorted];
+  });
+  const [selectedId, setSelectedId] = useState(() => conversations.some(item => item.id === initialConversationId) ? initialConversationId : linkedRecipientConversation || (startingRecipient ? "new-" + initialRecipientId : ""));
   const [newConversation, setNewConversation] = useState(false);
-  const [showMobileThread, setShowMobileThread] = useState(() => conversations.some(item => item.id === initialConversationId));
+  const [showMobileThread, setShowMobileThread] = useState(() => conversations.some(item => item.id === initialConversationId) || Boolean(linkedRecipientConversation) || startingRecipient);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "unread" | "announcements">("all");
   const [draft, setDraft] = useState("");
@@ -124,7 +143,22 @@ export default function ManagerMessagesHome({
   const [previousConversations, setPreviousConversations] = useState(conversations);
   if (previousConversations !== conversations) {
     setPreviousConversations(conversations);
-    setThreads(initialSort(conversations));
+    const sorted = initialSort(conversations);
+    const pendingRecipient = selectedId.startsWith("new-") ? selectedId.slice(4) : "";
+    setThreads(pendingRecipient && !sorted.some(item => item.recipientId === pendingRecipient)
+      ? [{
+          id: "new-" + pendingRecipient,
+          subject: "New message",
+          peerName: "New message",
+          fullSubject: "SitGuru conversation",
+          typeLabel: "direct",
+          statusLabel: "open",
+          preview: "",
+          unreadCount: 0,
+          recipientId: pendingRecipient,
+          messages: [],
+        }, ...sorted]
+      : sorted);
   }
   const linkedConversation = conversations.some(item => item.id === initialConversationId) ? initialConversationId : "";
   const [previousLinkedConversation, setPreviousLinkedConversation] = useState(linkedConversation);
