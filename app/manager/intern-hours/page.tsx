@@ -10,6 +10,8 @@ import { formatHours, formatUsdFromCents } from "@/lib/staff-time/money";
 import { formatPeriodLabel } from "@/lib/staff-time/periods";
 import { paymentStatusLabel } from "@/lib/staff-time/status";
 import { GrowthPageFrame, GrowthCard } from "@/components/admin/growth/GrowthPageFrame";
+import { attachInternAvatars } from "@/lib/internship/avatar";
+import { mapIntern } from "@/lib/internship/mappers";
 import PersonFace from "@/components/portal/PersonFace";
 
 export const dynamic = "force-dynamic";
@@ -33,10 +35,11 @@ export default async function ManagerInternHoursPage({ searchParams }: {
   const person = first(params.person);
   const notice=first(params.ok)||first(params.error);
   const { data: interns, error } = await supabaseAdmin.from("internship_interns")
-    .select("id,user_id,full_name,preferred_name,avatar_url,status,portal_enabled,unpaid_timekeeping")
+    .select("id,user_id,email,full_name,preferred_name,avatar_url,status,portal_enabled,unpaid_timekeeping")
     .eq("manager_user_id",actor.id).order("full_name");
   if (error) throw new Error("Assigned interns could not be loaded.");
   const roster = interns || [];
+  const avatarById = new Map((await attachInternAvatars(roster.map(mapIntern))).map(i=>[i.id,i.avatarUrl]));
   const members = await Promise.all(roster.filter(intern=>!person || intern.id===person).map(async intern=>{
     const payroll = intern.user_id ? await loadPaidInternPayroll(String(intern.user_id),String(intern.id)) : null;
     const entries: { id: string; worked_on: string; duration_hours: number; status: string; description: string; timer_active: boolean }[] = [];
@@ -80,7 +83,7 @@ export default async function ManagerInternHoursPage({ searchParams }: {
       <div className="mt-4 space-y-3">{members.map(({intern,payroll,entries})=>{
         const name=String(intern.preferred_name||intern.full_name);
         return <article key={intern.id} className="rounded-2xl border border-slate-200 p-4">
-          <div className="flex items-center gap-3"><PersonFace name={name} src={String(intern.avatar_url||"")} size="lg"/><div><h3 className="font-black text-[#0F2744]">{name}</h3><p className="text-xs font-semibold text-slate-600">{String(intern.status).replaceAll("_"," ")} · {payroll?.currentRateCents!=null?formatUsdFromCents(payroll.currentRateCents)+"/hr":intern.unpaid_timekeeping?"$0.00/hr · Unpaid":"Rate not configured in staff ledger"}</p></div></div>
+          <div className="flex items-center gap-3"><PersonFace name={name} src={avatarById.get(intern.id)} size="lg"/><div><h3 className="font-black text-[#0F2744]">{name}</h3><p className="text-xs font-semibold text-slate-600">{String(intern.status).replaceAll("_"," ")} · {payroll?.currentRateCents!=null?formatUsdFromCents(payroll.currentRateCents)+"/hr":intern.unpaid_timekeeping?"$0.00/hr · Unpaid":"Rate not configured in staff ledger"}</p></div></div>
           {!intern.user_id?<p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-950">Account not linked yet.</p>:null}
           {payroll ? <div className="mt-3 space-y-2">{payroll.periods.filter(p=>p.hours>0||p.running||p.status!=="draft").map(p=><details id={p.id?"period-"+p.id:undefined} key={p.start} open={p.status==="submitted"||undefined} className="rounded-xl border border-slate-200 p-3">
             <summary className="cursor-pointer text-sm font-black">{formatPeriodLabel({start:p.start,end:p.end})} · {formatHours(p.hours)} hrs · {formatUsdFromCents(p.amountCents)} · {paymentStatusLabel(p.status)}</summary>

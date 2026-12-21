@@ -1,6 +1,7 @@
 import CohortReadiness from "@/components/internship/CohortReadiness";
 import { applicationFiles } from "@/lib/internship/application-list";
 import { getActiveCohort } from "@/lib/internship/queries";
+import { attachInternAvatars } from "@/lib/internship/avatar";
 import { mapIntern } from "@/lib/internship/mappers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { canViewAssignedCohort } from "@/lib/internship/manager-access";
@@ -44,9 +45,9 @@ export default async function ManagerTeamPage({
   const eligibility=await supabaseAdmin.from("internship_staff_eligibility").select("can_manage_interns").eq("user_id",managerId).maybeSingle();
   const allowed=canViewAssignedCohort(access.actor, eligibility.data?.can_manage_interns===true);
   const assigned=allowed && cohort ? await supabaseAdmin.from("internship_interns")
-    .select("id,full_name,email,status,approval_status,university_verification_status,academic_start_date,planned_weekly_hours,academic_program,portal_enabled,avatar_url,is_test")
+    .select("id,user_id,full_name,email,status,approval_status,university_verification_status,academic_start_date,planned_weekly_hours,academic_program,portal_enabled,avatar_url,is_test")
     .eq("cohort_id",cohort.id).eq("manager_user_id",managerId) : null;
-  const seats=(assigned?.data || []).map(mapIntern);
+  const seats=await attachInternAvatars((assigned?.data || []).map(mapIntern));
   const files=seats.length ? await applicationFiles() : [];
   const queue = buildManagerDeskReviewQueue(desk.reviews, desk.questions);
   const checkInCount = queue.find((item) => item.id === "weekly")?.count || 0;
