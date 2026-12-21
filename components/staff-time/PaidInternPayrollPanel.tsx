@@ -13,6 +13,7 @@ export default function PaidInternPayrollPanel({ data, adminView = false }: { da
       {data.periods.map(p => <article key={p.start} id={p.id ? "period-"+p.id : undefined} className="rounded-2xl bg-sky-50 p-4">
         <h3 className="font-bold">{p.start} – {p.end} · {formatHours(p.hours)} hrs</h3>
         <p>{p.running ? "Finish your timer first." : p.lateEntries || p.outsideDates || p.missingRate ? "Contact your supervisor to reconcile these hours." : p.status === "paid" ? "Completed" : p.status.replaceAll("_", " ")}</p>
+        {p.status === "needs_correction" && p.correctionNote ? <p className="mt-1 text-sm font-semibold text-amber-900">{p.correctionNote}</p> : null}
         <details><summary className="cursor-pointer py-2 font-semibold">Review entries</summary>
           {p.entries.map(e => <p key={e.id}>{e.workedOn} · {formatHours(e.hours)} hrs · {e.description}</p>)}
         </details>
