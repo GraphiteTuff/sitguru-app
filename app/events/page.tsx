@@ -93,27 +93,30 @@ export default async function CommunityPage({ searchParams }: PageProps) {
     <main data-event-directory className="min-h-screen bg-[#f8fcfd]">
       <style>{`
         [data-event-directory] {
-          background: linear-gradient(115deg,#fff7ec,#f5f3ff 48%,#e6f8fc) top / 100% 90rem no-repeat #f7f9ff;
+          background: linear-gradient(115deg,#f0fdf9,#f5f8ff 48%,#f6f3ff) top / 100% 90rem no-repeat #f7f9ff;
         }
         [data-directory-banner] {
-          background: linear-gradient(118deg,#064e48 0%,#17477e 49%,#553393 82%,#873368);
-          border-bottom: 5px solid #ffc65c;
+          background: linear-gradient(118deg,#d1fae5 0%,#e0f2fe 48%,#ede9fe 100%);
+          border: 1px solid #a7f3d0;
+          border-radius: 1.5rem;
+          margin: 1rem auto 0;
+          width: min(1500px, 96%);
         }
-        [data-directory-banner] .public-dark-section > p:first-child {
-          color: #ffda89 !important;
+        [data-directory-banner] .directory-intro > p:first-child {
+          color: #064e3b !important;
         }
-        [data-directory-banner] .public-dark-section > p:last-of-type {
+        [data-directory-banner] .directory-intro > p:last-of-type {
           margin-top: .8rem;
-          color: #f8fafc !important;
+          color: #334155 !important;
         }
-        [data-directory-banner] .public-dark-section a:first-child {
-          background: #ffcf69;
-          color: #31204d !important;
+        [data-directory-banner] .directory-intro a:first-child {
+          background: linear-gradient(135deg,#1d4ed8,#0369a1);
+          color: #fff !important;
         }
-        [data-directory-banner] .public-dark-section a:first-child:hover { background: #ffe6a9; }
+        [data-directory-banner] .directory-intro a:first-child:hover { background: #1e40af; }
         [data-event-directory] [data-join-card] {
-          background: #fffaf2;
-          box-shadow: 0 12px 32px #10134229;
+          background: #ffffff;
+          box-shadow: 0 5px 16px #37307512;
         }
         [data-join-card] a, [aria-label="Browse pet event categories"] button {
           --ink: #075985; --tint: #e0f2fe; --edge: #7dd3fc;
@@ -121,14 +124,14 @@ export default async function CommunityPage({ searchParams }: PageProps) {
         [data-join-card] a:nth-child(2), [aria-label="Browse pet event categories"] button:nth-child(5n+3) {
           --ink: #065f46; --tint: #d1fae5; --edge: #6ee7b7;
         }
-        [data-join-card] a:nth-child(3), [aria-label="Browse pet event categories"] button:nth-child(5n+4) {
+        [aria-label="Browse pet event categories"] button:nth-child(5n+4) {
           --ink: #5b21b6; --tint: #ede9fe; --edge: #c4b5fd;
         }
         [aria-label="Browse pet event categories"] button:nth-child(5n+2) {
           --ink: #9f1239; --tint: #ffe4e6; --edge: #fda4af;
         }
-        [aria-label="Browse pet event categories"] button:nth-child(5n) {
-          --ink: #85400c; --tint: #fef3c7; --edge: #fbbf24;
+        [data-join-card] a:nth-child(3), [aria-label="Browse pet event categories"] button:nth-child(5n) {
+          --ink: #78350f; --tint: #fef3c7; --edge: #fbbf24;
         }
         [data-event-directory] [data-join-card] a,
         [data-event-directory] [aria-label="Browse pet event categories"] button {
@@ -144,8 +147,8 @@ export default async function CommunityPage({ searchParams }: PageProps) {
         }
         [data-event-directory] [aria-label="Browse pet event categories"] button:hover { box-shadow: inset 0 0 0 2px var(--ink); }
         [data-event-directory] div:has(> [aria-label="Browse pet event categories"]) {
-          background: #fffbf5;
-          border-color: #f3cf9c;
+          background: #f5f3ff;
+          border-color: #ddd6fe;
         }
         [data-event-directory] div:has(> form.space-y-3) { border-top: 4px solid #8171dc; }
         [data-event-directory] form.space-y-3 button[type="submit"] {
@@ -169,7 +172,7 @@ export default async function CommunityPage({ searchParams }: PageProps) {
           margin-bottom: .75rem;
         }
         [data-event-directory] [data-join-card] > p:first-child {
-          color: #402677 !important;
+          color: #0f172a !important;
           margin-bottom: .375rem;
         }
         [data-event-directory] input::placeholder {
@@ -182,16 +185,16 @@ export default async function CommunityPage({ searchParams }: PageProps) {
           }
         }
       `}</style>
-      <section data-directory-banner className="py-10 text-white sm:py-12">
+      <section data-directory-banner className="py-6 text-slate-950 sm:py-8">
         <div className="mx-auto max-w-[1500px] px-5 sm:px-6 lg:px-8">
-          <div className="public-dark-section">
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-100">
+          <div className="directory-intro min-w-0">
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-900">
             SitGuru Pet Events
           </p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight !text-white sm:text-4xl lg:text-5xl">
+          <h1 className="mt-3 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl lg:text-5xl">
             {view === "places" ? "Discover pet-friendly places across America." : "Discover pet events across America."}
           </h1>
-          <p className="mt-3 max-w-2xl text-base font-semibold text-emerald-50">
+          <p className="mt-3 max-w-2xl text-base font-semibold text-slate-700">
             {view === "places" ? "Find restaurants, hotels, dog parks, veterinarians and more in any U.S. city or ZIP code. Explore your neighborhood or plan your next trip with your pets." : "Discover adoption days, pet meetups, fundraisers, and more across all 50 states and D.C. Explore events, RSVP, and join the SitGuru community."}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -203,7 +206,7 @@ export default async function CommunityPage({ searchParams }: PageProps) {
             </Link>
             <Link
               href="/partners/dashboard/community/events"
-              className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-white/40 bg-white/10 px-5 text-sm font-black !text-white"
+              className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-700 to-fuchsia-700 hover:brightness-90 px-5 text-sm font-black !text-white"
             >
               Manage events
             </Link>
@@ -214,7 +217,7 @@ export default async function CommunityPage({ searchParams }: PageProps) {
             <p className="text-sm font-semibold leading-relaxed">Find care as a Pet Parent, grow your pet care business as a Guru, or help neighbors connect as an Ambassador.</p>
             <CommunityJoinOptions variant="compact" source="event_directory" campaign="event_directory_join" />
           </div>
-          <p className="mt-3 text-sm font-semibold !text-emerald-100">Featured by SitGuru does not mean SitGuru organizes or sponsors third-party events.</p>
+          <p className="mt-3 text-sm font-semibold !text-emerald-900">Featured by SitGuru does not mean SitGuru organizes or sponsors third-party events.</p>
         </div>
       </section>
 
