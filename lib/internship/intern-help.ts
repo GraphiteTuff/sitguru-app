@@ -103,28 +103,28 @@ export const INTERN_HELP_CATEGORIES = [
     id: "getting-started",
     title: "Getting started",
     description:
-      "Student User Guide, definitions (including Brief words), Watch SitGuru videos, payments stay on SitGuru, then log in, onboard, and use Home.",
+      "Sign in, finish onboarding, watch the first videos, and learn what Home is for.",
     category: "Getting started" as InternHelpCategory,
   },
   {
     id: "weekly-work",
     title: "Weekly work",
     description:
-      "Weekly check-in (which Final Growth Report chapter + what you added, tested, or learned), Calendar, tasks, social, and campaigns.",
+      "Weekly check-ins, calendar, assignments, social posts, and campaigns.",
     category: "Weekly work" as InternHelpCategory,
   },
   {
     id: "report-metrics",
     title: "Report & metrics",
     description:
-      "Baseline & Growth Brief (Weeks 1–2), Business Growth Report chapters on the Report tab, hours, and verified numbers.",
+      "Hours, the Business Growth Report, and numbers SitGuru has checked.",
     category: "Report & metrics" as InternHelpCategory,
   },
   {
     id: "toolkit",
     title: "Intern toolkit",
     description:
-      "Brand kit (download logos and upload Canva/CapCut), tracking links, market totals, public events, and social.",
+      "Brand kit, tracking links, market totals, events, and social rules.",
     category: "Intern toolkit" as InternHelpCategory,
   },
   {

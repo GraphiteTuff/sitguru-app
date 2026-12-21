@@ -26,7 +26,7 @@ export default function InternHelpWatchVideos({
       <p className="mt-2 text-sm font-semibold">
         <a
           href={internHelpPath("watch-sitguru")}
-          className="font-black text-emerald-800 underline"
+          className="inline-flex min-h-11 items-center font-black text-emerald-800 underline"
         >
           Full watch article →
         </a>
@@ -64,7 +64,7 @@ export default function InternHelpWatchVideos({
                       </p>
                       <p className="text-sm font-semibold text-emerald-900">
                         Promote with a tracking link to{" "}
-                        <a href={video.promoteHref} className="break-words underline">
+                        <a href={video.promoteHref} className="inline-flex min-h-11 items-center break-words underline">
                           {video.promoteHref.replace(/^https?:\/\/(www\.)?/, "")}
                         </a>
                       </p>

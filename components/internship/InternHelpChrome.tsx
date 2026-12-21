@@ -64,7 +64,11 @@ export default function InternHelpChrome({
       <div className="mt-8 space-y-8 text-slate-800">{children}</div>
 
       <div className="mt-10 rounded-2xl border border-emerald-100 bg-emerald-50/80 px-5 py-4 text-sm font-semibold text-emerald-950">
-        Still stuck? Email{" "}
+        Still stuck?{" "}
+        <Link href="/intern/messages" className="font-black text-emerald-800 underline">
+          Message Ava
+        </Link>{" "}
+        or email{" "}
         <a
           href={`mailto:${INTERN_HELP_INBOX}`}
           className="font-black text-emerald-800 underline"
