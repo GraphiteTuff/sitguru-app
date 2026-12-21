@@ -44,10 +44,10 @@ import {
 const BRAND_GREEN = "#0D5C3A";
 
 const fieldClassName =
-  "w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100";
+  "w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-base font-semibold text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100 sm:text-sm";
 
 const fieldWithIconClassName =
-  "w-full rounded-2xl border border-slate-200 bg-white py-3.5 pl-12 pr-4 text-sm font-semibold text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100";
+  "w-full rounded-2xl border border-slate-200 bg-white py-3.5 pl-12 pr-4 text-base font-semibold text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100 sm:text-sm";
 
 const primaryButtonClassName =
   "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#0D5C3A] px-5 py-4 text-sm font-black !text-white shadow-lg shadow-emerald-900/20 transition hover:bg-[#0a4a2e] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none";
@@ -793,6 +793,7 @@ function SignupPageContent() {
     resetAlerts();
     setIntent(nextIntent);
     setPhoneCodeSent(false);
+    setPhoneCode("");
 
     try {
       const params = new URLSearchParams(searchParams.toString());
@@ -816,6 +817,7 @@ function SignupPageContent() {
     resetAlerts();
     setMode(nextMode);
     setPhoneCodeSent(false);
+    setPhoneCode("");
 
     try {
       const params = new URLSearchParams(searchParams.toString());
@@ -824,6 +826,18 @@ function SignupPageContent() {
     } catch {
       // URL sync is best-effort.
     }
+  }
+
+  function handlePhoneChange(value: string) {
+    const nextPhone = formatPhoneNumber(value);
+    if (phoneDigits(nextPhone) !== phoneDigits(phone)) {
+      setPhoneCodeSent(false);
+      setPhoneCode("");
+      resetAlerts();
+      // Consent is tied to the mobile number the member entered.
+      setSmsRemindersOptIn(false);
+    }
+    setPhone(nextPhone);
   }
 
   async function handleGoogleSignup() {
@@ -1545,8 +1559,8 @@ function SignupPageContent() {
                 Create your account
               </h2>
               <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                Join SitGuru in a few steps. We&apos;ll guide you through any missing
-                profile details from your dashboard.
+                Join the Pack for free with your phone, email, Google, or Apple.
+                You can finish your profile after you sign up.
               </p>
             </div>
 
@@ -1582,22 +1596,11 @@ function SignupPageContent() {
             })}
           </div>
 
-          <div className="mt-5 grid gap-2 rounded-[1.35rem] border border-emerald-100 bg-emerald-50 p-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => handleModeChange("email")}
-              className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black transition ${
-                mode === "email"
-                  ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-100"
-                  : "text-slate-600 hover:bg-white/70 hover:text-slate-950"
-              }`}
-            >
-              <Mail className="h-4 w-4" />
-              Email
-            </button>
+          <div className="mt-5 grid grid-cols-2 gap-2 rounded-[1.35rem] border border-emerald-100 bg-emerald-50 p-2" role="group" aria-label="Signup method">
             <button
               type="button"
               onClick={() => handleModeChange("phone")}
+              aria-pressed={mode === "phone"}
               className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black transition ${
                 mode === "phone"
                   ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-100"
@@ -1607,16 +1610,29 @@ function SignupPageContent() {
               <Phone className="h-4 w-4" />
               Phone
             </button>
+            <button
+              type="button"
+              onClick={() => handleModeChange("email")}
+              aria-pressed={mode === "email"}
+              className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black transition ${
+                mode === "email"
+                  ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-100"
+                  : "text-slate-600 hover:bg-white/70 hover:text-slate-950"
+              }`}
+            >
+              <Mail className="h-4 w-4" />
+              Email
+            </button>
           </div>
 
           {message ? (
-            <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold leading-6 text-emerald-800">
+            <div role="status" className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold leading-6 text-emerald-800">
               {message}
             </div>
           ) : null}
 
           {error ? (
-            <div className="mt-5 flex gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold leading-6 text-red-700">
+            <div role="alert" className="mt-5 flex gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold leading-6 text-red-700">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -1691,8 +1707,7 @@ function SignupPageContent() {
                 >
                   Privacy Policy
                 </Link>
-                . Name and ZIP are required before Google, Apple, email, or
-                phone signup.
+                .
               </span>
             </label>
           </div>
@@ -1736,7 +1751,7 @@ function SignupPageContent() {
             <form onSubmit={handleEmailSignup} className="space-y-4">
               <label className="block space-y-2">
                 <span className="block text-sm font-black text-slate-900">
-                  Email <span className="text-red-500">*</span>
+                  Email address <span className="text-red-500">*</span>
                 </span>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-emerald-700" />
@@ -1745,6 +1760,10 @@ function SignupPageContent() {
                     onChange={(event) => setEmail(event.target.value)}
                     className={fieldWithIconClassName}
                     placeholder="you@example.com"
+                    type="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     autoComplete="email"
                   />
                 </div>
@@ -1759,11 +1778,11 @@ function SignupPageContent() {
                   <Phone className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-emerald-700" />
                   <input
                     value={phone}
-                    onChange={(event) =>
-                      setPhone(formatPhoneNumber(event.target.value))
-                    }
+                    onChange={(event) => handlePhoneChange(event.target.value)}
+                    disabled={phoneLoading}
                     className={fieldWithIconClassName}
                     placeholder="(267) 555-1234"
+                    type="tel"
                     inputMode="tel"
                     autoComplete="tel"
                   />
@@ -1809,7 +1828,7 @@ function SignupPageContent() {
                 <label className="block space-y-2">
                   <span className="block text-sm font-black text-slate-900">
                     Service / community area{" "}
-                    <span className="text-red-500">*</span>
+                    <span className="font-semibold text-slate-600">(optional)</span>
                   </span>
                   <input
                     value={serviceArea}
@@ -1821,6 +1840,7 @@ function SignupPageContent() {
                         : "Areas or ZIP codes you serve"
                     }
                   />
+                  <span className="block text-xs font-medium leading-5 text-slate-600">Leave blank to use your ZIP code.</span>
                 </label>
               ) : null}
 
@@ -1909,11 +1929,11 @@ function SignupPageContent() {
                   <Phone className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-emerald-700" />
                   <input
                     value={phone}
-                    onChange={(event) =>
-                      setPhone(formatPhoneNumber(event.target.value))
-                    }
+                    onChange={(event) => handlePhoneChange(event.target.value)}
+                    disabled={phoneLoading}
                     className={fieldWithIconClassName}
                     placeholder="(267) 555-1234"
+                    type="tel"
                     inputMode="tel"
                     autoComplete="tel"
                   />
@@ -1922,8 +1942,8 @@ function SignupPageContent() {
 
               <label className="block space-y-2">
                 <span className="block text-sm font-black text-slate-900">
-                  Email{" "}
-                  <span className="font-semibold text-slate-400">(optional)</span>
+                  Email address{" "}
+                  <span className="font-semibold text-slate-600">(optional)</span>
                 </span>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-emerald-700" />
@@ -1932,16 +1952,24 @@ function SignupPageContent() {
                     onChange={(event) => setEmail(event.target.value)}
                     className={fieldWithIconClassName}
                     placeholder="you@example.com"
+                    type="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     autoComplete="email"
+                    aria-describedby="phone-signup-email-help"
                   />
                 </div>
+                <span id="phone-signup-email-help" className="block text-xs font-medium leading-5 text-slate-600">
+                  No email needed to join. Add one for booking updates and important account notices, or provide it later.
+                </span>
               </label>
 
               {needsServiceArea ? (
                 <label className="block space-y-2">
                   <span className="block text-sm font-black text-slate-900">
                     Service / community area{" "}
-                    <span className="text-red-500">*</span>
+                    <span className="font-semibold text-slate-600">(optional)</span>
                   </span>
                   <input
                     value={serviceArea}
@@ -1953,6 +1981,7 @@ function SignupPageContent() {
                         : "Areas or ZIP codes you serve"
                     }
                   />
+                  <span className="block text-xs font-medium leading-5 text-slate-600">Leave blank to use your ZIP code.</span>
                 </label>
               ) : null}
 
@@ -2001,6 +2030,9 @@ function SignupPageContent() {
                     className={fieldClassName}
                     placeholder="123456"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    disabled={phoneLoading}
                   />
                 </label>
               ) : null}
@@ -2041,30 +2073,6 @@ function SignupPageContent() {
                 </span>
               </label>
 
-              <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold leading-6 text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={acceptedTerms}
-                  onChange={(event) => setAcceptedTerms(event.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
-                />
-                <span>
-                  I agree to SitGuru&apos;s{" "}
-                  <Link href="/terms" className="font-black text-emerald-800 underline">
-                    Terms
-                  </Link>{" "}
-                  and{" "}
-                  <Link
-                    href="/privacy"
-                    className="font-black text-emerald-800 underline"
-                  >
-                    Privacy Policy
-                  </Link>
-                  . I understand my profile may need more details before it is
-                  complete.
-                </span>
-              </label>
-
               {!phoneCodeSent ? (
                 <button
                   type="button"
@@ -2073,7 +2081,7 @@ function SignupPageContent() {
                   className={primaryButtonClassName}
                 >
                   {phoneLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-                  Send phone code
+                  Text me a verification code
                   <ArrowRight className="h-5 w-5" />
                 </button>
               ) : (
@@ -2084,7 +2092,7 @@ function SignupPageContent() {
                   className={primaryButtonClassName}
                 >
                   {phoneLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-                  Verify and continue
+                  Verify and join SitGuru
                   <ArrowRight className="h-5 w-5" />
                 </button>
               )}
