@@ -161,7 +161,7 @@ export default function InternPortalScreen() {
     setAttachment(null);
     nativeDraftReady.current = false;
     if (!taskId) return;
-    void AsyncStorage.getItem(`sitguru-intern-draft:native:${taskId}`).then((raw) => {
+    void AsyncStorage.getItem(`sitguru-intern-draft:native:${taskId}`).then((raw: string | null) => {
       if (hydratedTaskId.current !== taskId) return;
       if (raw) {
         try {

@@ -63,7 +63,7 @@ export default async function InternGuidePrintPage({
       `}</style>
       <div className="print-toolbar mx-auto flex max-w-[880px] flex-wrap items-center justify-between gap-3 px-4 py-4">
         <Link href={INTERNSHIP_HELP_PATH} className="text-sm font-black text-emerald-800">
-          Back to intern Help
+          Back to Success Center
         </Link>
         <InternGuideDownloads printPage autoPrint={autoprint === "1"} />
       </div>

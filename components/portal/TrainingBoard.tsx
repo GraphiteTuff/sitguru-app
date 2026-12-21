@@ -105,7 +105,7 @@ export default function TrainingBoard({ audience }: { audience: "manager" | "int
                   { href: `${base}/toolkit`, title: "Brand Kit", detail: "Logo, colors, and guidelines", tone: "bg-[#FFF1F2] text-[#BE123C]", icon: Palette },
                   { href: opens[4], title: "Tracking Links Guide", detail: "Create and use tracking links", tone: "bg-[#F5F3FF] text-[#6D28D9]", icon: BarChart3 },
                   { href: opens[3], title: "Event Promotion Guide", detail: "How to share and promote events", tone: "bg-[#FFF7ED] text-[#C2410C]", icon: CalendarDays },
-                  { href: manager ? "/manager/help" : "/intern/help", title: "Help", detail: "Search how to check in, log hours, and get help", tone: "bg-[#FDF2F8] text-[#BE185D]", icon: HelpCircle },
+                  { href: manager ? "/manager/help" : "/intern/help", title: manager ? "Help" : "Success Center", detail: manager ? "Search how to check in, log hours, and get help" : "Search intern questions and top answers", tone: "bg-[#FDF2F8] text-[#BE185D]", icon: HelpCircle },
                 ] satisfies Array<{ href: string; title: string; detail: string; tone: string; icon: LucideIcon }>
               ).map((item) => (
                 <Link key={item.title} href={item.href} className={`rounded-2xl p-3 ${item.tone}`}>
@@ -124,7 +124,7 @@ export default function TrainingBoard({ audience }: { audience: "manager" | "int
         <article className={`${DESK_UI.card} p-4 sm:p-5`}>
           <h2 className="text-lg font-black text-[#0F2744]">Need Help?</h2>
           <div className="mt-3 grid gap-2">
-            <Link href={manager ? "/manager/help" : "/intern/help"} className="rounded-2xl bg-[#EFF6FF] px-3 py-3 text-sm font-bold text-[#1D4ED8]">Open Help Center →</Link>
+            <Link href={manager ? "/manager/help" : "/intern/help"} className="rounded-2xl bg-[#EFF6FF] px-3 py-3 text-sm font-bold text-[#1D4ED8]">{manager ? "Open Help Center →" : "Open Success Center →"}</Link>
             <a href={sitguruTeamsHref()} className="rounded-2xl bg-[#F5F3FF] px-3 py-3 text-sm font-bold text-[#6D28D9]">Ask a Question in Teams →</a>
             <Link href={`${base}/messages`} className="rounded-2xl bg-[#ECFDF5] px-3 py-3 text-sm font-bold text-[#047857]">
               {manager ? "Message the team →" : "Contact Your Manager →"}

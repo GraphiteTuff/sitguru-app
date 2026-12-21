@@ -93,8 +93,8 @@ export default function InternToolkitHome({
 
       <section className="flex flex-col gap-3 rounded-2xl border border-sky-100 bg-[#EFF6FF] p-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <p className="px-2 text-sm font-black text-[#0F2744]">Intern help</p>
-          <p className="px-2 text-xs font-medium text-slate-600">Search how to check in, log hours, and use tracking links</p>
+          <p className="px-2 text-sm font-black text-[#0F2744]">Intern Success Center</p>
+          <p className="px-2 text-xs font-medium text-slate-600">Search questions, read top answers, and open the matching guide</p>
           <div className="mt-2">
             <InternHelpSearchBar variant="header" />
           </div>

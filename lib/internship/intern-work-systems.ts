@@ -7,7 +7,7 @@ export const INTERN_WORK_SYSTEMS = [
   {
     id: "intern-portal",
     label: "SitGuru Intern Portal",
-    role: "Where internship work is done. Official records stay here.",
+    role: "Official system of record. Do your internship work here.",
     uses: [
       "Assignments and drafts",
       "Hours",

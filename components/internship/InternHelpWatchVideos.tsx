@@ -18,7 +18,7 @@ export default function InternHelpWatchVideos({
         SitGuru videos for interns
       </h2>
       <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-        Watch these on intern Help so your SitGuru Feature posts match the product.
+        Watch these in Success Center so your SitGuru Feature posts match the product.
         SitGuru University certificates are not internship credit. Do not complete
         Pet Parent, Guru, or Ambassador logins for intern hours unless SitGuru
         assigned that work. Promote with a tracking link.
@@ -64,8 +64,8 @@ export default function InternHelpWatchVideos({
                       </p>
                       <p className="text-sm font-semibold text-emerald-900">
                         Promote with a tracking link to{" "}
-                        <a href={video.promoteHref} className="underline">
-                          {video.promoteHref}
+                        <a href={video.promoteHref} className="break-words underline">
+                          {video.promoteHref.replace(/^https?:\/\/(www\.)?/, "")}
                         </a>
                       </p>
                     </figcaption>

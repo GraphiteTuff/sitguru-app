@@ -495,7 +495,7 @@ export const INTERN_HELP_ARTICLES: InternHelpArticle[] = [
   article("home", {
     title: "Use Home each week",
     summary:
-      "Home is the weekly dashboard: school card, this week’s focus, jump tiles, Brand kit, live market totals, toolkit, and Growth workplace.",
+      "Home is the weekly dashboard: this week’s focus, assignments, hours, messages, and a shortcut to Success Center.",
     purpose:
       "Home answers “what should I do this week?” without dumping Admin analytics. The academic card is your school, program, term, and hours. Live totals are SitGuru market numbers with no customer names. Toolkit cards are shortcuts, not extra jobs. Brand kit is where you download logos and upload Canva files.",
     contributes:
@@ -507,7 +507,7 @@ export const INTERN_HELP_ARTICLES: InternHelpArticle[] = [
       "Read this week’s focus at the top of Home.",
       "Tap This week, Open work, Metrics, or Social to jump to that work.",
       "Open Brand kit to download official logos or upload Canva / CapCut files.",
-      "Use the green bar: Home, Calendar, Work, Report, Metrics.",
+      "Use the left menu: Home, My Assignments, My Hours, My Check-Ins, and Success Center.",
     ],
     fields: [
       {
@@ -638,7 +638,7 @@ export const INTERN_HELP_ARTICLES: InternHelpArticle[] = [
       "On Home, open This week’s check-in.",
       "Choose which Final Growth Report chapter this week helped.",
       "Write what you added, tested, or learned — plus what you finished, what the numbers showed, what did not work, and what’s next.",
-      "Add Your number if SitGuru can check it, then tap Send this week to SitGuru.",
+      "Add Your number if SitGuru can check it. Tap Save to keep a draft, then tap Send this week to SitGuru when it is ready.",
     ],
     fields: [
       {
@@ -718,7 +718,7 @@ export const INTERN_HELP_ARTICLES: InternHelpArticle[] = [
     tags: ["calendar", "milestone", "due date"],
     keywords: ["program confirmation", "up next", "month"],
     steps: [
-      "Open Calendar from the green bar.",
+      "Open Calendar from the left menu.",
       "Tap a dotted day to see what is due.",
       "Do the work on Work, log hours on Report, and send the weekly story from Home.",
     ],
@@ -998,9 +998,9 @@ export const INTERN_HELP_ARTICLES: InternHelpArticle[] = [
       "percent done",
     ],
     steps: [
-      "Open Report from the green bar.",
+      "Open My Hours from the left menu.",
       "Enter Hours this week.",
-      "Tap Save to your report. Your school still counts credits and hours.",
+      "Tap Save to keep the hours. Your school still counts credits and hours.",
     ],
     fields: [
       {

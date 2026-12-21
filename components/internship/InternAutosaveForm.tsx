@@ -121,7 +121,7 @@ export default function InternAutosaveForm({
           ? "Saved on this device"
           : status === "error"
             ? "Could not save"
-            : "Autosave is on";
+            : "Autosave is on. Your typing is kept as you go.";
 
   return (
     <form

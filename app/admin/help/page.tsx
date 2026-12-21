@@ -23,7 +23,7 @@ export default function AdminHelpDirectoryPage() {
           {
             title: "Intern",
             href: "/intern/help",
-            detail: "Hours, Assignments, Weekly Check-In, Final Project, Feedback",
+            detail: "Success Center questions, hours, assignments, check-ins, and feedback",
           },
           {
             title: "Admin",

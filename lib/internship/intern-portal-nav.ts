@@ -102,7 +102,7 @@ export const INTERN_PORTAL_SIDEBAR = [
     label: "Resources",
     match: "prefix" as const,
   },
-  { id: "help", href: INTERN_ROUTES.help, label: "Help", match: "help" as const },
+  { id: "help", href: INTERN_ROUTES.help, label: "Success Center", match: "help" as const },
 ] as const;
 
 export const INTERN_PORTAL_MOBILE_PRIMARY = [
@@ -133,7 +133,7 @@ export const INTERN_PORTAL_MOBILE_MORE = [
   { href: INTERN_ROUTES.campusGrowth, label: "Campus Growth" },
   { href: INTERN_ROUTES.training, label: "Training" },
   { href: INTERN_ROUTES.resources, label: "Resources" },
-  { href: INTERN_ROUTES.help, label: "Help" },
+  { href: INTERN_ROUTES.help, label: "Success Center" },
   { href: INTERN_ROUTES.settings, label: "Settings" },
 ] as const;
 

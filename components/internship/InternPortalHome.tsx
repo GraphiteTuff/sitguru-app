@@ -123,6 +123,13 @@ export default function InternPortalHome({
           )
         ))}
       </section>
+      <Link href={INTERN_ROUTES.help} className={`${card} ${INTERN_CRM_STRIPE.growth} flex min-h-14 items-center justify-between gap-3`}>
+        <span>
+          <span className="block text-base font-black text-[#183b31]">Intern Success Center</span>
+          <span className="mt-1 block text-sm font-medium text-slate-600">Search a question, read the top 10 answers, and open the matching guide.</span>
+        </span>
+        <ArrowRight className="shrink-0 text-emerald-800" aria-hidden="true" />
+      </Link>
       <Link href="/intern/final-project#growth-study" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-violet-100 p-4 font-bold !text-violet-950">Weekly research, campaign costs &amp; Living Growth Playbook <ArrowRight className="shrink-0" /></Link>
 
       <section aria-labelledby="intern-pillar-heading" className={`${card} ${INTERN_CRM_STRIPE.growth}`}>

@@ -29,7 +29,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const article = internHelpArticle((await params).slug);
-  if (!article) return { title: "Intern Help" };
+  if (!article) return { title: "Intern Success Center" };
   return {
     title: article.title,
     description: article.summary,

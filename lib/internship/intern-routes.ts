@@ -96,6 +96,6 @@ export const INTERN_MENU_WIRED = [
   { key: "campusGrowth", label: "Campus Growth", href: INTERN_ROUTES.campusGrowth },
   { key: "training", label: "Training", href: INTERN_ROUTES.training },
   { key: "resources", label: "Resources", href: INTERN_ROUTES.resources },
-  { key: "help", label: "Help", href: INTERN_ROUTES.help },
+  { key: "help", label: "Success Center", href: INTERN_ROUTES.help },
   { key: "settings", label: "Settings", href: INTERN_ROUTES.settings },
 ] as const;

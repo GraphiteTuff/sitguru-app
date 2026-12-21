@@ -456,7 +456,7 @@ export function InternSimpleToolsPage({
       links: [
         ["/intern/resources", "Resources"],
         ["/intern/training", "Training"],
-        [INTERNSHIP_HELP_PATH, "Intern Help"],
+        [INTERNSHIP_HELP_PATH, "Success Center"],
       ],
     },
     training: {

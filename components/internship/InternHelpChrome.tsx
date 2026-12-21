@@ -25,7 +25,7 @@ export default function InternHelpChrome({
           href={INTERNSHIP_HELP_PATH}
           className="inline-flex min-h-11 items-center text-sm font-bold text-emerald-800 hover:underline"
         >
-          ← Back to intern Help
+          ← Back to Success Center
         </Link>
         <Link href="/intern" className={`${internGhostBtnClass} min-h-11 px-3 text-xs`}>
           Intern portal
