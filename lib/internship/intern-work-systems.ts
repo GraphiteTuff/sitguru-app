@@ -7,8 +7,9 @@ export const INTERN_WORK_SYSTEMS = [
   {
     id: "intern-portal",
     label: "SitGuru Intern Portal",
-    role: "Official internship system of record",
+    role: "Where internship work is done. Official records stay here.",
     uses: [
+      "Assignments and drafts",
       "Hours",
       "Weekly check-ins",
       "Academic milestones",
@@ -37,13 +38,12 @@ export const INTERN_WORK_SYSTEMS = [
   {
     id: "planner",
     label: "Planner",
-    role: "Assigned work, owners, deadlines, status, manager review workflow",
+    role: "Optional manager tracking. Interns complete assigned work in SitGuru.",
     uses: [
-      "Assigned work",
+      "Manager task mirror",
       "Owners",
       "Deadlines",
       "Status",
-      "Manager review workflow",
     ],
     href: null,
     external: true,
@@ -51,10 +51,10 @@ export const INTERN_WORK_SYSTEMS = [
   {
     id: "sharepoint",
     label: "SharePoint",
-    role: "Shared internship files and approved project materials",
+    role: "Microsoft 365 storage for assignment files saved from SitGuru",
     uses: [
-      "Shared internship files",
-      "Research",
+      "Saved assignment work",
+      "Research files",
       "Presentations",
       "Supporting documents",
       "Approved project materials",
@@ -79,8 +79,8 @@ export const INTERN_WORK_SYSTEMS = [
 
 export const INTERN_WORKFLOW_STEPS = [
   "Understand the assignment",
-  "Complete the work",
-  "Save supporting evidence",
+  "Complete the work in SitGuru",
+  "Save supporting evidence to Microsoft 365",
   "Ask questions early when blocked",
   "Submit for manager review",
   "Make revisions if requested",

@@ -20,6 +20,7 @@ import {
   INTERN_CRM_STRIPE,
 } from "@/lib/internship/intern-crm-theme";
 import { staffMessageHref } from "@/lib/internship/intern-dashboard";
+import { expectedInternFolder, internStoredWorkHref, isMicrosoft365StorageUrl } from "@/lib/microsoft/intern-storage";
 
 const learningLinks = [
   { label: "Syllabus", href: "/intern/milestones#syllabus", icon: BookOpen },
@@ -65,6 +66,10 @@ export default function InternPortalHome({
   const feedback = data.comments.filter((comment) => comment.authorRole === "supervisor").slice(-3).reverse();
   const targetHours = hourSummary.pendingRequirement ? null : hourSummary.requiredHours;
   const messageHref = staffMessageHref("intern", data.intern.managerUserId);
+  const internFolder = expectedInternFolder(data.intern.fullName);
+  const storedWork = data.tasks
+    .filter((task) => isMicrosoft365StorageUrl(task.workUrl))
+    .slice(0, 4);
 
   return (
     <div className="space-y-5">
@@ -233,6 +238,36 @@ export default function InternPortalHome({
           </ul>
         </section>
       ) : null}
+
+      <section className={`${card} ${INTERN_CRM_STRIPE.assignments}`} aria-labelledby="intern-storage-heading">
+        <h2 id="intern-storage-heading" className="text-xl font-black text-[#183b31]">Saved work in Microsoft 365</h2>
+        <p className="mt-2 text-sm font-medium leading-6 text-slate-600">
+          Write, save, and submit assignments in SitGuru. SitGuru stores the files in your Microsoft 365 Intern Projects folder.
+        </p>
+        {!preview ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href={INTERN_ROUTES.assignments} className="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold !text-white">
+              Open my assignments
+            </Link>
+            <a href={internFolder.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-800">
+              Open stored files
+            </a>
+          </div>
+        ) : null}
+        {storedWork.length ? (
+          <ul className="mt-3 space-y-2">
+            {storedWork.map((task) => (
+              <li key={task.id}>
+                <a href={internStoredWorkHref({ internName: data.intern.fullName, title: task.title, workUrl: task.workUrl })} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-blue-800">
+                  {task.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm text-slate-600">Saved assignment files will appear here after you save a draft in SitGuru.</p>
+        )}
+      </section>
 
       <section className={`${card} ${INTERN_CRM_STRIPE.feedback}`} aria-labelledby="intern-feedback-heading">
         <h2 id="intern-feedback-heading" className="text-xl font-black text-[#183b31]">Recent work feedback</h2>

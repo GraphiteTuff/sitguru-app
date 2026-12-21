@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ClipboardList,
   Clock3,
+  FolderOpen,
   MessageCircle,
   UserRound,
 } from "lucide-react";
@@ -20,6 +21,11 @@ import {
 } from "@/lib/internship/intern-dashboard";
 import type { ManagerInternCard, ManagerQuestion, ManagerReviewItem } from "@/lib/internship/manager-dashboard";
 import type { InternshipIntern } from "@/lib/internship/types";
+import {
+  expectedInternFolder,
+  internStoredWorkHref,
+  isMicrosoft365StorageUrl,
+} from "@/lib/microsoft/intern-storage";
 
 const fieldClass =
   "mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-semibold text-slate-900";
@@ -31,6 +37,7 @@ export default function IndividualInternDashboard({
   questions,
   canCeo,
   notice,
+  assignmentFolders = {},
 }: {
   intern: InternshipIntern;
   card: ManagerInternCard;
@@ -38,9 +45,11 @@ export default function IndividualInternDashboard({
   questions: ManagerQuestion[];
   canCeo: boolean;
   notice?: { kind: "ok" | "error"; message: string } | null;
+  assignmentFolders?: Record<string, string>;
 }) {
   const returnTo = internDashboardReturnTo(intern.id);
   const name = intern.preferredName || intern.fullName;
+  const internFolder = expectedInternFolder(intern.fullName);
   const pendingReviews = reviews.filter((item) => item.internId === intern.id);
   const openQuestions = questions.filter(
     (item) => item.internId === intern.id && item.status === "open",
@@ -99,6 +108,14 @@ export default function IndividualInternDashboard({
           >
             <UserRound size={16} /> Student view
           </Link>
+          <a
+            href={internFolder.url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-800"
+          >
+            <FolderOpen size={16} /> Microsoft 365 files
+          </a>
           <Link
             href="/manager/team"
             className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-800"
@@ -121,6 +138,21 @@ export default function IndividualInternDashboard({
             <p className="mt-1 text-xs font-bold !text-white">{label}</p>
           </div>
         ))}
+      </section>
+
+      <section className={`${INTERN_CRM_CARD} ${INTERN_CRM_STRIPE.assignments}`}>
+        <h2 className="text-lg font-black text-slate-950">Work stored in Microsoft 365</h2>
+        <p className="mt-2 text-sm font-medium leading-6 text-slate-600">
+          {name.split(" ")[0]} completes assignments in SitGuru. SitGuru stores the saved files in Microsoft 365 under Intern Projects / {internFolder.internFolder}.
+        </p>
+        <a
+          href={internFolder.url}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-blue-800"
+        >
+          Open {internFolder.internFolder} files
+        </a>
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
@@ -161,9 +193,21 @@ export default function IndividualInternDashboard({
                   <p className="mt-1 text-xs font-semibold text-slate-600">
                     {item.statusLabel} · {item.targetType} · {item.weekLabel}
                   </p>
-                  {item.evidence ? (
-                    <a href={item.evidence} className="mt-1 inline-flex text-sm font-bold text-blue-800">
-                      Open evidence
+                  {item.targetType === "task" || item.evidence ? (
+                    <a
+                      href={internStoredWorkHref({
+                        internName: intern.fullName,
+                        title: item.title,
+                        workUrl: item.evidence,
+                        folderUrl: assignmentFolders[item.id],
+                      })}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-blue-800"
+                    >
+                      {isMicrosoft365StorageUrl(item.evidence) || item.targetType === "task"
+                        ? "Open stored work in Microsoft 365"
+                        : "Open evidence"}
                     </a>
                   ) : null}
                   {locked ? (

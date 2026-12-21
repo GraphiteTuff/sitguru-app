@@ -286,6 +286,16 @@ export default function InternPortalScreen() {
             <Text style={styles.body}>Growth pillars, deadlines, grades, announcements and partnerships.</Text>
           </TouchTarget>
         ) : null}
+        {payload?.mode === 'intern' ? (
+          <TouchTarget
+            accessibilityRole="button"
+            onPress={() => void Linking.openURL(`${getSitGuruApiBaseUrl()}/intern/assignments`)}
+            style={styles.card}
+          >
+            <Text style={styles.cardTitle}>Assignments stay in SitGuru</Text>
+            <Text style={styles.body}>Write, save, and submit work here. SitGuru stores the files in Microsoft 365.</Text>
+          </TouchTarget>
+        ) : null}
         <TouchTarget
           accessibilityRole="button"
           onPress={() => void Linking.openURL(`${getSitGuruApiBaseUrl()}/intern/messages`)}

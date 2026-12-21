@@ -9,7 +9,7 @@ import { assignmentGrowthPillar, readAssignmentBrief, isHttpUrl } from "@/lib/in
 import { legacyStatusToStage } from "@/lib/internship/review-flow";
 import { taskStatusLabel } from "@/lib/internship/labels";
 import { saveInternAssignmentProgress } from "@/lib/internship/intern-assignment-progress";
-import { expectedInternAssignmentFolder } from "@/lib/microsoft/assignment-sharepoint";
+import { expectedInternAssignmentFolder } from "@/lib/microsoft/intern-storage";
 import { DESK_UI } from "@/lib/portal/desk-ui";
 import type { InternshipTask, InternshipWorkspaceData } from "@/lib/internship/types";
 import type { AssignmentIntegration } from "@/lib/microsoft/assignment-integrations";
@@ -209,7 +209,7 @@ export default function InternAssignmentDetailLayout({
       <section className={`${DESK_UI.card} p-5 sm:p-7`}>
         <h2 className="text-xl font-black text-slate-950">Your work</h2>
         <p className="mt-2 text-sm text-slate-600">
-          Write everything here. Click Save draft to keep it in SharePoint, then submit when it is ready for Ava. You do not need to open Planner or Teams.
+          Write everything here. SitGuru saves the work in Microsoft 365, then you submit it to Ava. You do not need a Microsoft 365 account, Planner, or Teams.
         </p>
 
         {adminPreview ? (

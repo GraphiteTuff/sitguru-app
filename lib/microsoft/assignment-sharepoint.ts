@@ -9,22 +9,13 @@ import { internSafeFileName } from "@/lib/internship/portal";
  */
 import { graphRequest, readMicrosoftGraphConfig } from "@/lib/microsoft/graph";
 import { listAssignmentIntegrations, upsertAssignmentIntegration } from "@/lib/microsoft/assignment-integrations";
-import { sharePointFolderName } from "@/lib/admin/growth/work-routing";
+import { expectedInternAssignmentFolder } from "@/lib/microsoft/intern-storage";
+
+export { expectedInternAssignmentFolder, expectedInternFolder } from "@/lib/microsoft/intern-storage";
 
 const SITGURU_SITE = "sitgurullc.sharepoint.com,bdeae946-dde5-432e-b327-67e6f817b1f1,cfd225c1-0753-4381-ad82-d7d1e90e3598";
 const SITGURU_DRIVE = "b!RunqveXdLkOzJ2fm-Bex8cEl0s9TB4FDrYLX0ekONZir07HYJ5KSTYfhr0wIPsiy";
 const INTERNS_ROOT_ID = "01Y2LU7MYGONZKKTX6AVH2FDUV7FF2EHIC";
-const DOCUMENTS_URL = "https://sitgurullc.sharepoint.com/sites/SitGuruMarketingCommunityGrowth/Shared%20Documents/Intern%20Projects";
-const KNOWN_INTERN_FOLDERS: Record<string, { name: string; id: string }> = {
-  "lola uhl": { name: "03 Lola Uhl", id: "01Y2LU7M4ZVXAUBFGEWZEILESOJRQO5D4M" },
-  "ryan manibo": { name: "02 Ryan Manibo", id: "01Y2LU7M6EFF2VUSP73VAKSXR6ACEVBCC7" },
-};
-const LOLA_TREND_TITLE = "pet trend research & sitguru content ideas";
-const LOLA_TREND_FOLDER_ID = "01Y2LU7M3JBENJE6TWXBEK4EUP2RP6QX4G";
-
-function normalize(value: string) {
-  return String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
-}
 
 function encodedPart(part: string) {
   return encodeURIComponent(part);
@@ -46,18 +37,6 @@ export type AssignmentSharePointFolder = {
   internFolder: string;
   assignmentFolder: string;
 };
-
-export function expectedInternAssignmentFolder(internName: string, title: string) {
-  const known = KNOWN_INTERN_FOLDERS[normalize(internName)];
-  const internFolder = known?.name || sharePointFolderName(internName);
-  const assignmentFolder = sharePointFolderName(title);
-  const url = `${DOCUMENTS_URL}/${encodedPart(internFolder)}/${encodedPart(assignmentFolder)}`;
-  const knownFolderId =
-    normalize(internName) === "lola uhl" && normalize(title) === LOLA_TREND_TITLE
-      ? LOLA_TREND_FOLDER_ID
-      : "";
-  return { internFolder, internId: known?.id || "", assignmentFolder, knownFolderId, url };
-}
 
 async function getDriveItem(driveId: string, id: string) {
   return graphRequest<DriveItem>({ method: "GET", path: `/drives/${encodedPart(driveId)}/items/${encodedPart(id)}` });

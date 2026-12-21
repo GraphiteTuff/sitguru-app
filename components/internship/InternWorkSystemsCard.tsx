@@ -26,9 +26,10 @@ export default function InternWorkSystemsCard({
           Where work happens
         </h2>
         <p className="mt-2 text-sm font-medium leading-6 text-slate-600">
-          Collaborate in a way that supports SitGuru business goals and your
-          university learning requirements. Official internship records stay in
-          the SitGuru Intern Portal.
+          Do the internship work in SitGuru. Saved assignment files are stored
+          in Microsoft 365. Official internship records stay in the SitGuru
+          Intern Portal. You do not need a Microsoft 365 account to write,
+          save, or submit work.
         </p>
       </div>
 

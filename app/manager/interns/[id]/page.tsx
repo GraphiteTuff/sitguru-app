@@ -8,6 +8,7 @@ import {
 } from "@/lib/internship/manager-access";
 import { loadManagerDashboard } from "@/lib/internship/manager-data";
 import { isInternRecordId } from "@/lib/internship/intern-dashboard";
+import { listAssignmentIntegrations } from "@/lib/microsoft/assignment-integrations";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,13 @@ export default async function ManagerInternDashboardPage({
   const query = searchParams ? await searchParams : {};
   const ok = first(query.ok);
   const error = first(query.error);
+  const internReviews = data.reviews.filter((item) => item.internId === intern.id && item.targetType === "task");
+  const integrations = await listAssignmentIntegrations(internReviews.map((item) => item.id));
+  const assignmentFolders = Object.fromEntries(
+    integrations
+      .filter((item) => item.provider === "sharepoint" && item.externalUrl)
+      .map((item) => [item.assignmentId, item.externalUrl]),
+  );
 
   return (
     <IndividualInternDashboard
@@ -53,6 +61,7 @@ export default async function ManagerInternDashboardPage({
       questions={data.questions}
       canCeo={canGiveCeoReview(kind)}
       notice={ok ? { kind: "ok", message: ok } : error ? { kind: "error", message: error } : null}
+      assignmentFolders={assignmentFolders}
     />
   );
 }
