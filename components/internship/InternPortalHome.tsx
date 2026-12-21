@@ -40,6 +40,7 @@ const growthLinks = [
   { label: "Growth Results", href: INTERN_ROUTES.results, icon: BarChart3 },
   { label: "Community Studio", href: INTERN_ROUTES.communityStudio, icon: Users },
   { label: "Campus Growth", href: INTERN_ROUTES.campusGrowth, icon: GraduationCap },
+  { label: "My Referral QR", href: INTERN_ROUTES.referrals, icon: Handshake },
   { label: "Content Studio", href: INTERN_ROUTES.content, icon: PenLine },
   { label: "Referral & Partner Results", href: "/intern/growth/referrals", icon: Handshake },
 ];

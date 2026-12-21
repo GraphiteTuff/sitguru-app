@@ -6,7 +6,7 @@ import TurnstileWidget from "@/components/TurnstileWidget";
 import {PODCAST_RECRUITMENT_TOPICS,getPodcastRecruitmentTopic} from "@/lib/reads/podcast-recruitment-topics";
 
 const field="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900";
-export default function PodcastPartnerForm({initialTopic}:{initialTopic?:string}={}) {
+export default function PodcastPartnerForm({initialTopic,referralCode=""}:{initialTopic?:string;referralCode?:string}={}) {
   const [token,setToken]=useState("");
   const [reset,setReset]=useState(0);
   const [busy,setBusy]=useState(false);
@@ -31,7 +31,7 @@ export default function PodcastPartnerForm({initialTopic}:{initialTopic?:string}
         name:get("name"),email:get("email"),organization:get("show"),work_title:get("show"),partner_type:"podcast",
         description:get("bio"),topics:topic?[topic.label]:[],interested_partnership:true,interested_social:true,
         message:["Podcast topic: "+(topic?.label||"Other / not selected"),"Public podcast RSS: "+(get("rss")||"Not supplied"),"Starter episode: "+(get("episode")||"Not supplied"),"Source: On the Mic / creator submission"].join("\n"),
-        permission_agreed:data.get("permission")==="on",privacy_acknowledged:data.get("privacy")==="on",turnstileToken:token
+        permission_agreed:data.get("permission")==="on",privacy_acknowledged:data.get("privacy")==="on",turnstileToken:token,referral_code:referralCode
       })});
       const body=await response.json().catch(()=>({}));
       if(!response.ok||!body.ok)throw Error(body.error||"Unable to send your podcast. Please try again.");

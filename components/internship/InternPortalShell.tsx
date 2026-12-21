@@ -61,6 +61,7 @@ const ICONS = {
   "Business Growth Report": Sparkles,
   "Intern Toolkit": Wrench,
   "Campus Growth": GraduationCap,
+  "My Referral QR": PawPrint,
   Training: GraduationCap,
   Resources: FolderOpen,
   Help: CircleHelp,

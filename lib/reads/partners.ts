@@ -125,6 +125,24 @@ export async function submitReadsPartnerInquiry(
     partnerType: input.partner_type,
   });
 
+  const referralCode = String(input.referral_code || "").trim();
+  if (referralCode) {
+    try {
+      const { recordInternReferralSignup } = await import(
+        "@/lib/internship/intern-referrals-store"
+      );
+      await recordInternReferralSignup({
+        code: referralCode,
+        referredEmail: input.email,
+        referredName: input.name,
+        referredRole: "creator",
+        source: "creator_apply",
+      });
+    } catch (internReferralError) {
+      console.warn("Intern creator referral credit skipped:", internReferralError);
+    }
+  }
+
   // Never return email/phone to callers beyond acknowledgement.
   return { ok: true, id: submission.id };
 }

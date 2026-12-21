@@ -257,6 +257,7 @@ export type ReadsPartnerSubmissionInput = {
   permission_agreed: boolean;
   privacy_acknowledged: boolean;
   turnstileToken?: string;
+  referral_code?: string;
 };
 
 export type ReadsAnalyticsEventName =

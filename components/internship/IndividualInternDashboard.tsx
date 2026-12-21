@@ -22,6 +22,11 @@ import {
 import type { ManagerInternCard, ManagerQuestion, ManagerReviewItem } from "@/lib/internship/manager-dashboard";
 import type { InternshipIntern } from "@/lib/internship/types";
 import {
+  INTERN_REFERRAL_ROLE_LABELS,
+  INTERN_REFERRAL_ROLES,
+  type InternReferralSnapshot,
+} from "@/lib/internship/intern-referrals";
+import {
   expectedInternFolder,
   internStoredWorkHref,
   isMicrosoft365StorageUrl,
@@ -38,6 +43,7 @@ export default function IndividualInternDashboard({
   canCeo,
   notice,
   assignmentFolders = {},
+  referralSnapshot,
 }: {
   intern: InternshipIntern;
   card: ManagerInternCard;
@@ -46,6 +52,7 @@ export default function IndividualInternDashboard({
   canCeo: boolean;
   notice?: { kind: "ok" | "error"; message: string } | null;
   assignmentFolders?: Record<string, string>;
+  referralSnapshot?: InternReferralSnapshot | null;
 }) {
   const returnTo = internDashboardReturnTo(intern.id);
   const name = intern.preferredName || intern.fullName;
@@ -139,6 +146,26 @@ export default function IndividualInternDashboard({
           </div>
         ))}
       </section>
+
+      {referralSnapshot ? (
+        <section className={`${INTERN_CRM_CARD} ${INTERN_CRM_STRIPE.growth}`}>
+          <h2 className="text-lg font-black text-slate-950">Referral growth credit</h2>
+          <p className="mt-2 text-sm font-medium leading-6 text-slate-600">
+            {name.split(" ")[0]} has a personal intern QR like Ambassadors. Recorded signups stay pending until SitGuru verifies them.
+          </p>
+          <p className="mt-3 text-sm font-bold text-slate-950">
+            Code: {referralSnapshot.code || "Not created yet"} · Growth credit {referralSnapshot.totalCredit} · Pending {referralSnapshot.pendingCredit} · Verified {referralSnapshot.verifiedCredit}
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-5">
+            {INTERN_REFERRAL_ROLES.map((role) => (
+              <div key={role} className="rounded-xl bg-slate-50 px-3 py-2">
+                <p className="text-[10px] font-black uppercase tracking-[0.12em] text-emerald-800">{INTERN_REFERRAL_ROLE_LABELS[role]}</p>
+                <p className="mt-1 font-black text-slate-950">{referralSnapshot.counts[role]}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className={`${INTERN_CRM_CARD} ${INTERN_CRM_STRIPE.assignments}`}>
         <h2 className="text-lg font-black text-slate-950">Work stored in Microsoft 365</h2>

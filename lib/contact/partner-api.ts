@@ -24,6 +24,7 @@ export type PartnershipPayload = {
   urgentMedia?: boolean;
   source?: string;
   pagePath?: string;
+  referralCode?: string;
 };
 
 export type PartnershipSubmitResult = {
@@ -114,6 +115,7 @@ export async function submitPartnershipInquiry(
         (typeof window !== "undefined" ? window.location.pathname : "/contact"),
       trafficSource:
         typeof window !== "undefined" ? window.location.hostname : "unknown",
+      referralCode: payload.referralCode?.trim() || undefined,
     }),
   });
 
