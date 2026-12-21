@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
 import { fallbackInitials } from "@/lib/sitguru/display";
 import { internPressClass } from "@/lib/internship/intern-ui";
@@ -27,14 +30,17 @@ export default function InternAvatar({
 }) {
   const initials = fallbackInitials(name, email);
   const photo = String(src || "").trim();
+  const [failedPhoto, setFailedPhoto] = useState("");
+  const showPhoto = Boolean(photo && failedPhoto !== photo);
   const classes = `relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-white bg-white font-black text-emerald-800 shadow-sm ring-1 ring-white/40 ${SIZE_CLASS[size]} ${className}`;
 
   const inner = (
     <>
       <span className="absolute inset-0 bg-white" />
-      {photo ? (
+      {showPhoto ? (
         <Image
           src={photo}
+          onError={() => setFailedPhoto(photo)}
           alt={onClick ? "" : `${name || "Intern"} profile photo`}
           fill
           sizes={size === "lg" ? "96px" : size === "md" ? "64px" : "44px"}
@@ -61,7 +67,7 @@ export default function InternAvatar({
   }
 
   return (
-    <span className={classes} aria-hidden={!photo}>
+    <span className={classes} aria-hidden={!showPhoto}>
       {inner}
     </span>
   );

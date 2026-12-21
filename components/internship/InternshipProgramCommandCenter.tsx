@@ -280,7 +280,7 @@ export default async function InternshipProgramCommandCenter({
       key: person.key,
       name: person.fullName,
       avatarUrl:
-        (intern && files.includes(intern.id+".png") ? "/api/internship/records/"+intern.id+"/headshot" : "") || intern?.avatarUrl ||
+        intern?.avatarUrl || (intern && files.includes(intern.id+".png") ? "/api/internship/records/"+intern.id+"/headshot" : "") ||
         staffAvatarFallback({ email: intern?.email || plan?.contactEmail }) ||
         "",
       roleTitle: "Social Media & Community Growth Intern",

@@ -27,7 +27,7 @@ import {
   type DashboardSwitchRole,
 } from "@/lib/dashboard/role-switch";
 import { isSitGuruSuperUser } from "@/lib/sitguru/display";
-import { fetchInternPortalAccess } from "@/lib/internship/portal-access";
+import { fetchInternPortalIdentity } from "@/lib/internship/portal-access";
 import { VETERANS_MILITARY_FAMILIES_PROGRAM } from "@/lib/programs/veterans-military-families";
 import {
   normalizePetParentAvatarUrl,
@@ -458,6 +458,7 @@ export default function Header({ user = null }: HeaderProps) {
   const [loadingActiveUser, setLoadingUser] = useState(!user);
   const loadingUser = !user && loadingActiveUser;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [failedAvatar, setFailedAvatar] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -526,9 +527,9 @@ export default function Header({ user = null }: HeaderProps) {
               .neq("status", "archived")
               .maybeSingle();
 
-        const [ambassadorResult, hasInternRecord] = await Promise.all([
+        const [ambassadorResult, internIdentity] = await Promise.all([
           ambassadorQuery,
-          fetchInternPortalAccess(),
+          fetchInternPortalIdentity(),
         ]);
         const { data: ambassadorData, error: ambassadorError } =
           ambassadorResult;
@@ -582,7 +583,7 @@ export default function Header({ user = null }: HeaderProps) {
             email: activeEmail,
             hasGuruRecord: Boolean(guru?.id),
             hasAmbassadorRecord: Boolean(ambassador?.id),
-            hasInternRecord,
+            hasInternRecord: internIdentity.intern,
           }),
           {
             email: activeEmail,
@@ -618,7 +619,7 @@ export default function Header({ user = null }: HeaderProps) {
           id: activeUser.id,
           email: activeEmail,
           name: getProfileName(profile, activeEmail),
-          avatarUrl: getProfileAvatar(profile),
+          avatarUrl: internIdentity.avatarUrl || getProfileAvatar(profile),
           role: rawRole,
           authorizedRoles,
           hasCustomerAccess,
@@ -804,9 +805,10 @@ export default function Header({ user = null }: HeaderProps) {
       <span
         className={`flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white text-sm font-semibold text-emerald-700 shadow-sm ring-1 ring-emerald-100`}
       >
-        {userAvatarUrl ? (
+        {userAvatarUrl && failedAvatar !== userAvatarUrl ? (
           <Image
             src={userAvatarUrl}
+            onError={() => setFailedAvatar(userAvatarUrl)}
             alt={`${userName} profile photo`}
             width={64}
             height={64}

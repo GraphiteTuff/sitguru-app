@@ -4,6 +4,7 @@ import {
   ArrowRight, BarChart3, BookOpen, CalendarDays, ChevronRight, ClipboardCheck, ClipboardList, FileCheck2,
   Clock3, Flag, FolderOpen, GraduationCap, Handshake, Megaphone, MessageCircle, PawPrint, PenLine, Users,
 } from "lucide-react";
+import InternAvatar from "@/components/internship/InternAvatar";
 import AskAvaForm from "@/components/internship/AskAvaForm";
 import InternWorkSystemsCard from "@/components/internship/InternWorkSystemsCard";
 import { buildLearningDashboard } from "@/lib/internship/learning-dashboard";
@@ -65,9 +66,12 @@ export default function InternPortalHome({
             <PawPrint size={19} aria-hidden="true" className="shrink-0 text-orange-300" />
             Learning &amp; Growth Center
           </p>
-          <h1 className="mt-3 break-words text-3xl font-black tracking-tight !text-white sm:text-4xl">
-            Welcome back, {firstName}
-          </h1>
+          <div className="mt-3 flex items-center gap-3 sm:gap-4">
+            <InternAvatar name={data.intern.fullName} email={data.intern.email} src={data.intern.avatarUrl} size="md" />
+            <h1 className="min-w-0 break-words text-3xl font-black tracking-tight !text-white sm:text-4xl">
+              Welcome back, {firstName}
+            </h1>
+          </div>
           {!preview ? (
             <Link href={INTERN_ROUTES.assignments} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold !text-[#10583f] hover:bg-emerald-50">
               Open assignments <ArrowRight size={17} aria-hidden="true" />

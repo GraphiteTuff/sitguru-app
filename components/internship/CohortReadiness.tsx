@@ -38,7 +38,7 @@ export default function CohortReadiness({interns,files=[],admin=false}:{interns:
         const path="/api/internship/records/"+i.id;
         const start=i.academicStartDate ? new Date(i.academicStartDate+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}) : "Date pending";
         return <article key={i.id} className="flex min-w-0 items-start gap-3 rounded-2xl border border-slate-200 p-3 text-sm text-slate-800">
-          <PersonFace name={i.fullName} size="lg" src={photo?path+"/headshot":i.avatarUrl}/>
+          <PersonFace name={i.fullName} size="lg" src={i.avatarUrl || (photo?path+"/headshot":"")}/>
           <div className="min-w-0 break-words">
             {admin?<a className="font-black text-blue-800 underline underline-offset-4" href={"/admin/internship/interns/"+i.id+"#profile"}>{i.fullName}</a>:<strong>{i.fullName}</strong>}
             <div className="mt-1 font-bold">{decision==="verified"?"School approved":decision==="rejected"?"School declined":"School pending"} · {start}</div>

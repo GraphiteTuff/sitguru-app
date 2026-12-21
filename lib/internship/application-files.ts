@@ -10,3 +10,8 @@ export function canReviewFiles(actor:{id:string;role?:string|null;isSuperUser?:b
   return (actor.canAccessAdmin && canAdministerInternshipOnboarding(actor)) ||
     (eligible && !!manager && actor.id===manager && internshipActorKind(actor)==="manager");
 }
+
+/** A linked intern may view their own registered headshot, never application documents. */
+export function canViewOwnHeadshot(kind: string, userId: string | null | undefined, linkedUserId: string | null | undefined) {
+  return kind === "headshot" && Boolean(userId) && userId === linkedUserId;
+}
