@@ -1,3 +1,5 @@
+import CohortReadiness from "@/components/internship/CohortReadiness";
+import { applicationFiles } from "@/lib/internship/application-list";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { saveRyanManiboCandidate } from "@/lib/internship/onboarding-assign-actions";
@@ -153,6 +155,7 @@ export default async function InternshipProgramCommandCenter({
     return {
       id: intern.id,
       fullName: intern.fullName,
+      isTest: intern.isTest,
       preferredName: intern.preferredName,
       email: intern.email,
       userId: intern.userId,
@@ -173,6 +176,7 @@ export default async function InternshipProgramCommandCenter({
     fullName: text(row.full_name),
   }));
   const roster = buildSpringRoster({ interns: records, accounts: accountHints });
+  const files = canAdminister ? await applicationFiles() : [];
   const today = new Date().toISOString().slice(0, 10);
   const onboardingById = new Map<string, ReturnType<typeof onboardingStage>>();
   const internIds = roster.map((person) => person.recordId).filter(Boolean) as string[];
@@ -246,7 +250,7 @@ export default async function InternshipProgramCommandCenter({
           university: person.universityLabel,
           position: intern.internshipTitle || "Social Media & Community Growth Intern",
           cohort: cohortName || "Spring 2027",
-          dates: `${startsOn || "Start date pending"} to ${endsOn || "end date pending"}`,
+          dates: `${intern.academicStartDate || "Start date pending"} to ${intern.academicEndDate || "end date pending"}`,
           credits: person.creditLabel,
           hours: person.hoursLabel,
           schedule: `${person.weeklyLabel} · ${person.weeksLabel}`,
@@ -275,7 +279,7 @@ export default async function InternshipProgramCommandCenter({
       key: person.key,
       name: person.fullName,
       avatarUrl:
-        intern?.avatarUrl ||
+        (intern && files.includes(intern.id+".png") ? "/api/internship/records/"+intern.id+"/headshot" : "") || intern?.avatarUrl ||
         staffAvatarFallback({ email: intern?.email || plan?.contactEmail }) ||
         "",
       roleTitle: "Social Media & Community Growth Intern",
@@ -339,11 +343,12 @@ export default async function InternshipProgramCommandCenter({
         </p>
       ) : null}
 
+      <CohortReadiness interns={interns} files={files} admin />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Stat icon={<Users className="h-5 w-5" />} tint="bg-emerald-50 text-emerald-700" value={String(roster.length)} label="Total Interns (Planned)" helper="Spring 2027 cohort" />
         <Stat icon={<Users className="h-5 w-5" />} tint="bg-sky-50 text-sky-700" value={String(activeCount)} label="Active Interns" helper="Currently active" />
-        <Stat icon={<Clock3 className="h-5 w-5" />} tint="bg-violet-50 text-violet-700" value={String(plannedHours)} label="Total Planned Hours" helper="Across all interns" />
-        <Stat icon={<GraduationCap className="h-5 w-5" />} tint="bg-amber-50 text-amber-700" value={String(schoolCounts.size || universities.length)} label="Universities" helper="Partner schools" />
+        <Stat icon={<Clock3 className="h-5 w-5" />} tint="bg-violet-50 text-violet-700" value={String(plannedHours)} label="Total Planned Hours" helper="Known plans only" />
+        <Stat icon={<GraduationCap className="h-5 w-5" />} tint="bg-amber-50 text-amber-700" value={String(schoolCounts.size || universities.length)} label="Universities" helper="Schools represented" />
         <Stat icon={<BookOpenCheck className="h-5 w-5" />} tint="bg-emerald-50 text-emerald-700" value={`${verifiedCount}/${roster.length}`} label="University Approvals" helper="Verified" />
       </div>
 

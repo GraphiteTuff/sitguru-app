@@ -1,3 +1,4 @@
+import { applicationFiles } from "@/lib/internship/application-list";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, GraduationCap } from "lucide-react";
 import InternDetailSections from "@/components/internship/InternDetailSections";
@@ -47,6 +48,8 @@ export default async function InternshipInternDetailPage({
   const workspace = await getInternWorkspace(id);
   if (!workspace) notFound();
 
+  const files = canAdministerInternshipOnboarding(actor) ? await applicationFiles() : [];
+  const documentPath = "/api/internship/records/"+workspace.intern.id;
   const requirements = await listRequirements(workspace.intern.universityId);
   const requirement = matchRequirementForProgram(
     requirements,
@@ -70,7 +73,7 @@ export default async function InternshipInternDetailPage({
     university: workspace.university?.displayName || workspace.university?.name || "University pending",
     position: workspace.intern.internshipTitle || "Social Media & Community Growth Intern",
     cohort: workspace.cohort?.name || INTERNSHIP_PROGRAM_NAME,
-    dates: `${workspace.cohort?.startsOn || "Start date pending"} to ${workspace.cohort?.endsOn || "end date pending"}`,
+    dates: `${workspace.intern.academicStartDate || "Start date pending"} to ${workspace.intern.academicEndDate || "end date pending"}`,
     credits: workspace.intern.credits == null ? "Credits pending" : `${workspace.intern.credits} planned credits`,
     hours: workspace.intern.requiredHours == null ? "Hours pending" : `${workspace.intern.requiredHours} required hours`,
     schedule: `${workspace.intern.plannedWeeklyHours || "—"} hours/week · ${workspace.intern.internshipWeeks || "—"} weeks`,
@@ -108,7 +111,7 @@ export default async function InternshipInternDetailPage({
       <section id="profile" aria-label="Intern overview" className="scroll-mt-24 overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,39,68,0.05)] sm:p-6">
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="flex min-w-0 items-start gap-4">
-            <InternAvatar name={workspace.intern.fullName} email={workspace.intern.email} src={workspace.intern.avatarUrl} size="lg" className="ring-[#DBEAFE]" />
+            <InternAvatar name={workspace.intern.fullName} email={workspace.intern.email} src={files.includes(workspace.intern.id+".png") ? documentPath+"/headshot" : workspace.intern.avatarUrl} size="lg" className="ring-[#DBEAFE]" />
             <div className="min-w-0">
               <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[#0D5C3A]">{workspace.cohort?.name || "Internship"} · Intern record</p>
               <h1 className="mt-1 break-words text-2xl font-black tracking-tight !text-[#0F2744] sm:text-3xl">{workspace.intern.fullName}</h1>
@@ -150,6 +153,13 @@ export default async function InternshipInternDetailPage({
       <InternDetailSections sections={{
         overview: (
           <div className="space-y-4">
+      {canAdministerInternshipOnboarding(actor) ? <section className="rounded-3xl border border-indigo-100 bg-indigo-50 p-5 text-indigo-950">
+        <h2 className="text-lg font-black">Application &amp; experience</h2>
+        <p className="mt-2 text-sm leading-6">{workspace.intern.bio}</p>
+        <p className="mt-2 whitespace-pre-line text-sm font-semibold">{workspace.intern.notes}</p>
+        <p className="mt-2 whitespace-pre-line text-sm">{workspace.intern.universityNotes}</p>
+        {files.includes(workspace.intern.id+".pdf") ? <a href={documentPath+"/resume"} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex rounded-xl bg-indigo-800 px-4 py-3 font-bold !text-white">View original résumé</a> : null}
+      </section> : null}
             <section id="approvals" className="scroll-mt-24 rounded-[1.5rem] border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,39,68,0.05)] sm:p-6">
         <h2 className="text-lg font-black text-slate-950">Status & approvals</h2>
         <p className="mt-3 rounded-2xl border border-[#DBEAFE] bg-[#EFF6FF] px-4 py-3 text-sm font-semibold leading-6 text-[#0F2744]"><span className="mr-2 font-black text-[#1D4ED8]">Next step:</span>{approvalCard.nextAction}</p>

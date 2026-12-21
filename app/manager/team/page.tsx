@@ -1,3 +1,9 @@
+import CohortReadiness from "@/components/internship/CohortReadiness";
+import { applicationFiles } from "@/lib/internship/application-list";
+import { getActiveCohort } from "@/lib/internship/queries";
+import { mapIntern } from "@/lib/internship/mappers";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { internshipActorKind } from "@/lib/internship/manager-access";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { loadManagerDeskBundle } from "@/lib/admin/growth/manager-desk-data";
 import { listGrowthTeamSummary } from "@/lib/admin/growth/team-summary";
@@ -33,6 +39,15 @@ export default async function ManagerTeamPage({
     );
   }
 
+  const managerId=desk.viewingUserId || access.actor.id;
+  const cohort=await getActiveCohort();
+  const eligibility=await supabaseAdmin.from("internship_staff_eligibility").select("can_manage_interns").eq("user_id",managerId).maybeSingle();
+  const allowed=access.actor.isSuperUser || (internshipActorKind(access.actor)==="manager" && eligibility.data?.can_manage_interns===true);
+  const assigned=allowed && cohort ? await supabaseAdmin.from("internship_interns")
+    .select("id,full_name,email,status,approval_status,university_verification_status,academic_start_date,planned_weekly_hours,academic_program,portal_enabled,avatar_url")
+    .eq("cohort_id",cohort.id).eq("manager_user_id",managerId) : null;
+  const seats=(assigned?.data || []).map(mapIntern);
+  const files=seats.length ? await applicationFiles() : [];
   const queue = buildManagerDeskReviewQueue(desk.reviews, desk.questions);
   const checkInCount = queue.find((item) => item.id === "weekly")?.count || 0;
   const hoursSubmissionCount = queue.find((item) => item.id === "hours")?.count || 0;
@@ -61,6 +76,7 @@ export default async function ManagerTeamPage({
     <div className="space-y-4">
     {ok ? <p className="mx-auto max-w-3xl rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">{ok}</p> : null}
     {error ? <p className="mx-auto max-w-3xl rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">{error}</p> : null}
+    <CohortReadiness interns={seats} files={files} />
     <ManagerTeamHome
       team={members}
       reviewCount={checkInCount + hoursSubmissionCount + assignmentCount}

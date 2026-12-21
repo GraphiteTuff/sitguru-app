@@ -10,6 +10,7 @@ import {
 } from "@/lib/internship/spring2027-candidates";
 
 export type RosterInternRecord = {
+  isTest?: boolean;
   id: string;
   fullName: string;
   preferredName?: string;
@@ -36,7 +37,7 @@ export type RosterAccountHint = {
 export type WorkspaceAction = "none" | "preview" | "active";
 
 export type SpringRosterEntry = {
-  key: Spring2027CandidatePlan["key"];
+  key: string;
   fullName: string;
   universityLabel: string;
   creditLabel: string;
@@ -226,8 +227,10 @@ export function buildSpringRoster(input: {
   accounts?: RosterAccountHint[];
 }): SpringRosterEntry[] {
   const accounts = input.accounts || [];
-  return SPRING_2027_CANDIDATE_PLANS.map((plan) => {
+  const matched = new Set<string>();
+  const roster: SpringRosterEntry[] = SPRING_2027_CANDIDATE_PLANS.map((plan) => {
     const matches = recordsForPlan(plan, input.interns);
+    matches.forEach(row => matched.add(row.id));
     const ambiguous = matches.length > 1;
     const record = matches.length === 1 ? matches[0] : null;
     const account = accountFor(plan, record, accounts);
@@ -251,6 +254,29 @@ export function buildSpringRoster(input: {
       canCreatePendingRecord: plan.key === "ryan" && !record && !ambiguous,
     };
   });
+  for (const row of input.interns) {
+    if (matched.has(row.id) || isLegacyInternshipSeat(row) ||
+        !["approved", "accepted"].includes(row.approvalStatus || "") ||
+        ["withdrawn", "declined", "rejected", "archived"].includes(row.status)) continue;
+    matched.add(row.id);
+    const credits = row.credits ?? row.requestedCredits;
+    roster.push({
+      key: "record-" + row.id,
+      recordId: row.id,
+      fullName: row.fullName,
+      universityLabel: displayUniversityName(row.universityName),
+      creditLabel: credits == null ? "Credits pending" : formatAmount(credits) + " planned credits",
+      hoursLabel: row.plannedTotalHours == null ? "Total hours pending" : formatAmount(row.plannedTotalHours) + " planned hours",
+      weeklyLabel: row.plannedWeeklyHours == null ? "Schedule pending" : formatAmount(row.plannedWeeklyHours) + " planned hours/week",
+      weeksLabel: row.internshipWeeks == null ? "Duration pending" : formatAmount(row.internshipWeeks) + " planned weeks",
+      statusLabel: rosterStatusLabel(row.status, row.approvalStatus),
+      accountLabel: accountLabel({record: row, account: null, ambiguous: false}),
+      emailLabel: row.email || "No contact email on file",
+      workspaceAction: workspaceAction(row, false),
+      canCreatePendingRecord: false,
+    });
+  }
+  return roster;
 }
 
 export function legacyInternshipReviews(interns: RosterInternRecord[]): LegacyInternshipReview[] {
