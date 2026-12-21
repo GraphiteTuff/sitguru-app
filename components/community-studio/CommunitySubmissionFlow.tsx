@@ -68,13 +68,15 @@ export default function CommunitySubmissionFlow({ workspace, item, authenticated
   const [communityDraftReady, setCommunityDraftReady] = useState(false);
   useEffect(() => {
     const draft = readInternDraft(communityDraftKey);
-    if (draft) {
-      if (typeof draft.petName === "string") setPetName(draft.petName);
-      if (typeof draft.title === "string") setTitle(draft.title);
-      if (typeof draft.story === "string") setStory(draft.story);
-      if (typeof draft.location === "string") setLocation(draft.location);
-    }
-    setCommunityDraftReady(true);
+    void Promise.resolve().then(() => {
+      if (draft) {
+        if (typeof draft.petName === "string") setPetName(draft.petName);
+        if (typeof draft.title === "string") setTitle(draft.title);
+        if (typeof draft.story === "string") setStory(draft.story);
+        if (typeof draft.location === "string") setLocation(draft.location);
+      }
+      setCommunityDraftReady(true);
+    });
   }, [communityDraftKey]);
   useEffect(() => {
     if (!communityDraftReady) return;

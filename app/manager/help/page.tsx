@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CircleHelp } from "lucide-react";
 import DeskPageHero from "@/components/manager/DeskPageHero";
 import ManagerHelpExplorer from "@/components/manager/ManagerHelpExplorer";
@@ -25,6 +26,13 @@ export default async function ManagerHelpPage({searchParams}:{
         subtitle="Clear answers for managing interns, campaigns, approvals and SitGuru growth."
         quote="Learn. Support. Grow Together."
       />
+      <Link
+        href="/manager/intern-help"
+        className="flex min-h-14 items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-950"
+      >
+        Add or edit Intern Success Center answers
+        <span aria-hidden="true">→</span>
+      </Link>
       <ManagerHelpExplorer initialQuery={search.slice(0,200)}/>
     </main>
   );

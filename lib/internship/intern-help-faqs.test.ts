@@ -4,6 +4,7 @@ import {
   INTERN_HELP_FAQS,
   bestInternHelpFaqMatch,
   internHelpFaqById,
+  mergeInternHelpFaqCatalog,
   rankInternHelpFaqs,
   searchInternHelpFaqs,
   topInternHelpFaqs,
@@ -45,5 +46,23 @@ describe("intern help faqs", () => {
       false,
     );
     assert.equal(searchInternHelpFaqs("save", { "autosave-status": 8 })[0]?.id, "autosave-status");
+  });
+
+  it("includes staff answers in search and ranking", () => {
+    const staffFaq = {
+      id: "staff:11111111-1111-4111-8111-111111111111",
+      question: "Where do I find the campus flyer template?",
+      answer:
+        "Open Success Center and download the campus flyer template, then save your draft before you share it with Ava.",
+      category: "Growth",
+      articleSlug: "campus-growth",
+      href: "/intern/help/campus-growth",
+      keywords: ["campus", "flyer", "template"],
+      starterRank: 50,
+    };
+    const catalog = mergeInternHelpFaqCatalog([staffFaq]);
+    assert.equal(catalog.length, INTERN_HELP_FAQS.length + 1);
+    assert.equal(searchInternHelpFaqs("campus flyer", {}, catalog)[0]?.id, staffFaq.id);
+    assert.equal(topInternHelpFaqs({ [staffFaq.id]: 12 }, 10, catalog)[0]?.id, staffFaq.id);
   });
 });

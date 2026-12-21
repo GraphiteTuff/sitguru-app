@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import InternSuccessCenter from "@/components/internship/InternSuccessCenter";
 import { requireInternHelpAccess } from "@/lib/internship/intern-help-access";
+import { listPublishedInternHelpStaffFaqs } from "@/lib/internship/intern-help-staff-store";
 
 export const metadata: Metadata = {
   title: "Intern Success Center",
@@ -19,5 +20,7 @@ export default async function InternHelpHomePage({
   const params = searchParams ? await searchParams : {};
   const query = Array.isArray(params.q) ? params.q[0] : params.q || "";
 
-  return <InternSuccessCenter initialQuery={query.slice(0, 200)} />;
+  const staffFaqs = await listPublishedInternHelpStaffFaqs();
+
+  return <InternSuccessCenter initialQuery={query.slice(0, 200)} staffFaqs={staffFaqs} />;
 }

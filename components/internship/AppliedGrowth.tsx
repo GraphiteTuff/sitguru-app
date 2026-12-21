@@ -93,14 +93,16 @@ export default function AppliedGrowth({
 
   useEffect(() => {
     const draft = readInternDraft(studyDraftKey);
-    if (draft) {
-      const nextNumbers = [0, 1, 2, 3, 4].map((i) => {
-        const value = draft["cost" + i];
-        return typeof value === "string" ? value : "";
-      });
-      if (nextNumbers.some(Boolean)) setNumbers(nextNumbers);
-    }
-    setStudyReady(true);
+    void Promise.resolve().then(() => {
+      if (draft) {
+        const nextNumbers = [0, 1, 2, 3, 4].map((i) => {
+          const value = draft["cost" + i];
+          return typeof value === "string" ? value : "";
+        });
+        if (nextNumbers.some(Boolean)) setNumbers(nextNumbers);
+      }
+      setStudyReady(true);
+    });
   }, [studyDraftKey]);
 
   useEffect(() => {

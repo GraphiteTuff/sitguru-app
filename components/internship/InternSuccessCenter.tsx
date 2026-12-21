@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CircleHelp, MessageCircle, Search, Sparkles, X } from "lucide-react";
 import InternGuideDownloads from "@/components/internship/InternGuideDownloads";
 import InternHelpWatchVideos from "@/components/internship/InternHelpWatchVideos";
@@ -14,16 +14,26 @@ import {
   searchInternHelpArticles,
 } from "@/lib/internship/intern-help";
 import {
-  INTERN_HELP_FAQS,
   bestInternHelpFaqMatch,
+  mergeInternHelpFaqCatalog,
   mergeInternHelpFaqCounts,
   searchInternHelpFaqs,
   topInternHelpFaqs,
   type InternHelpFaq,
   type InternHelpFaqCounts,
 } from "@/lib/internship/intern-help-faqs";
+import {
+  getLocalStaffInternHelpFaqSnapshot,
+  getServerStaffInternHelpFaqSnapshot,
+  subscribeStaffInternHelpFaqs,
+} from "@/lib/internship/intern-help-staff-local";
+import { publishedInternHelpStaffFaqs } from "@/lib/internship/intern-help-staff";
 
 const LOCAL_COUNT_KEY = "sitguru-intern-faq-counts";
+const EMPTY_COUNTS: InternHelpFaqCounts = {};
+let cachedCountRaw: string | null = null;
+let cachedCounts: InternHelpFaqCounts = EMPTY_COUNTS;
+const countListeners = new Set<() => void>();
 const QUICK_SEARCHES = [
   "Save my work",
   "Hours",
@@ -39,16 +49,42 @@ const PAGE_JUMPS = [
   { href: "#intern-guides", label: "Guides" },
 ] as const;
 
+function parseLocalCounts(raw: string | null): InternHelpFaqCounts {
+  if (!raw) return EMPTY_COUNTS;
+  try {
+    const parsed = JSON.parse(raw) as InternHelpFaqCounts;
+    return parsed && typeof parsed === "object" ? parsed : EMPTY_COUNTS;
+  } catch {
+    return EMPTY_COUNTS;
+  }
+}
+
 function readLocalCounts(): InternHelpFaqCounts {
-  if (typeof window === "undefined") return {};
+  if (typeof window === "undefined") return EMPTY_COUNTS;
   try {
     const raw = window.localStorage.getItem(LOCAL_COUNT_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as InternHelpFaqCounts;
-    return parsed && typeof parsed === "object" ? parsed : {};
+    if (raw === cachedCountRaw) return cachedCounts;
+    cachedCountRaw = raw;
+    cachedCounts = parseLocalCounts(raw);
+    return cachedCounts;
   } catch {
-    return {};
+    return EMPTY_COUNTS;
   }
+}
+
+function subscribeLocalCounts(listener: () => void) {
+  countListeners.add(listener);
+  return () => {
+    countListeners.delete(listener);
+  };
+}
+
+function emitLocalCounts() {
+  for (const listener of countListeners) listener();
+}
+
+function getServerCountSnapshot() {
+  return EMPTY_COUNTS;
 }
 
 function previewAnswer(answer: string) {
@@ -60,7 +96,11 @@ function previewAnswer(answer: string) {
 
 function writeLocalCounts(counts: InternHelpFaqCounts) {
   try {
-    window.localStorage.setItem(LOCAL_COUNT_KEY, JSON.stringify(counts));
+    const raw = JSON.stringify(counts);
+    window.localStorage.setItem(LOCAL_COUNT_KEY, raw);
+    cachedCountRaw = raw;
+    cachedCounts = counts;
+    emitLocalCounts();
   } catch {
     // Ranking still works for this visit if the browser blocks storage.
   }
@@ -68,50 +108,76 @@ function writeLocalCounts(counts: InternHelpFaqCounts) {
 
 export default function InternSuccessCenter({
   initialQuery = "",
+  staffFaqs = [],
+  previewStaffFaqs = false,
 }: {
   initialQuery?: string;
+  staffFaqs?: InternHelpFaq[];
+  previewStaffFaqs?: boolean;
 }) {
   const [query, setQuery] = useState(initialQuery);
-  const [counts, setCounts] = useState<InternHelpFaqCounts>({});
+  const localCounts = useSyncExternalStore(
+    subscribeLocalCounts,
+    readLocalCounts,
+    getServerCountSnapshot,
+  );
+  const localStaffRecords = useSyncExternalStore(
+    subscribeStaffInternHelpFaqs,
+    getLocalStaffInternHelpFaqSnapshot,
+    getServerStaffInternHelpFaqSnapshot,
+  );
+  const [remoteCounts, setRemoteCounts] = useState<InternHelpFaqCounts>({});
+  const [liveStaffFaqs, setLiveStaffFaqs] = useState(staffFaqs);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [rankedFaqs, setRankedFaqs] = useState(() => topInternHelpFaqs({}, 10));
+  const extraFaqs = previewStaffFaqs
+    ? publishedInternHelpStaffFaqs(localStaffRecords)
+    : liveStaffFaqs;
+  const catalog = useMemo(() => mergeInternHelpFaqCatalog(extraFaqs), [extraFaqs]);
+  const counts = useMemo(
+    () => mergeInternHelpFaqCounts(remoteCounts, localCounts),
+    [localCounts, remoteCounts],
+  );
+  const [rankedFaqs, setRankedFaqs] = useState(() => topInternHelpFaqs({}, 10, catalog));
   const countedQueries = useRef(new Set<string>());
   const countedFaqs = useRef(new Set<string>());
   const countsRef = useRef<InternHelpFaqCounts>({});
+  const catalogRef = useRef(catalog);
   const countsLoaded = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const activeQuery = query.trim();
-  countsRef.current = counts;
+  const recentStaffFaqs = extraFaqs.filter((faq) => faq.id.startsWith("staff:")).slice(0, 5);
 
   useEffect(() => {
-    const local = readLocalCounts();
-    setCounts(local);
-    setRankedFaqs(topInternHelpFaqs(local, 10));
+    countsRef.current = counts;
+    catalogRef.current = catalog;
+  }, [catalog, counts]);
+
+  useEffect(() => {
     countsLoaded.current = true;
     void fetch("/api/internship/help-faqs", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
-      .then((payload: { counts?: InternHelpFaqCounts } | null) => {
-        if (!payload?.counts) return;
-        setCounts((current) => mergeInternHelpFaqCounts(payload.counts || {}, current));
+      .then((payload: { counts?: InternHelpFaqCounts; faqs?: InternHelpFaq[] } | null) => {
+        if (payload?.counts) setRemoteCounts(payload.counts);
+        if (!previewStaffFaqs && payload?.faqs) setLiveStaffFaqs(payload.faqs);
       })
       .catch(() => {
         // Local ranking still updates if the shared count table is not ready.
       });
-  }, []);
+  }, [previewStaffFaqs]);
 
   const matchedFaqs = useMemo(
-    () => (activeQuery ? searchInternHelpFaqs(activeQuery, counts) : rankedFaqs),
-    [activeQuery, counts, rankedFaqs],
+    () => (activeQuery ? searchInternHelpFaqs(activeQuery, counts, catalog) : rankedFaqs),
+    [activeQuery, catalog, counts, rankedFaqs],
   );
   const bestMatch = activeQuery ? matchedFaqs[0] || null : null;
 
   useEffect(() => {
     if (!countsLoaded.current || activeQuery) return;
     const handle = window.setTimeout(() => {
-      setRankedFaqs(topInternHelpFaqs(counts, 10));
+      setRankedFaqs(topInternHelpFaqs(counts, 10, catalog));
     }, 1000);
     return () => window.clearTimeout(handle);
-  }, [activeQuery, counts]);
+  }, [activeQuery, catalog, counts]);
 
   const matchedArticles = useMemo(
     () => (activeQuery ? searchInternHelpArticles(activeQuery).slice(0, 8) : []),
@@ -121,10 +187,9 @@ export default function InternSuccessCenter({
   async function recordAsk(faqId: string) {
     if (countedFaqs.current.has(faqId)) return;
     countedFaqs.current.add(faqId);
-    setCounts((current) => {
-      const next = { ...current, [faqId]: (current[faqId] || 0) + 1 };
-      writeLocalCounts(next);
-      return next;
+    writeLocalCounts({
+      ...readLocalCounts(),
+      [faqId]: (readLocalCounts()[faqId] || 0) + 1,
     });
     try {
       const response = await fetch("/api/internship/help-faqs", {
@@ -135,7 +200,7 @@ export default function InternSuccessCenter({
       if (!response.ok) return;
       const payload = (await response.json()) as { counts?: InternHelpFaqCounts };
       if (payload.counts && Object.keys(payload.counts).length) {
-        setCounts((current) => mergeInternHelpFaqCounts(payload.counts || {}, current));
+        setRemoteCounts(payload.counts);
       }
     } catch {
       // The local count already moved this question.
@@ -147,7 +212,7 @@ export default function InternSuccessCenter({
     const handle = window.setTimeout(() => {
       const key = activeQuery.toLowerCase();
       if (countedQueries.current.has(key)) return;
-      const match = bestInternHelpFaqMatch(activeQuery, countsRef.current);
+      const match = bestInternHelpFaqMatch(activeQuery, countsRef.current, catalogRef.current);
       if (!match) return;
       countedQueries.current.add(key);
       void recordAsk(match.id);
@@ -250,7 +315,10 @@ export default function InternSuccessCenter({
           <span className="w-full px-1 text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">
             Quick jump
           </span>
-          {PAGE_JUMPS.map((jump) => (
+          {(recentStaffFaqs.length
+            ? [{ href: "#intern-recent-answers", label: "New answers" }, ...PAGE_JUMPS]
+            : PAGE_JUMPS
+          ).map((jump) => (
             <a
               key={jump.href}
               href={jump.href}
@@ -386,6 +454,31 @@ export default function InternSuccessCenter({
         </section>
       ) : null}
 
+      {!activeQuery && recentStaffFaqs.length ? (
+        <section className="mt-8 scroll-mt-32" id="intern-recent-answers" aria-labelledby="intern-recent-answers-title">
+          <h2 id="intern-recent-answers-title" className="text-lg font-black text-slate-950">
+            Recently added answers
+          </h2>
+          <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
+            Ava and SitGuru add these when interns need a new answer.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {recentStaffFaqs.map((faq) => (
+              <li key={faq.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p className="text-sm font-black text-slate-950">{faq.question}</p>
+                <p className="mt-2 text-sm font-semibold leading-6 text-slate-700">{faq.answer}</p>
+                <Link
+                  href={faq.href}
+                  className="mt-3 inline-flex min-h-11 items-center text-sm font-black text-emerald-800 hover:underline"
+                >
+                  Open the full guide →
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {!activeQuery ? (
         <>
           <section className="mt-8 grid gap-3 sm:grid-cols-3">
@@ -473,7 +566,7 @@ export default function InternSuccessCenter({
               );
             })}
             <p className="px-3 text-xs font-semibold text-slate-400">
-              {INTERN_HELP_FAQS.length} answers · {INTERN_HELP_ARTICLES.length} intern guides
+              {catalog.length} answers · {INTERN_HELP_ARTICLES.length} intern guides
             </p>
           </div>
         </>

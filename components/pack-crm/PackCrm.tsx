@@ -24,20 +24,22 @@ export default function PackCrm({audience}:{audience:Role}){
  useEffect(()=>{
   if(audience!=="intern")return;
   const draft=readInternDraft(leadDraftKey);
-  if(draft){
-   setLead(current=>({
-    ...current,
-    name:typeof draft.name==="string"?draft.name:current.name,
-    email:typeof draft.email==="string"?draft.email:current.email,
-    city:typeof draft.city==="string"?draft.city:current.city,
-    state:typeof draft.state==="string"?draft.state:current.state,
-    source:typeof draft.source==="string"?draft.source:current.source,
-    memberType:(typeof draft.memberType==="string"?draft.memberType:current.memberType) as MemberType,
-    contactPermission:draft.contactPermission==="true",
-   }));
-   if(draft.name||draft.email||draft.city||draft.source)setNewLead(true);
-  }
-  setLeadDraftReady(true);
+  void Promise.resolve().then(()=>{
+   if(draft){
+    setLead(current=>({
+     ...current,
+     name:typeof draft.name==="string"?draft.name:current.name,
+     email:typeof draft.email==="string"?draft.email:current.email,
+     city:typeof draft.city==="string"?draft.city:current.city,
+     state:typeof draft.state==="string"?draft.state:current.state,
+     source:typeof draft.source==="string"?draft.source:current.source,
+     memberType:(typeof draft.memberType==="string"?draft.memberType:current.memberType) as MemberType,
+     contactPermission:draft.contactPermission==="true",
+    }));
+    if(draft.name||draft.email||draft.city||draft.source)setNewLead(true);
+   }
+   setLeadDraftReady(true);
+  });
  },[audience,leadDraftKey]);
  useEffect(()=>{
   if(audience!=="intern"||!leadDraftReady)return;

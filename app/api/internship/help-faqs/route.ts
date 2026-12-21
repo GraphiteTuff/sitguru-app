@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { internDocumentationModeEnabled } from "@/lib/internship/documentation-mode";
 import { internHelpFaqById } from "@/lib/internship/intern-help-faqs";
+import { isStaffInternHelpFaqId, staffInternHelpFaqUuid } from "@/lib/internship/intern-help-staff";
+import {
+  internHelpFaqIdAllowed,
+  listPublishedInternHelpStaffFaqs,
+} from "@/lib/internship/intern-help-staff-store";
 import { internOnboardingComplete } from "@/lib/internship/onboarding";
 import { findInternByAccount, getInternOnboarding } from "@/lib/internship/queries";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -52,7 +57,7 @@ async function readCounts() {
     const counts: Record<string, number> = {};
     for (const row of data) {
       const id = String(row.faq_id || "");
-      if (!internHelpFaqById(id)) continue;
+      if (!internHelpFaqById(id) && !isStaffInternHelpFaqId(id)) continue;
       counts[id] = Number(row.ask_count) || 0;
     }
     return counts;
@@ -68,7 +73,11 @@ export function OPTIONS(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const access = await requireInternFaqAccess(req);
   if (!access.ok) return json(req, { error: access.error }, access.status);
-  return json(req, { ok: true, counts: await readCounts() });
+  return json(req, {
+    ok: true,
+    counts: await readCounts(),
+    faqs: await listPublishedInternHelpStaffFaqs(),
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -77,7 +86,11 @@ export async function POST(req: NextRequest) {
 
   const body = (await req.json().catch(() => null)) as { faqId?: string } | null;
   const faqId = String(body?.faqId || "").trim();
-  if (!internHelpFaqById(faqId)) return json(req, { error: "Choose a help question." }, 400);
+  const previewStaffId =
+    previewAllowed() && isStaffInternHelpFaqId(faqId) && Boolean(staffInternHelpFaqUuid(faqId));
+  if (!previewStaffId && !(await internHelpFaqIdAllowed(faqId))) {
+    return json(req, { error: "Choose a help question." }, 400);
+  }
 
   try {
     const { data: existing } = await supabaseAdmin
