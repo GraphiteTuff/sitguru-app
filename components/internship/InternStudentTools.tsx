@@ -8,6 +8,7 @@ import {
   SITGURU_OFFICIAL_SOCIAL_LINKS,
 } from "@/lib/chat/sitguru-social";
 import { saveInternCampaign, saveInternContent } from "@/lib/internship/actions";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { ATTRIBUTION_RULE } from "@/lib/internship/constants";
 import {
   INTERN_HOME_TOOLS,
@@ -220,9 +221,11 @@ export default function InternStudentTools({
             Preview is view-only. Interns create tracking links here.
           </p>
         ) : (
-          <form
+          <InternAutosaveForm
+            storageKey={`sitguru-intern-draft:tool-campaign:${data.intern.id}`}
             action={saveInternCampaign}
             className="space-y-3 rounded-[1.4rem] border border-emerald-100 bg-white p-4"
+            saveLabel="Save tracking draft"
           >
             <h3 className="font-black text-slate-950">New tracking link</h3>
             <input type="hidden" name="internId" value={data.intern.id} />
@@ -236,7 +239,7 @@ export default function InternStudentTools({
             <button className={`${internPrimaryBtnClass} w-full`}>
               Save tracking link
             </button>
-          </form>
+          </InternAutosaveForm>
         )}
       </ToolShell>
     );
@@ -438,9 +441,11 @@ export default function InternStudentTools({
           Preview is view-only. Interns log social drafts on this screen.
         </p>
       ) : (
-        <form
+        <InternAutosaveForm
+          storageKey={`sitguru-intern-draft:tool-social:${data.intern.id}`}
           action={saveInternContent}
           className="space-y-3 rounded-[1.4rem] border border-emerald-100 bg-white p-4"
+          saveLabel="Save social draft"
         >
           <h3 className="font-black text-slate-950">Log a social post</h3>
           <input type="hidden" name="internId" value={data.intern.id} />
@@ -469,7 +474,7 @@ export default function InternStudentTools({
           <button className={`${internPrimaryBtnClass} w-full`}>
             Save social post
           </button>
-        </form>
+        </InternAutosaveForm>
       )}
     </ToolShell>
   );

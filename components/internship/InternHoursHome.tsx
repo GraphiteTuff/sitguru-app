@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BarChart3, CalendarDays, Check, Clock3, Download, GraduationCap, MoreHorizontal, PawPrint, Trophy, X } from "lucide-react";
 import { DESK_UI } from "@/lib/portal/desk-ui";
 import { saveManualTime, startWorkTimer, stopWorkTimer, submitInternWeek } from "@/lib/timekeeper/actions";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import {
   hoursAreApproved,
   hoursStatusLabel,
@@ -374,11 +375,16 @@ export default function InternHoursHome({
             <button type="button" onClick={downloadReport} className="flex items-center gap-2 rounded-2xl bg-[#FFF7ED] px-3 py-3 text-left text-sm font-bold text-[#C2410C]"><span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white"><Download size={16} /></span>Export Hours Report</button>
           </div>
           {!preview && !unifiedSubmission && dashboard.draftsThisWeek > 0 ? (
-            <form action={submitInternWeek} className="mt-3 grid gap-2">
+            <InternAutosaveForm
+              storageKey={`sitguru-intern-draft:week-submit:${weekNumber}`}
+              action={submitInternWeek}
+              className="mt-3 grid gap-2"
+              saveLabel="Save reflection"
+            >
               <input type="hidden" name="weekNumber" value={weekNumber} />
               <textarea name="reflection" rows={2} placeholder="Weekly reflection" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
               <button className="rounded-full bg-[#0D5C3A] px-4 py-2 text-sm font-bold !text-white">Submit this week</button>
-            </form>
+            </InternAutosaveForm>
           ) : null}
         </article>
       </section>
@@ -400,7 +406,12 @@ export default function InternHoursHome({
               <h2 id="log-hours-title" className="text-lg font-black text-[#0F2744]">Log hours</h2>
               <button type="button" onClick={() => setLogOpen(false)} aria-label="Close" className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button>
             </div>
-            <form action={saveManualTime} className="mt-3 grid gap-2">
+            <InternAutosaveForm
+              storageKey={`sitguru-intern-draft:hours:${weekNumber}:${logDate}`}
+              action={saveManualTime}
+              className="mt-3 grid gap-2"
+              showSaveButton={false}
+            >
               <input type="hidden" name="returnTo" value="/intern/time" />
               <input type="hidden" name="weekNumber" value={weekNumber} />
               <label className="text-xs font-bold text-slate-500">Date<input type="date" name="workedOn" required defaultValue={logDate} className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm" /></label>
@@ -412,7 +423,7 @@ export default function InternHoursHome({
               </label>
               <label className="text-xs font-bold text-slate-500">What you worked on<textarea name="description" required minLength={3} rows={3} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" /></label>
               <button className="min-h-11 rounded-full bg-[#2563EB] text-sm font-bold !text-white">Save draft</button>
-            </form>
+            </InternAutosaveForm>
             {timerActive ? null : (
               <form action={startWorkTimer} className="mt-4 grid gap-2 border-t border-slate-100 pt-4">
                 <input type="hidden" name="returnTo" value="/intern/time" />

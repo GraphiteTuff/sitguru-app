@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 import { router } from 'expo-router';
 import {
@@ -99,6 +100,8 @@ export default function InternPortalScreen() {
   const [attachment, setAttachment] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const hydratedTaskId = useRef<string | null>(null);
+  const nativeDraftReady = useRef(false);
+  const [draftStatus, setDraftStatus] = useState('');
 
   const load = useCallback(async () => {
     const path = internId
@@ -156,7 +159,38 @@ export default function InternPortalScreen() {
     setNotes(draft ? draft.notes || '' : selectedTask?.studentNotes || '');
     setSupportingLinks(draft?.supportingLinks?.join('\n') || '');
     setAttachment(null);
+    nativeDraftReady.current = false;
+    if (!taskId) return;
+    void AsyncStorage.getItem(`sitguru-intern-draft:native:${taskId}`).then((raw) => {
+      if (hydratedTaskId.current !== taskId) return;
+      if (raw) {
+        try {
+          const stored = JSON.parse(raw) as { workUrl?: string; notes?: string; supportingLinks?: string };
+          if (stored.workUrl) setWorkUrl(stored.workUrl);
+          if (stored.notes) setNotes(stored.notes);
+          if (stored.supportingLinks) setSupportingLinks(stored.supportingLinks);
+          setDraftStatus('Saved on this device');
+        } catch {
+          // Keep the server draft if the device copy is unreadable.
+        }
+      }
+      nativeDraftReady.current = true;
+    }).catch(() => {
+      nativeDraftReady.current = true;
+    });
   }, [selectedTask]);
+
+  useEffect(() => {
+    const taskId = selectedTask?.id;
+    if (!taskId || !nativeDraftReady.current) return;
+    const timer = setTimeout(() => {
+      void AsyncStorage.setItem(
+        `sitguru-intern-draft:native:${taskId}`,
+        JSON.stringify({ workUrl, notes, supportingLinks }),
+      ).then(() => setDraftStatus('Saved on this device')).catch(() => undefined);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [notes, selectedTask?.id, supportingLinks, workUrl]);
 
   async function pickAttachment() {
     try {
@@ -189,6 +223,10 @@ export default function InternPortalScreen() {
       return;
     }
     setAttachment(null);
+    if (selectedTask?.id) {
+      await AsyncStorage.removeItem(`sitguru-intern-draft:native:${selectedTask.id}`).catch(() => undefined);
+    }
+    setDraftStatus(action === 'save' ? 'Saved' : '');
     await load();
   }
 
@@ -434,6 +472,7 @@ export default function InternPortalScreen() {
             <TouchTarget accessibilityRole="button" onPress={() => void pickAttachment()} disabled={busy} style={styles.row}>
               <Text style={styles.rowTitle}>{attachment?.name || 'Choose a supporting file'}</Text>
             </TouchTarget>
+            <Text style={styles.caption}>{draftStatus || 'Autosave is on'}</Text>
           </View>
         ) : null}
       </MobileScreen>

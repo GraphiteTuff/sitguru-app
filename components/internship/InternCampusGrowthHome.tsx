@@ -18,6 +18,7 @@ import { campusQuestProgress } from "@/lib/internship/campus-quests";
 import CampusQuestBoard from "@/components/internship/CampusQuestBoard";
 import CampusIdeaDeck from "@/components/internship/CampusIdeaDeck";
 import CampusLinkShareCard from "@/components/internship/CampusLinkShareCard";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 
 export default function InternCampusGrowthHome({
   card,
@@ -117,7 +118,8 @@ export default function InternCampusGrowthHome({
       ) : null}
 
       <section className="grid gap-3 lg:grid-cols-2">
-        <form id="add-opportunity" action={saveCampusOpportunity} className={`${DESK_UI.card} grid gap-2 p-4`}>
+        <div id="add-opportunity">
+        <InternAutosaveForm storageKey={`sitguru-intern-draft:campus-opportunity:${card.internId}`} action={saveCampusOpportunity} className={`${DESK_UI.card} grid gap-2 p-4`} saveLabel="Save idea">
           <h2 className="font-black text-[#0F2744]">Add campus opportunity</h2>
           <input type="hidden" name="returnTo" value={eventMode ? "/intern/campus-growth/event" : "/intern/campus-growth"} />
           <input type="hidden" name="internId" value={card.internId} />
@@ -132,8 +134,10 @@ export default function InternCampusGrowthHome({
           <input name="location" placeholder="Location" className="min-h-11 rounded-xl border px-3 text-sm" />
           <textarea name="rulesNotes" rows={2} placeholder="University rules you still need to confirm" className="rounded-xl border px-3 py-2 text-sm" />
           <button className="rounded-full bg-[#2563EB] px-4 py-2 text-sm font-bold !text-white">Submit idea to Ava</button>
-        </form>
-        <form id="campus-leads-form" action={saveCampusLead} className={`${DESK_UI.card} grid content-start gap-2 p-4`}>
+        </InternAutosaveForm>
+        </div>
+        <div id="campus-leads-form">
+        <InternAutosaveForm storageKey={`sitguru-intern-draft:campus-lead:${card.internId}`} action={saveCampusLead} className={`${DESK_UI.card} grid content-start gap-2 p-4`} showSaveButton={false}>
           <h2 className="font-black text-[#0F2744]">Add lead</h2>
           <input type="hidden" name="returnTo" value={eventMode ? "/intern/campus-growth/event" : "/intern/campus-growth"} />
           <input type="hidden" name="internId" value={card.internId} />
@@ -143,11 +147,13 @@ export default function InternCampusGrowthHome({
           <input name="contact" placeholder="Contact" className="min-h-11 rounded-xl border px-3 text-sm" />
           <textarea name="notes" rows={2} placeholder="What did you talk about?" className="rounded-xl border px-3 py-2 text-sm" />
           <button className="rounded-full bg-[#0D5C3A] px-4 py-2 text-sm font-bold !text-white">Save lead</button>
-        </form>
+        </InternAutosaveForm>
+        </div>
       </section>
 
       <section className="grid gap-3 lg:grid-cols-2">
-        <form id="campus-tracking-form" action={saveCampusLink} className={`${DESK_UI.card} grid gap-2 p-4`}>
+        <div id="campus-tracking-form">
+        <InternAutosaveForm storageKey={`sitguru-intern-draft:campus-link:${card.internId}`} action={saveCampusLink} className={`${DESK_UI.card} grid gap-2 p-4`} saveLabel="Save tracking draft">
           <h2 className="font-black text-[#0F2744]">Tracking link</h2>
           <p className="text-xs font-semibold text-slate-500">Business attribution only. This does not enroll you as an Ambassador or pay PetPerks rewards.</p>
           <input type="hidden" name="returnTo" value="/intern/campus-growth" />
@@ -162,8 +168,10 @@ export default function InternCampusGrowthHome({
               <li key={link.id}><CampusLinkShareCard link={link} visitsAvailable={sourceHealth.visits}/></li>
             ))}
           </ul>
-        </form>
-        <form id="campus-results-form" action={saveCampusResult} className={`${DESK_UI.card} grid gap-2 p-4`}>
+        </InternAutosaveForm>
+        </div>
+        <div id="campus-results-form">
+        <InternAutosaveForm storageKey={`sitguru-intern-draft:campus-results:${card.internId}`} action={saveCampusResult} className={`${DESK_UI.card} grid gap-2 p-4`} showSaveButton={false}>
           <h2 className="font-black text-[#0F2744]">Record results</h2>
           <input type="hidden" name="returnTo" value="/intern/campus-growth" />
           <input type="hidden" name="internId" value={card.internId} />
@@ -174,7 +182,8 @@ export default function InternCampusGrowthHome({
           <textarea name="lesson" rows={2} placeholder="What did you learn?" className="rounded-xl border px-3 py-2 text-sm" />
           <textarea name="recommendation" rows={2} placeholder="What should SitGuru repeat, change, or stop?" className="rounded-xl border px-3 py-2 text-sm" />
           <button className="rounded-full bg-[#2563EB] px-4 py-2 text-sm font-bold !text-white">Save results</button>
-        </form>
+        </InternAutosaveForm>
+        </div>
       </section>
 
       <section id="review-queue" className={`${DESK_UI.card} p-4`}>

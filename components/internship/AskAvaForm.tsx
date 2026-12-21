@@ -1,6 +1,7 @@
 "use client";
 
 import { askAva } from "@/lib/internship/portal-actions";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 
 export default function AskAvaForm({
   internId,
@@ -20,7 +21,12 @@ export default function AskAvaForm({
   placeholder?: string;
 }) {
   return (
-    <form action={askAva} className="space-y-2 rounded-2xl border border-sky-100 bg-sky-50/60 p-3">
+    <InternAutosaveForm
+      storageKey={`sitguru-intern-draft:ask-ava:${internId}:${targetType}:${targetId}`}
+      action={askAva}
+      className="space-y-2 rounded-2xl border border-sky-100 bg-sky-50/60 p-3"
+      saveLabel="Save question"
+    >
       <input type="hidden" name="internId" value={internId} />
       <input type="hidden" name="targetType" value={targetType} />
       <input type="hidden" name="targetId" value={targetId} />
@@ -46,6 +52,6 @@ export default function AskAvaForm({
       >
         {label}
       </button>
-    </form>
+    </InternAutosaveForm>
   );
 }

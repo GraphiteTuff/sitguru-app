@@ -1,6 +1,7 @@
 "use client";
 
 import { saveTimeEntry } from "@/lib/internship/portal-actions";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { formatHours, type HourSummary } from "@/lib/internship/hours";
 import type { InternshipTask, InternshipTimeLog } from "@/lib/internship/types";
 
@@ -117,7 +118,12 @@ export default function InternHoursPanel({
       ) : null}
 
       {preview ? null : (
-        <form action={saveTimeEntry} className="mt-4 grid gap-3 sm:grid-cols-2">
+        <InternAutosaveForm
+          storageKey={`sitguru-intern-draft:hours-panel:${internId}`}
+          action={saveTimeEntry}
+          className="mt-4 grid gap-3 sm:grid-cols-2"
+          showSaveButton={false}
+        >
           <input type="hidden" name="internId" value={internId} />
           <label className="block">
             <span className="text-[10px] font-black uppercase tracking-[0.14em] text-emerald-800">Date</span>
@@ -158,7 +164,7 @@ export default function InternHoursPanel({
           <button name="submit" value="no" className="min-h-12 rounded-2xl border border-emerald-200 px-4 text-sm font-black text-emerald-900">
             Save draft
           </button>
-        </form>
+        </InternAutosaveForm>
       )}
     </section>
   );

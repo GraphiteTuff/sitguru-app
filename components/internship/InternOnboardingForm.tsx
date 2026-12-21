@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import InternConfidentialityNotice from "@/components/internship/InternConfidentialityNotice";
 import InternSignedPageUpload from "@/components/internship/InternSignedPageUpload";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { internPrimaryBtnClass } from "@/lib/internship/intern-ui";
 import {
   acceptInternAccessRules,
@@ -152,7 +153,12 @@ export default function InternOnboardingForm({
         {accessDone ? (
           <p className="mt-4 text-sm font-black text-emerald-800">Accepted.</p>
         ) : (
-          <form action={acceptInternAccessRules} className="mt-4 space-y-3">
+          <InternAutosaveForm
+            storageKey={`sitguru-intern-draft:onboarding-access:${intern.id}`}
+            action={acceptInternAccessRules}
+            className="mt-4 space-y-3"
+            saveLabel="Save progress"
+          >
             <input type="hidden" name="internId" value={intern.id} />
             <label className="flex items-start gap-3 text-sm font-semibold text-slate-800">
               <input type="checkbox" name="agreeAccess" required className="mt-1" />
@@ -161,7 +167,7 @@ export default function InternOnboardingForm({
             <button className={`${internPrimaryBtnClass} w-full sm:w-auto`}>
               Accept access rules
             </button>
-          </form>
+          </InternAutosaveForm>
         )}
       </section>
 
@@ -179,7 +185,12 @@ export default function InternOnboardingForm({
             Electronically signed by {onboarding?.typedLegalName}.
           </p>
         ) : (
-          <form action={signInternConfidentiality} className="mt-4 space-y-3">
+          <InternAutosaveForm
+            storageKey={`sitguru-intern-draft:onboarding-sign:${intern.id}`}
+            action={signInternConfidentiality}
+            className="mt-4 space-y-3"
+            saveLabel="Save progress"
+          >
             <input type="hidden" name="internId" value={intern.id} />
             <label className="flex items-start gap-3 text-sm font-semibold text-slate-800">
               <input type="checkbox" name="agreeConfidential" required className="mt-1" />
@@ -225,7 +236,7 @@ export default function InternOnboardingForm({
             >
               Sign electronically
             </button>
-          </form>
+          </InternAutosaveForm>
         )}
       </section>
 

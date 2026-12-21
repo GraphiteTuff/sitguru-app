@@ -1,6 +1,7 @@
 "use client";
 
 import { saveStartChecks } from "@/lib/internship/portal-actions";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { WEEK_ZERO_ITEMS, weekZeroProgress } from "@/lib/internship/week-zero";
 
 export default function InternWeekZeroCard({
@@ -45,7 +46,12 @@ export default function InternWeekZeroCard({
           ))}
         </ul>
       ) : (
-        <form action={saveStartChecks} className="mt-3 space-y-2">
+        <InternAutosaveForm
+          storageKey={`sitguru-intern-draft:week-zero:${internId}`}
+          action={saveStartChecks}
+          className="mt-3 space-y-2"
+          showSaveButton={false}
+        >
           <input type="hidden" name="internId" value={internId} />
           {WEEK_ZERO_ITEMS.map((item) => (
             <label key={item.key} className="flex min-h-11 items-start gap-3 rounded-2xl bg-[#FAF6EE] px-3 py-2 text-sm font-semibold text-slate-800">
@@ -62,7 +68,7 @@ export default function InternWeekZeroCard({
           <button className="min-h-12 w-full rounded-2xl bg-[#2563EB] px-4 text-sm font-black !text-white sm:w-auto">
             Save Start Here
           </button>
-        </form>
+        </InternAutosaveForm>
       )}
     </section>
   );

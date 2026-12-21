@@ -12,6 +12,7 @@ import {
 import { reportMessage } from "@/lib/messaging/staff-actions";
 import { sitguruTeamsHref } from "@/lib/admin/growth/teams-access";
 import { DESK_UI } from "@/lib/portal/desk-ui";
+import { internDraftStorageKey, readInternDraft, writeInternDraft, clearInternDraft } from "@/lib/internship/intern-draft-storage";
 
 type Attachment = { url: string; mimeType: string; name: string };
 type Message = {
@@ -139,6 +140,8 @@ export default function ManagerMessagesHome({
   const endRef = useRef<HTMLDivElement>(null);
   const reading = useRef(new Set<string>());
   const optimisticMessageId = useRef(0);
+  const restoredDraftFor = useRef("");
+  const messageDraftKey = internDraftStorageKey(["message", audience, selectedId]);
 
   const [previousConversations, setPreviousConversations] = useState(conversations);
   if (previousConversations !== conversations) {
@@ -171,6 +174,16 @@ export default function ManagerMessagesHome({
     }
   }
   const selected = threads.find(item => item.id === selectedId) || null;
+  useEffect(() => {
+    if (audience !== "intern" || !selectedId) return;
+    const stored = readInternDraft(messageDraftKey);
+    setDraft(typeof stored?.body === "string" ? stored.body : "");
+    restoredDraftFor.current = selectedId;
+  }, [audience, messageDraftKey, selectedId]);
+  useEffect(() => {
+    if (audience !== "intern" || restoredDraftFor.current !== selectedId) return;
+    writeInternDraft(messageDraftKey, { body: draft });
+  }, [audience, draft, messageDraftKey, selectedId]);
   const unreadThreads = threads.filter(item => (item.unreadCount || 0) > 0).length;
   const unreadMessages = threads.reduce((sum, item) => sum + (item.unreadCount || 0), 0);
   const visible = useMemo(() => initialSort(threads.filter(item => {
@@ -391,6 +404,7 @@ export default function ManagerMessagesHome({
         return [next, ...current.filter(item => item.id !== before && item.id !== resultId)];
       });
       setDraft("");
+      if (audience === "intern") clearInternDraft(messageDraftKey);
       setMedia([]);
       setSelectedId(data.conversationId);
       setLastSync(new Date().toISOString());
@@ -598,6 +612,11 @@ export default function ManagerMessagesHome({
                       placeholder={"Message " + (selected.peerName || selected.subject) + "…"}
                       className="max-h-36 min-h-12 w-full resize-y rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-base font-medium leading-6 text-[#0F2744] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]" />
                   </label>
+                  {audience === "intern" ? (
+                    <button type="button" onClick={() => { writeInternDraft(messageDraftKey, { body: draft }); }} className="inline-flex h-12 shrink-0 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-black text-slate-800">
+                      Save
+                    </button>
+                  ) : null}
                   <button type="submit" disabled={sending || uploading || (!draft.trim() && !media.length)} aria-label="Send message"
                     className="inline-flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-3 text-xs font-black !text-white hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50">
                     {sending ? <LoaderCircle size={19} className="animate-spin" /> : <Send size={19} />}

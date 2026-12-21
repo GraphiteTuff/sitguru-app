@@ -13,6 +13,7 @@ import {
 import type { InternshipWorkspaceData } from "@/lib/internship/types";
 import InternWorkAttachments from "@/components/internship/InternWorkAttachments";
 import { internPrimaryBtnClass } from "@/lib/internship/intern-ui";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 
 export function FinalSectionSelect({
   name = "finalSection",
@@ -189,7 +190,18 @@ export default function InternshipFinalProjectBoard({
           Feeds {thisWeek.buildsToward}
         </p>
         {!preview ? (
-          <form action={saveWeeklyReview} className="mt-4 space-y-3">
+          <InternAutosaveForm
+            storageKey={`sitguru-intern-draft:final-project:${data.intern.id}`}
+            action={saveWeeklyReview}
+            className="mt-4 space-y-3"
+            saveLabel="Save draft"
+            saveName="intent"
+            saveValue="save"
+            serverAutosave={mode === "intern" ? {
+              url: "/api/internship/autosave",
+              extra: { kind: "checkin", internId: data.intern.id },
+            } : undefined}
+          >
             <input type="hidden" name="internId" value={data.intern.id} />
             <input type="hidden" name="mode" value={mode} />
             <label className="block">
@@ -200,6 +212,7 @@ export default function InternshipFinalProjectBoard({
                 name="weekOf"
                 type="date"
                 required
+                defaultValue={new Date().toISOString().slice(0, 10)}
                 className="mt-1 min-h-12 w-full rounded-xl border border-emerald-100 px-3 text-sm font-semibold"
               />
             </label>
@@ -311,7 +324,7 @@ export default function InternshipFinalProjectBoard({
             <button className={`${internPrimaryBtnClass} w-full`}>
               {supervisor ? "Approve into Business Growth Report" : "Save to your report"}
             </button>
-          </form>
+          </InternAutosaveForm>
         ) : (
           <p className="mt-4 rounded-2xl border border-dashed border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
             HQ preview is view-only. Interns write the weekly contribution on /intern.

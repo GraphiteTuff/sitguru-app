@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   focusProjects,
   resourceTypes,
@@ -11,6 +11,8 @@ import {
 } from "@/lib/internship/applied-growth";
 import { CAPSTONE_WEEK_PLAN } from "@/lib/internship/final-project";
 import { submitStudy } from "@/lib/internship/study-actions";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
+import { internDraftStorageKey, readInternDraft, writeInternDraft } from "@/lib/internship/intern-draft-storage";
 
 const tools = [
   ["Campus & clubs", "/intern/campus-growth"],
@@ -86,6 +88,31 @@ export default function AppliedGrowth({
     Number(numbers[4]),
   );
   const complete = numbers.every((x) => x !== "");
+  const studyDraftKey = internDraftStorageKey(["applied-growth", String(index + 1), lens]);
+  const [studyReady, setStudyReady] = useState(false);
+
+  useEffect(() => {
+    const draft = readInternDraft(studyDraftKey);
+    if (draft) {
+      const nextNumbers = [0, 1, 2, 3, 4].map((i) => {
+        const value = draft["cost" + i];
+        return typeof value === "string" ? value : "";
+      });
+      if (nextNumbers.some(Boolean)) setNumbers(nextNumbers);
+    }
+    setStudyReady(true);
+  }, [studyDraftKey]);
+
+  useEffect(() => {
+    if (!studyReady) return;
+    writeInternDraft(studyDraftKey, {
+      cost0: numbers[0],
+      cost1: numbers[1],
+      cost2: numbers[2],
+      cost3: numbers[3],
+      cost4: numbers[4],
+    });
+  }, [numbers, studyDraftKey, studyReady]);
   const summary =
     complete && metrics
       ? "Contact rate " +
@@ -219,7 +246,12 @@ export default function AppliedGrowth({
           </nav>
         </details>
       )}
-      <form action={submitStudy} className="space-y-3">
+      <InternAutosaveForm
+        storageKey={studyDraftKey}
+        action={submitStudy}
+        className="space-y-3"
+        saveLabel="Save week draft"
+      >
         <input type="hidden" name="week" value={index + 1} />
         <input type="hidden" name="lens" value={lens} />
         <details>
@@ -323,7 +355,7 @@ export default function AppliedGrowth({
             </button>
           </details>
         )}
-      </form>
+      </InternAutosaveForm>
     </section>
   );
 }

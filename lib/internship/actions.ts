@@ -1021,14 +1021,16 @@ export async function saveWeeklyReview(formData: FormData) {
   const weekOf = text(formData, "weekOf");
   const finalSection = text(formData, "finalSection");
   const contributionAdded = text(formData, "contributionAdded");
-  if (!finalSection) {
+  const intent = text(formData, "intent") || "submit";
+  const savingDraft = mode === "intern" && intent === "save";
+  if (!savingDraft && !finalSection) {
     bounce(
       returnTo,
       "error",
       "Choose which part of your report this helped.",
     );
   }
-  if (!contributionAdded) {
+  if (!savingDraft && !contributionAdded) {
     bounce(
       returnTo,
       "error",
@@ -1051,12 +1053,14 @@ export async function saveWeeklyReview(formData: FormData) {
     learning: text(formData, "learning"),
     blockers: text(formData, "blockers"),
     ...(mode === "intern"
-      ? {
-          review_status: "submitted_to_ava",
-          submitted_at: new Date().toISOString(),
-          contribution_approved: false,
-          work_approved: false,
-        }
+      ? savingDraft
+        ? { review_status: "draft" }
+        : {
+            review_status: "submitted_to_ava",
+            submitted_at: new Date().toISOString(),
+            contribution_approved: false,
+            work_approved: false,
+          }
       : {}),
   };
 
@@ -1116,7 +1120,7 @@ export async function saveWeeklyReview(formData: FormData) {
 
   if (error) bounce(returnTo, "error", error.message);
 
-  if (mode === "intern") {
+  if (mode === "intern" && !savingDraft) {
     const intern = await findInternById(internId);
     if (intern) {
       const { publishInternCheckinEvent, SITGURU_DOMAIN_EVENTS } = await import(
@@ -1142,7 +1146,9 @@ export async function saveWeeklyReview(formData: FormData) {
     "ok",
     mode === "supervisor"
       ? "Weekly work marked for the report."
-      : "Check-in sent. SitGuru will review it.",
+      : savingDraft
+        ? "Check-in draft saved."
+        : "Check-in sent. SitGuru will review it.",
   );
 }
 

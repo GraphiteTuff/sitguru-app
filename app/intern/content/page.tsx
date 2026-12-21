@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ContentCreativeField } from "@/components/internship/ContentCreativeField";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { brandCategoryLabel } from "@/lib/manager/brand-kit";
 import { CONTENT_PLATFORMS, CONTENT_TYPES, studioRowLabel } from "@/lib/internship/content-studio";
 import { loadInternContentStudio, saveStudioContent } from "@/lib/internship/content-studio-actions";
@@ -44,7 +45,13 @@ export default async function InternContentPage({
       </header>
       {first(params.ok) ? <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">{first(params.ok)}</p> : null}
       {first(params.error) ? <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800">{first(params.error)}</p> : null}
-      <form key={editing?.id || "new"} action={saveStudioContent} className="space-y-3 rounded-[1.5rem] border border-slate-200 bg-white p-4">
+      <InternAutosaveForm
+        key={editing?.id || "new"}
+        storageKey={`sitguru-intern-draft:content:${intern.id}:${editing?.id || "new"}`}
+        action={saveStudioContent}
+        className="space-y-3 rounded-[1.5rem] border border-slate-200 bg-white p-4"
+        showSaveButton={false}
+      >
         <input type="hidden" name="internId" value={intern.id} />
         {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
         <label className="block text-sm font-black text-slate-800">Content title
@@ -114,7 +121,7 @@ export default async function InternContentPage({
           <button name="intent" value="save" className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-black text-slate-800">Save draft</button>
           <button name="intent" value="submit" className="min-h-11 rounded-full bg-[#2563EB] px-4 text-sm font-black !text-white">Submit to {manager}</button>
         </div>
-      </form>
+      </InternAutosaveForm>
       <section className="space-y-2">
         <h2 className="text-lg font-black text-slate-950">My drafts</h2>
         {studio.items.map((item) => {

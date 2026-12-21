@@ -6,6 +6,7 @@ import { Camera, Check, CheckCircle2, ChevronLeft, ChevronRight, FileImage, Imag
 import { useRouter } from "next/navigation";
 import { communityFileError, uploadCommunityMedia } from "./community-upload";
 import type { CommunityItem, CommunityWorkspace } from "@/lib/community-studio/types";
+import { internDraftStorageKey, readInternDraft, writeInternDraft, clearInternDraft } from "@/lib/internship/intern-draft-storage";
 
 type SubmissionWorkspace = CommunityWorkspace & { bookings?: { id: string; label: string }[] };
 type SubmissionItem = CommunityItem & {
@@ -63,6 +64,22 @@ export default function CommunitySubmissionFlow({ workspace, item, authenticated
     return () => URL.revokeObjectURL(media.previewUrl);
   }, [media]);
   useEffect(() => () => controller.current?.abort(), []);
+  const communityDraftKey = internDraftStorageKey(["community", item?.id || "new"]);
+  const [communityDraftReady, setCommunityDraftReady] = useState(false);
+  useEffect(() => {
+    const draft = readInternDraft(communityDraftKey);
+    if (draft) {
+      if (typeof draft.petName === "string") setPetName(draft.petName);
+      if (typeof draft.title === "string") setTitle(draft.title);
+      if (typeof draft.story === "string") setStory(draft.story);
+      if (typeof draft.location === "string") setLocation(draft.location);
+    }
+    setCommunityDraftReady(true);
+  }, [communityDraftKey]);
+  useEffect(() => {
+    if (!communityDraftReady) return;
+    writeInternDraft(communityDraftKey, { petName, title, story, location });
+  }, [communityDraftKey, communityDraftReady, location, petName, story, title]);
 
   function chooseFile(next: File | undefined) {
     if (!next) return;
@@ -115,6 +132,7 @@ export default function CommunitySubmissionFlow({ workspace, item, authenticated
       const response = await fetch("/api/community-studio", { method: "POST", body: form, signal: abort.signal });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "Your submission could not be saved. Please try again.");
+      clearInternDraft(communityDraftKey);
       setSuccess(intent === "draft" ? "Your private draft is saved. You can return to it from Community Studio." : featuresClientPet ? "Your submission is private. We’ve requested permission from the verified Pet Parent for this booking. Ava can publish it only after that approval and the community review." : "Your story is safely submitted for Ava’s review. It stays private until approved and published.");
       router.refresh();
       onComplete?.();
@@ -175,7 +193,7 @@ export default function CommunitySubmissionFlow({ workspace, item, authenticated
         {busy && <div role="status" aria-live="polite" className="rounded-xl bg-emerald-50 p-4"><p className="text-sm font-bold text-emerald-950">{file && !mediaPath ? processing ? "Checking your media…" : `Uploading your media… ${progress}%` : "Saving your story…"}</p>{file && !processing && <progress value={progress} max={100} aria-label="Media upload progress" className="mt-3 h-2 w-full accent-emerald-800" />}<p className="mt-2 text-xs text-emerald-900">Keep this page open. Your media is still private.</p></div>}
         <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-between">
           {step > 0 ? <button type="button" disabled={busy} onClick={() => { setStep(step - 1); setError(""); }} className={secondaryClass}><ChevronLeft size={16} />Back</button> : <span />}
-          <div className="flex flex-col gap-2 sm:flex-row">{step === 2 && authenticated && <button type="button" disabled={busy || workspace?.ready === false} onClick={() => void save("draft")} className={secondaryClass}>Save private draft</button>}<button type="submit" disabled={busy || !canCompose || (step === 2 && workspace?.ready === false && !preview)} className={primaryClass}>{step < 2 ? <>Continue<ChevronRight size={16} /></> : busy ? "Submitting…" : preview ? "Try preview submission" : <><CheckCircle2 size={17} />Submit for review</>}</button></div>
+          <div className="flex flex-col gap-2 sm:flex-row">{authenticated ? <button type="button" disabled={busy} onClick={() => { writeInternDraft(communityDraftKey, { petName, title, story, location }); void save("draft"); }} className={secondaryClass}>Save</button> : null}{step === 2 && authenticated && <button type="button" disabled={busy || workspace?.ready === false} onClick={() => void save("draft")} className={secondaryClass}>Save private draft</button>}<button type="submit" disabled={busy || !canCompose || (step === 2 && workspace?.ready === false && !preview)} className={primaryClass}>{step < 2 ? <>Continue<ChevronRight size={16} /></> : busy ? "Submitting…" : preview ? "Try preview submission" : <><CheckCircle2 size={17} />Submit for review</>}</button></div>
         </div>
       </form>
     </section>

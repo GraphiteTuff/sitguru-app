@@ -9,6 +9,7 @@ import { removeDeskAvatar, saveDeskAvatar, saveDeskPreferences, saveDeskProfile,
 import { sitguruTeamsHref } from "@/lib/admin/growth/teams-access";
 import { supabase } from "@/lib/supabase";
 import { DESK_UI } from "@/lib/portal/desk-ui";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 
 const TABS = ["Account", "Notifications", "Preferences", "Privacy & Security", "Integrations", "Appearance", "Data & Export"] as const;
 
@@ -166,6 +167,24 @@ export default function DeskSettings({
                   </form>
                 ) : null}
               </div>
+              {audience === "intern" ? (
+              <InternAutosaveForm
+                storageKey="sitguru-intern-draft:settings-profile"
+                action={saveDeskProfile}
+                className="grid flex-1 gap-3 sm:grid-cols-2"
+                showSaveButton={false}
+              >
+                <input type="hidden" name="returnTo" value={back} />
+                <label className="text-xs font-bold text-slate-500">Full Name<input name="fullName" defaultValue={fullName} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-semibold text-[#0F2744]" /></label>
+                <label className="text-xs font-bold text-slate-500">Email<input value={email} readOnly className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" /></label>
+                <label className="text-xs font-bold text-slate-500">Role<input value={role} readOnly className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" /></label>
+                <label className="text-xs font-bold text-slate-500">University<input value={university || "Not on file"} readOnly className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" /></label>
+                <label className="text-xs font-bold text-slate-500 sm:col-span-2">Bio<textarea name="bio" defaultValue={bio} maxLength={300} rows={3} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" /></label>
+                <div className="sm:col-span-2">
+                  <button className="rounded-full bg-[#2563EB] px-4 py-2 text-sm font-bold !text-white">Save Profile</button>
+                </div>
+              </InternAutosaveForm>
+              ) : (
               <form action={saveDeskProfile} className="grid flex-1 gap-3 sm:grid-cols-2">
                 <input type="hidden" name="returnTo" value={back} />
                 <label className="text-xs font-bold text-slate-500">Full Name<input name="fullName" defaultValue={fullName} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-semibold text-[#0F2744]" /></label>
@@ -177,6 +196,7 @@ export default function DeskSettings({
                   <button className="rounded-full bg-[#2563EB] px-4 py-2 text-sm font-bold !text-white">Save Profile</button>
                 </div>
               </form>
+              )}
             </div>
           </div>
           {audience === "intern" ? (
@@ -215,7 +235,13 @@ export default function DeskSettings({
       {tab === "Notifications" ? <MessengerSoundSettings /> : null}
 
       {tab !== "Account" ? (
-        <form action={saveDeskPreferences} className={`${DESK_UI.card} grid gap-4 p-4 lg:grid-cols-2`}>
+        <InternAutosaveForm
+          storageKey={`${audience === "intern" ? "sitguru-intern-draft" : "sitguru-manager-draft"}:settings-prefs:${tab}`}
+          action={saveDeskPreferences}
+          className={`${DESK_UI.card} grid gap-4 p-4 lg:grid-cols-2`}
+          showSaveButton={false}
+          disabled={audience !== "intern"}
+        >
           <input type="hidden" name="returnTo" value={back} />
           {tab !== "Preferences" ? (
             <>
@@ -351,7 +377,7 @@ export default function DeskSettings({
           {tab !== "Integrations" && tab !== "Data & Export" ? (
             <div><button className="rounded-full bg-[#0D5C3A] px-4 py-2 text-sm font-bold !text-white">Save {tab}</button></div>
           ) : null}
-        </form>
+        </InternAutosaveForm>
       ) : null}
     </div>
   );

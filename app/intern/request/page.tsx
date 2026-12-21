@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requestInternAccess } from "@/lib/internship/intern-access-actions";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { INTERN_ACCESS_ROLE_LABEL, internAccessLabel } from "@/lib/internship/intern-access";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -51,7 +52,12 @@ export default async function InternAccessRequestPage({
           Current status: {internAccessLabel(String(request.status))}
         </p>
       ) : null}
-      <form action={requestInternAccess} className="grid gap-3 rounded-[1.4rem] bg-white p-4 shadow-sm">
+      <InternAutosaveForm
+        storageKey="sitguru-intern-draft:access-request"
+        action={requestInternAccess}
+        className="grid gap-3 rounded-[1.4rem] bg-white p-4 shadow-sm"
+        saveLabel="Save request"
+      >
         <label className="text-sm font-bold text-slate-950">
           Name
           <input name="fullName" defaultValue={String(profile?.full_name || "")} required className="mt-1 min-h-12 w-full rounded-xl border border-emerald-100 px-3" />
@@ -65,7 +71,7 @@ export default async function InternAccessRequestPage({
           <input name="academicProgram" defaultValue={String(request?.academic_program || "")} className="mt-1 min-h-12 w-full rounded-xl border border-emerald-100 px-3" />
         </label>
         <button className="min-h-12 rounded-2xl bg-[#0D5C3A] text-sm font-black !text-white">Request internship access</button>
-      </form>
+      </InternAutosaveForm>
     </main>
   );
 }

@@ -29,6 +29,7 @@ import InternProfileCard, {
   InternPageTrigger,
 } from "@/components/internship/InternProfileCard";
 import InternWorkAttachments from "@/components/internship/InternWorkAttachments";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import InternshipFinalProjectBoard, {
   FinalSectionSelect,
 } from "@/components/internship/InternshipFinalProjectBoard";
@@ -700,9 +701,11 @@ export default function InternStudentDashboard({
                 </p>
               ) : null}
               {!preview && (workFilter === "content" || workFilter === "all") ? (
-                <form
+                <InternAutosaveForm
+                  storageKey={`sitguru-intern-draft:social-post:${data.intern.id}`}
                   action={saveInternContent}
                   className="space-y-3 rounded-[1.4rem] border border-emerald-100 bg-white p-4"
+                  saveLabel="Save social draft"
                 >
                   <h3 className="font-black text-slate-950">Log a social post</h3>
                   <input type="hidden" name="internId" value={data.intern.id} />
@@ -731,7 +734,7 @@ export default function InternStudentDashboard({
                   <button className={`${internPrimaryBtnClass} w-full`}>
                     Save social post
                   </button>
-                </form>
+                </InternAutosaveForm>
               ) : null}
             </>
           ) : null}
@@ -775,9 +778,11 @@ export default function InternStudentDashboard({
                 </p>
               ) : null}
               {!preview && (workFilter === "campaigns" || workFilter === "all") ? (
-                <form
+                <InternAutosaveForm
+                  storageKey={`sitguru-intern-draft:campaign:${data.intern.id}`}
                   action={saveInternCampaign}
                   className="space-y-3 rounded-[1.4rem] border border-emerald-100 bg-white p-4"
+                  saveLabel="Save campaign draft"
                 >
                   <h3 className="font-black text-slate-950">New campaign</h3>
                   <input type="hidden" name="internId" value={data.intern.id} />
@@ -794,7 +799,7 @@ export default function InternStudentDashboard({
                   <button className={`${internPrimaryBtnClass} w-full`}>
                     Save campaign
                   </button>
-                </form>
+                </InternAutosaveForm>
               ) : null}
             </>
           ) : null}
@@ -870,9 +875,11 @@ export default function InternStudentDashboard({
               Preview is view-only. Interns submit metrics here.
             </p>
           ) : (
-            <form
+            <InternAutosaveForm
+              storageKey={`sitguru-intern-draft:metric:${data.intern.id}`}
               action={saveInternMetric}
               className="space-y-3 rounded-[1.4rem] border border-emerald-100 bg-white p-4"
+              saveLabel="Save number draft"
             >
               <h3 className="font-black text-slate-950">Send a number for SitGuru to check</h3>
               <input type="hidden" name="internId" value={data.intern.id} />
@@ -910,7 +917,7 @@ export default function InternStudentDashboard({
               <button className={`${internPrimaryBtnClass} w-full`}>
                 Send number
               </button>
-            </form>
+            </InternAutosaveForm>
           )}
         </section>
       ) : null}

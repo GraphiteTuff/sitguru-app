@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
+import { internDraftStorageKey, readInternDraft, writeInternDraft } from "@/lib/internship/intern-draft-storage";
 import InternWorkAttachments from "@/components/internship/InternWorkAttachments";
 import {
   reviewBaselineBrief,
@@ -126,6 +128,8 @@ export default function InternBaselineBriefPanel({
     [task.briefPayload],
   );
   const [payload, setPayload] = useState<BaselineBriefPayload>(initial);
+  const [briefDraftReady, setBriefDraftReady] = useState(false);
+  const briefDraftKey = internDraftStorageKey(["baseline", intern.id, task.id]);
   const locked = !internCanEditBrief({ intern, payload, taskStatus: task.status });
   const readOnly = preview || locked || mode === "supervisor";
   const status = baselineDeliverableStatus({ task, payload, intern });
@@ -141,6 +145,28 @@ export default function InternBaselineBriefPanel({
   const percent = baselineBriefReadyPercent(checklist);
   const blockers = baselineBriefSubmitBlockers(checklist);
   const metricRows = baselineMetricsFromWorkspace(payload, metrics);
+
+  useEffect(() => {
+    if (readOnly) {
+      setBriefDraftReady(true);
+      return;
+    }
+    const draft = readInternDraft(briefDraftKey);
+    const raw = draft?.payload;
+    if (typeof raw === "string" && raw.trim()) {
+      try {
+        setPayload(parseBaselineBriefPayload(JSON.parse(raw)));
+      } catch {
+        // Keep the saved brief if the device draft is unreadable.
+      }
+    }
+    setBriefDraftReady(true);
+  }, [briefDraftKey, readOnly]);
+
+  useEffect(() => {
+    if (readOnly || !briefDraftReady) return;
+    writeInternDraft(briefDraftKey, { payload: JSON.stringify(payload) });
+  }, [briefDraftKey, briefDraftReady, payload, readOnly]);
 
   function patch(next: Partial<BaselineBriefPayload>) {
     setPayload((current) => ({ ...current, ...next }));
@@ -677,7 +703,12 @@ export default function InternBaselineBriefPanel({
           </p>
         )}
         {!readOnly ? (
-          <form action={saveSmartGoal} className="mt-3 grid gap-3">
+          <InternAutosaveForm
+            storageKey={internDraftStorageKey(["smart-goal", intern.id, task.id])}
+            action={saveSmartGoal}
+            className="mt-3 grid gap-3"
+            saveLabel="Save SMART draft"
+          >
             <input type="hidden" name="internId" value={intern.id} />
             <input type="hidden" name="mode" value={mode} />
             <Field label="Specific" help={{ meaning: "What exactly will change, for whom, in this market." }}>
@@ -704,7 +735,7 @@ export default function InternBaselineBriefPanel({
               <input name="achievable" className={inputClass} />
             </Field>
             <button className={internGhostBtnClass}>Save SMART goal as Draft</button>
-          </form>
+          </InternAutosaveForm>
         ) : null}
       </details>
 
@@ -731,7 +762,12 @@ export default function InternBaselineBriefPanel({
           </p>
         )}
         {!readOnly ? (
-          <form action={saveExperiment} className="mt-3 grid gap-3">
+          <InternAutosaveForm
+            storageKey={internDraftStorageKey(["experiment", intern.id, task.id])}
+            action={saveExperiment}
+            className="mt-3 grid gap-3"
+            saveLabel="Save experiment draft"
+          >
             <input type="hidden" name="internId" value={intern.id} />
             <input type="hidden" name="mode" value={mode} />
             <Field label="Hypothesis" help={{ meaning: "If we do X for this audience, Y will happen." }}>
@@ -750,12 +786,17 @@ export default function InternBaselineBriefPanel({
               <input name="nextStep" className={inputClass} />
             </Field>
             <button className={internGhostBtnClass}>Save experiment</button>
-          </form>
+          </InternAutosaveForm>
         ) : null}
       </details>
 
       {!preview && !locked ? (
-        <form action={saveBaselineBrief} className="grid gap-3">
+        <InternAutosaveForm
+          storageKey={internDraftStorageKey(["baseline-submit", intern.id, task.id])}
+          action={saveBaselineBrief}
+          className="grid gap-3"
+          showSaveButton={false}
+        >
           <input type="hidden" name="internId" value={intern.id} />
           <input type="hidden" name="mode" value={mode} />
           <input type="hidden" name="itemType" value="task" />
@@ -810,7 +851,7 @@ export default function InternBaselineBriefPanel({
           ) : (
             <button className={internPrimaryBtnClass}>Save brief notes</button>
           )}
-        </form>
+        </InternAutosaveForm>
       ) : null}
 
       {mode === "supervisor" && !preview ? (

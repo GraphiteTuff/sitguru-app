@@ -8,6 +8,7 @@ import InternPortalShell from '@/components/internship/InternPortalShell';
 import InternDeskVerification from '@/components/dev/InternDeskVerification';
 import IndividualInternDashboard from '@/components/internship/IndividualInternDashboard';
 import InternAssignmentsVerification from '@/components/dev/InternAssignmentsVerification';
+import InternAutosaveVerification from '@/components/dev/InternAutosaveVerification';
 import AdminLayout from '@/app/admin/layout';
 import MarketGrowthBoard from '@/components/admin/MarketGrowthBoard';
 import {documentationInternWorkspace} from '@/lib/internship/documentation-fixture';
@@ -16,7 +17,7 @@ import {buildMarketDensityMarket,summarizeMarkets} from '@/lib/admin/market-dens
 import {buildActivityHeatmap} from '@/lib/internship/activity-heatmap';
 
 export const dynamic='force-dynamic';
-const pages=['pack','community','manager','intern','intern-dashboard','assignments','admin','market'] as const;
+const pages=['pack','community','manager','intern','intern-dashboard','assignments','intern-autosave','admin','market'] as const;
 export default async function VerificationPage({searchParams}:{searchParams:Promise<{page?:string;width?:string;canvas?:string}>}) {
   if(process.env.NODE_ENV!=='development'||process.env.VERCEL||process.env.SITGURU_LOCAL_PREVIEW!=='true')notFound();
   const params=await searchParams;
@@ -26,6 +27,7 @@ export default async function VerificationPage({searchParams}:{searchParams:Prom
   if(page==='pack')return <PackFixture searchParams={Promise.resolve({canvas:'1'})}/>;
   if(page==='community')return <CommunityFixture/>;
   if(page==='assignments')return <InternAssignmentsVerification/>;
+  if(page==='intern-autosave')return <InternAutosaveVerification/>;
   if(page==='admin')return <AdminLayout><div className="p-4"><p className="text-sm text-amber-900">Local Admin header and navigation preview only. No authenticated account or dashboard data. Profile, authorized roles and module access require isolated authenticated verification.</p></div></AdminLayout>;
   if(page==='manager')return <ManagerPortalShell><p className="mb-3 text-xs text-amber-900">Synthetic Manager fixture · authenticated identity unverified</p><ManagerDeskHome desk={{firstName:'Fixture',fullName:'Fixture Manager',email:'fixture.manager@example.test',title:'Social Media & Community Growth Manager',cards:[],reviews:[],questions:[],initiatives:[],messages:[],extras:{myTime:null,needsAttention:[]},myTimeSnap:null,activityHeatmap:buildActivityHeatmap({})}}/></ManagerPortalShell>;
   if(page==='intern') {

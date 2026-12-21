@@ -5,6 +5,7 @@ import PackMemberAvatar from "./PackMemberAvatar";
 import PackContactCard from "./PackContactCard";
 import {outreachSummary} from "@/lib/pack-followups/outreach";
 import { useCallback,useEffect,useState } from "react";
+import {internDraftStorageKey,readInternDraft,writeInternDraft,clearInternDraft} from "@/lib/internship/intern-draft-storage";
 import { PawPrint,Plus,RefreshCw,AlertTriangle,CalendarDays } from "lucide-react";
 type Activity={followup_id:string;actor_user_id:string;action:string;summary:string;created_at:string};
 type StaffOption={id:string;name:string;role:string};
@@ -13,6 +14,8 @@ export default function PackFollowUps({audience,actorId}:{audience:"admin"|"mana
  const [activity,setActivity]=useState<Activity[]>([]),[team,setTeam]=useState<StaffOption[]>([]),[tasks,setTasks]=useState<Task[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[busy,setBusy]=useState(false),[filter,setFilter]=useState("all"),[selectedDate,setSelectedDate]=useState("");
  const [name,setName]=useState(""),[email,setEmail]=useState(""),[memberType,setMemberType]=useState("guru"),[kind,setKind]=useState("welcome"),[title,setTitle]=useState("Personal welcome follow-up"),[date,setDate]=useState(""),[notes,setNotes]=useState(""),[assignee,setAssignee]=useState(actorId);
  const [reminderDays,setReminderDays]=useState(1),[historyId,setHistoryId]=useState<string|null>(null);
+ const [followDraftReady,setFollowDraftReady]=useState(audience!=="intern");
+ const followDraftKey=internDraftStorageKey(["pack-followup",audience,actorId]);
  const [importing,setImporting]=useState(false),[importResult,setImportResult]=useState("");
  const [escalateId,setEscalateId]=useState<string|null>(null),[target,setTarget]=useState("manager"),[priority,setPriority]=useState("normal"),[reason,setReason]=useState("");
  const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/pack-followups",{cache:"no-store"});const j=await r.json();if(!r.ok)throw Error(j.error||"Could not load");setTasks(j.tasks||[]);setTeam(j.team||[]);setActivity(j.activity||[]);setError("");}catch(e){setError(e instanceof Error?e.message:"Could not load");}finally{setLoading(false);}},[]);
@@ -24,11 +27,29 @@ export default function PackFollowUps({audience,actorId}:{audience:"admin"|"mana
    const params=new URLSearchParams(window.location.search);const member=params.get("member");
    if(member){setName(member.slice(0,180));setEmail((params.get("email")||"").slice(0,254));const category=params.get("type");if(category==="guru"||category==="pet_parent")setMemberType(category);setCreating(true);}
    void refresh();
+   if(audience==="intern"){
+    const draft=readInternDraft(followDraftKey);
+    if(draft){
+     if(typeof draft.name==="string"&&draft.name)setName(draft.name);
+     if(typeof draft.email==="string")setEmail(draft.email);
+     if(typeof draft.memberType==="string")setMemberType(draft.memberType);
+     if(typeof draft.kind==="string")setKind(draft.kind);
+     if(typeof draft.title==="string"&&draft.title)setTitle(draft.title);
+     if(typeof draft.date==="string")setDate(draft.date);
+     if(typeof draft.notes==="string")setNotes(draft.notes);
+     if(draft.name||draft.notes||draft.email)setCreating(true);
+    }
+    setFollowDraftReady(true);
+   }
   },0);
   const clock=window.setInterval(()=>setToday(Date.now()),60000);
   return()=>{window.clearTimeout(initialize);window.clearInterval(clock);};
- },[refresh]);
- async function send(payload:object,method:"POST"|"PATCH"){setBusy(true);try{const r=await fetch("/api/pack-followups",{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const j=await r.json();if(!r.ok)throw Error(j.error||"Could not save");setCreating(false);setEscalateId(null);setReason("");await refresh();}catch(e){setError(e instanceof Error?e.message:"Could not save");}finally{setBusy(false);}}
+ },[audience,followDraftKey,refresh]);
+ useEffect(()=>{
+  if(audience!=="intern"||!followDraftReady)return;
+  writeInternDraft(followDraftKey,{name,email,memberType,kind,title,date,notes});
+ },[audience,date,email,followDraftKey,followDraftReady,kind,memberType,name,notes,title]);
+ async function send(payload:object,method:"POST"|"PATCH"){setBusy(true);try{const r=await fetch("/api/pack-followups",{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const j=await r.json();if(!r.ok)throw Error(j.error||"Could not save");setCreating(false);setEscalateId(null);setReason("");if(audience==="intern")clearInternDraft(followDraftKey);await refresh();}catch(e){setError(e instanceof Error?e.message:"Could not save");}finally{setBusy(false);}}
  async function importRecent(){
   if(importing)return;
   setImporting(true);setImportResult("");
@@ -65,7 +86,7 @@ export default function PackFollowUps({audience,actorId}:{audience:"admin"|"mana
    <label className="text-sm font-bold">Remind me<select value={reminderDays} onChange={e=>setReminderDays(Number(e.target.value))} className="mt-1 w-full rounded-xl border p-3"><option value={0}>On the due date</option><option value={1}>1 day before</option><option value={2}>2 days before</option><option value={3}>3 days before</option></select></label>
    {audience!=="intern"&&<label className="text-sm font-bold sm:col-span-2">Assigned to<select required value={assignee} onChange={e=>setAssignee(e.target.value)} className="mt-1 w-full rounded-xl border p-3">{team.map(person=><option key={person.id} value={person.id}>{person.name} ({person.role})</option>)}</select></label>}
    <label className="text-sm font-bold sm:col-span-2">Notes<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded-xl border p-3"/></label>
-   <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white">Save follow-up</button><button type="button" onClick={()=>setCreating(false)} className="rounded-xl border px-5 py-3">Cancel</button></div>
+   <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white">Save follow-up</button>{audience==="intern"?<button type="button" onClick={()=>writeInternDraft(followDraftKey,{name,email,memberType,kind,title,date,notes})} className="rounded-xl border px-5 py-3 font-bold">Save draft</button>:null}<button type="button" onClick={()=>setCreating(false)} className="rounded-xl border px-5 py-3">Cancel</button></div>
   </form>}
   <section id="pack-task-list" className="scroll-mt-24 rounded-2xl border bg-white p-4 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{[["all","All"],["mine","Mine"],["overdue","Overdue"],["escalated","Escalated"],["completed","Completed"]].map(([v,l])=><button key={v} onClick={()=>setFilter(v)} className={`rounded-xl px-3 py-2 text-sm font-bold ${filter===v?"bg-emerald-700 text-white":"bg-slate-100 text-slate-700"}`}>{l}</button>)}</div><button onClick={()=>void refresh()} className="flex items-center gap-2 text-sm font-bold text-slate-700"><RefreshCw size={16}/> Refresh</button></div>
   <div className="mt-4 space-y-3">{loading&&tasks.length===0?<p className="p-4">Loading…</p>:shown.length===0?<p className="p-4 text-slate-600">No follow-ups here yet.</p>:shown.map(t=><article key={t.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="flex items-center gap-3"><PackMemberAvatar name={t.member_name} memberType={t.member_type} url={t.member_avatar_url}/><h3 className="min-w-0 text-base font-black text-slate-950"><span className="break-words">{t.member_name}</span> <span className="ml-1 inline-block rounded-full bg-blue-50 px-2 py-1 align-middle text-xs text-blue-800">{t.member_type.replace("_"," ")}</span></h3></div><p className="mt-1 font-semibold text-slate-800">{t.title}</p><p className="text-xs text-slate-600"><CalendarDays className="mr-1 inline" size={13}/> {new Date(t.due_at).toLocaleDateString()} · {t.status} · {t.assigned_user_id===actorId?"Your follow-up":`Assigned: ${team.find(p=>p.id===t.assigned_user_id)?.name||"Team member"}`}</p>{t.notes&&<p className="mt-2 text-sm text-slate-700">{t.notes}</p>}{t.escalation_status==="open"&&<p className="mt-2 rounded-lg bg-rose-50 p-2 text-sm font-bold text-rose-900"><AlertTriangle className="mr-1 inline" size={15}/> Escalated to {t.escalation_target} ({t.escalation_priority}): {t.escalation_reason}</p>}</div><div className="flex flex-wrap gap-2">{t.status!=="done"&&t.status!=="cancelled"&&<><button disabled={busy} onClick={()=>void send({action:"status",id:t.id,status:"in_progress"},"PATCH")} className="rounded-lg border px-3 py-2 text-xs font-bold">In progress</button><button disabled={busy} onClick={()=>void send({action:"status",id:t.id,status:"done"},"PATCH")} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Complete</button></>}<button type="button" onClick={()=>setHistoryId(historyId===t.id?null:t.id)} className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-800">History</button>{audience!=="intern"&&<select aria-label="Reassign follow-up" disabled={busy} value={t.assigned_user_id} onChange={e=>void send({action:"reassign",id:t.id,assigned_user_id:e.target.value},"PATCH")} className="rounded-lg border bg-white px-2 py-2 text-xs font-bold">{team.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>}<button onClick={()=>setEscalateId(escalateId===t.id?null:t.id)} className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-orange-800">Escalate issue</button>{audience!=="intern"&&t.escalation_status==="open"&&<button disabled={busy} onClick={()=>{const resolution=window.prompt("Describe how the issue was resolved:");if(resolution&&resolution.trim().length>=5)void send({action:"resolve",id:t.id,resolution},"PATCH");}} className="rounded-lg border border-green-200 px-3 py-2 text-xs font-bold">Resolve escalation</button>}</div></div>

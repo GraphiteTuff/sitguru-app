@@ -18,6 +18,7 @@ import {
   Wrench,
 } from "lucide-react";
 import InternSectionScaffold from "@/components/internship/InternSectionScaffold";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { DESK_UI } from "@/lib/portal/desk-ui";
 import { INTERNSHIP_HELP_PATH, INTERNSHIP_GROWTH_PATH } from "@/lib/internship/intern-growth";
 import { formatHours, type HourSummary } from "@/lib/internship/hours";
@@ -277,7 +278,18 @@ export function InternCheckInsPageView({semesterCheckIns = false,
             {currentSubmitted?"You already submitted this week. Any changes will resubmit the record for Ava's review.":"Describe your actual work and how it contributes to your final project."}
           </p>
           {canSubmit?(
-            <form action={saveWeeklyReview} className="mt-4 space-y-3">
+            <InternAutosaveForm
+              storageKey={`sitguru-intern-draft:checkin:${workspace.intern.id}:${monday}`}
+              action={saveWeeklyReview}
+              className="mt-4 space-y-3"
+              saveLabel="Save draft"
+              saveName="intent"
+              saveValue="save"
+              serverAutosave={{
+                url: "/api/internship/autosave",
+                extra: { kind: "checkin", internId: workspace.intern.id },
+              }}
+            >
               <input type="hidden" name="internId" value={workspace.intern.id}/>
               <input type="hidden" name="mode" value="intern"/>
               <label className="block text-xs font-black text-[#0F2744]">Week of
@@ -302,9 +314,9 @@ export function InternCheckInsPageView({semesterCheckIns = false,
               <label className="block text-xs font-black text-[#0F2744]">Hours reported (not auto-approved)
                 <input type="number" name="hoursLogged" step="0.25" min="0" max="80" defaultValue={thisWeek?.hoursLogged??""} className={fieldClass}/>
               </label>
-              <button type="submit" className="min-h-12 w-full rounded-xl bg-[#2563EB] px-4 text-sm font-black !text-white hover:bg-[#1D4ED8]">{currentSubmitted?"Resubmit to Ava":"Submit check-in to Ava"}</button>
+              <button type="submit" name="intent" value="submit" className="min-h-12 w-full rounded-xl bg-[#2563EB] px-4 text-sm font-black !text-white hover:bg-[#1D4ED8]">{currentSubmitted?"Resubmit to Ava":"Submit check-in to Ava"}</button>
               <p className="text-xs font-medium text-slate-500">Formal timesheet hours must still be logged and approved separately in My Hours.</p>
-            </form>
+            </InternAutosaveForm>
           ):(
             <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
               Official weekly check-ins open after semester activation, check-in verification, and your approved academic start date. Past check-ins remain available.

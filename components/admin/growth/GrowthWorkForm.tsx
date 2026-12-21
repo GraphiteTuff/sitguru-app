@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  applyInternDraft,
+  internDraftStorageKey,
+  readInternDraft,
+  serializeInternForm,
+  writeInternDraft,
+} from "@/lib/internship/intern-draft-storage";
 import { createGrowthWork } from "@/lib/admin/growth/actions";
 import {
   GROWTH_CHANNELS,
@@ -26,10 +33,23 @@ export default function GrowthWorkForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+  const intern = basePath.startsWith("/intern");
+  const draftKey = internDraftStorageKey(["growth-create", basePath]);
+
+  useEffect(() => {
+    if (!intern || !formRef.current) return;
+    const draft = readInternDraft(draftKey);
+    if (draft) applyInternDraft(formRef.current, draft);
+  }, [draftKey, intern]);
 
   return (
     <form
+      ref={formRef}
       className="space-y-4"
+      onInput={() => {
+        if (intern && formRef.current) writeInternDraft(draftKey, serializeInternForm(formRef.current));
+      }}
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
@@ -155,6 +175,17 @@ export default function GrowthWorkForm({
       >
         {pending ? "Saving…" : "Create campaign + tracking link"}
       </button>
+      {intern ? (
+        <button
+          type="button"
+          className="inline-flex min-h-12 items-center rounded-2xl border border-slate-300 bg-white px-4 text-sm font-black text-slate-800"
+          onClick={() => {
+            if (formRef.current) writeInternDraft(draftKey, serializeInternForm(formRef.current));
+          }}
+        >
+          Save draft
+        </button>
+      ) : null}
     </form>
   );
 }

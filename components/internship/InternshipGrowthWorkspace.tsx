@@ -38,6 +38,7 @@ import InternshipFinalProjectBoard, {
 } from "@/components/internship/InternshipFinalProjectBoard";
 import InternshipAssignmentReview from "@/components/internship/InternshipAssignmentReview";
 import InternWorkAttachments from "@/components/internship/InternWorkAttachments";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import InternAvatar from "@/components/internship/InternAvatar";
 import { FINAL_CONTRIBUTION_SECTIONS } from "@/lib/internship/final-project";
 
@@ -310,9 +311,11 @@ export default function InternshipGrowthWorkspace({
               HQ preview is view-only. Interns write SMART goals here; Employer review grades the results.
             </p>
           ) : (
-            <form
+            <InternAutosaveForm
+              storageKey={`sitguru-intern-draft:growth-smart:${data.intern.id}`}
               action={saveSmartGoal}
               className="space-y-3 rounded-[1.5rem] border border-emerald-100 bg-white p-5 lg:col-span-5"
+              saveLabel="Save SMART draft"
             >
               <h3 className="font-black text-slate-950">Write a SMART goal</h3>
               <input type="hidden" name="internId" value={data.intern.id} />
@@ -341,7 +344,7 @@ export default function InternshipGrowthWorkspace({
               <button className="min-h-11 w-full rounded-2xl bg-[#2563EB] text-sm font-black !text-white">
                 Save SMART goal to both portals
               </button>
-            </form>
+            </InternAutosaveForm>
           )}
           {process.relevantMilestones.length ? (
             <div className="xl:col-span-12">
@@ -366,7 +369,12 @@ export default function InternshipGrowthWorkspace({
                 <span className="inline-flex items-center gap-2"><Plus size={18} aria-hidden="true" /> New assignment</span>
                 <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180" />
               </summary>
-              <form action={saveInternTask} className="space-y-4 border-t border-slate-100 p-4 sm:p-5">
+              <InternAutosaveForm
+                storageKey={`sitguru-intern-draft:growth-task:${data.intern.id}`}
+                action={saveInternTask}
+                className="space-y-4 border-t border-slate-100 p-4 sm:p-5"
+                saveLabel="Save assignment draft"
+              >
                 <input type="hidden" name="internId" value={data.intern.id} />
                 <input type="hidden" name="mode" value={mode} />
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -418,7 +426,7 @@ export default function InternshipGrowthWorkspace({
                 <button className="min-h-12 w-full rounded-2xl bg-[#2563EB] px-5 text-sm font-black !text-white hover:bg-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] sm:w-auto">
                   Save assignment
                 </button>
-              </form>
+              </InternAutosaveForm>
             </details>
           )}
           <div className="space-y-3">
@@ -485,9 +493,11 @@ export default function InternshipGrowthWorkspace({
               HQ preview is view-only. Content logs stay on the intern’s portal.
             </p>
           ) : (
-            <form
+            <InternAutosaveForm
+              storageKey={`sitguru-intern-draft:growth-content:${data.intern.id}`}
               action={saveInternContent}
               className="lg:col-span-5 space-y-3 rounded-[1.5rem] border border-emerald-100 bg-white p-4 shadow-sm"
+              saveLabel="Save content draft"
             >
               <h3 className="font-black text-slate-950">Log content</h3>
               <input type="hidden" name="internId" value={data.intern.id} />
@@ -501,7 +511,7 @@ export default function InternshipGrowthWorkspace({
               <button className="min-h-11 w-full rounded-2xl bg-[#2563EB] text-sm font-black !text-white">
                 Save content
               </button>
-            </form>
+            </InternAutosaveForm>
           )}
         </section>
       ) : null}
@@ -546,9 +556,11 @@ export default function InternshipGrowthWorkspace({
               HQ preview is view-only. Campaigns and experiments stay on the intern’s portal until Employer review.
             </p>
           ) : (
-            <form
+            <InternAutosaveForm
+              storageKey={`sitguru-intern-draft:growth-campaign:${data.intern.id}`}
               action={saveInternCampaign}
               className="lg:col-span-5 space-y-3 rounded-[1.5rem] border border-emerald-100 bg-white p-4 shadow-sm"
+              saveLabel="Save campaign draft"
             >
               <h3 className="font-black text-slate-950">New campaign</h3>
               <input type="hidden" name="internId" value={data.intern.id} />
@@ -566,7 +578,7 @@ export default function InternshipGrowthWorkspace({
               <button className="min-h-11 w-full rounded-2xl bg-[#2563EB] text-sm font-black !text-white">
                 Save campaign
               </button>
-            </form>
+            </InternAutosaveForm>
           )}
           <div className="xl:col-span-12 space-y-3 rounded-[1.5rem] border border-emerald-100 bg-white p-4 shadow-sm">
             <h3 className="font-black text-slate-950">Experiment log (synced)</h3>
@@ -585,7 +597,12 @@ export default function InternshipGrowthWorkspace({
                 HQ preview is view-only. Interns log experiments here.
               </p>
             ) : (
-              <form action={saveExperiment} className="space-y-3">
+              <InternAutosaveForm
+                storageKey={`sitguru-intern-draft:growth-experiment:${data.intern.id}`}
+                action={saveExperiment}
+                className="space-y-3"
+                saveLabel="Save experiment draft"
+              >
                 <input type="hidden" name="internId" value={data.intern.id} />
                 <input type="hidden" name="mode" value={mode} />
                 <div className="grid gap-3 md:grid-cols-2">
@@ -610,7 +627,7 @@ export default function InternshipGrowthWorkspace({
                 <button className="min-h-11 rounded-2xl bg-[#2563EB] px-4 text-sm font-black !text-white">
                   Log experiment
                 </button>
-              </form>
+              </InternAutosaveForm>
             )}
           </div>
         </section>
@@ -661,9 +678,11 @@ export default function InternshipGrowthWorkspace({
               HQ preview is view-only. Interns submit numbers here; verification still happens in Employer review.
             </p>
           ) : (
-            <form
+            <InternAutosaveForm
+              storageKey={`sitguru-intern-draft:growth-metric:${data.intern.id}`}
               action={saveInternMetric}
               className="lg:col-span-5 space-y-3 rounded-[1.5rem] border border-emerald-100 bg-white p-4 shadow-sm"
+              saveLabel="Save metric draft"
             >
               <h3 className="font-black text-slate-950">
                 {supervisor ? "Record verified metric" : "Submit metric for verification"}
@@ -704,7 +723,7 @@ export default function InternshipGrowthWorkspace({
               <button className="min-h-11 w-full rounded-2xl bg-[#2563EB] text-sm font-black !text-white">
                 Save metric
               </button>
-            </form>
+            </InternAutosaveForm>
           )}
         </section>
       ) : null}
@@ -821,7 +840,18 @@ export default function InternshipGrowthWorkspace({
                 HQ preview is view-only. Weekly reviews are written on the intern’s portal.
               </p>
             ) : (
-              <form action={saveWeeklyReview} className="space-y-3 rounded-[1.5rem] border border-emerald-100 bg-white p-4">
+              <InternAutosaveForm
+                storageKey={`sitguru-intern-draft:growth-checkin:${data.intern.id}`}
+                action={saveWeeklyReview}
+                className="space-y-3 rounded-[1.5rem] border border-emerald-100 bg-white p-4"
+                saveLabel="Save draft"
+                saveName={supervisor ? undefined : "intent"}
+                saveValue={supervisor ? undefined : "save"}
+                serverAutosave={supervisor ? undefined : {
+                  url: "/api/internship/autosave",
+                  extra: { kind: "checkin", internId: data.intern.id },
+                }}
+              >
                 <input type="hidden" name="internId" value={data.intern.id} />
                 <input type="hidden" name="mode" value={mode} />
                 <Input name="weekOf" label="Week of" type="date" required />
@@ -858,7 +888,7 @@ export default function InternshipGrowthWorkspace({
                 <button className="min-h-11 w-full rounded-2xl bg-[#2563EB] text-sm font-black !text-white">
                   Save weekly review
                 </button>
-              </form>
+              </InternAutosaveForm>
             )}
           </div>
 

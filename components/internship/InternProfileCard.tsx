@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { Camera, Pencil, Upload, X } from "lucide-react";
 import InternAvatar from "@/components/internship/InternAvatar";
 import { saveInternProfile } from "@/lib/internship/actions";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { internGhostBtnClass, internPressClass, internPrimaryBtnClass } from "@/lib/internship/intern-ui";
 import { INTERN_PORTAL_THEMES } from "@/lib/internship/portal";
 import type { InternshipIntern } from "@/lib/internship/types";
@@ -190,10 +191,12 @@ export default function InternProfileCard({
               Preview is view-only. Interns update this page from their own login.
             </p>
           ) : (
-            <form
+            <InternAutosaveForm
+              storageKey={`sitguru-intern-draft:profile:${intern.id}`}
               action={saveInternProfile}
               encType="multipart/form-data"
               className="mt-4 grid gap-3 sm:grid-cols-2"
+              showSaveButton={false}
             >
               <input type="hidden" name="internId" value={intern.id} />
               <label className="block">
@@ -304,7 +307,7 @@ export default function InternProfileCard({
                 your work from this intern portal.
               </p>
               <SaveInternPageButton />
-            </form>
+            </InternAutosaveForm>
           )}
         </div>
       </section>

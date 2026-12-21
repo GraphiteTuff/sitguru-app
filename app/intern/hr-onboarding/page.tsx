@@ -7,6 +7,7 @@ import { currentRate } from "@/lib/staff-time/rates";
 import { isoToday } from "@/lib/staff-time/periods";
 import { saveStaffPersonalProfile } from "./actions";
 import SecureProfileSubmitButton from "./SecureProfileSubmitButton";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 
 export const dynamic = "force-dynamic";
 
@@ -132,7 +133,12 @@ export default async function PaidInternHrOnboardingPage({
             <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-900">Received</span>
           ) : null}
         </div>
-        <form action={saveStaffPersonalProfile} className="mt-5 space-y-5">
+        <InternAutosaveForm
+          storageKey={`sitguru-intern-draft:hr-profile:${intern.id}`}
+          action={saveStaffPersonalProfile}
+          className="mt-5 space-y-5"
+          saveLabel="Save HR draft"
+        >
           <fieldset className="grid gap-4 sm:grid-cols-2">
             <legend className="mb-3 text-sm font-black text-[#0F2744]">Contact details</legend>
             <label className={LABEL}>Full legal name
@@ -197,7 +203,7 @@ export default async function PaidInternHrOnboardingPage({
             </label>
           </div>
           <SecureProfileSubmitButton />
-        </form>
+        </InternAutosaveForm>
       </section>
       <div className="flex flex-wrap gap-3">
         <Link href="/intern" className="text-sm font-black text-emerald-800">Back to Intern Portal</Link>

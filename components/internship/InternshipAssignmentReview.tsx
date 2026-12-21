@@ -18,6 +18,7 @@ import { workCommentsForItem, workDateLabel, workTextParts, workTextPreview } fr
 import { taskStatusLabel } from "@/lib/internship/labels";
 import type { InternshipWorkAttachment, InternshipWorkComment } from "@/lib/internship/types";
 import InternBaselineBriefPanel from "@/components/internship/InternBaselineBriefPanel";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import InternWorkAttachments from "@/components/internship/InternWorkAttachments";
 import { isBaselineGrowthBriefTask } from "@/lib/internship/baseline-brief";
 import { internGhostBtnClass, internPrimaryBtnClass } from "@/lib/internship/intern-ui";
@@ -221,7 +222,12 @@ export default function InternshipAssignmentReview({
           </ul>
         ) : !supervisorNotes ? <p className="text-base text-slate-600">No feedback yet.</p> : null}
       {!closed && !preview ? (
-        <form action={commentInternWork} className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <InternAutosaveForm
+          storageKey={`sitguru-intern-draft:comment:${internId}:${itemType}:${id}`}
+          action={commentInternWork}
+          className="mt-3 flex flex-col gap-2 sm:flex-row"
+          saveLabel="Save note"
+        >
           <input type="hidden" name="internId" value={internId} />
           <input type="hidden" name="mode" value={mode} />
           <input type="hidden" name="itemType" value={itemType} />
@@ -236,7 +242,7 @@ export default function InternshipAssignmentReview({
           <button className={internGhostBtnClass}>
             Post comment
           </button>
-        </form>
+        </InternAutosaveForm>
       ) : null}
 
       </section>
@@ -245,7 +251,12 @@ export default function InternshipAssignmentReview({
         <section id={`${panelId}-review`} hidden={panel !== "review"} aria-label={supervisor ? "Review work" : "Update submission"} className="mt-4 border-t border-slate-100 pt-4">
           <h4 className="text-base font-bold text-slate-950">{supervisor ? "Review work" : "Update submission"}</h4>
       {!baselineBrief && !supervisor && !preview && !closed ? (
-        <form action={submitInternWork} className="mt-4 grid gap-3">
+        <InternAutosaveForm
+          storageKey={`sitguru-intern-draft:submit-work:${internId}:${itemType}:${id}`}
+          action={submitInternWork}
+          className="mt-4 grid gap-3"
+          saveLabel="Save draft"
+        >
           <input type="hidden" name="internId" value={internId} />
           <input type="hidden" name="mode" value={mode} />
           <input type="hidden" name="itemType" value={itemType} />
@@ -309,7 +320,7 @@ export default function InternshipAssignmentReview({
           <button className={`${internPrimaryBtnClass} w-full`}>
             {awaiting ? "Resubmit for review" : "Submit for review"}
           </button>
-        </form>
+        </InternAutosaveForm>
       ) : null}
 
       {supervisor && !preview && !closed ? (

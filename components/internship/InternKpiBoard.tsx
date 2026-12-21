@@ -6,6 +6,7 @@ import type { InternKpiCard } from "@/lib/internship/intern-kpis";
 import { INTERN_GROWTH_KPIS } from "@/lib/internship/intern-kpis";
 import { snapshotInternKpiBaseline } from "@/lib/internship/actions";
 import { internPrimaryBtnClass } from "@/lib/internship/intern-ui";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 
 const TONE: Record<InternKpiCard["tone"], string> = {
   emerald: "border-emerald-200 bg-emerald-50",
@@ -151,9 +152,11 @@ export default function InternKpiBoard({
         </p>
       ) : null}
       {capture ? (
-        <form
+        <InternAutosaveForm
+          storageKey={`sitguru-intern-draft:kpi-baseline:${internId}`}
           action={snapshotInternKpiBaseline}
           className="rounded-[1.4rem] border border-emerald-100 bg-white p-4"
+          saveLabel="Save starting numbers draft"
         >
           <input type="hidden" name="internId" value={internId} />
           <h3 className="font-black text-slate-950">Set starting numbers</h3>
@@ -182,7 +185,7 @@ export default function InternKpiBoard({
           <button className={`${internPrimaryBtnClass} mt-3 w-full sm:w-auto sm:px-6`}>
             Save starting numbers
           </button>
-        </form>
+        </InternAutosaveForm>
       ) : null}
       <div>
         <h3 className="mb-2 text-sm font-black text-slate-950">People</h3>

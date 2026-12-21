@@ -9,6 +9,7 @@ import { assignmentGrowthPillar, readAssignmentBrief, isHttpUrl } from "@/lib/in
 import { legacyStatusToStage } from "@/lib/internship/review-flow";
 import { taskStatusLabel } from "@/lib/internship/labels";
 import { saveInternAssignmentProgress } from "@/lib/internship/intern-assignment-progress";
+import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { expectedInternAssignmentFolder } from "@/lib/microsoft/intern-storage";
 import { DESK_UI } from "@/lib/portal/desk-ui";
 import type { InternshipTask, InternshipWorkspaceData } from "@/lib/internship/types";
@@ -232,7 +233,17 @@ export default function InternAssignmentDetailLayout({
                 Saving and submitting are temporarily unavailable while SitGuru connects Microsoft 365. You can still read the assignment and open the SharePoint folder if you have permission. Please contact Ava for another way to submit your work.
               </p>
             ) : null}
-            <form action={saveInternAssignmentProgress} className="mt-5 space-y-4">
+            <InternAutosaveForm
+              storageKey={`sitguru-intern-draft:assignment:${workspace.intern.id}:${task.id}`}
+              action={saveInternAssignmentProgress}
+              className="mt-5 space-y-4"
+              showSaveButton={false}
+              disabled={!canEdit || !canSaveToSharePoint}
+              serverAutosave={{
+                url: "/api/internship/autosave",
+                extra: { kind: "assignment", assignmentId: task.id, internId: workspace.intern.id },
+              }}
+            >
               <input type="hidden" name="assignmentId" value={task.id} />
               {workFields}
               {typeof work.attachmentUrl === "string" && isHttpUrl(work.attachmentUrl) ? (
@@ -262,7 +273,7 @@ export default function InternAssignmentDetailLayout({
                   {stage === "submitted_to_ava" ? "Awaiting Ava’s review." : "This assignment is read-only until changes are requested."}
                 </p>
               )}
-            </form>
+            </InternAutosaveForm>
           </>
         )}
 
