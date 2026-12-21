@@ -78,6 +78,7 @@ export default function InternPortalHome({
           <Image src={INTERN_BANNER} alt="" fill priority sizes="(max-width: 639px) 100vw, 40vw" className="object-cover object-[center_45%]" />
         </div>
       </section>
+      <Link href="/intern/final-project#growth-study" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-violet-100 p-4 font-bold !text-violet-950">Weekly research, campaign costs &amp; Living Growth Playbook <ArrowRight className="shrink-0" /></Link>
 
       <section aria-labelledby="intern-pillar-heading" className={card}>
         <h2 id="intern-pillar-heading" className="text-xl font-black text-[#183b31]">Growth pillar progress</h2>

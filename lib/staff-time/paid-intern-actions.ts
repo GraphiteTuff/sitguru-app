@@ -21,7 +21,7 @@ export async function submitPaidInternPeriod(formData: FormData) {
   const { data: { user } } = await client.auth.getUser();
   if (!user) redirect("/intern/login?next=/intern/time");
   const periodStart = String(formData.get("periodStart") || "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(periodStart)) bounce("/intern/time","error","Choose a valid payment period.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(periodStart)) bounce("/intern/time","error","Choose a valid time period.");
   if (formData.get("confirmHours") !== "yes") bounce("/intern/time","error","Confirm the hours before submitting.");
   // Only the authenticated user's UUID is accepted. The RPC checks engagement, intern
   // identity, rate, source rows, timer status and payment-period state in one transaction.
@@ -30,7 +30,7 @@ export async function submitPaidInternPeriod(formData: FormData) {
   });
   if (error || data !== true) {
     console.warn("[paid-intern] payroll submission rejected", error?.code);
-    bounce("/intern/time","error","Payment submission could not be confirmed. Check classification, rates, unfinished timers and existing payment status, or contact HR.");
+    bounce("/intern/time","error","Timesheet submission could not be confirmed. Check for unfinished timers or a previous submission, then contact your supervisor.");
   }
   // The transaction has already committed. A notification outage cannot undo or
   // falsely report the successful submission; the authoritative queue remains available.

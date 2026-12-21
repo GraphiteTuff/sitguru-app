@@ -25,7 +25,7 @@ export async function loadPaidInternPayroll(userId: string, internId: string) {
   const { data: row, error } = await supabaseAdmin.from("staff_engagements")
     .select("*").eq("user_id", userId).eq("status", "active").maybeSingle();
   if (error) throw new Error("Could not load paid engagement");
-  if (!row) return null;
+  if (!row || !row.employment_classification) return null;
   const engagement = mapEngagement(row as Record<string, unknown>);
   const [source, periods, rates, copies] = await Promise.all([
     readPages((from,to)=>supabaseAdmin.from("timekeeper_entries").select("id,worked_on,duration_hours,status,timer_active,category_slug,description,started_at,ended_at,created_at,updated_at")
@@ -107,7 +107,7 @@ export async function loadPaidInternPayroll(userId: string, internId: string) {
     correctionNote:p.correctionNote,updatedAt:"",
   }));
   const currentPeriod = displayPeriods.find(p => p.periodStart === currentRange.start)!;
-  const [paymentHistory, annualPaidCents] = await Promise.all([listPaymentHistory(engagement.id),annualPaidTotalCents(engagement.id,Number(today.slice(0,4)))]);
+  const [paymentHistory, annualPaidCents] = engagement.employmentClassification !== "contractor" ? [[], 0] as const : await Promise.all([listPaymentHistory(engagement.id),annualPaidTotalCents(engagement.id,Number(today.slice(0,4)))]);
   const week = weekBoundsContaining(today);
   const weekSummary = weeklyHoursSummary(loggedEntries.filter(e => e.workedOn>=week.start && e.workedOn<=week.end),engagement.expectedWeeklyMinHours,engagement.expectedWeeklyMaxHours);
   const dashboard: MyTimeDashboard = {
