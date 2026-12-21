@@ -5,7 +5,7 @@ import { GROWTH_HIRE_TITLE, listGrowthHires } from "@/lib/admin/growth/hire";
 import { internPortalPreviewPath } from "@/lib/internship/constants";
 import { SPRING_2027_MANAGER_EMAIL } from "@/lib/internship/onboarding-authority";
 import { SPRING_2027_CANDIDATE_PLANS } from "@/lib/internship/spring2027-candidates";
-import { listInterns } from "@/lib/internship/queries";
+import { getActiveCohort, listInterns } from "@/lib/internship/queries";
 import {
   buildSpringRoster,
   describeManagerAccess,
@@ -66,8 +66,9 @@ export default async function TeamInternshipManagement({
   notice?: string;
   noticeError?: string;
 }) {
+  const cohort = await getActiveCohort();
   const [interns, hires, academic, universities, accounts, activity] = await Promise.all([
-    listInterns(),
+    cohort ? listInterns(cohort.id) : Promise.resolve([]),
     listGrowthHires(),
     supabaseAdmin
       .from("internship_interns")
@@ -91,10 +92,12 @@ export default async function TeamInternshipManagement({
     return {
       id: intern.id,
       fullName: intern.fullName,
+      isTest: intern.isTest,
       preferredName: intern.preferredName,
       email: intern.email,
       userId: intern.userId,
       status: intern.status,
+      approvalStatus: intern.approvalStatus,
       portalEnabled: intern.portalEnabled,
       universityName: universityName.get(intern.universityId) || "",
       credits: optionalStoredNumber(raw?.credits),
@@ -154,7 +157,7 @@ export default async function TeamInternshipManagement({
         staffAvatarFallback({ email: internEmail }) ||
         "",
       roleTitle: "Social Media & Community Growth Intern",
-      academicProgram: plan?.academicProgram || "Program pending",
+      academicProgram: interns.find(i => i.id === person.recordId)?.academicProgram || plan?.academicProgram || "Program pending",
       university: person.universityLabel,
       creditLine: person.creditLabel,
       hoursLine: person.hoursLabel,

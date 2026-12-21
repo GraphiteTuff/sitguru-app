@@ -130,10 +130,12 @@ export default async function SpringProgramDashboard({
     return {
       id: intern.id,
       fullName: intern.fullName,
+      isTest: intern.isTest,
       preferredName: intern.preferredName,
       email: intern.email,
       userId: intern.userId,
       status: intern.status,
+      approvalStatus: intern.approvalStatus,
       portalEnabled: intern.portalEnabled,
       universityName: universityName.get(intern.universityId) || "",
       credits: optionalStoredNumber(raw?.credits),
@@ -182,7 +184,7 @@ export default async function SpringProgramDashboard({
         "",
       roleTitle: text(raw?.internship_title) || "Social Media & Community Growth Intern",
       university: displayUniversityName(person.universityLabel),
-      academicProgram: plan?.academicProgram || "Program pending",
+      academicProgram: interns.find(i => i.id === person.recordId)?.academicProgram || plan?.academicProgram || "Program pending",
       creditLine: person.creditLabel,
       hoursLine: person.hoursLabel,
       weeklyLine: `${person.weeklyLabel.replace(" planned hours/week", " hrs/week")} · ${person.weeksLabel.replace(" planned weeks", " weeks")}`,
@@ -223,8 +225,8 @@ export default async function SpringProgramDashboard({
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Stat icon={<GraduationCap className="h-5 w-5" />} tint="bg-emerald-50 text-emerald-700" value={String(roster.length)} label="Total Interns (Planned)" helper="Spring 2027 cohort" />
         <Stat icon={<Users className="h-5 w-5" />} tint="bg-sky-50 text-sky-700" value={String(activeCount)} label="Active Interns" helper="Currently active" />
-        <Stat icon={<Clock3 className="h-5 w-5" />} tint="bg-amber-50 text-amber-700" value={String(plannedHours)} label="Total Planned Hours" helper="Across all interns" />
-        <Stat icon={<BookOpen className="h-5 w-5" />} tint="bg-violet-50 text-violet-700" value={String(schools.size)} label="Universities" helper="Partner schools" />
+        <Stat icon={<Clock3 className="h-5 w-5" />} tint="bg-amber-50 text-amber-700" value={String(plannedHours)} label="Total Planned Hours" helper="Known plans only" />
+        <Stat icon={<BookOpen className="h-5 w-5" />} tint="bg-violet-50 text-violet-700" value={String(schools.size)} label="Universities" helper="Schools represented" />
         <Stat icon={<CheckCircle2 className="h-5 w-5" />} tint="bg-emerald-50 text-emerald-700" value={`${verifiedCount}/${roster.length}`} label="University Approvals" helper="Verified" />
       </div>
 

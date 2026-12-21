@@ -324,6 +324,17 @@ export default function InternStudentDashboard({
         </p>
       ) : null}
 
+      {tab === "home" ? <section aria-label="Academic progress" className="rounded-3xl border border-indigo-100 bg-gradient-to-r from-blue-50 via-indigo-50 to-violet-50 p-4 text-slate-950">
+        <div className="flex flex-wrap justify-between gap-2 font-bold">
+          <h2>Academic hours</h2><span>{hourSummary.weekLabel}</span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
+          <span className="text-emerald-900">{hourSummary.approvedHours} approved</span>
+          <span className="text-indigo-900">{hourSummary.remainingHours == null ? "Requirement pending" : hourSummary.remainingHours+" remaining"}</span>
+          <span>{hourSummary.plannedWeeklyHours == null ? "Weekly plan pending" : hourSummary.plannedWeeklyHours+" planned per week"}</span>
+        </div>
+        {hourSummary.progressPercent != null ? <progress aria-label="Hours completed" className="mt-3 h-3 w-full accent-indigo-700" max="100" value={hourSummary.progressPercent}/> : null}
+      </section> : null}
       {tab !== "home" ? (
       <article className="overflow-hidden rounded-[2rem] border border-indigo-100 bg-white shadow-[0_18px_60px_rgba(15,23,42,0.08)]">
         <div

@@ -174,3 +174,14 @@ describe("Spring 2027 team roster", () => {
     );
   });
 });
+
+it("includes additional accepted seats once without activating access or inferring academic hours", () => {
+  const extra = row({id:"fourth",fullName:"Example Student",email:"student@example.edu",
+    status:"accepted",approvalStatus:"approved",plannedWeeklyHours:9});
+  const roster = buildSpringRoster({interns:[extra,extra,{...extra,id:"test",isTest:true},
+    {...extra,id:"closed",status:"withdrawn"},{...extra,id:"other",approvalStatus:"pending"}]});
+  assert.equal(roster.length,4);
+  assert.equal(roster[3].workspaceAction,"preview");
+  assert.equal(roster[3].hoursLabel,"Total hours pending");
+  assert.equal(roster[3].weeklyLabel,"9 planned hours/week");
+});
