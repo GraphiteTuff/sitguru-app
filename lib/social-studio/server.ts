@@ -102,7 +102,8 @@ export async function getProfile(t:Tokens) {
   const stats=hasScope(t,"user.info.stats")?",follower_count,following_count,likes_count,video_count":"";
   const result=await tiktokRequest<{user:Profile&{open_id:string}}>(t,"/v2/user/info/?fields=open_id,display_name"+stats);
   if(result.user?.open_id!==t.open_id) throw new Error("Account identity could not be verified.");
-  const {open_id:_,...profile}=result.user; return profile;
+  const {display_name,follower_count,following_count,likes_count,video_count}=result.user;
+  return {display_name,follower_count,following_count,likes_count,video_count};
 }
 export async function getVideos(t:Tokens) {
   const data=await tiktokRequest<{videos?:Video[]}>(t,"/v2/video/list/?fields=id,title,view_count,like_count,comment_count,share_count",{max_count:20});

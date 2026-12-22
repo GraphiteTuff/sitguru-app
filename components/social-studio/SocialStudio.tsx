@@ -18,8 +18,15 @@ export default function SocialStudio({initialStatus}:{initialStatus:string}) {
     catch {setMessage("Could not load Social Studio. Sign in again or refresh.");}
     finally {setLoading(false);}
   },[]);
-  useEffect(()=>{void refresh();},[refresh]);
-  useEffect(()=>{if(!file){setUrl("");return;}const object=URL.createObjectURL(file);setUrl(object);return()=>URL.revokeObjectURL(object);},[file]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    void fetch("/api/social-studio",{cache:"no-store",signal:controller.signal})
+      .then(r=>{if(!r.ok)throw Error();return r.json();})
+      .then((value:StudioData)=>{if(!controller.signal.aborted){setData(value);setLoading(false);}})
+      .catch(()=>{if(!controller.signal.aborted){setMessage("Could not load Social Studio. Sign in again or refresh.");setLoading(false);}});
+    return()=>controller.abort();
+  },[]);
+  useEffect(()=>()=>{if(url)URL.revokeObjectURL(url);},[url]);
   const action=async(payload:Record<string,unknown>|FormData,clear=false)=>{
     if(busy)return;
     setBusy(true);setMessage("");
@@ -30,7 +37,7 @@ export default function SocialStudio({initialStatus}:{initialStatus:string}) {
       if(!r.ok)throw Error(result.error||"Action failed.");
       setMessage(result.message);
       if(clear){setCaption("");setDate("");}
-      if(multipart){setFile(null);setConsent(false);setDuration(0);if(fileInput.current)fileInput.current.value="";}
+      if(multipart){setFile(null);setUrl("");setConsent(false);setDuration(0);if(fileInput.current)fileInput.current.value="";}
       await refresh();
     } catch(e){setMessage(e instanceof Error?e.message:"Action failed. Please try again.");}
     finally{setBusy(false);}
@@ -73,7 +80,7 @@ export default function SocialStudio({initialStatus}:{initialStatus:string}) {
         <h2 className="flex items-center gap-2 text-xl font-black"><Upload className="text-teal-700" size={24}/>Share original videos</h2>
         {!uploadAllowed&&!directAllowed?<p className="mt-3 rounded-xl bg-slate-100 p-4 text-sm text-slate-700">Video transfer becomes available after you connect TikTok and grant the required permissions. No content is posted automatically.</p>:<form className="mt-4 space-y-3" onSubmit={e=>{e.preventDefault();if(!canSend||!file)return;const form=new FormData();form.append("video",file);form.append("kind",effectiveKind);form.append("consent","yes");form.append("caption",caption);form.append("privacy",privacy);form.append("duration",String(duration));form.append("creator",creator?.creator_nickname||"");for(const [k,v] of Object.entries({comments,duet,stitch,ownBusiness,branded}))form.append(k,v?"yes":"no");void action(form);}}>
           <label className="block text-sm font-bold">Destination<select className={input} value={effectiveKind} onChange={e=>{setKind(e.target.value as "draft"|"direct");setConsent(false);setPrivacy("");}}>{uploadAllowed&&<option value="draft">TikTok inbox — finish in TikTok</option>}{directAllowed&&<option value="direct">Direct post</option>}</select></label>
-          <label className="block text-sm font-bold">Choose MP4 (up to 3.5 MB)<input ref={fileInput} type="file" className={input+" mt-1"} accept="video/mp4" onChange={e=>{const f=e.target.files?.[0];setConsent(false);setDuration(0);if(f&&f.size<=MAX_VIDEO_BYTES&&f.type==="video/mp4")setFile(f);else{setFile(null);setMessage("Choose an MP4 up to 3.5 MB.");}}}/></label>
+          <label className="block text-sm font-bold">Choose MP4 (up to 3.5 MB)<input ref={fileInput} type="file" className={input+" mt-1"} accept="video/mp4" onChange={e=>{const f=e.target.files?.[0];setConsent(false);setDuration(0);if(f&&f.size<=MAX_VIDEO_BYTES&&f.type==="video/mp4"){setFile(f);setUrl(URL.createObjectURL(f));}else{setFile(null);setUrl("");setMessage("Choose an MP4 up to 3.5 MB.");}}}/></label>
           {url&&<video src={url} controls playsInline className="max-h-72 w-full rounded-xl bg-black" onLoadedMetadata={e=>setDuration(e.currentTarget.duration)}/>}
           {effectiveKind==="direct"&&creator&&<div className="space-y-3 rounded-xl border p-3"><p className="font-bold">Posting to {creator.creator_nickname}</p><label className="block text-sm font-bold">Caption<textarea value={caption} onChange={e=>{setCaption(e.target.value);setConsent(false);}} maxLength={2200} className={input}/></label>
             <label className="block text-sm font-bold">Who can view this post?<select className={input} value={privacy} onChange={e=>{setPrivacy(e.target.value);setConsent(false);}} required><option value="">Select privacy</option>{creator.privacy_level_options.filter(p=>data.mode!=="sandbox"||p==="SELF_ONLY").map(p=><option key={p} value={p}>{labels[p]||p}</option>)}</select></label>
