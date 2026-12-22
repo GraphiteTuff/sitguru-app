@@ -347,6 +347,7 @@ export function SiteAccountMenu({
               </Link>
             ) : null}
             {settingsHref !== "/account/settings" && <Link href="/account/settings" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700"><Settings className="h-5 w-5" /> Account settings</Link>}
+            <Link href="/social-studio" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-indigo-800 hover:bg-indigo-50">Social Studio</Link>
             <Link href="/account/settings#messenger-sounds" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700"><Settings className="h-5 w-5" /> Messenger Sounds</Link>
             {includeLogout ? <button
               type="button"

@@ -6,6 +6,7 @@ export type DeskSearchHit = {
 };
 
 const MANAGER: DeskSearchHit[] = [
+  { href: "/social-studio", title: "Social Studio", detail: "Private content planning and personal TikTok account", keywords: "social video content planner TikTok" },
   { href: "/manager", title: "Manager's Desk", detail: "Home, team pace, and review queue", keywords: "home desk interns overview" },
   { href: "/manager/growth", title: "Growth Home", detail: "Campaigns and growth workspace", keywords: "growth workspace campaigns" },
   { href: "/manager/creators", title: "Creator Network", detail: "Creator partners, submissions and brand kits", keywords: "creator podcast wave coach t products review publish brand" },
@@ -40,6 +41,7 @@ const MANAGER: DeskSearchHit[] = [
 ];
 
 const INTERN: DeskSearchHit[] = [
+  { href: "/social-studio", title: "Social Studio", detail: "Private content planning and personal TikTok account", keywords: "social video content planner TikTok" },
   { href: "/intern", title: "Home", detail: "Intern portal home", keywords: "home portal" },
   { href: "/intern/work", title: "My Work", detail: "Current work and tasks", keywords: "work tasks" },
   { href: "/intern/assignments", title: "My Assignments", detail: "Due work", keywords: "assignments homework due" },

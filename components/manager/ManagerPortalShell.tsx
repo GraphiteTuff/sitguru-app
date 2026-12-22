@@ -43,6 +43,7 @@ import { DESK_BANNER, deskRoleLines, DESK_LOGO, DESK_UI } from "@/lib/portal/des
 const GROWTH_MANAGER_BASE = "/manager";
 
 const ICONS = {
+  "Social Studio": BarChart3,
   Overview: Home,
   Home,
   "Growth Home": Sparkles,

@@ -40,6 +40,7 @@ import { INTERN_BANNER, DESK_LOGO, DESK_UI } from "@/lib/portal/desk-ui";
 import DeskChatDock from "@/components/messaging/DeskChatDock";
 
 const ICONS = {
+  "Social Studio": BarChart3,
   Home,
   "Intern Portal": LayoutDashboard,
   "My Work": ClipboardList,

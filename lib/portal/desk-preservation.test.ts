@@ -21,11 +21,12 @@ test('new capabilities stay adjacent to approved peers without replacing Intern 
   ]);
   assert.equal(manager[manager.indexOf('Campus Growth')+1],'Market Density');
   assert.deepEqual(INTERN_PORTAL_SIDEBAR.map(item=>item.id),[
-    'home','portal','work','content','reads','community','guruMatch','assignments','milestones',
+    'home','portal','work','social-studio','content','reads','community','guruMatch','assignments','milestones',
     'hours','checkins','messages','results','pack-crm','pack-followups','calendar','metrics','insights','socialIntelligence',
     'growth','toolkit','campus','referrals','training','resources','help',
   ]);
   assert.ok(INTERN_PORTAL_MOBILE_MORE.some(item=>item.href==='/intern/community-studio'));
+  assert.ok(INTERN_PORTAL_MOBILE_MORE.some(item=>item.href==='/social-studio'));
   assert.deepEqual(manager.slice(manager.indexOf('Pack Relationship Center'),manager.indexOf('Pack Relationship Center')+3),['Pack Relationship Center','Pack Follow-Ups','Calendar']);
   for(const route of ['/intern/pack-crm','/intern/pack-followups']){
     assert.equal(INTERN_PORTAL_SIDEBAR.filter(item=>item.href===route).length,1);

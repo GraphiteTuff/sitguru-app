@@ -150,7 +150,7 @@ export default async function PartnerDashboardPage({
       <div className="mx-auto max-w-7xl space-y-5">
         <section className="rounded-[28px] border border-emerald-100 bg-[linear-gradient(125deg,#c6f4df_0%,#e4fbf5_50%,#e5f2ff_100%)] p-5 sm:p-8">
           <p className="text-xs font-black uppercase tracking-[0.14em] text-emerald-800">SitGuru Partner Network · Private Dashboard</p>
-          <h1 className="mt-2 text-3xl font-black !text-slate-950 sm:text-5xl">Welcome, {partner.business_name || "Partner"}!</h1>
+          <h1 className="mt-2 text-3xl font-black !text-slate-950 sm:text-5xl">Welcome, {partner.business_name || "Partner"}!</h1><Link href="/social-studio" className="inline-flex mt-3 rounded-xl bg-indigo-700 px-4 py-3 text-sm font-bold !text-white">Social Studio</Link>
           <p className="mt-3 max-w-3xl text-sm font-semibold leading-7 text-slate-700">See what your SitGuru website badge, QR code and introductions are generating. The numbers below are actual recorded events, not sample data.</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-white bg-white/90 px-4 py-2 text-xs font-black text-emerald-900">Status: {partner.status}</span>

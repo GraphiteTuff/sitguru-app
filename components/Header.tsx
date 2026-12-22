@@ -124,6 +124,7 @@ const publicNavLinks: NavLink[] = [
   { label: "Find Care", href: PUBLIC_GURU_SEARCH_HREF },
   { label: "Pet Events", href: "/events" },
   { label: "Reads & Listens", href: "/reads" },
+  { label: "Social Studio", href: "/social-studio" },
   { label: "Become a Guru", href: "/become-a-guru" },
   { label: "Why SitGuru?", href: "/why-sitguru" },
   { label: "Programs", href: "/programs" },
@@ -133,6 +134,7 @@ const publicNavLinks: NavLink[] = [
 ];
 
 const customerNavLinks: NavLink[] = [
+  { label: "Social Studio", href: "/social-studio" },
   { label: "Dashboard", href: "/customer/dashboard" },
   { label: "Find a Guru", href: PUBLIC_GURU_SEARCH_HREF },
   { label: "Bookings", href: "/customer/dashboard/bookings" },
@@ -143,6 +145,7 @@ const customerNavLinks: NavLink[] = [
 ];
 
 const guruNavLinks: NavLink[] = [
+  { label: "Social Studio", href: "/social-studio" },
   { label: "Dashboard", href: "/guru/dashboard" },
   { label: "Pricing", href: "/guru/dashboard/pricing" },
   { label: "Bookings", href: "/guru/dashboard/bookings" },
@@ -154,10 +157,12 @@ const guruNavLinks: NavLink[] = [
 ];
 
 const internNavLinks: NavLink[] = [
+  { label: "Social Studio", href: "/social-studio" },
   { label: "Intern Portal", href: "/intern" },
 ];
 
 const ambassadorNavLinks: NavLink[] = [
+  { label: "Social Studio", href: "/social-studio" },
   { label: "Dashboard", href: "/ambassador/dashboard" },
   { label: "Referrals", href: "/ambassador/dashboard/referrals" },
   { label: "Earnings", href: "/ambassador/dashboard/earnings" },
@@ -167,6 +172,7 @@ const ambassadorNavLinks: NavLink[] = [
 ];
 
 const adminNavLinks: NavLink[] = [
+  { label: "Social Studio", href: "/social-studio" },
   { label: "Admin", href: "/admin" },
   { label: "Messages", href: "/admin/messages" },
   { label: "Pet Parents", href: "/admin/petparents" },
@@ -1016,7 +1022,7 @@ export default function Header({ user = null }: HeaderProps) {
 
             {isLoggedIn ? (
               <>
-                {accountMenuLinks.map((item) => (
+                {[...accountMenuLinks, { label: "Social Studio", href: "/social-studio" }].map((item) => (
                   <Link
                     key={`mobile-${item.href}`}
                     href={item.href}

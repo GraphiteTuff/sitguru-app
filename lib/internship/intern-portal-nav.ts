@@ -16,6 +16,7 @@ export const INTERN_PORTAL_SIDEBAR = [
   { id: "home", href: INTERN_ROUTES.home, label: "Home", match: "exact" as const },
   { id: "portal", href: INTERN_ROUTES.portal, label: "Intern Portal", match: "none" as const },
   { id: "work", href: INTERN_ROUTES.work, label: "My Work", match: "prefix" as const },
+  { id: "social-studio", href: "/social-studio", label: "Social Studio", match: "prefix" as const },
   { id: "content", href: INTERN_ROUTES.content, label: "Create Content", match: "content" as const },
   { id: "reads", href: INTERN_ROUTES.reads, label: "Reads & Media", match: "prefix" as const },
   { id: "community", href: INTERN_ROUTES.communityStudio, label: "Community Studio", match: "prefix" as const },
@@ -120,6 +121,7 @@ export const INTERN_PORTAL_MOBILE_PRIMARY = [
 ] as const;
 
 export const INTERN_PORTAL_MOBILE_MORE = [
+  { href: "/social-studio", label: "Social Studio" },
   { href: INTERN_ROUTES.content, label: "Create Content" },
   { href: INTERN_ROUTES.communityStudio, label: "Community Studio" },
   { href: "/intern/community-studio/guru-match", label: "Guru Match & Share" },

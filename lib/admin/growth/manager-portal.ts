@@ -59,6 +59,7 @@ export const MANAGER_PORTAL_SIDEBAR = [
   { href: MANAGER_ROUTES.help, label: "Help", match: "prefix" as const, group: "My Manager Portal" },
   { href: "/manager/intern-help", label: "Intern Success Center", match: "prefix" as const, group: "My Manager Portal" },
   { href: MANAGER_ROUTES.weeklyWork, label: "My Weekly Work", match: "prefix" as const, group: "My Growth Work" },
+  { href: "/social-studio", label: "Social Studio", match: "prefix" as const, group: "My Growth Work" },
   { href: MANAGER_ROUTES.campaignsContent, label: "Content Studio", match: "prefix" as const, group: "My Growth Work" },
   { href: MANAGER_ROUTES.reads, label: "Reads & Media", match: "prefix" as const, group: "My Growth Work" },
   { href: MANAGER_ROUTES.communityStudio, label: "Community Studio", match: "prefix" as const, group: "My Growth Work" },
