@@ -3,6 +3,12 @@ import ProfitLossExportActions from "@/components/admin/financials/ProfitLossExp
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFinanceAdminIdentity } from "@/lib/admin/financials/access";
+import {
+  filterActiveBusinessTransactions,
+  loadActiveBusinessConnection,
+  loadActiveBusinessTransactionRows,
+} from "@/lib/admin/financials/active-business-banking";
+import { getPlaidEnvironment } from "@/lib/plaid";
 
 export const dynamic = "force-dynamic";
 
@@ -800,16 +806,6 @@ async function voidManualExpense(formData: FormData) {
   }
 
   revalidatePath("/admin/financials/profit-loss");
-}
-
-function isBusinessCheckingOrSavings(account: PlaidAccountRow) {
-  const name = `${account.name || ""} ${account.official_name || ""}`.toLowerCase();
-  const subtype = String(account.subtype || "").toLowerCase();
-
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
 }
 
 function getTransactionCategory(transaction: PlaidTransactionRow) {
@@ -1743,11 +1739,19 @@ function calculatePeriodMetrics({
 
 async function getProfitLossData(periodKey: PeriodKey): Promise<ProfitLossData> {
   const period = getPeriodWindow(periodKey);
-  const plaidEnvironment = process.env.PLAID_ENV || "production";
+  const plaidEnvironment = getPlaidEnvironment();
+
+  const banking = await loadActiveBusinessConnection(plaidEnvironment);
+  const loadedTransactions = await loadActiveBusinessTransactionRows(
+    banking,
+    "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized, removed_at, created_at, updated_at",
+  );
+  const transactionsResult = {
+    data: loadedTransactions.error ? [] : loadedTransactions.rows,
+    error: loadedTransactions.error,
+  };
 
   const [
-    accountsResult,
-    transactionsResult,
     expensesResult,
     statementLinesResult,
     growthMarketingExpensesResult,
@@ -1757,21 +1761,6 @@ async function getProfitLossData(periodKey: PeriodKey): Promise<ProfitLossData> 
     stripeTransactionsResult,
     stripeBalanceTransactionsResult,
   ] = await Promise.all([
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select(
-          "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, created_at, updated_at",
-        )
-        .eq("plaid_environment", plaidEnvironment)
-        .order("created_at", { ascending: false }),
-      supabaseAdmin
-        .from("admin_plaid_transactions")
-        .select(
-          "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized, removed_at, created_at, updated_at",
-        )
-        .is("removed_at", null)
-        .order("date", { ascending: false })
-        .limit(5000),
       supabaseAdmin
         .from("expense_ledger")
         .select("*")
@@ -1816,8 +1805,8 @@ async function getProfitLossData(periodKey: PeriodKey): Promise<ProfitLossData> 
         .limit(5000),
     ]);
 
-  if (accountsResult.error) {
-    console.warn("Profit & Loss Plaid accounts query skipped:", accountsResult.error);
+  if (banking.error) {
+    console.warn("Profit & Loss Plaid accounts query skipped:", banking.error);
   }
 
   if (transactionsResult.error) {
@@ -1877,15 +1866,12 @@ async function getProfitLossData(periodKey: PeriodKey): Promise<ProfitLossData> 
     );
   }
 
-  const accounts = ((accountsResult.data || []) as PlaidAccountRow[]).filter(
-    isBusinessCheckingOrSavings,
-  );
+  const accounts = banking.activeAccounts as PlaidAccountRow[];
 
-  const allowedAccountIds = new Set(accounts.map((account) => account.account_id));
-
-  const allTransactions = ((transactionsResult.data || []) as PlaidTransactionRow[])
-    .filter((transaction) => allowedAccountIds.has(transaction.account_id))
-    .filter((transaction) => !transaction.removed_at);
+  const allTransactions = filterActiveBusinessTransactions(
+    (transactionsResult.data || []) as PlaidTransactionRow[],
+    banking,
+  ).filter((transaction) => !transaction.removed_at);
 
   const allManualExpenses = ((expensesResult.data || []) as ExpenseLedgerRow[]).filter(
     (row) => !isArchivedExpense(row),

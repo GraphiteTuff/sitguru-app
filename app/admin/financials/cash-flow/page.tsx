@@ -2,6 +2,12 @@ import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFinanceAdminIdentity } from "@/lib/admin/financials/access";
+import {
+  filterActiveBusinessTransactions,
+  loadActiveBusinessConnection,
+  loadActiveBusinessTransactionRows,
+} from "@/lib/admin/financials/active-business-banking";
+import { getPlaidEnvironment } from "@/lib/plaid";
 
 export const dynamic = "force-dynamic";
 
@@ -808,17 +814,6 @@ function isArchivedCashFlowLine(row: CashFlowLineRow) {
   );
 }
 
-function isBusinessCheckingOrSavings(account: PlaidAccountRow) {
-  const name =
-    `${account.name || ""} ${account.official_name || ""}`.toLowerCase();
-  const subtype = String(account.subtype || "").toLowerCase();
-
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
-}
-
 function getTransactionDate(transaction: PlaidTransactionRow) {
   return transaction.date || transaction.created_at || null;
 }
@@ -1379,38 +1374,29 @@ function buildCoreLines({
 
 async function getCashFlowData(periodKey: PeriodKey): Promise<CashFlowData> {
   const period = getPeriodWindow(periodKey);
-  const plaidEnvironment = process.env.PLAID_ENV || "production";
+  const plaidEnvironment = getPlaidEnvironment();
 
+  const banking = await loadActiveBusinessConnection(plaidEnvironment);
   const [
-    accounts,
     transactions,
     manualExpenses,
     customLineRows,
     growthMarketingExpenseRows,
     referralRewardRows,
   ] = await Promise.all([
-    safeRows<PlaidAccountRow>(
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select(
-          "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, created_at, updated_at",
-        )
-        .eq("plaid_environment", plaidEnvironment)
-        .order("created_at", { ascending: false })
-        .limit(500),
-      "admin_plaid_accounts",
-    ),
-    safeRows<PlaidTransactionRow>(
-      supabaseAdmin
-        .from("admin_plaid_transactions")
-        .select(
-          "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized, removed_at, created_at, updated_at",
-        )
-        .is("removed_at", null)
-        .order("date", { ascending: false })
-        .limit(5000),
-      "admin_plaid_transactions",
-    ),
+    loadActiveBusinessTransactionRows(
+      banking,
+      "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized, removed_at, created_at, updated_at",
+    ).then((loaded) => {
+      if (loaded.error) {
+        console.warn("Cash flow query skipped for admin_plaid_transactions:", loaded.error);
+        return [] as PlaidTransactionRow[];
+      }
+      if (loaded.truncated) {
+        console.warn("Cash flow Plaid transactions were truncated at the safe load limit.");
+      }
+      return loaded.rows as PlaidTransactionRow[];
+    }),
     safeRows<ExpenseLedgerRow>(
       supabaseAdmin
         .from("expense_ledger")
@@ -1447,14 +1433,12 @@ async function getCashFlowData(periodKey: PeriodKey): Promise<CashFlowData> {
     ),
   ]);
 
-  const businessAccounts = accounts.filter(isBusinessCheckingOrSavings);
-  const allowedAccountIds = new Set(
-    businessAccounts.map((account) => account.account_id),
-  );
+  const businessAccounts = banking.activeAccounts as PlaidAccountRow[];
 
-  const businessTransactions = transactions
-    .filter((transaction) => allowedAccountIds.has(transaction.account_id))
-    .filter((transaction) => !transaction.removed_at);
+  const businessTransactions = filterActiveBusinessTransactions(
+    transactions,
+    banking,
+  ).filter((transaction) => !transaction.removed_at);
 
   const periodTransactions = businessTransactions.filter((transaction) =>
     isWithinWindow(getTransactionDate(transaction), period),
@@ -1995,7 +1979,7 @@ function ReadinessPanel({ cashFlow }: { cashFlow: CashFlowData }) {
       ready: cashFlow.totals.connectedAccounts >= 2,
       detail:
         cashFlow.totals.connectedAccounts >= 2
-          ? `${cashFlow.totals.connectedAccounts} business accounts are connected for ${process.env.PLAID_ENV || "production"}.`
+          ? `${cashFlow.totals.connectedAccounts} business accounts are connected for ${getPlaidEnvironment()}.`
           : "Connect NFCU Business Checking and Business Savings.",
     },
     {

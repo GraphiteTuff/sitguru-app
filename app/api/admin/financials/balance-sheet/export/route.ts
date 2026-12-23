@@ -3,6 +3,8 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
 import { getStripeServer } from "@/lib/stripe/server";
 import { mergeAdminBcc } from "@/lib/email/admin-bcc";
+import { loadActiveBusinessConnection } from "@/lib/admin/financials/active-business-banking";
+import { getPlaidEnvironment } from "@/lib/plaid";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -601,14 +603,8 @@ async function getBalanceSheetPayload({
         .limit(5000),
       "bank_transactions",
     ),
-    safeRows<Row>(
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select("*")
-        .eq("plaid_environment", process.env.PLAID_ENV || "production")
-        .order("created_at", { ascending: false })
-        .limit(500),
-      "admin_plaid_accounts",
+    loadActiveBusinessConnection(getPlaidEnvironment()).then(
+      (banking) => banking.activeAccounts as Row[],
     ),
     safeRows<Row>(
       supabaseAdmin

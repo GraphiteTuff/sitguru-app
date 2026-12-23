@@ -3,6 +3,12 @@ import { headers } from "next/headers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
 import { mergeAdminBcc } from "@/lib/email/admin-bcc";
+import {
+  filterActiveBusinessTransactions,
+  loadActiveBusinessConnection,
+  loadActiveBusinessTransactionRows,
+} from "@/lib/admin/financials/active-business-banking";
+import { getPlaidEnvironment } from "@/lib/plaid";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -403,7 +409,7 @@ async function getProfitLossExportPayload({
     disputeRows,
     stripeRows,
     bankRows,
-    plaidRows,
+    plaidLoad,
   ] = await Promise.all([
     safeRows<BookingRow>(
       supabaseAdmin.from("bookings").select("*").order("created_at", { ascending: false }).limit(10000),
@@ -433,15 +439,10 @@ async function getProfitLossExportPayload({
       supabaseAdmin.from("bank_transactions").select("*").order("created_at", { ascending: false }).limit(10000),
       "bank_transactions",
     ),
-    safeRows<PlaidTransactionRow>(
-      supabaseAdmin
-        .from("admin_plaid_transactions")
-        .select("*")
-        .is("removed_at", null)
-        .order("date", { ascending: false })
-        .limit(10000),
-      "admin_plaid_transactions",
-    ),
+    loadActiveBusinessConnection(getPlaidEnvironment()).then(async (connection) => {
+      const loaded = await loadActiveBusinessTransactionRows(connection, "*");
+      return { connection, rows: loaded.error ? [] : (loaded.rows as PlaidTransactionRow[]) };
+    }),
   ]);
 
   const bookings = bookingRows.filter(isActiveFinancialRow).filter((row) => rowInDateRange(row, startDate, endDate));
@@ -457,7 +458,11 @@ async function getProfitLossExportPayload({
   const disputes = disputeRows.filter(isActiveFinancialRow).filter((row) => rowInDateRange(row, startDate, endDate));
   const stripe = stripeRows.filter(isActiveFinancialRow).filter((row) => rowInDateRange(row, startDate, endDate));
   const bank = bankRows.filter(isActiveFinancialRow).filter((row) => rowInDateRange(row, startDate, endDate));
-  const plaid = plaidRows.filter((row) => rowInDateRange(row, startDate, endDate));
+  const banking = plaidLoad.connection;
+  const plaidRows = plaidLoad.rows;
+  const plaid = filterActiveBusinessTransactions(plaidRows, banking).filter((row) =>
+    rowInDateRange(row, startDate, endDate),
+  );
 
   const paidBookings = bookings.filter(isPaidBooking);
   const paidBookingPayments = bookingPayments.filter((row) => {

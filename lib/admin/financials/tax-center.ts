@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlaidEnvironment } from "@/lib/plaid";
+import { loadActiveBusinessConnection } from "@/lib/admin/financials/active-business-banking";
 import { loadMarketplaceTaxReport } from "@/lib/admin/financials/marketplace-tax";
 
 type AnyRow = Record<string, unknown>;
@@ -235,13 +236,8 @@ export async function loadTaxCenterBundle() {
       supabaseAdmin.from("stripe_payouts").select("*").order("created_at", { ascending: false }).limit(1000),
       "stripe_payouts",
     ),
-    safeRows(
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select("account_id, name, official_name, subtype, current_balance, plaid_environment")
-        .eq("plaid_environment", plaidEnvironment)
-        .limit(500),
-      "admin_plaid_accounts",
+    loadActiveBusinessConnection(plaidEnvironment).then(
+      (banking) => banking.activeAccounts as AnyRow[],
     ),
     loadMarketplaceTaxReport(),
   ]);
@@ -394,11 +390,7 @@ export async function loadTaxCenterBundle() {
     0,
   );
 
-  const businessAccounts = plaidAccounts.filter((row) => {
-    const name = `${firstText(row, ["name"])} ${firstText(row, ["official_name"])}`.toLowerCase();
-    const subtype = firstText(row, ["subtype"]).toLowerCase();
-    return (subtype === "checking" || subtype === "savings") && name.includes("business");
-  });
+  const businessAccounts = plaidAccounts;
   const liveCash = businessAccounts.reduce((sum, row) => sum + toNumber(row.current_balance), 0);
 
   const annualLines: TaxLine[] = [

@@ -3,6 +3,10 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
 import { getPlaidEnvironment } from "@/lib/plaid";
 import { selectBusinessConnection } from "@/lib/admin/financials/business-connection";
+import {
+  BUSINESS_TRANSACTION_LOAD_LIMIT,
+  loadActiveBusinessTransactions,
+} from "@/lib/admin/financials/active-business-banking";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -23,6 +27,9 @@ export async function GET(request: NextRequest) {
   }
 
   const filter = String(request.nextUrl.searchParams.get("filter") || "all")
+    .trim()
+    .toLowerCase();
+  const search = String(request.nextUrl.searchParams.get("q") || "")
     .trim()
     .toLowerCase();
   const plaidEnvironment = getPlaidEnvironment();
@@ -64,28 +71,37 @@ export async function GET(request: NextRequest) {
     ]),
   );
 
-  const { data: transactionRows, error: transactionError,count } = await supabaseAdmin
-    .from("admin_plaid_transactions")
-    .select(
-      "date, name, merchant_name, amount, iso_currency_code, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, review_status, manually_categorized, is_excluded_from_reports, sitguru_notes, account_id, transaction_id", {count:"exact"}
-    )
-    .in("account_id", accountIds)
-    .eq("item_id",connection.activeItem!.item_id)
-    .eq("iso_currency_code","USD")
-    .is("removed_at", null)
-    .order("date", { ascending: false })
-    .order("transaction_id",{ascending:true})
-    .limit(1000);
-
-  if (transactionError) {
+  if (!connection.activeItem?.item_id) {
     return NextResponse.json(
-      { error: `Unable to load transactions: ${transactionError.message}` },
+      { error: "No verified business connection is available." },
+      { status: 404 },
+    );
+  }
+
+  const loaded = await loadActiveBusinessTransactions(
+    {
+      accountIds: new Set(accountIds),
+      activeItem: connection.activeItem,
+    },
+    "date, name, merchant_name, amount, iso_currency_code, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, review_status, manually_categorized, is_excluded_from_reports, sitguru_notes, account_id, transaction_id",
+  );
+
+  if (loaded.error) {
+    return NextResponse.json(
+      { error: `Unable to load transactions: ${loaded.error.message || "query failed"}` },
       { status: 500 },
     );
   }
 
-  if((count||0)>(transactionRows||[]).length)return NextResponse.json({error:"Export exceeds the 1,000-row safe limit. No partial CSV generated."},{status:422});
-  let rows = (transactionRows || []) as AnyRow[];
+  if (loaded.truncated) {
+    return NextResponse.json(
+      {
+        error: `Export exceeds the ${BUSINESS_TRANSACTION_LOAD_LIMIT.toLocaleString()}-row safe limit. No partial CSV generated.`,
+      },
+      { status: 422 },
+    );
+  }
+  let rows = loaded.rows as AnyRow[];
 
   if (filter === "needs_review") {
     rows = rows.filter((row) => {
@@ -116,6 +132,23 @@ export async function GET(request: NextRequest) {
       (row) =>
         String(row.sitguru_category_type || "").toLowerCase() === "transfer",
     );
+  }
+
+  if (search) {
+    rows = rows.filter((row) => {
+      const account = accountLabelById.get(String(row.account_id)) || "";
+      const haystack = [
+        row.name,
+        row.merchant_name,
+        row.sitguru_category,
+        row.sitguru_notes,
+        row.payment_channel,
+        account,
+      ]
+        .map((value) => String(value || "").toLowerCase())
+        .join(" ");
+      return haystack.includes(search);
+    });
   }
 
   const header = [

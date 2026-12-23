@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
 import { mergeAdminBcc } from "@/lib/email/admin-bcc";
+import {
+  filterActiveBusinessTransactions,
+  loadActiveBusinessConnection,
+  loadActiveBusinessTransactionRows,
+} from "@/lib/admin/financials/active-business-banking";
+import { getPlaidEnvironment } from "@/lib/plaid";
 
 export const dynamic = "force-dynamic";
 
@@ -487,7 +493,8 @@ async function getCashFlowPackage({
   startDate: string | null;
   endDate: string | null;
 }): Promise<CashFlowPackage> {
-  const plaidEnvironment = process.env.PLAID_ENV || "production";
+  const plaidEnvironment = getPlaidEnvironment();
+  const banking = await loadActiveBusinessConnection(plaidEnvironment);
 
   const [
     rawBookings,
@@ -499,7 +506,6 @@ async function getCashFlowPackage({
     rawBankTransactions,
     rawStripeBalanceTransactions,
     rawManualLines,
-    rawPlaidAccounts,
     rawPlaidTransactions,
   ] = await Promise.all([
     safeRows<AnyRow>(
@@ -575,25 +581,8 @@ async function getCashFlowPackage({
         .limit(1000),
       "cash_flow_lines",
     ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select(
-          "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, created_at, updated_at",
-        )
-        .eq("plaid_environment", plaidEnvironment)
-        .order("created_at", { ascending: false })
-        .limit(500),
-      "admin_plaid_accounts",
-    ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("admin_plaid_transactions")
-        .select("*")
-        .is("removed_at", null)
-        .order("date", { ascending: false })
-        .limit(5000),
-      "admin_plaid_transactions",
+    loadActiveBusinessTransactionRows(banking, "*").then((loaded) =>
+      loaded.error ? [] : (loaded.rows as AnyRow[]),
     ),
   ]);
 
@@ -629,25 +618,12 @@ async function getCashFlowPackage({
     .filter((row) => !isArchivedRow(row))
     .filter((row) => isWithinDateRange(row, startDate, endDate));
 
-  const businessPlaidAccounts = rawPlaidAccounts.filter((account) => {
-    const name =
-      `${asTrimmedString(account.name)} ${asTrimmedString(account.official_name)}`.toLowerCase();
-    const subtype = asTrimmedString(account.subtype).toLowerCase();
-    return (
-      (subtype === "checking" || subtype === "savings") &&
-      name.includes("business")
-    );
-  });
-  const allowedPlaidAccountIds = new Set(
-    businessPlaidAccounts
-      .map((account) => asTrimmedString(account.account_id))
-      .filter(Boolean),
-  );
-  const plaidTransactions = rawPlaidTransactions
+  const businessPlaidAccounts = banking.activeAccounts as AnyRow[];
+  const plaidTransactions = filterActiveBusinessTransactions(
+    rawPlaidTransactions,
+    banking,
+  )
     .filter((row) => !row.removed_at)
-    .filter((row) =>
-      allowedPlaidAccountIds.has(asTrimmedString(row.account_id)),
-    )
     .filter((row) => isWithinDateRange(row, startDate, endDate));
 
   const rows: CashFlowExportRow[] = [];

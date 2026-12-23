@@ -36,6 +36,7 @@ import {
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFinanceAdminIdentity } from "@/lib/admin/financials/access";
 import { getPlaidEnvironment } from "@/lib/plaid";
+import { loadActiveBusinessConnection } from "@/lib/admin/financials/active-business-banking";
 
 export const dynamic = "force-dynamic";
 
@@ -571,16 +572,6 @@ function paymentRefund(row: AnyRow) {
   );
 }
 
-function isBusinessBankAccount(row: AnyRow) {
-  const name =
-    `${asTrimmedString(row.name)} ${asTrimmedString(row.official_name)}`.toLowerCase();
-  const subtype = asTrimmedString(row.subtype).toLowerCase();
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
-}
-
 async function getTaxCenterData() {
   const plaidEnvironment = getPlaidEnvironment();
 
@@ -678,15 +669,8 @@ async function getTaxCenterData() {
         .limit(1000),
       "stripe_payouts",
     ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select(
-          "account_id, name, official_name, subtype, current_balance, available_balance, plaid_environment",
-        )
-        .eq("plaid_environment", plaidEnvironment)
-        .limit(500),
-      "admin_plaid_accounts",
+    loadActiveBusinessConnection(plaidEnvironment).then(
+      (banking) => banking.activeAccounts as AnyRow[],
     ),
   ]);
 
@@ -793,7 +777,7 @@ async function getTaxCenterData() {
     0,
   );
 
-  const businessAccounts = plaidAccounts.filter(isBusinessBankAccount);
+  const businessAccounts = plaidAccounts;
   const liveCashBalance = businessAccounts.reduce(
     (sum, row) => sum + toNumber(row.current_balance),
     0,

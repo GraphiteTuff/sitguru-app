@@ -22,3 +22,22 @@ export function selectBusinessConnection<I extends Item,A extends Account>(items
   }):[];
   return {activeItem,newestItem,activeAccounts,incompleteReconnect:Boolean(newestItem&&newestItem.item_id!==activeItem?.item_id),linkedItems:ordered.length};
 }
+
+export function belongsToActiveBusinessConnection(
+  row: { account_id?: unknown; item_id?: unknown; iso_currency_code?: unknown },
+  accountIds: Set<string>,
+  activeItemId: unknown,
+) {
+  const accountId = typeof row.account_id === "string" ? row.account_id.trim() : "";
+  if (!accountId || !accountIds.has(accountId)) return false;
+
+  const itemId = typeof row.item_id === "string" ? row.item_id.trim() : "";
+  const activeId = typeof activeItemId === "string" ? activeItemId.trim() : "";
+  if (activeId && itemId && itemId !== activeId) return false;
+
+  const currency =
+    typeof row.iso_currency_code === "string" && row.iso_currency_code.trim()
+      ? row.iso_currency_code.trim().toUpperCase()
+      : "USD";
+  return currency === "USD";
+}

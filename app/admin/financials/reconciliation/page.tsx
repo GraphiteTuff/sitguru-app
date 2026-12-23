@@ -2,6 +2,11 @@ import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFinanceAdminIdentity } from "@/lib/admin/financials/access";
 import { getPlaidEnvironment } from "@/lib/plaid";
+import {
+  filterActiveBusinessTransactions,
+  loadActiveBusinessConnection,
+  loadActiveBusinessTransactionRows,
+} from "@/lib/admin/financials/active-business-banking";
 
 export const dynamic = "force-dynamic";
 
@@ -912,9 +917,9 @@ function stripePayoutToItem(
 
 async function getReconciliationData(): Promise<ReconciliationData> {
   const plaidEnvironment = getPlaidEnvironment();
+  const banking = await loadActiveBusinessConnection(plaidEnvironment);
 
   const [
-    adminPlaidAccounts,
     adminPlaidRows,
     plaidTransactionRows,
     bankTransactionRows,
@@ -933,25 +938,13 @@ async function getReconciliationData(): Promise<ReconciliationData> {
     growthMarketingRows,
     referralRewardRows,
   ] = await Promise.all([
-    safeRows<GenericRow>(
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select(
-          "account_id, name, official_name, subtype, plaid_environment",
-        )
-        .eq("plaid_environment", plaidEnvironment)
-        .limit(500),
-      "admin_plaid_accounts",
-    ),
-    safeRows<GenericRow>(
-      supabaseAdmin
-        .from("admin_plaid_transactions")
-        .select("*")
-        .is("removed_at", null)
-        .order("date", { ascending: false })
-        .limit(5000),
-      "admin_plaid_transactions",
-    ),
+    loadActiveBusinessTransactionRows(banking, "*").then((loaded) => {
+      if (loaded.error) {
+        console.warn("Reconciliation query skipped for admin_plaid_transactions:", loaded.error);
+        return [] as GenericRow[];
+      }
+      return loaded.rows as GenericRow[];
+    }),
     safeRows<GenericRow>(
       supabaseAdmin
         .from("plaid_transactions")
@@ -1085,26 +1078,12 @@ async function getReconciliationData(): Promise<ReconciliationData> {
     ),
   ]);
 
-  const businessAccountIds = new Set(
-    adminPlaidAccounts
-      .filter((account) => {
-        const name =
-          `${asTrimmedString(account.name)} ${asTrimmedString(account.official_name)}`.toLowerCase();
-        const subtype = asTrimmedString(account.subtype).toLowerCase();
-        return (
-          (subtype === "checking" || subtype === "savings") &&
-          name.includes("business")
-        );
-      })
-      .map((account) => asTrimmedString(account.account_id))
-      .filter(Boolean),
-  );
+  const businessAccountIds = banking.accountIds;
 
-  const envFilteredAdminPlaid = adminPlaidRows.filter((row) => {
-    if (row.removed_at || row.is_excluded_from_reports) return false;
-    if (!businessAccountIds.size) return true;
-    return businessAccountIds.has(asTrimmedString(row.account_id));
-  });
+  const envFilteredAdminPlaid = filterActiveBusinessTransactions(
+    adminPlaidRows,
+    banking,
+  ).filter((row) => !row.removed_at && !row.is_excluded_from_reports);
 
   const bankRows = getUniqueSourceRows(
     businessAccountIds.size
@@ -1417,7 +1396,7 @@ async function getReconciliationData(): Promise<ReconciliationData> {
     sourceCounts: [
       {
         label: "Admin Plaid Accounts",
-        count: adminPlaidAccounts.length,
+        count: banking.activeAccounts.length,
         source: "admin_plaid_accounts",
       },
       {

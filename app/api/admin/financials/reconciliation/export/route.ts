@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
 import { getPlaidEnvironment } from "@/lib/plaid";
+import {
+  filterActiveBusinessTransactions,
+  loadActiveBusinessConnection,
+  loadActiveBusinessTransactionRows,
+} from "@/lib/admin/financials/active-business-banking";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -128,25 +133,12 @@ function looksLikeStripeDeposit(row: AnyRow) {
 
 async function buildRows(): Promise<ExportRow[]> {
   const plaidEnvironment = getPlaidEnvironment();
+  const banking = await loadActiveBusinessConnection(plaidEnvironment);
 
-  const [accounts, plaidTxns, bookingPayments, payouts, expenses, growth, rewards] =
+  const [plaidTxns, bookingPayments, payouts, expenses, growth, rewards] =
     await Promise.all([
-      safeRows<AnyRow>(
-        supabaseAdmin
-          .from("admin_plaid_accounts")
-          .select("account_id, name, official_name, subtype, plaid_environment")
-          .eq("plaid_environment", plaidEnvironment)
-          .limit(500),
-        "admin_plaid_accounts",
-      ),
-      safeRows<AnyRow>(
-        supabaseAdmin
-          .from("admin_plaid_transactions")
-          .select("*")
-          .is("removed_at", null)
-          .order("date", { ascending: false })
-          .limit(5000),
-        "admin_plaid_transactions",
+      loadActiveBusinessTransactionRows(banking, "*").then((loaded) =>
+        loaded.error ? [] : (loaded.rows as AnyRow[]),
       ),
       safeRows<AnyRow>(
         supabaseAdmin
@@ -190,26 +182,9 @@ async function buildRows(): Promise<ExportRow[]> {
       ),
     ]);
 
-  const businessIds = new Set(
-    accounts
-      .filter((account) => {
-        const name =
-          `${asTrimmedString(account.name)} ${asTrimmedString(account.official_name)}`.toLowerCase();
-        const subtype = asTrimmedString(account.subtype).toLowerCase();
-        return (
-          (subtype === "checking" || subtype === "savings") &&
-          name.includes("business")
-        );
-      })
-      .map((account) => asTrimmedString(account.account_id))
-      .filter(Boolean),
+  const bankRows = filterActiveBusinessTransactions(plaidTxns, banking).filter(
+    (row) => !row.is_excluded_from_reports,
   );
-
-  const bankRows = plaidTxns.filter((row) => {
-    if (row.is_excluded_from_reports) return false;
-    if (!businessIds.size) return true;
-    return businessIds.has(asTrimmedString(row.account_id));
-  });
 
   const depositCandidates = bankRows.filter(looksLikeStripeDeposit);
   const used = new Set<string>();

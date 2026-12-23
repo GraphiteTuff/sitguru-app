@@ -3,6 +3,12 @@ import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFinanceAdminIdentity } from "@/lib/admin/financials/access";
 import { getStripeServer } from "@/lib/stripe/server";
+import {
+  filterActiveBusinessTransactions,
+  loadActiveBusinessConnection,
+  loadActiveBusinessTransactionRows,
+} from "@/lib/admin/financials/active-business-banking";
+import { getPlaidEnvironment } from "@/lib/plaid";
 
 export const dynamic = "force-dynamic";
 
@@ -610,28 +616,12 @@ function isArchivedRow(row: AnyRow) {
   );
 }
 
-function isBusinessCheckingOrSavings(account: PlaidAccountRow) {
-  const name = `${account.name || ""} ${account.official_name || ""}`.toLowerCase();
-  const subtype = String(account.subtype || "").toLowerCase();
-
-  return (
-    (subtype === "checking" || subtype === "savings") &&
-    name.includes("business")
-  );
-}
-
 function isBusinessChecking(account: PlaidAccountRow) {
-  const name = `${account.name || ""} ${account.official_name || ""}`.toLowerCase();
-  const subtype = String(account.subtype || "").toLowerCase();
-
-  return subtype === "checking" && name.includes("business");
+  return String(account.subtype || "").toLowerCase() === "checking";
 }
 
 function isBusinessSavings(account: PlaidAccountRow) {
-  const name = `${account.name || ""} ${account.official_name || ""}`.toLowerCase();
-  const subtype = String(account.subtype || "").toLowerCase();
-
-  return subtype === "savings" && name.includes("business");
+  return String(account.subtype || "").toLowerCase() === "savings";
 }
 
 function getTransactionType(transaction: PlaidTransactionRow) {
@@ -1056,12 +1046,19 @@ function getGuruPayoutAmount(row: AnyRow) {
 }
 
 async function getBalanceSheetData(): Promise<BalanceSheetData> {
-  const plaidEnvironment = process.env.PLAID_ENV || "production";
+  const plaidEnvironment = getPlaidEnvironment();
+  const banking = await loadActiveBusinessConnection(plaidEnvironment);
+  const loadedTransactions = await loadActiveBusinessTransactionRows(
+    banking,
+    "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized, removed_at, created_at, updated_at",
+  );
+  if (loadedTransactions.error) {
+    console.warn("Balance sheet query skipped for admin_plaid_transactions:", loadedTransactions.error);
+  }
+  const transactions = (loadedTransactions.error ? [] : loadedTransactions.rows) as PlaidTransactionRow[];
 
   const [
     manualLines,
-    accounts,
-    transactions,
     expenses,
     trustSafetyPurchases,
     referralRewardLiabilities,
@@ -1078,28 +1075,6 @@ async function getBalanceSheetData(): Promise<BalanceSheetData> {
         .order("created_at", { ascending: true })
         .limit(500),
       "balance_sheet_lines",
-    ),
-    safeRows<PlaidAccountRow>(
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select(
-          "id, account_id, item_id, name, official_name, mask, type, subtype, current_balance, available_balance, iso_currency_code, plaid_environment, created_at, updated_at",
-        )
-        .eq("plaid_environment", plaidEnvironment)
-        .order("created_at", { ascending: false })
-        .limit(500),
-      "admin_plaid_accounts",
-    ),
-    safeRows<PlaidTransactionRow>(
-      supabaseAdmin
-        .from("admin_plaid_transactions")
-        .select(
-          "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized, removed_at, created_at, updated_at",
-        )
-        .is("removed_at", null)
-        .order("date", { ascending: false })
-        .limit(5000),
-      "admin_plaid_transactions",
     ),
     safeRows<AnyRow>(
       supabaseAdmin
@@ -1149,14 +1124,12 @@ async function getBalanceSheetData(): Promise<BalanceSheetData> {
     (row) => !isArchivedRow(row),
   );
 
-  const businessAccounts = accounts.filter(isBusinessCheckingOrSavings);
-  const allowedAccountIds = new Set(
-    businessAccounts.map((account) => account.account_id),
-  );
+  const businessAccounts = banking.activeAccounts as PlaidAccountRow[];
 
-  const businessTransactions = transactions
-    .filter((transaction) => allowedAccountIds.has(transaction.account_id))
-    .filter((transaction) => !transaction.removed_at);
+  const businessTransactions = filterActiveBusinessTransactions(
+    transactions,
+    banking,
+  ).filter((transaction) => !transaction.removed_at);
 
   const reviewedTransactions = businessTransactions.filter(isReportableTransaction);
   const needsReviewTransactions = businessTransactions.filter(

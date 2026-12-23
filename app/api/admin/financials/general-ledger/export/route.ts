@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
 import { getPlaidEnvironment } from "@/lib/plaid";
+import {
+  filterActiveBusinessTransactions,
+  loadActiveBusinessConnection,
+  loadActiveBusinessTransactionRows,
+} from "@/lib/admin/financials/active-business-banking";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -150,9 +155,9 @@ async function buildLedgerRows({
   endDate: string | null;
 }) {
   const plaidEnvironment = getPlaidEnvironment();
+  const banking = await loadActiveBusinessConnection(plaidEnvironment);
 
   const [
-    plaidAccounts,
     plaidTransactions,
     bookingPayments,
     expenses,
@@ -163,24 +168,8 @@ async function buildLedgerRows({
     stripeBalance,
     payouts,
   ] = await Promise.all([
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select(
-          "account_id, name, official_name, subtype, plaid_environment",
-        )
-        .eq("plaid_environment", plaidEnvironment)
-        .limit(500),
-      "admin_plaid_accounts",
-    ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("admin_plaid_transactions")
-        .select("*")
-        .is("removed_at", null)
-        .order("date", { ascending: false })
-        .limit(5000),
-      "admin_plaid_transactions",
+    loadActiveBusinessTransactionRows(banking, "*").then((loaded) =>
+      loaded.error ? [] : (loaded.rows as AnyRow[]),
     ),
     safeRows<AnyRow>(
       supabaseAdmin
@@ -250,25 +239,14 @@ async function buildLedgerRows({
     ),
   ]);
 
-  const businessAccountIds = new Set(
-    plaidAccounts
-      .filter((account) => {
-        const name =
-          `${asTrimmedString(account.name)} ${asTrimmedString(account.official_name)}`.toLowerCase();
-        const subtype = asTrimmedString(account.subtype).toLowerCase();
-        return (
-          (subtype === "checking" || subtype === "savings") &&
-          name.includes("business")
-        );
-      })
-      .map((account) => asTrimmedString(account.account_id))
-      .filter(Boolean),
+  const businessTransactions = filterActiveBusinessTransactions(
+    plaidTransactions,
+    banking,
   );
 
   const rows: LedgerExportRow[] = [];
 
-  for (const row of plaidTransactions) {
-    if (!businessAccountIds.has(asTrimmedString(row.account_id))) continue;
+  for (const row of businessTransactions) {
     if (row.is_excluded_from_reports) continue;
     if (!isWithinDateRange(row, startDate, endDate)) continue;
 

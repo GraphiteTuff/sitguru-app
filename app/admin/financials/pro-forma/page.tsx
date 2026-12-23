@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFinanceAdminIdentity } from "@/lib/admin/financials/access";
 import { getPlaidEnvironment } from "@/lib/plaid";
+import { loadActiveBusinessConnection } from "@/lib/admin/financials/active-business-banking";
 
 export const dynamic = "force-dynamic";
 
@@ -813,15 +814,7 @@ function getBookingPaymentActuals(rows: AnyRow[]): BookingPaymentActuals {
 }
 
 function getLiveCashActuals(accounts: AnyRow[]): LiveCashActuals {
-  const businessAccounts = accounts.filter((account) => {
-    const name =
-      `${asTrimmedString(account.name)} ${asTrimmedString(account.official_name)}`.toLowerCase();
-    const subtype = asTrimmedString(account.subtype).toLowerCase();
-    return (
-      (subtype === "checking" || subtype === "savings") &&
-      name.includes("business")
-    );
-  });
+  const businessAccounts = accounts;
 
   const currentBalance = businessAccounts.reduce(
     (sum, account) => sum + toNumber(account.current_balance),
@@ -1657,15 +1650,8 @@ async function getProFormaData() {
         .limit(5000),
       "booking_payments",
     ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select(
-          "account_id, name, official_name, subtype, current_balance, available_balance, plaid_environment",
-        )
-        .eq("plaid_environment", plaidEnvironment)
-        .limit(500),
-      "admin_plaid_accounts",
+    loadActiveBusinessConnection(plaidEnvironment).then(
+      (banking) => banking.activeAccounts as AnyRow[],
     ),
   ]);
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
 import { getPlaidEnvironment } from "@/lib/plaid";
+import { loadActiveBusinessConnection } from "@/lib/admin/financials/active-business-banking";
 import { mergeAdminBcc } from "@/lib/email/admin-bcc";
 
 export const dynamic = "force-dynamic";
@@ -556,7 +557,7 @@ function buildRows(forecast: ProFormaMonth[], assumptions: Assumptions) {
 async function getProFormaPackage(): Promise<ProFormaPackage> {
   const plaidEnvironment = getPlaidEnvironment();
 
-  const [assumptionRows, plaidAccounts] = await Promise.all([
+  const [assumptionRows, banking] = await Promise.all([
     safeRows<AnyRow>(
       supabaseAdmin
         .from("proforma_assumptions")
@@ -566,30 +567,14 @@ async function getProFormaPackage(): Promise<ProFormaPackage> {
         .limit(1),
       "proforma_assumptions",
     ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("admin_plaid_accounts")
-        .select(
-          "account_id, name, official_name, subtype, current_balance, available_balance, plaid_environment",
-        )
-        .eq("plaid_environment", plaidEnvironment)
-        .limit(500),
-      "admin_plaid_accounts",
-    ),
+    loadActiveBusinessConnection(plaidEnvironment),
   ]);
 
   const savedAssumptions = rowToAssumptions(assumptionRows[0]);
-  const liveCash = plaidAccounts
-    .filter((account) => {
-      const name =
-        `${asTrimmedString(account.name)} ${asTrimmedString(account.official_name)}`.toLowerCase();
-      const subtype = asTrimmedString(account.subtype).toLowerCase();
-      return (
-        (subtype === "checking" || subtype === "savings") &&
-        name.includes("business")
-      );
-    })
-    .reduce((sum, account) => sum + toNumber(account.current_balance), 0);
+  const liveCash = banking.activeAccounts.reduce(
+    (sum, account) => sum + toNumber(account.current_balance),
+    0,
+  );
 
   const assumptions: Assumptions = {
     ...savedAssumptions,

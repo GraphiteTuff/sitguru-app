@@ -3,6 +3,10 @@ import PlaidTransactionCategoryControls from "@/components/admin/PlaidTransactio
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlaidEnvironment } from "@/lib/plaid";
 import { selectBusinessConnection } from "@/lib/admin/financials/business-connection";
+import {
+  BUSINESS_TRANSACTION_LOAD_LIMIT,
+  loadActiveBusinessTransactions,
+} from "@/lib/admin/financials/active-business-banking";
 import { getFinanceAdminIdentity as getSharedFinanceAdminIdentity } from "@/lib/admin/financials/access";
 
 type TransactionFilter =
@@ -71,6 +75,7 @@ type AdminPlaidFinancialsPageProps = {
     status?: string;
     filter?: string;
     page?: string;
+    q?: string;
   }>;
 };
 
@@ -167,6 +172,55 @@ function normalizeFilter(value?: string): TransactionFilter {
   }
 
   return "all";
+}
+
+function bankingHref(
+  filter: TransactionFilter,
+  page = 1,
+  search = "",
+) {
+  const params = new URLSearchParams();
+  if (filter !== "all") params.set("filter", filter);
+  if (search) params.set("q", search);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `/admin/financials/plaid?${query}` : "/admin/financials/plaid";
+}
+
+function exportHref(filter: TransactionFilter, search = "") {
+  const params = new URLSearchParams();
+  params.set("filter", filter);
+  if (search) params.set("q", search);
+  return `/api/admin/financials/plaid/export?${params.toString()}`;
+}
+
+function accountLabel(account: PlaidAccount | undefined) {
+  if (!account) return "Unassigned account";
+  const name = account.name || account.official_name || "Business account";
+  return account.mask ? `${name} •••• ${account.mask}` : name;
+}
+
+function transactionMatchesSearch(
+  transaction: PlaidTransaction,
+  search: string,
+  accountsById: Map<string, PlaidAccount>,
+) {
+  if (!search) return true;
+  const account = accountsById.get(transaction.account_id);
+  const haystack = [
+    transaction.name,
+    transaction.merchant_name,
+    transaction.sitguru_category,
+    transaction.sitguru_notes,
+    transaction.payment_channel,
+    account?.name,
+    account?.official_name,
+    account?.mask,
+    account?.subtype,
+  ]
+    .map((value) => String(value || "").toLowerCase())
+    .join(" ");
+  return haystack.includes(search);
 }
 
 function getFilterLabel(filterValue: TransactionFilter) {
@@ -335,6 +389,7 @@ async function getFinanceAdminIdentity(): Promise<FinanceAdminIdentity | null> {
 async function getBankingData(
   selectedFilter: TransactionFilter,
   requestedPage: number,
+  search: string,
 ): Promise<BankingData> {
   const actor = await getFinanceAdminIdentity();
 
@@ -384,32 +439,24 @@ async function getBankingData(
   let loadError=Boolean(accountError||itemError);
   let truncated=false;
 
-  const accountIds = accounts.map((account) => account.account_id);
-
   let allTransactions: PlaidTransaction[] = [];
 
-  if (accountIds.length) {
-    const { data: transactionRows, error: transactionError, count } =
-      await supabaseAdmin
-        .from("admin_plaid_transactions")
-        .select(
-          "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, created_at, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized", {count:"exact"}
-        )
-        .in("account_id", accountIds)
-        .eq("item_id",items[0].item_id)
-        .eq("iso_currency_code","USD")
-        .is("removed_at", null)
-        .order("date", { ascending: false })
-        .order("transaction_id",{ascending:true})
-        .limit(1000);
+  if (accounts.length && connection.activeItem?.item_id) {
+    const loaded = await loadActiveBusinessTransactions(
+      {
+        accountIds: new Set(accounts.map((account) => account.account_id)),
+        activeItem: connection.activeItem,
+      },
+      "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, created_at, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized",
+    );
 
-    truncated=(count||0)>(transactionRows||[]).length;
-    if (transactionError) {
-      loadError=true;
-      console.error("Plaid transactions load error:", transactionError);
+    truncated = loaded.truncated;
+    if (loaded.error) {
+      loadError = true;
+      console.error("Plaid transactions load error:", loaded.error);
     }
 
-    allTransactions = (transactionRows || []) as PlaidTransaction[];
+    allTransactions = loaded.rows as PlaidTransaction[];
   }
 
   const totalTransactions = allTransactions.length;
@@ -438,7 +485,11 @@ async function getBankingData(
     transactionMatchesFilter(transaction, "expenses"),
   ).length;
 
-  const filtered=allTransactions.filter(transaction=>transactionMatchesFilter(transaction,selectedFilter));
+  const accountsById = new Map(accounts.map((account) => [account.account_id, account]));
+  const filtered=allTransactions.filter((transaction)=>
+    transactionMatchesFilter(transaction,selectedFilter) &&
+    transactionMatchesSearch(transaction, search, accountsById),
+  );
   const page=Math.max(1,Math.min(requestedPage,Math.ceil(filtered.length/50)||1));
   const transactions=filtered.slice((page-1)*50,page*50);
 
@@ -481,6 +532,8 @@ export default async function AdminPlaidFinancialsPage({
   const errorMessage = getMessageText(params?.error);
   const statusMessage = getMessageText(params?.status);
   const selectedFilter = normalizeFilter(params?.filter);
+  const searchQuery = getMessageText(params?.q);
+  const search = searchQuery.toLowerCase();
 
   const {
     accounts,
@@ -498,12 +551,13 @@ export default async function AdminPlaidFinancialsPage({
     expenseTransactions,
     lastSyncedAt,
     plaidEnvironment,
-  } = await getBankingData(selectedFilter,Math.max(1,parseInt(params?.page||"1",10)||1));
-
-  const checkingAccount = accounts.find(
-    (account) => account.subtype === "checking",
+  } = await getBankingData(
+    selectedFilter,
+    Math.max(1, parseInt(params?.page || "1", 10) || 1),
+    search,
   );
-  const savingsAccount = accounts.find((account) => account.subtype === "savings");
+
+  const accountsById = new Map(accounts.map((account) => [account.account_id, account]));
 
   const totalCurrentBalance = accounts.reduce(
     (total, account) => total + Number(account.current_balance || 0),
@@ -516,7 +570,11 @@ export default async function AdminPlaidFinancialsPage({
   );
 
   const hasProductionConnection = plaidEnvironment === "production" && accounts.length > 0 && !loadError;
-  const balanceAsOf=accounts.map(account=>account.updated_at||"").sort()[0];
+  const balanceAsOf = accounts
+    .map((account) => account.updated_at || "")
+    .filter(Boolean)
+    .sort()
+    .reverse()[0];
   const hasCurrentBalance=!loadError&&accounts.length>0&&accounts.every(account=>account.current_balance!=null&&Number.isFinite(Number(account.current_balance)));
   const hasAvailableBalance=!loadError&&accounts.length>0&&accounts.every(account=>account.available_balance!=null&&Number.isFinite(Number(account.available_balance)));
 
@@ -693,14 +751,14 @@ export default async function AdminPlaidFinancialsPage({
 
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
-              href="/admin/financials/plaid?filter=needs_review"
+              href={bankingHref("needs_review", 1, searchQuery)}
               className="inline-flex items-center justify-center rounded-2xl border border-emerald-200 bg-white px-5 py-2.5 text-sm font-black text-emerald-800 transition hover:bg-emerald-100"
             >
               Review Uncategorized
             </Link>
 
             <Link
-              href={`/api/admin/financials/plaid/export?filter=${selectedFilter}`}
+              href={exportHref(selectedFilter, searchQuery)}
               className="inline-flex items-center justify-center rounded-2xl border border-emerald-200 bg-white px-5 py-2.5 text-sm font-black text-emerald-800 transition hover:bg-emerald-100"
             >
               Export CSV
@@ -769,22 +827,21 @@ export default async function AdminPlaidFinancialsPage({
         </section>
 
         <section className="mb-6 grid gap-4 md:grid-cols-2">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <p className="text-xs font-black uppercase tracking-wide text-slate-500">
-              Business Checking
-            </p>
-
-            {checkingAccount ? (
-              <>
-                <h2 className="mt-2 text-3xl font-black text-slate-950">
-                  {checkingAccount.name || "Business Checking"}
-                </h2>
-
-                <p className="mt-1 text-sm font-bold text-slate-500">
-                  Mask:{" "}
-                  {checkingAccount.mask ? `•••• ${checkingAccount.mask}` : "—"}
+          {accounts.length ? (
+            accounts.map((account) => (
+              <div
+                key={account.account_id}
+                className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"
+              >
+                <p className="text-xs font-black uppercase tracking-wide text-slate-500">
+                  {titleCase(account.subtype) || "Business account"}
                 </p>
-
+                <h2 className="mt-2 text-3xl font-black text-slate-950">
+                  {account.name || account.official_name || "Business account"}
+                </h2>
+                <p className="mt-1 text-sm font-bold text-slate-500">
+                  Mask: {account.mask ? `•••• ${account.mask}` : "—"}
+                </p>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl bg-slate-50 p-4">
                     <p className="text-xs font-black uppercase tracking-wide text-slate-500">
@@ -792,80 +849,32 @@ export default async function AdminPlaidFinancialsPage({
                     </p>
                     <p className="mt-1 text-2xl font-black text-slate-950">
                       {money(
-                        checkingAccount.current_balance,
-                        checkingAccount.iso_currency_code || "USD",
+                        account.current_balance,
+                        account.iso_currency_code || "USD",
                       )}
                     </p>
                   </div>
-
                   <div className="rounded-2xl bg-slate-50 p-4">
                     <p className="text-xs font-black uppercase tracking-wide text-slate-500">
                       Available
                     </p>
                     <p className="mt-1 text-2xl font-black text-slate-950">
                       {money(
-                        checkingAccount.available_balance,
-                        checkingAccount.iso_currency_code || "USD",
+                        account.available_balance,
+                        account.iso_currency_code || "USD",
                       )}
                     </p>
                   </div>
                 </div>
-              </>
-            ) : (
-              <p className="mt-3 text-sm font-bold text-slate-500">
-                No Business Checking account is currently saved.
+              </div>
+            ))
+          ) : (
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-2">
+              <p className="text-sm font-bold text-slate-500">
+                No verified business checking or savings account is currently saved.
               </p>
-            )}
-          </div>
-
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <p className="text-xs font-black uppercase tracking-wide text-slate-500">
-              Business Savings
-            </p>
-
-            {savingsAccount ? (
-              <>
-                <h2 className="mt-2 text-3xl font-black text-slate-950">
-                  {savingsAccount.name || "Business Savings"}
-                </h2>
-
-                <p className="mt-1 text-sm font-bold text-slate-500">
-                  Mask:{" "}
-                  {savingsAccount.mask ? `•••• ${savingsAccount.mask}` : "—"}
-                </p>
-
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl bg-slate-50 p-4">
-                    <p className="text-xs font-black uppercase tracking-wide text-slate-500">
-                      Current
-                    </p>
-                    <p className="mt-1 text-2xl font-black text-slate-950">
-                      {money(
-                        savingsAccount.current_balance,
-                        savingsAccount.iso_currency_code || "USD",
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="rounded-2xl bg-slate-50 p-4">
-                    <p className="text-xs font-black uppercase tracking-wide text-slate-500">
-                      Available
-                    </p>
-                    <p className="mt-1 text-2xl font-black text-slate-950">
-                      {money(
-                        savingsAccount.available_balance,
-                        savingsAccount.iso_currency_code || "USD",
-                      )}
-                    </p>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <p className="mt-3 text-sm font-bold text-slate-500">
-                No Business Savings account is currently saved.
-              </p>
-            )}
-          </div>
+            </div>
+          )}
         </section>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -889,7 +898,7 @@ export default async function AdminPlaidFinancialsPage({
 
             <div className="flex flex-wrap gap-3">
               <Link
-                href={`/api/admin/financials/plaid/export?filter=${selectedFilter}`}
+                href={exportHref(selectedFilter, searchQuery)}
                 className="inline-flex w-fit items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-black text-slate-700 transition hover:border-emerald-300 hover:text-emerald-700"
               >
                 Export CSV
@@ -904,6 +913,40 @@ export default async function AdminPlaidFinancialsPage({
             </div>
           </div>
 
+          <form
+            action="/admin/financials/plaid"
+            method="get"
+            className="mb-4 flex flex-col gap-3 sm:flex-row"
+          >
+            {selectedFilter !== "all" ? (
+              <input type="hidden" name="filter" value={selectedFilter} />
+            ) : null}
+            <label className="sr-only" htmlFor="plaid-transaction-search">
+              Search transactions
+            </label>
+            <input
+              id="plaid-transaction-search"
+              name="q"
+              defaultValue={searchQuery}
+              placeholder="Search description, merchant, category, notes, or account"
+              className="min-h-11 flex-1 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 outline-none focus:border-emerald-400"
+            />
+            <button
+              type="submit"
+              className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-emerald-700 px-5 text-sm font-black text-white hover:bg-emerald-800"
+            >
+              Search
+            </button>
+            {search ? (
+              <Link
+                href={bankingHref(selectedFilter)}
+                className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-sm font-black text-slate-700"
+              >
+                Clear search
+              </Link>
+            ) : null}
+          </form>
+
           <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-3">
             <div className="flex flex-wrap gap-2">
               {transactionFilters.map((filter) => {
@@ -912,11 +955,7 @@ export default async function AdminPlaidFinancialsPage({
                 return (
                   <Link
                     key={filter.value}
-                    href={
-                      filter.value === "all"
-                        ? "/admin/financials/plaid"
-                        : `/admin/financials/plaid?filter=${filter.value}`
-                    }
+                    href={bankingHref(filter.value, 1, searchQuery)}
                     title={filter.description}
                     className={`rounded-full border px-4 py-2 text-xs font-black transition ${
                       isActive
@@ -934,13 +973,42 @@ export default async function AdminPlaidFinancialsPage({
             </div>
           </div>
 
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600"><span>{filteredTotal?((page-1)*50+1)+"–"+Math.min(page*50,filteredTotal)+" of "+filteredTotal+" loaded matching transactions":"0 matching transactions"}{truncated?" · source capped at 1,000 rows":""}</span><div className="flex gap-2">{page>1?<Link href={"/admin/financials/plaid?filter="+selectedFilter+"&page="+(page-1)} className="rounded-lg border border-slate-200 px-3 py-2">Previous</Link>:null}{page*50<filteredTotal?<Link href={"/admin/financials/plaid?filter="+selectedFilter+"&page="+(page+1)} className="rounded-lg border border-blue-200 px-3 py-2 text-blue-800">Next</Link>:null}</div></div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+            <span>
+              {filteredTotal
+                ? `${(page - 1) * 50 + 1}–${Math.min(page * 50, filteredTotal)} of ${filteredTotal} matching transactions`
+                : "0 matching transactions"}
+              {searchQuery ? ` for “${searchQuery}”` : ""}
+              {truncated
+                ? ` · showing the first ${BUSINESS_TRANSACTION_LOAD_LIMIT.toLocaleString()} saved rows`
+                : ""}
+            </span>
+            <div className="flex gap-2">
+              {page > 1 ? (
+                <Link
+                  href={bankingHref(selectedFilter, page - 1, searchQuery)}
+                  className="rounded-lg border border-slate-200 px-3 py-2"
+                >
+                  Previous
+                </Link>
+              ) : null}
+              {page * 50 < filteredTotal ? (
+                <Link
+                  href={bankingHref(selectedFilter, page + 1, searchQuery)}
+                  className="rounded-lg border border-blue-200 px-3 py-2 text-blue-800"
+                >
+                  Next
+                </Link>
+              ) : null}
+            </div>
+          </div>
           {transactions.length ? (
             <div className="overflow-x-auto rounded-2xl border border-slate-200">
               <table className="w-full min-w-[1480px] text-left text-sm">
                 <thead className="bg-slate-50">
                   <tr className="border-b border-slate-200 text-xs font-black uppercase tracking-wide text-slate-500">
                     <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Account</th>
                     <th className="px-4 py-3">Description</th>
                     <th className="px-4 py-3">Category Controls</th>
                     <th className="px-4 py-3">Merchant</th>
@@ -959,6 +1027,10 @@ export default async function AdminPlaidFinancialsPage({
                     >
                       <td className="px-4 py-5 font-bold text-slate-600">
                         {formatDate(transaction.date)}
+                      </td>
+
+                      <td className="px-4 py-5 text-xs font-bold text-slate-600">
+                        {accountLabel(accountsById.get(transaction.account_id))}
                       </td>
 
                       <td className="w-[340px] max-w-[340px] px-4 py-5">
@@ -986,6 +1058,7 @@ export default async function AdminPlaidFinancialsPage({
                       <td className="w-[420px] px-4 py-5">
                         <div className="max-w-[390px]">
                           <PlaidTransactionCategoryControls
+                            key={`${transaction.transaction_id}:${transaction.sitguru_category || ""}:${transaction.review_status || ""}:${transaction.manually_categorized ? "1" : "0"}`}
                             transactionId={transaction.transaction_id}
                             currentCategory={transaction.sitguru_category}
                             currentCategoryType={
@@ -1057,7 +1130,7 @@ export default async function AdminPlaidFinancialsPage({
               </p>
 
               <p className="mx-auto mt-2 max-w-lg text-sm font-semibold leading-6 text-slate-600">
-                Try another filter, click “Authorize Transactions” if Plaid says
+                Try another filter or search, click “Authorize Transactions” if Plaid says
                 additional consent is required, or click “Sync Transactions” to
                 pull the latest NFCU Business Checking and Business Savings
                 activity into SitGuru.

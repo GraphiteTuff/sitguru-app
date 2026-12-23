@@ -2,6 +2,11 @@ import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFinanceAdminIdentity } from "@/lib/admin/financials/access";
 import { getPlaidEnvironment } from "@/lib/plaid";
+import {
+  filterActiveBusinessTransactions,
+  loadActiveBusinessConnection,
+  loadActiveBusinessTransactionRows,
+} from "@/lib/admin/financials/active-business-banking";
 
 export const dynamic = "force-dynamic";
 
@@ -1461,49 +1466,24 @@ function normalizeLedgerEntry(row: AnyRow, source: LedgerSource, index: number):
   };
 }
 
-async function getBusinessPlaidAccountIds() {
-  const plaidEnvironment = getPlaidEnvironment();
-  const accounts = await safeRows<AnyRow>(
-    supabaseAdmin
-      .from("admin_plaid_accounts")
-      .select("account_id, name, official_name, subtype, plaid_environment")
-      .eq("plaid_environment", plaidEnvironment)
-      .limit(500),
-    "admin_plaid_accounts",
-  );
-
-  return accounts
-    .filter((account) => {
-      const name =
-        `${asTrimmedString(account.name)} ${asTrimmedString(account.official_name)}`.toLowerCase();
-      const subtype = asTrimmedString(account.subtype).toLowerCase();
-      return (
-        (subtype === "checking" || subtype === "savings") &&
-        name.includes("business")
-      );
-    })
-    .map((account) => asTrimmedString(account.account_id))
-    .filter(Boolean);
+async function getBusinessPlaidConnection() {
+  return loadActiveBusinessConnection(getPlaidEnvironment());
 }
 
 async function getSourceRows(source: LedgerSource) {
   if (source === "admin_plaid_transactions") {
-    const accountIds = await getBusinessPlaidAccountIds();
+    const banking = await getBusinessPlaidConnection();
+    if (!banking.accountIds.size) return [];
 
-    if (!accountIds.length) return [];
+    const loaded = await loadActiveBusinessTransactionRows(banking, "*");
+    if (loaded.error) {
+      console.warn("General ledger query skipped for admin_plaid_transactions:", loaded.error);
+      return [];
+    }
 
-    const rows = await safeRows<AnyRow>(
-      supabaseAdmin
-        .from("admin_plaid_transactions")
-        .select("*")
-        .in("account_id", accountIds)
-        .is("removed_at", null)
-        .order("date", { ascending: false })
-        .limit(2500),
-      source,
+    return filterActiveBusinessTransactions(loaded.rows, banking).filter(
+      (row) => !row.removed_at && !row.is_excluded_from_reports,
     );
-
-    return rows.filter((row) => !row.removed_at && !row.is_excluded_from_reports);
   }
 
   if (source === "booking_payments") {
