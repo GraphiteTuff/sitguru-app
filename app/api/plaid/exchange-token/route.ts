@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlaidEnvironment, plaidClient } from "@/lib/plaid";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
+import { resolveVerifiedBusinessAccounts } from "@/lib/admin/financials/business-connection";
 
 type PlaidLinkMetadata = {
   institution?: {
@@ -151,10 +152,12 @@ async function savePlaidAccount({
   itemId,
   plaidEnvironment,
   account,
+  isBusinessAccount,
 }: {
   userId: string;
   itemId: string;
   plaidEnvironment: string;
+  isBusinessAccount: boolean;
   account: {
     account_id: string;
     balances?: {
@@ -171,12 +174,6 @@ async function savePlaidAccount({
   };
 }) {
   const now = new Date().toISOString();
-
-  const isBusinessAccount = getBusinessAccountFlag({
-    name: account.name,
-    official_name: account.official_name,
-    subtype: account.subtype,
-  });
 
   const fullPayload = {
     user_id: userId,
@@ -307,6 +304,37 @@ export async function POST(request: NextRequest) {
     });
 
     const accounts = accountsResponse.data.accounts || [];
+    const { data: existingAccounts } = await supabaseAdmin
+      .from("admin_plaid_accounts")
+      .select(
+        "account_id, item_id, name, official_name, mask, subtype, iso_currency_code, is_business_account, plaid_environment",
+      )
+      .eq("plaid_environment", currentPlaidEnvironment)
+      .limit(500);
+
+    const incomingAccounts = accounts.map((account) => ({
+      account_id: account.account_id,
+      item_id: itemId,
+      name: account.name,
+      official_name: account.official_name,
+      mask: account.mask,
+      subtype: account.subtype,
+      iso_currency_code: account.balances?.iso_currency_code || null,
+      is_business_account: getBusinessAccountFlag({
+        name: account.name,
+        official_name: account.official_name,
+        subtype: account.subtype,
+      }),
+      plaid_environment: currentPlaidEnvironment,
+    }));
+    const verifiedIncomingIds = new Set(
+      resolveVerifiedBusinessAccounts([
+        ...((existingAccounts || []) as typeof incomingAccounts),
+        ...incomingAccounts,
+      ])
+        .filter((account) => account.item_id === itemId)
+        .map((account) => account.account_id),
+    );
 
     for (const account of accounts) {
       await savePlaidAccount({
@@ -322,15 +350,12 @@ export async function POST(request: NextRequest) {
           type: account.type,
           subtype: account.subtype,
         },
+        isBusinessAccount: verifiedIncomingIds.has(account.account_id),
       });
     }
 
     const businessAccounts = accounts.filter((account) =>
-      getBusinessAccountFlag({
-        name: account.name,
-        official_name: account.official_name,
-        subtype: account.subtype,
-      }),
+      verifiedIncomingIds.has(account.account_id),
     );
 
     return NextResponse.json({

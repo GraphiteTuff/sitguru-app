@@ -1,6 +1,10 @@
 import { getAdminIdentity } from "@/lib/admin/access";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import {
+  selectBusinessConnection,
+  selectReportingConnection,
+} from "@/lib/admin/financials/business-connection";
 
 export const dynamic = "force-dynamic";
 
@@ -460,20 +464,12 @@ function monthsBack(count: number) {
   return rows;
 }
 
-function isBusinessCheckingOrSavings(row: AnyRow) {
-  const name = (asTrimmedString(row.name) + " " + asTrimmedString(row.official_name)).toLowerCase();
-  const subtype = asTrimmedString(row.subtype).toLowerCase();
-  return (subtype === "checking" || subtype === "savings") &&
-    asTrimmedString(row.iso_currency_code).toUpperCase() === "USD" &&
-    (row.is_business_account === true || name.includes("business"));
-}
-
 function isBusinessChecking(row: AnyRow) {
-  return isBusinessCheckingOrSavings(row) && asTrimmedString(row.subtype).toLowerCase() === "checking";
+  return asTrimmedString(row.subtype).toLowerCase() === "checking";
 }
 
 function isBusinessSavings(row: AnyRow) {
-  return isBusinessCheckingOrSavings(row) && asTrimmedString(row.subtype).toLowerCase() === "savings";
+  return asTrimmedString(row.subtype).toLowerCase() === "savings";
 }
 
 function getTransactionType(row: AnyRow) {
@@ -642,20 +638,25 @@ function getEnvironmentItems(items: AnyRow[]) {
 }
 
 function getActiveBusinessAccounts(accounts: AnyRow[], items: AnyRow[]) {
-  const candidates = accounts.filter((account) =>
-    asTrimmedString(account.plaid_environment) === getPlaidEnvironment() &&
-    Boolean(asTrimmedString(account.account_id)) && isBusinessCheckingOrSavings(account));
-  // Reconnects without usable accounts must not erase an existing balance.
-  const item = getEnvironmentItems(items).find((row) =>
-    candidates.some((account) => account.item_id === row.item_id));
-  if (!item?.item_id) return [];
-  const seen = new Set<string>();
-  return candidates.filter((account) => {
-    const id = asTrimmedString(account.account_id);
-    if (account.item_id !== item.item_id || seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
+  return selectBusinessConnection(items, accounts, getPlaidEnvironment()).activeAccounts;
+}
+
+function getReportingBusinessAccounts(
+  accounts: AnyRow[],
+  items: AnyRow[],
+  transactions: AnyRow[],
+) {
+  const connection = selectBusinessConnection(items, accounts, getPlaidEnvironment());
+  const itemIdsWithTransactions = new Set(
+    transactions.map((row) => asTrimmedString(row.item_id)).filter(Boolean),
+  );
+  return selectReportingConnection(
+    connection,
+    items,
+    accounts,
+    getPlaidEnvironment(),
+    itemIdsWithTransactions,
+  ).accounts;
 }
 
 function buildPlaidBankingSummary({
@@ -671,7 +672,8 @@ function buildPlaidBankingSummary({
   startDate: string | null;
   endDate: string | null;
 }): PlaidBankingSummary {
-  const businessAccounts = getActiveBusinessAccounts(accounts, items);
+  const balanceAccounts = getActiveBusinessAccounts(accounts, items);
+  const businessAccounts = getReportingBusinessAccounts(accounts, items, transactions);
   const allowedAccountIds = new Set(
     businessAccounts
       .map((account) => asTrimmedString(account.account_id))
@@ -726,12 +728,12 @@ function buildPlaidBankingSummary({
 
   const excludedRows = businessTransactions.filter(isExcluded).length;
 
-  const currentCash = businessAccounts.reduce(
+  const currentCash = balanceAccounts.reduce(
     (sum, account) => sum + toNumber(account.current_balance),
     0,
   );
 
-  const availableCash = businessAccounts.reduce(
+  const availableCash = balanceAccounts.reduce(
     (sum, account) => sum + toNumber(account.available_balance),
     0,
   );
@@ -773,19 +775,22 @@ function buildPlaidBankingSummary({
     .sort();
 
   const lastSyncedAt = businessAccounts.length ? itemSyncedDates.at(-1) || null : null;
-  const balanceDates = businessAccounts.map((account) => asTrimmedString(account.updated_at));
+  const balanceDates = balanceAccounts.map((account) => asTrimmedString(account.updated_at));
   const balanceUpdatedAt = balanceDates.length && balanceDates.every((date) => Boolean(parseDate(date))) ? balanceDates.sort()[0] : null;
   const hasAmount = (value: unknown) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
-  const currentBalanceAvailable = businessAccounts.length > 0 && businessAccounts.every((account) => hasAmount(account.current_balance));
-  const availableBalanceAvailable = businessAccounts.length > 0 && businessAccounts.every((account) => hasAmount(account.available_balance));
+  const currentBalanceAvailable = balanceAccounts.length > 0 && balanceAccounts.every((account) => hasAmount(account.current_balance));
+  const availableBalanceAvailable = balanceAccounts.length > 0 && balanceAccounts.every((account) => hasAmount(account.available_balance));
   const latestItem = getEnvironmentItems(items)[0];
-  const incompleteReconnect = Boolean(latestItem && businessAccounts.length && !activeItemIds.has(asTrimmedString(latestItem.item_id)));
+  const liveItemIds = new Set(
+    balanceAccounts.map((account) => asTrimmedString(account.item_id)).filter(Boolean),
+  );
+  const incompleteReconnect = Boolean(latestItem && balanceAccounts.length && !liveItemIds.has(asTrimmedString(latestItem.item_id)));
 
-  const checkingCount = businessAccounts.filter(isBusinessChecking).length;
-  const savingsCount = businessAccounts.filter(isBusinessSavings).length;
+  const checkingCount = balanceAccounts.filter(isBusinessChecking).length;
+  const savingsCount = balanceAccounts.filter(isBusinessSavings).length;
 
   const status =
-    businessAccounts.length === 0
+    balanceAccounts.length === 0
       ? "not_connected"
       : needsReviewRows || uncategorizedRows
         ? "needs_review"
@@ -818,7 +823,7 @@ function buildPlaidBankingSummary({
     availableBalanceAvailable,
     incompleteReconnect,
 
-    businessAccountCount: businessAccounts.length,
+    businessAccountCount: balanceAccounts.length,
     checkingCount,
     savingsCount,
     currentCash,
@@ -1339,13 +1344,18 @@ export async function GET(request: Request) {
   });
 
   const activeBusinessAccounts = getActiveBusinessAccounts(plaidAccounts, plaidItems);
+  const reportingBusinessAccounts = getReportingBusinessAccounts(
+    plaidAccounts,
+    plaidItems,
+    plaidTransactions,
+  );
   const activeAccountIds = new Set(
-    activeBusinessAccounts.map((account) => asTrimmedString(account.account_id)),
+    reportingBusinessAccounts.map((account) => asTrimmedString(account.account_id)),
   );
 
   const activeBusinessTransactions = plaidTransactions
     .filter((transaction) => activeAccountIds.has(asTrimmedString(transaction.account_id)) &&
-      activeBusinessAccounts.some((account) => account.item_id === transaction.item_id && account.account_id === transaction.account_id))
+      reportingBusinessAccounts.some((account) => account.item_id === transaction.item_id && account.account_id === transaction.account_id))
     .filter((transaction) => !transaction.removed_at && asTrimmedString(transaction.iso_currency_code).toUpperCase() === "USD")
     .filter((transaction) => isInsideDateWindow(transaction, startDate, endDate));
 

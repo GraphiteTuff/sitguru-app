@@ -2,10 +2,14 @@ import Link from "next/link";
 import PlaidTransactionCategoryControls from "@/components/admin/PlaidTransactionCategoryControls";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlaidEnvironment } from "@/lib/plaid";
-import { selectBusinessConnection } from "@/lib/admin/financials/business-connection";
+import {
+  selectBusinessConnection,
+  selectReportingConnection,
+} from "@/lib/admin/financials/business-connection";
 import {
   BUSINESS_TRANSACTION_LOAD_LIMIT,
   loadActiveBusinessTransactions,
+  loadItemIdsWithTransactions,
 } from "@/lib/admin/financials/active-business-banking";
 import { getFinanceAdminIdentity as getSharedFinanceAdminIdentity } from "@/lib/admin/financials/access";
 
@@ -84,6 +88,8 @@ type BankingData = {
   items: PlaidItem[];
   reconnectAccounts: PlaidAccount[];
   incompleteReconnect: boolean;
+  retainedPriorFeed: boolean;
+  accountDirectory: PlaidAccount[];
   loadError: boolean;
   truncated: boolean;
   filteredTotal: number;
@@ -397,7 +403,7 @@ async function getBankingData(
     return {
       accounts: [],
       items: [],
-      reconnectAccounts: [], incompleteReconnect: false, loadError: false, truncated: false, filteredTotal: 0, page: 1,
+      reconnectAccounts: [], incompleteReconnect: false, retainedPriorFeed: false, accountDirectory: [], loadError: false, truncated: false, filteredTotal: 0, page: 1,
       transactions: [],
       totalTransactions: 0,
       postedTransactions: 0,
@@ -436,16 +442,24 @@ async function getBankingData(
   const items=connection.activeItem?[connection.activeItem]:[];
   const incompleteReconnect=connection.incompleteReconnect;
   const reconnectAccounts=incompleteReconnect?savedAccounts.filter(account=>account.item_id===connection.newestItem?.item_id && ["checking","savings"].includes(String(account.subtype||"").toLowerCase())):[];
+  const reporting=selectReportingConnection(
+    connection,
+    (itemRows||[]) as PlaidItem[],
+    savedAccounts,
+    currentEnvironment,
+    await loadItemIdsWithTransactions(((itemRows||[]) as PlaidItem[]).map((item)=>item.item_id)),
+  );
+  const retainedPriorFeed=reporting.retainedPriorFeed;
   let loadError=Boolean(accountError||itemError);
   let truncated=false;
 
   let allTransactions: PlaidTransaction[] = [];
 
-  if (accounts.length && connection.activeItem?.item_id) {
+  if (reporting.accounts.length && reporting.item?.item_id) {
     const loaded = await loadActiveBusinessTransactions(
       {
-        accountIds: new Set(accounts.map((account) => account.account_id)),
-        activeItem: connection.activeItem,
+        accountIds: new Set(reporting.accounts.map((account) => account.account_id)),
+        activeItem: reporting.item,
       },
       "id, transaction_id, item_id, account_id, name, merchant_name, amount, iso_currency_code, date, pending, payment_channel, created_at, sitguru_category, sitguru_category_type, sitguru_report_section, sitguru_notes, review_status, is_excluded_from_reports, manually_categorized",
     );
@@ -485,7 +499,7 @@ async function getBankingData(
     transactionMatchesFilter(transaction, "expenses"),
   ).length;
 
-  const accountsById = new Map(accounts.map((account) => [account.account_id, account]));
+  const accountsById = new Map(savedAccounts.map((account) => [account.account_id, account]));
   const filtered=allTransactions.filter((transaction)=>
     transactionMatchesFilter(transaction,selectedFilter) &&
     transactionMatchesSearch(transaction, search, accountsById),
@@ -509,7 +523,7 @@ async function getBankingData(
   return {
     accounts,
     items,
-    reconnectAccounts,incompleteReconnect,loadError,truncated,filteredTotal:filtered.length,page,
+    reconnectAccounts,incompleteReconnect,retainedPriorFeed,accountDirectory:savedAccounts,loadError,truncated,filteredTotal:filtered.length,page,
     transactions,
     totalTransactions,
     postedTransactions,
@@ -538,7 +552,7 @@ export default async function AdminPlaidFinancialsPage({
   const {
     accounts,
     items,
-    reconnectAccounts,incompleteReconnect,loadError,truncated,filteredTotal,page,
+    reconnectAccounts,incompleteReconnect,retainedPriorFeed,accountDirectory,loadError,truncated,filteredTotal,page,
     transactions,
     totalTransactions,
     postedTransactions,
@@ -557,7 +571,7 @@ export default async function AdminPlaidFinancialsPage({
     search,
   );
 
-  const accountsById = new Map(accounts.map((account) => [account.account_id, account]));
+  const accountsById = new Map(accountDirectory.map((account) => [account.account_id, account]));
 
   const totalCurrentBalance = accounts.reduce(
     (total, account) => total + Number(account.current_balance || 0),
@@ -671,6 +685,10 @@ export default async function AdminPlaidFinancialsPage({
         </div>
 
         {loadError?<div role="alert" className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-bold text-rose-900">Some banking records could not be loaded. Displayed totals may be incomplete.</div>:null}
+        {retainedPriorFeed?<section className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <p className="text-sm font-black text-emerald-950">New connection matches the verified business accounts</p>
+          <p className="mt-1 text-xs leading-5 text-emerald-900">Navy Federal returned the same masked checking and savings accounts. Balances below are from the new connection. Transactions stay on the last synced feed until you run Sync Transactions.</p>
+        </section>:null}
         {incompleteReconnect?<section className="mb-4 rounded-2xl border border-orange-200 bg-orange-50 p-4">
           <p className="text-sm font-black text-orange-950">New bank connection requires verification</p>
           <p className="mt-1 text-xs leading-5 text-orange-900">Plaid returned a newer connection without a verified USD business checking or savings account. The dashboard and normal sync continue using the last verified connection. Compare these masked account endings with your business bank statement; never approve personal accounts.</p>

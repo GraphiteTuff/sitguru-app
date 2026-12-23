@@ -90,7 +90,7 @@ async function getNewestPlaidItem() {
   const environment=getPlaidEnvironment();
   const [itemResult,accountResult]=await Promise.all([
     supabaseAdmin.from("admin_plaid_items").select("item_id,access_token,institution_name,plaid_environment,created_at").eq("plaid_environment",environment),
-    supabaseAdmin.from("admin_plaid_accounts").select("item_id,account_id,name,official_name,subtype,iso_currency_code,is_business_account,plaid_environment").eq("plaid_environment",environment),
+    supabaseAdmin.from("admin_plaid_accounts").select("item_id,account_id,name,official_name,mask,subtype,iso_currency_code,is_business_account,plaid_environment").eq("plaid_environment",environment),
   ]);
   if(itemResult.error||accountResult.error)throw new Error("Unable to load saved business connection.");
   const connection=selectBusinessConnection((itemResult.data||[]) as PlaidItemRow[],accountResult.data||[],environment);

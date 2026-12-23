@@ -10,6 +10,7 @@ import { loadAiSearchReport } from "@/lib/ai-search/server";
 import { PLATFORMS } from "@/lib/ai-search/model";
 import { contractorAttentionCounts } from "@/lib/staff-time/attention-counts";
 import { ownerAccess,ownerWindow,str,number,countRows,sumRows,status,paidBooking,matchedFunnel,categoryTotals,type Row,type ReadResult,type Metric,type OwnerWindow } from "./model";
+import { selectBusinessConnection, selectReportingConnection } from "@/lib/admin/financials/business-connection";
 type Filter={key:string;op:"eq"|"in"|"gte"|"lt"|"is";value:string|boolean|null|string[]};
 const MAX_ROWS=20000;
 async function rows(table:string,columns:string,filters:Filter[]=[],order="id"):Promise<ReadResult>{
@@ -44,7 +45,7 @@ const bookStatus=(r:Row)=>status(r)||status(r,"booking_status")||"pending";
 async function loadFinance(w:OwnerWindow){
  const [payments,accounts,items,bank,manual,payroll]=await Promise.all([
   rows("booking_payments","id,booking_id,status,currency,amount_cents,marketplace_support_cents,paid_at",windowFilter(w,"paid_at")),
-  rows("admin_plaid_accounts","id,account_id,item_id,name,official_name,subtype,current_balance,iso_currency_code,is_business_account,updated_at,plaid_environment",[eq("plaid_environment","production")]),
+  rows("admin_plaid_accounts","id,account_id,item_id,name,official_name,mask,subtype,current_balance,iso_currency_code,is_business_account,updated_at,plaid_environment",[eq("plaid_environment","production")]),
   rows("admin_plaid_items","id,item_id,institution_id,created_at,transactions_last_synced_at,plaid_environment",[eq("plaid_environment","production")]),
   rows("admin_plaid_transactions","id,account_id,item_id,transaction_id,amount,iso_currency_code,date,pending,removed_at,is_excluded_from_reports,review_status,sitguru_category,sitguru_category_type",[...dateFilter(w,"date"),nil("removed_at")]),
   rows("expense_ledger","id,expense_date,amount,category",dateFilter(w,"expense_date")),
@@ -53,20 +54,15 @@ async function loadFinance(w:OwnerWindow){
  const settled=payments.rows.filter(paidBooking);
  const paymentSource={...payments,rows:settled,ok:payments.ok&&settled.every(r=>str(r.currency).toLowerCase()==="usd")};
  const cents=(key:string)=>(r:Row)=>{const n=number(r[key]);return n===null?null:n/100;};
- const newest=new Map<string,Row>();
- for(const item of items.rows){const key=str(item.institution_id)||str(item.item_id);const old=newest.get(key);if(!old||str(item.created_at)>str(old.created_at))newest.set(key,item);}
- const activeItems=new Set([...newest.values()].map(i=>str(i.item_id)));
- const business=new Map<string,Row>();
- for(const a of accounts.rows){
-  if(!activeItems.has(str(a.item_id))||!["checking","savings"].includes(str(a.subtype).toLowerCase())||!(a.is_business_account===true||/business/i.test(str(a.name)+" "+str(a.official_name))))continue;
-  const id=str(a.account_id),old=business.get(id);if(id&&(!old||str(a.updated_at)>str(old.updated_at)))business.set(id,a);
- }
- const ba=[...business.values()];
+ const connection=selectBusinessConnection(items.rows,accounts.rows,"production");
+ const reporting=selectReportingConnection(connection,items.rows,accounts.rows,"production",new Set(bank.rows.map(r=>str(r.item_id)).filter(Boolean)));
+ const ba=connection.activeAccounts;
+ const reportingAccounts=new Map(reporting.accounts.map(account=>[str(account.account_id),account]));
  const bankConnected=accounts.ok&&items.ok&&ba.length>0&&ba.every(a=>str(a.iso_currency_code).toUpperCase()==="USD");
  const balance=sumRows({rows:ba,ok:bankConnected,issue:null},r=>number(r.current_balance));
- const latestBank=[...newest.values()].filter(i=>ba.some(a=>a.item_id===i.item_id)).map(i=>str(i.transactions_last_synced_at)).filter(Boolean).sort().at(-1)||null;
+ const latestBank=items.rows.filter(i=>ba.some(a=>a.item_id===i.item_id)).map(i=>str(i.transactions_last_synced_at)).filter(Boolean).sort().at(-1)||null;
  const seen=new Set<string>();
- const posted=bank.rows.filter(r=>{const a=business.get(str(r.account_id)),id=str(r.transaction_id);if(!a||a.item_id!==r.item_id||r.pending!==false||r.is_excluded_from_reports===true||!id||seen.has(id))return false;seen.add(id);return true;});
+ const posted=bank.rows.filter(r=>{const a=reportingAccounts.get(str(r.account_id)),id=str(r.transaction_id);if(!a||a.item_id!==r.item_id||r.pending!==false||r.is_excluded_from_reports===true||!id||seen.has(id))return false;seen.add(id);return true;});
  const bankSource={rows:posted,ok:bankConnected&&bank.ok&&posted.every(r=>str(r.iso_currency_code).toUpperCase()==="USD"),issue:null};
  const bankIn=sumRows(bankSource,r=>{const n=number(r.amount);return n===null?null:Math.max(0,-n);});
  const bankOut=sumRows(bankSource,r=>{const n=number(r.amount);return n===null?null:Math.max(0,n);});

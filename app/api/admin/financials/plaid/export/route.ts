@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
 import { getPlaidEnvironment } from "@/lib/plaid";
-import { selectBusinessConnection } from "@/lib/admin/financials/business-connection";
+import {
+  selectBusinessConnection,
+  selectReportingConnection,
+} from "@/lib/admin/financials/business-connection";
 import {
   BUSINESS_TRANSACTION_LOAD_LIMIT,
   loadActiveBusinessTransactions,
+  loadItemIdsWithTransactions,
 } from "@/lib/admin/financials/active-business-banking";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +53,14 @@ export async function GET(request: NextRequest) {
   const itemResult=await supabaseAdmin.from("admin_plaid_items").select("item_id,plaid_environment,created_at").eq("plaid_environment",plaidEnvironment);
   if(itemResult.error)return NextResponse.json({error:"Unable to load saved connection."},{status:500});
   const connection=selectBusinessConnection(itemResult.data||[],accountRows||[],plaidEnvironment);
-  const accounts=connection.activeAccounts;
+  const reporting=selectReportingConnection(
+    connection,
+    itemResult.data||[],
+    accountRows||[],
+    plaidEnvironment,
+    await loadItemIdsWithTransactions((itemResult.data||[]).map((item)=>String(item.item_id||""))),
+  );
+  const accounts=reporting.accounts;
 
   const accountIds = accounts
     .map((account) => String(account.account_id || ""))
@@ -71,7 +82,7 @@ export async function GET(request: NextRequest) {
     ]),
   );
 
-  if (!connection.activeItem?.item_id) {
+  if (!reporting.item?.item_id) {
     return NextResponse.json(
       { error: "No verified business connection is available." },
       { status: 404 },
@@ -81,7 +92,7 @@ export async function GET(request: NextRequest) {
   const loaded = await loadActiveBusinessTransactions(
     {
       accountIds: new Set(accountIds),
-      activeItem: connection.activeItem,
+      activeItem: reporting.item,
     },
     "date, name, merchant_name, amount, iso_currency_code, pending, payment_channel, sitguru_category, sitguru_category_type, sitguru_report_section, review_status, manually_categorized, is_excluded_from_reports, sitguru_notes, account_id, transaction_id",
   );

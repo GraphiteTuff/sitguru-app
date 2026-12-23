@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   belongsToActiveBusinessConnection,
   selectBusinessConnection,
+  selectReportingConnection,
 } from "@/lib/admin/financials/business-connection";
 
 const ACCOUNT_SELECT =
@@ -25,6 +26,21 @@ export type ActiveBusinessAccount = {
   updated_at?: string | null;
 };
 
+export async function loadItemIdsWithTransactions(itemIds: string[]) {
+  const found = new Set<string>();
+  for (const itemId of itemIds) {
+    if (!itemId) continue;
+    const { count, error } = await supabaseAdmin
+      .from("admin_plaid_transactions")
+      .select("id", { count: "exact", head: true })
+      .eq("item_id", itemId)
+      .is("removed_at", null);
+    if (error) continue;
+    if ((count || 0) > 0) found.add(itemId);
+  }
+  return found;
+}
+
 export async function loadActiveBusinessConnection(environment: string) {
   const [itemResult, accountResult] = await Promise.all([
     supabaseAdmin
@@ -39,19 +55,32 @@ export async function loadActiveBusinessConnection(environment: string) {
       .limit(500),
   ]);
 
-  const connection = selectBusinessConnection(
-    itemResult.data || [],
-    (accountResult.data || []) as ActiveBusinessAccount[],
+  const items = itemResult.data || [];
+  const accounts = (accountResult.data || []) as ActiveBusinessAccount[];
+  const connection = selectBusinessConnection(items, accounts, environment);
+  const itemIdsWithTransactions = await loadItemIdsWithTransactions(
+    items.map((item) => String(item.item_id || "")).filter(Boolean),
+  );
+  const reporting = selectReportingConnection(
+    connection,
+    items,
+    accounts,
     environment,
+    itemIdsWithTransactions,
   );
   const accountIds = new Set(
-    connection.activeAccounts
+    reporting.accounts
       .map((account) => String(account.account_id || "").trim())
       .filter(Boolean),
   );
 
   return {
     ...connection,
+    liveItem: connection.activeItem,
+    liveAccounts: connection.activeAccounts,
+    activeItem: reporting.item,
+    reportingAccounts: reporting.accounts,
+    retainedPriorFeed: reporting.retainedPriorFeed,
     accountIds,
     error: itemResult.error || accountResult.error || null,
   };

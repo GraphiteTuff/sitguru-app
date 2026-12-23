@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlaidEnvironment, plaidClient } from "@/lib/plaid";
 import { requireFinanceAdminApi } from "@/lib/admin/financials/access";
-import { isVerifiedBusinessAccount, selectBusinessConnection } from "@/lib/admin/financials/business-connection";
+import { resolveVerifiedBusinessAccounts, selectBusinessConnection } from "@/lib/admin/financials/business-connection";
 
 type PlaidItemRow = {
   id: string;
@@ -20,6 +20,7 @@ type PlaidAccountRow = {
   item_id: string;
   name?: string | null;
   official_name?: string | null;
+  mask?: string | null;
   subtype?: string | null;
   plaid_environment?: string | null;
   iso_currency_code?: string | null;
@@ -575,7 +576,7 @@ export async function POST(request: NextRequest) {
     // reconnect may contain only unverified or personal accounts.
     const { data: accountRows, error: accountError } = await supabaseAdmin
       .from("admin_plaid_accounts")
-      .select("account_id, item_id, name, official_name, subtype, plaid_environment, iso_currency_code, is_business_account")
+      .select("account_id, item_id, name, official_name, mask, subtype, plaid_environment, iso_currency_code, is_business_account")
       .eq("plaid_environment", currentPlaidEnvironment)
       .in("item_id", items.map(item=>item.item_id));
     if (accountError) return NextResponse.json({error:"Unable to load business checking/savings accounts."},{status:500});
@@ -583,7 +584,7 @@ export async function POST(request: NextRequest) {
     // Explicit item_id remains scoped to the requested Item. For normal
     // sync, use only the latest eligible connection, never all duplicates.
     if(!body.item_id && !body.sync_all_items) items=connection.activeItem?[connection.activeItem]:[];
-    const businessAccounts=((accountRows||[]) as PlaidAccountRow[]).filter(account=>isVerifiedBusinessAccount(account)&&items.some(item=>item.item_id===account.item_id));
+    const businessAccounts=resolveVerifiedBusinessAccounts((accountRows||[]) as PlaidAccountRow[]).filter(account=>items.some(item=>item.item_id===account.item_id));
     const allowedAccountIds=new Set(businessAccounts.map(account=>account.account_id));
     if(!allowedAccountIds.size) return NextResponse.json({error:"No verified business checking/savings accounts on the requested connection. Review Banking before reconnecting.",plaid_environment:currentPlaidEnvironment},{status:404});
 
