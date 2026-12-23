@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {scopesFor,validDraft,canDirectPost,mp4Duration,type Creator} from "./model";
+import {scopesFor,validDraft,canDirectPost,commercialDisclosureReady,reconcileBrandedForPrivacy,mp4Duration,type Creator} from "./model";
 const creator:Creator={creator_nickname:"Creator",privacy_level_options:["SELF_ONLY","PUBLIC_TO_EVERYONE"],comment_disabled:true,duet_disabled:true,stitch_disabled:true,max_video_post_duration_sec:120};
 test("direct publish requires a separate explicit scope",()=>{assert.equal(scopesFor(false).includes("video.publish"),false);assert.equal(scopesFor(true).includes("video.publish"),true);});
 test("private planner validates captions and dates",()=>{
@@ -15,6 +15,22 @@ test("private sandbox and explicit creator choices",()=>{
   assert.equal(canDirectPost("production",creator,"PUBLIC_TO_EVERYONE",false,20,false,false),false);
   assert.equal(canDirectPost("production",creator,"PUBLIC_TO_EVERYONE",true,121,false,false),false);
   assert.equal(canDirectPost("production",creator,"MUTUAL_FOLLOW_FRIENDS",true,20,false,false),false);
+  assert.equal(canDirectPost("production",creator,"PUBLIC_TO_EVERYONE",true,20,false,false,true),false);
+  assert.equal(canDirectPost("production",creator,"PUBLIC_TO_EVERYONE",true,20,false,true,true),true);
+  assert.equal(canDirectPost("production",creator,"PUBLIC_TO_EVERYONE",true,20,true,false,true),true);
+  assert.equal(canDirectPost("production",creator,"SELF_ONLY",true,20,true,false,true),false);
+});
+test("commercial disclosure stays off until a brand choice is made",()=>{
+  assert.equal(commercialDisclosureReady(false,false,false),true);
+  assert.equal(commercialDisclosureReady(false,true,false),false);
+  assert.equal(commercialDisclosureReady(true,false,false),false);
+  assert.equal(commercialDisclosureReady(true,true,false),true);
+  assert.equal(commercialDisclosureReady(true,false,true),true);
+  assert.equal(commercialDisclosureReady(true,true,true),true);
+});
+test("SELF_ONLY privacy clears branded content instead of leaving a hidden conflict",()=>{
+  assert.equal(reconcileBrandedForPrivacy("SELF_ONLY",true),false);
+  assert.equal(reconcileBrandedForPrivacy("PUBLIC_TO_EVERYONE",true),true);
 });
 
 test("duration comes from movie header rather than caller input",()=>{

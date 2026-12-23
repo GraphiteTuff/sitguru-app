@@ -22,7 +22,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-const lastUpdated = "September 29, 2026";
+const lastUpdated = "December 23, 2026";
 
 const quickSummary = [
   {
@@ -146,6 +146,7 @@ const sections = [
     body: [
       "SitGuru may contain links to third-party websites, services, or integrations. This Privacy Policy does not apply to the practices of third parties that we do not own or control.",
       "We encourage you to review the privacy policies of those third parties before providing information to them.",
+      "If you use Social Studio and choose to connect TikTok, SitGuru stores an encrypted authorization for your own TikTok account so we can show your profile, stats, and public videos, and so you can upload a draft or direct-post with your explicit consent. Member TikTok connections are separate from SitGuru’s official brand account. You can disconnect in Social Studio or revoke access in TikTok settings. TikTok connectivity may be unavailable while platform review is pending.",
     ],
   },
   {

@@ -68,6 +68,18 @@ export async function connect(uid:string, code:string, cfg:Config) {
   const {error} = await supabaseAdmin.from(TABLE).upsert({user_id:uid,mode:cfg.mode,encrypted_token:encrypt(t,cfg.key,aad(uid,cfg)),updated_at:new Date().toISOString()},{onConflict:"user_id,mode"});
   if (error) throw new Error("Could not save connection.");
 }
+export async function hasMemberConnection(uid:string,cfg:Config):Promise<boolean> {
+  const {data,error} = await supabaseAdmin.from(TABLE).select("user_id").eq("user_id",uid).eq("mode",cfg.mode).maybeSingle();
+  if(error) throw new Error("Could not read connection.");
+  return !!data;
+}
+async function storedTokens(uid:string,cfg:Config):Promise<Tokens|null> {
+  const {data,error} = await supabaseAdmin.from(TABLE).select("encrypted_token").eq("user_id",uid).eq("mode",cfg.mode).maybeSingle();
+  if(error) throw new Error("Could not read connection.");
+  if(!data) return null;
+  try { return decrypt<Tokens>(data.encrypted_token,cfg.key,aad(uid,cfg)); }
+  catch { return null; }
+}
 export async function memberTokens(uid:string,cfg:Config):Promise<Tokens|null> {
   const {data,error} = await supabaseAdmin.from(TABLE).select("encrypted_token").eq("user_id",uid).eq("mode",cfg.mode).maybeSingle();
   if(error) throw new Error("Could not read connection.");
@@ -82,10 +94,14 @@ export async function memberTokens(uid:string,cfg:Config):Promise<Tokens|null> {
   return next;
 }
 export async function disconnect(uid:string,cfg:Config) {
-  const t=await memberTokens(uid,cfg);
-  if(t) {
-    const r=await fetch(PROVIDER+"/v2/oauth/revoke/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_key:cfg.clientKey,client_secret:cfg.clientSecret,token:t.access_token}),signal:AbortSignal.timeout(12000),redirect:"error"});
-    if(!r.ok) throw new Error("TikTok could not revoke the connection. Try again or revoke access in TikTok settings.");
+  // Local removal must succeed even when refresh or revoke fails, so expired
+  // credentials can be deleted without forcing the member to reauthorize.
+  let accessToken: string | undefined;
+  try { accessToken = (await storedTokens(uid,cfg))?.access_token; } catch { accessToken = undefined; }
+  if (accessToken) {
+    try {
+      await fetch(PROVIDER+"/v2/oauth/revoke/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_key:cfg.clientKey,client_secret:cfg.clientSecret,token:accessToken}),signal:AbortSignal.timeout(12000),redirect:"error"});
+    } catch { /* Keep going so the stored row is still deleted. */ }
   }
   const {error}=await supabaseAdmin.from(TABLE).delete().eq("user_id",uid).eq("mode",cfg.mode);
   if(error) throw new Error("Could not remove connection.");
@@ -126,8 +142,9 @@ export async function transfer(t:Tokens,cfg:Config,file:File,form:FormData) {
   if(form.get("kind")!=="direct" || !cfg.direct || !hasScope(t,"video.publish")) throw new Error("Direct posting is not enabled.");
   const c=await creatorInfo(t);
   const privacy=String(form.get("privacy")||""); const title=String(form.get("caption")||"");
-  const ownBusiness=form.get("ownBusiness")==="yes", branded=form.get("branded")==="yes";
-  if(title.length>2200 || !canDirectPost(cfg.mode,c,privacy,true,mp4Duration(bytes),branded,ownBusiness) || form.get("creator")!==c.creator_nickname) throw new Error("Review current creator information, posting permissions and video duration.");
+  const disclose=form.get("disclose")==="yes";
+  const ownBusiness=disclose && form.get("ownBusiness")==="yes", branded=disclose && form.get("branded")==="yes";
+  if(title.length>2200 || !canDirectPost(cfg.mode,c,privacy,true,mp4Duration(bytes),branded,ownBusiness,disclose) || form.get("creator")!==c.creator_nickname) throw new Error("Review current creator information, posting permissions, commercial disclosure and video duration.");
   const data=await tiktokRequest<{publish_id:string;upload_url:string}>(t,"/v2/post/publish/video/init/",{post_info:{title,privacy_level:privacy,disable_comment:c.comment_disabled||form.get("comments")!=="yes",disable_duet:c.duet_disabled||form.get("duet")!=="yes",disable_stitch:c.stitch_disabled||form.get("stitch")!=="yes",brand_content_toggle:branded,brand_organic_toggle:ownBusiness},source_info:{source:"FILE_UPLOAD",video_size:bytes.length,chunk_size:bytes.length,total_chunk_count:1}});
   const result=await fetch(tiktokDraftUploadDestination(data.upload_url),{method:"PUT",body:bytes.buffer,headers:{"Content-Type":file.type,"Content-Length":String(bytes.length),"Content-Range":`bytes 0-${bytes.length-1}/${bytes.length}`},redirect:"error",signal:AbortSignal.timeout(60000)});
   if(![200,201].includes(result.status)) throw new Error("TikTok did not accept the video bytes.");

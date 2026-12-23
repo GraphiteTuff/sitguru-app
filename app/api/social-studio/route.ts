@@ -1,6 +1,6 @@
 import { resolveRequestUser } from "@/lib/supabase/request-auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { studioConfig,memberTokens,getProfile,getVideos,creatorInfo,hasScope,DRAFTS,disconnect,transfer,memberOrigin } from "@/lib/social-studio/server";
+import { studioConfig,memberTokens,hasMemberConnection,getProfile,getVideos,creatorInfo,hasScope,DRAFTS,disconnect,transfer,memberOrigin } from "@/lib/social-studio/server";
 import { MAX_VIDEO_BYTES,validDraft,type StudioData } from "@/lib/social-studio/model";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -9,20 +9,27 @@ const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{"Cac
 export async function GET(request:Request) {
   const auth=await resolveRequestUser(request); if(!auth||auth.user.is_anonymous) return json({error:"Sign in to continue."},401);
   const uid=auth.user.id,cfg=studioConfig();
-  const data:StudioData={enabled:!!cfg,mode:cfg?.mode??null,connected:false,scopes:[],profile:null,videos:[],creator:null,drafts:[]};
+  const data:StudioData={enabled:!!cfg,mode:cfg?.mode??null,connected:false,linked:false,scopes:[],profile:null,videos:[],creator:null,drafts:[]};
   try {
     const drafts=await supabaseAdmin.from(DRAFTS).select("id,caption,planned_for,created_at").eq("user_id",uid).order("created_at",{ascending:false}).limit(100);
     if(drafts.error) throw new Error("Planner is unavailable.");
     data.drafts=drafts.data;
     if(cfg) {
-      const t=await memberTokens(uid,cfg);
-      if(t) {
-        data.connected=true; data.scopes=t.scope.split(",");
-        const results=await Promise.allSettled([getProfile(t),hasScope(t,"video.list")?getVideos(t):Promise.resolve([]),cfg.direct&&hasScope(t,"video.publish")?creatorInfo(t):Promise.resolve(null)] as const);
-        if(results[0].status==="fulfilled") data.profile=results[0].value;
-        if(results[1].status==="fulfilled") data.videos=results[1].value;
-        if(results[2].status==="fulfilled") data.creator=results[2].value;
-        if(results.some(r=>r.status==="rejected")) data.warning="Some TikTok data could not be retrieved. Check permissions and refresh.";
+      data.linked=await hasMemberConnection(uid,cfg);
+      if(data.linked) {
+        try {
+          const t=await memberTokens(uid,cfg);
+          if(t) {
+            data.connected=true; data.scopes=t.scope.split(",");
+            const results=await Promise.allSettled([getProfile(t),hasScope(t,"video.list")?getVideos(t):Promise.resolve([]),cfg.direct&&hasScope(t,"video.publish")?creatorInfo(t):Promise.resolve(null)] as const);
+            if(results[0].status==="fulfilled") data.profile=results[0].value;
+            if(results[1].status==="fulfilled") data.videos=results[1].value;
+            if(results[2].status==="fulfilled") data.creator=results[2].value;
+            if(results.some(r=>r.status==="rejected")) data.warning="Some TikTok data could not be retrieved. Check permissions and refresh.";
+          }
+        } catch {
+          data.warning="TikTok authorization expired or could not be refreshed. Reconnect or disconnect this account.";
+        }
       }
     }
   } catch { data.warning="Some studio data is unavailable. Refresh or reconnect TikTok."; }

@@ -18,7 +18,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
-const lastUpdated = "September 29, 2026";
+const lastUpdated = "December 23, 2026";
 
 const quickSummary = [
   {
@@ -279,6 +279,7 @@ const sections = [
       "SitGuru may rely on or link to third-party tools, services, integrations, or websites, including payment processors, hosting providers, analytics services, communication tools, maps, identity-related services, email providers, SMS providers, customer support tools, or social media platforms.",
       "SitGuru is not responsible for the content, actions, terms, privacy policies, or practices of third parties that we do not own or control.",
       "Your use of third-party services may be subject to additional terms and policies from those providers.",
+      "Social Studio is a free member workspace. If you connect TikTok, you authorize SitGuru to use only the TikTok permissions you grant for your own account. You remain responsible for the content you upload or post, including commercial-content disclosures required by TikTok. SitGuru does not post to your TikTok account without your explicit action and consent. TikTok features may remain unavailable until TikTok approves the integration.",
     ],
   },
   {
