@@ -9,10 +9,14 @@ import { loadInternSectionWorkspace } from "@/lib/internship/intern-section-data
 
 export const dynamic = "force-dynamic";
 
-export default async function InternFinalProjectPage() {
+export default async function InternFinalProjectPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
-  const data = await loadInternSectionWorkspace();
+  const data = await loadInternSectionWorkspace(searchParams);
   if (!data)
     return (
       <p className="rounded-2xl bg-white p-5">
@@ -35,7 +39,7 @@ export default async function InternFinalProjectPage() {
         }))}
         previous={studies[0]?.action} assignedFocus={readResearchFocus(intern.academicSnapshot)}
         student
-        enabled={enabled}
+        enabled={enabled && !data.preview}
       />
       {!enabled && (
         <p>
@@ -70,6 +74,7 @@ export default async function InternFinalProjectPage() {
         data={data.workspace}
         weekNumber={data.hourSummary.weekNumber}
         mode="intern"
+        preview={data.preview}
       />
     </div>
   );

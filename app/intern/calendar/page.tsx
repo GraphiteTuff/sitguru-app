@@ -13,10 +13,14 @@ export const dynamic = "force-dynamic";
  * New work appears immediately after Ava publishes it; edits move the
  * calendar entry automatically without creating separate event records.
  */
-export default async function InternCalendarPage() {
+export default async function InternCalendarPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
-  const data = await loadInternSectionWorkspace();
+  const data = await loadInternSectionWorkspace(searchParams);
   if (!data) {
     const admin = await getAdminIdentity();
     if (admin?.canAccessAdmin) redirect("/admin/internship/portal");
@@ -31,6 +35,6 @@ export default async function InternCalendarPage() {
     internId: data.workspace.intern.id,
     tasks: data.workspace.tasks,
   });
-  const followUps=await packFollowUpCalendarEvents({actorId:access.actor.id,audience:"intern"});
+  const followUps=await packFollowUpCalendarEvents({actorId:data.preview ? data.workspace.intern.userId || access.actor.id : access.actor.id,audience:"intern"});
   return <DeskCalendar audience="intern" events={[...events,...followUps]} />;
 }

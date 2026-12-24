@@ -9,12 +9,16 @@ import {
   INTERN_WORK_SYSTEMS_IMPORTANT,
   INTERN_WORKFLOW_STEPS,
 } from "@/lib/internship/intern-work-systems";
+import { withInternView } from "@/lib/internship/intern-view-links";
 
 /** Compact “where work happens” card for Marketing & Community Growth interns. */
+
 export default function InternWorkSystemsCard({
   askAvaHref = "/intern/messages",
+  viewId = "",
 }: {
   askAvaHref?: string;
+  viewId?: string;
 }) {
   return (
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,39,68,0.05)] sm:p-5">
@@ -65,7 +69,7 @@ export default function InternWorkSystemsCard({
                 </a>
               ) : (
                 <Link
-                  href={href}
+                  href={withInternView(href, viewId)}
                   className="mt-2 inline-flex text-xs font-bold text-[#2563EB]"
                 >
                   Open →
@@ -113,7 +117,7 @@ export default function InternWorkSystemsCard({
               {INTERN_MANAGER_SUPPORT.join(" · ")}
             </p>
             <Link
-              href={askAvaHref}
+              href={withInternView(askAvaHref, viewId)}
               className="mt-2 inline-flex text-sm font-bold text-[#6D28D9]"
             >
               Ask Ava →

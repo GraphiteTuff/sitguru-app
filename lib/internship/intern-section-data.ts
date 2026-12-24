@@ -1,22 +1,33 @@
-import { currentAssignedIntern } from "@/lib/admin/growth/workplace";
 import { documentationInternWorkspace } from "@/lib/internship/documentation-fixture";
 import { internDocumentationModeEnabled } from "@/lib/internship/documentation-mode";
 import { summarizeInternshipHours } from "@/lib/internship/hours";
+import {
+  internViewIdFromParams,
+  readInternSearchParams,
+  resolveInternPortalView,
+  type InternSearchParams,
+} from "@/lib/internship/intern-portal-view";
 import { getInternWorkspace } from "@/lib/internship/queries";
 import type { InternshipWorkspaceData } from "@/lib/internship/types";
 import type { HourSummary } from "@/lib/internship/hours";
 
-export async function loadInternSectionWorkspace(): Promise<{
+export async function loadInternSectionWorkspace(
+  searchParams?: InternSearchParams | Promise<InternSearchParams>,
+): Promise<{
   workspace: InternshipWorkspaceData;
   hourSummary: HourSummary;
   firstName: string;
+  preview: boolean;
+  viewId: string;
 } | null> {
   const documentation = internDocumentationModeEnabled();
-  const assigned = documentation ? null : await currentAssignedIntern();
+  const params = await readInternSearchParams(searchParams);
+  const viewId = internViewIdFromParams(params);
+  const resolved = documentation ? null : await resolveInternPortalView(viewId);
   const workspace = documentation
     ? documentationInternWorkspace()
-    : assigned
-      ? await getInternWorkspace(assigned.id)
+    : resolved?.intern
+      ? await getInternWorkspace(resolved.intern.id)
       : null;
   if (!workspace) return null;
 
@@ -42,5 +53,11 @@ export async function loadInternSectionWorkspace(): Promise<{
     workspace.intern.fullName.split(/\s+/)[0] ||
     "Intern";
 
-  return { workspace, hourSummary, firstName };
+  return {
+    workspace,
+    hourSummary,
+    firstName,
+    preview: Boolean(resolved?.preview),
+    viewId: resolved?.preview ? resolved.viewId : "",
+  };
 }

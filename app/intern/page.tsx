@@ -230,6 +230,7 @@ export default async function InternPortalPage({
         data={workspace}
         events={promoteEvents}
         preview={preview}
+        viewId={preview ? intern.id : ""}
         notice={
           ok
             ? { kind: "ok", message: ok }

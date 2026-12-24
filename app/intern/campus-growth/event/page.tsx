@@ -1,7 +1,7 @@
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import InternCampusGrowthHome from "@/components/internship/InternCampusGrowthHome";
 import { loadCampusGrowth } from "@/lib/internship/campus-growth-data";
-import { findInternByAccount } from "@/lib/internship/queries";
+import { loadViewedIntern } from "@/lib/internship/intern-portal-view";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +17,11 @@ export default async function InternCampusEventPage({
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
   const params = searchParams ? await searchParams : {};
-  const intern = await findInternByAccount({ userId: access.actor.id, email: access.actor.email });
+  const viewed = await loadViewedIntern(params);
+  const intern = viewed.intern;
   const data = await loadCampusGrowth({
     actor: "intern",
-    actorUserId: access.actor.id,
+    actorUserId: viewed.preview ? intern?.userId || access.actor.id : access.actor.id,
     actorInternId: intern?.id,
   });
   return (

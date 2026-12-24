@@ -1,14 +1,19 @@
 import InternReferralHome from "@/components/internship/InternReferralHome";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { loadInternReferralSnapshot } from "@/lib/internship/intern-referrals-store";
-import { findInternByAccount } from "@/lib/internship/queries";
+import { loadViewedIntern } from "@/lib/internship/intern-portal-view";
 
 export const dynamic = "force-dynamic";
 
-export default async function InternReferralsPage() {
+export default async function InternReferralsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
-  const intern = await findInternByAccount({ userId: access.actor.id, email: access.actor.email });
+  const viewed = await loadViewedIntern(searchParams);
+  const intern = viewed.intern;
   if (!intern) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-8">
@@ -20,6 +25,6 @@ export default async function InternReferralsPage() {
     );
   }
 
-  const snapshot = await loadInternReferralSnapshot(intern, { createIfMissing: true });
-  return <InternReferralHome snapshot={snapshot} />;
+  const snapshot = await loadInternReferralSnapshot(intern, { createIfMissing: !viewed.preview });
+  return <InternReferralHome snapshot={snapshot} preview={viewed.preview} />;
 }

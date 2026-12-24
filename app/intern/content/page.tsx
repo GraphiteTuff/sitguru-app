@@ -4,7 +4,8 @@ import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { brandCategoryLabel } from "@/lib/manager/brand-kit";
 import { CONTENT_PLATFORMS, CONTENT_TYPES, studioRowLabel } from "@/lib/internship/content-studio";
 import { loadInternContentStudio, saveStudioContent } from "@/lib/internship/content-studio-actions";
-import { currentAssignedIntern, requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
+import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
+import { loadViewedIntern, withInternView } from "@/lib/internship/intern-portal-view";
 
 export const dynamic = "force-dynamic";
 
@@ -19,15 +20,17 @@ export default async function InternContentPage({
 }) {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
-  const intern = await currentAssignedIntern();
+  const params = searchParams ? await searchParams : {};
+  const viewed = await loadViewedIntern(params);
+  const intern = viewed.intern;
   if (!intern) {
     return <p className="text-sm font-semibold text-slate-600">Your internship record is not linked to this login yet.</p>;
   }
-  const params = searchParams ? await searchParams : {};
   const studio = await loadInternContentStudio(intern.id);
   const editing = studio.items.find((item) => item.id === first(params.edit)) || null;
   const manager = (intern.dayToDayManagerName || "").split(" ")[0] || "your manager";
   const field = "min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-900";
+  const href = (path: string) => withInternView(path, viewed.preview ? viewed.viewId : "");
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -37,14 +40,20 @@ export default async function InternContentPage({
           Save a draft, attach an approved Brand Kit file, then submit it to {intern.dayToDayManagerName || "your manager"}.
         </p>
         <Link
-          href="/intern/content/reads"
+          href={href("/intern/content/reads")}
           className="mt-3 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-black text-emerald-950"
         >
           Open Reads &amp; Media Studio
         </Link>
       </header>
+      {viewed.preview ? (
+        <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">
+          Read-only content for {intern.fullName}. Drafts and submissions stay on their login.
+        </p>
+      ) : null}
       {first(params.ok) ? <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">{first(params.ok)}</p> : null}
       {first(params.error) ? <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800">{first(params.error)}</p> : null}
+      {viewed.preview ? null : (
       <InternAutosaveForm
         key={editing?.id || "new"}
         storageKey={`sitguru-intern-draft:content:${intern.id}:${editing?.id || "new"}`}
@@ -92,7 +101,7 @@ export default async function InternContentPage({
             ))}
             {!studio.assets.length ? <p className="text-sm text-slate-500">No approved brand files yet. Ask a Super Admin to approve the Brand Kit.</p> : null}
           </div>
-          <Link href="/intern/toolkit?tool=brand" className="mt-2 inline-flex text-sm font-black text-[#1D4ED8]">Open Brand Kit</Link>
+          <Link href={href("/intern/toolkit?tool=brand")} className="mt-2 inline-flex text-sm font-black text-[#1D4ED8]">Open Brand Kit</Link>
         </fieldset>
         <details className="rounded-xl bg-slate-50 p-3">
           <summary className="cursor-pointer text-sm font-black text-slate-800">Campaign, assignment, and timing</summary>
@@ -122,6 +131,7 @@ export default async function InternContentPage({
           <button name="intent" value="submit" className="min-h-11 rounded-full bg-[#2563EB] px-4 text-sm font-black !text-white">Submit to {manager}</button>
         </div>
       </InternAutosaveForm>
+      )}
       <section className="space-y-2">
         <h2 className="text-lg font-black text-slate-950">My drafts</h2>
         {studio.items.map((item) => {
@@ -130,7 +140,9 @@ export default async function InternContentPage({
             <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4">
               <p className="font-black text-slate-950">{item.title}</p>
               <p className="text-sm font-semibold text-slate-600">{item.platform} · {labels.status} · Next: {labels.action}</p>
-              <Link href={`/intern/content?edit=${item.id}`} className="mt-2 inline-flex text-sm font-black text-[#1D4ED8]">Revise</Link>
+              {viewed.preview ? null : (
+                <Link href={href(`/intern/content?edit=${item.id}`)} className="mt-2 inline-flex text-sm font-black text-[#1D4ED8]">Revise</Link>
+              )}
               {item.feedback ? <p className="mt-2 text-sm font-semibold text-amber-900">Feedback: {item.feedback}</p> : null}
               {item.publishedUrl ? <p className="mt-1 break-all text-sm font-semibold text-[#1D4ED8]">{item.publishedUrl}</p> : null}
             </article>

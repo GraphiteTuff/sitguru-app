@@ -1,6 +1,7 @@
 import SocialIntelligenceBoard from "@/components/social-intelligence/SocialIntelligenceBoard";
-import { currentAssignedIntern, requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
+import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { parseFiltersFromSearch } from "@/lib/growth-center-v2/date-range";
+import { loadViewedIntern } from "@/lib/internship/intern-portal-view";
 import { loadSocialIntelligenceSnapshot } from "@/lib/social-intelligence/dashboard";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,9 @@ export default async function InternSocialIntelligencePage({
 }) {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
-  const intern = await currentAssignedIntern();
+  const params = searchParams ? await searchParams : {};
+  const viewed = await loadViewedIntern(params);
+  const intern = viewed.intern;
   if (!intern) {
     return (
       <main className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-[#F4F7FB] px-4 py-8 shadow-sm">
@@ -22,7 +25,6 @@ export default async function InternSocialIntelligencePage({
       </main>
     );
   }
-  const params = searchParams ? await searchParams : {};
   const filters = parseFiltersFromSearch(params);
   const snapshot = await loadSocialIntelligenceSnapshot({ filters, internId: intern.id });
   return <SocialIntelligenceBoard role="intern" snapshot={snapshot} />;

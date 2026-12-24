@@ -177,6 +177,7 @@ export default function InternStudentDashboard({
   events = [],
   notice,
   preview = false,
+  viewId = "",
   initialTab,
   initialTool,
   initialWorkFilter,
@@ -187,6 +188,7 @@ export default function InternStudentDashboard({
   events?: InternPromoteEvent[];
   notice?: { kind: "ok" | "error"; message: string } | null;
   preview?: boolean;
+  viewId?: string;
   initialTab?: string;
   initialTool?: string | null;
   initialWorkFilter?: string;
@@ -419,6 +421,7 @@ export default function InternStudentDashboard({
           firstName={firstName}
           weeklyDone={Boolean(thisWeekReview?.submittedAt || thisWeekReview?.reviewStatus?.match(/submit|approv|complete/))}
           preview={preview}
+          viewId={viewId}
         />
       ) : null}
 

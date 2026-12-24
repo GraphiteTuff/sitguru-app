@@ -20,7 +20,7 @@ export default async function InternAssignmentDetailPage({
 }) {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
-  const data = await loadInternSectionWorkspace();
+  const data = await loadInternSectionWorkspace(searchParams);
   if (!data) {
     const admin = await getAdminIdentity();
     if (admin?.canAccessAdmin) redirect("/admin/internship/portal");
@@ -50,7 +50,8 @@ export default async function InternAssignmentDetailPage({
       integrations={integrations}
       history={history}
       evaluations={evaluations}
-      backHref="/intern/assignments"
+      backHref={data.preview ? `/intern/assignments?view=${encodeURIComponent(data.viewId)}` : "/intern/assignments"}
+      adminPreview={data.preview}
       canSaveToSharePoint={readMicrosoftGraphConfig().configured}
       flash={{ ok: flashValue("ok"), error: flashValue("error") }}
     />

@@ -28,6 +28,7 @@ import { FinalSectionSelect } from "@/components/internship/InternshipFinalProje
 import { isSubmittedWeeklyReview, isApprovedWeeklyReview, weekMonday } from "@/lib/internship/checkins-summary";
 import { reviewStageLabel } from "@/lib/internship/review-flow";
 import type { InternshipWorkspaceData } from "@/lib/internship/types";
+import { withInternView } from "@/lib/internship/intern-view-links";
 
 function formatDue(iso: string | null | undefined) {
   if (!iso) return "TBD";
@@ -40,11 +41,16 @@ export function InternAssignmentsPageView({
   workspace,
   links = {},
   today,
+  preview = false,
+  viewId = "",
 }: {
   workspace: InternshipWorkspaceData;
   today: string;
   links?: Record<string, { planner?: string; files?: string; teams?: string; canva?: string }>;
+  preview?: boolean;
+  viewId?: string;
 }) {
+  const href = (path: string) => withInternView(path, viewId);
   const tasks = workspace.tasks || [];
   const open = tasks.filter(
     (task) => !["complete", "approved", "cancelled"].includes(String(task.status || "")),
@@ -92,7 +98,7 @@ export function InternAssignmentsPageView({
       <article className={`${DESK_UI.card} overflow-hidden`}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
           <span className="text-sm font-black text-[#0D5C3A]">All Assignments ({tasks.length})</span>
-          <Link href="/intern/calendar" className="inline-flex min-h-10 items-center rounded-full bg-blue-50 px-4 text-xs font-black text-blue-700 hover:bg-blue-100">
+          <Link href={href("/intern/calendar")} className="inline-flex min-h-10 items-center rounded-full bg-blue-50 px-4 text-xs font-black text-blue-700 hover:bg-blue-100">
             View my calendar
           </Link>
         </div>
@@ -100,18 +106,17 @@ export function InternAssignmentsPageView({
           {tasks.map((task) => (
             <li key={task.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
-                <Link href={`/intern/assignments/${task.id}`} className="font-bold text-[#0F2744] hover:text-blue-700 hover:underline">{task.title}</Link>
+                <Link href={href(`/intern/assignments/${task.id}`)} className="font-bold text-[#0F2744] hover:text-blue-700 hover:underline">{task.title}</Link>
                 <p className="text-xs font-medium text-slate-500">Due {formatDue(task.dueOn)}</p>
-                <Link href={`/intern/assignments/${task.id}`} className="mt-1 inline-flex min-h-9 items-center text-xs font-black text-blue-700">Open &amp; update →</Link>
+                <Link href={href(`/intern/assignments/${task.id}`)} className="mt-1 inline-flex min-h-9 items-center text-xs font-black text-blue-700">
+                  {preview ? "Open in SitGuru →" : "Open & update →"}
+                </Link>
               </div>
               <span className="rounded-full bg-[#FFEDD5] px-2.5 py-1 text-[10px] font-bold text-[#9A3412]">
                 {taskStatusLabel(task.status, task.reviewStage)}
               </span>
-              <span className="flex flex-wrap gap-2 text-xs font-bold text-[#2563EB]">
-                {links[task.id]?.planner ? <a href={links[task.id].planner}>Open Planner</a> : null}
-                {links[task.id]?.files ? <a href={links[task.id].files}>Open project files</a> : null}
-                {links[task.id]?.teams ? <a href={links[task.id].teams}>Open Teams</a> : null}
-                {links[task.id]?.canva ? <a href={links[task.id].canva}>Open Canva</a> : null}
+              <span className="flex flex-wrap gap-2 text-xs font-bold text-slate-600">
+                {links[task.id]?.files ? <a href={links[task.id].files} className="text-[#2563EB]">Saved Microsoft 365 copy</a> : <span>Save in SitGuru first</span>}
               </span>
             </li>
           ))}
@@ -129,10 +134,13 @@ export function InternAssignmentsPageView({
 export function InternMilestonesPageView({
   workspace,
   hourSummary,
+  viewId = "",
 }: {
   workspace: InternshipWorkspaceData;
   hourSummary: HourSummary;
+  viewId?: string;
 }) {
+  const href = (path: string) => withInternView(path, viewId);
   const milestones = (workspace.milestones || []).filter(item =>
     !item.universityId || item.universityId === workspace.intern.universityId
   );
@@ -218,11 +226,11 @@ export function InternMilestonesPageView({
         <article className={DESK_UI.card + " p-4 sm:p-5"}>
           <h2 className="text-lg font-black text-[#0F2744]">Related Work</h2>
           <div className="mt-4 grid gap-2">
-            <Link href="/intern/calendar" className="rounded-2xl bg-[#EFF6FF] px-3 py-3 text-center text-sm font-bold text-[#1D4ED8]">View Calendar</Link>
-            <Link href="/intern/assignments" className="rounded-2xl bg-[#F5F3FF] px-3 py-3 text-center text-sm font-bold text-[#6D28D9]">View Assignments</Link>
-            <Link href="/intern/check-ins" className="rounded-2xl bg-[#FFF7ED] px-3 py-3 text-center text-sm font-bold text-[#C2410C]">Weekly Check-Ins</Link>
-            <Link href="/intern/time" className="rounded-2xl bg-[#F0FDF4] px-3 py-3 text-center text-sm font-bold text-[#166534]">Log Hours</Link>
-            <Link href="/intern/messages" className="rounded-2xl bg-[#F8FAFC] px-3 py-3 text-center text-sm font-bold text-[#0F2744]">Message Manager</Link>
+            <Link href={href("/intern/calendar")} className="rounded-2xl bg-[#EFF6FF] px-3 py-3 text-center text-sm font-bold text-[#1D4ED8]">View Calendar</Link>
+            <Link href={href("/intern/assignments")} className="rounded-2xl bg-[#F5F3FF] px-3 py-3 text-center text-sm font-bold text-[#6D28D9]">View Assignments</Link>
+            <Link href={href("/intern/check-ins")} className="rounded-2xl bg-[#FFF7ED] px-3 py-3 text-center text-sm font-bold text-[#C2410C]">Weekly Check-Ins</Link>
+            <Link href={href("/intern/time")} className="rounded-2xl bg-[#F0FDF4] px-3 py-3 text-center text-sm font-bold text-[#166534]">Log Hours</Link>
+            <Link href={href("/intern/messages")} className="rounded-2xl bg-[#F8FAFC] px-3 py-3 text-center text-sm font-bold text-[#0F2744]">Message Manager</Link>
           </div>
         </article>
       </section>
@@ -235,13 +243,18 @@ export function InternCheckInsPageView({semesterCheckIns = false,
   hourSummary,
   notice = "",
   error = "",
+  preview = false,
+  viewId = "",
 }: {
   semesterCheckIns?: boolean;
   workspace: InternshipWorkspaceData;
   hourSummary: HourSummary;
   notice?: string;
   error?: string;
+  preview?: boolean;
+  viewId?: string;
 }) {
+  const href = (path: string) => withInternView(path, viewId);
   const reviews=[...(workspace.weeklyReviews||[])].sort((a,b)=>String(b.weekOf).localeCompare(String(a.weekOf)));
   const submitted=reviews.filter(row=>isSubmittedWeeklyReview(String(row.reviewStatus||"")));
   const approved=reviews.filter(row=>isApprovedWeeklyReview(String(row.reviewStatus||"")));
@@ -249,7 +262,7 @@ export function InternCheckInsPageView({semesterCheckIns = false,
   const nowKey=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const monday=weekMonday(nowKey);
   const start=workspace.intern.academicStartDate||workspace.cohort?.startsOn||"";
-  const canSubmit=semesterCheckIns && workspace.intern.status==="active" && Boolean(start) && start<=nowKey;
+  const canSubmit=!preview && semesterCheckIns && workspace.intern.status==="active" && Boolean(start) && start<=nowKey;
   const thisWeek=reviews.find(row=>weekMonday(row.weekOf)===monday);
   const currentSubmitted=Boolean(thisWeek && isSubmittedWeeklyReview(String(thisWeek.reviewStatus||"")));
   const nextFriday=new Date(`${monday}T12:00:00Z`);
@@ -277,7 +290,11 @@ export function InternCheckInsPageView({semesterCheckIns = false,
           <p className="mt-1 text-sm font-medium text-slate-600">
             {currentSubmitted?"You already submitted this week. Any changes will resubmit the record for Ava's review.":"Describe your actual work and how it contributes to your final project."}
           </p>
-          {canSubmit?(
+          {preview ? (
+            <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+              Read-only check-ins for this intern. Submissions stay on their login.
+            </p>
+          ) : canSubmit?(
             <InternAutosaveForm
               storageKey={`sitguru-intern-draft:checkin:${workspace.intern.id}:${monday}`}
               action={saveWeeklyReview}
@@ -343,9 +360,9 @@ export function InternCheckInsPageView({semesterCheckIns = false,
           <article className={`${DESK_UI.card} p-4 sm:p-5`}>
             <h2 className="text-lg font-black text-[#0F2744]">Related work</h2>
             <div className="mt-3 grid gap-2">
-              <Link href="/intern/assignments" className="rounded-xl bg-[#EFF6FF] px-3 py-3 text-sm font-bold text-[#1D4ED8]">My Assignments</Link>
-              <Link href="/intern/time" className="rounded-xl bg-[#F0FDF4] px-3 py-3 text-sm font-bold text-[#166534]">My Hours</Link>
-              <Link href="/intern/growth" className="rounded-xl bg-[#FFF7ED] px-3 py-3 text-sm font-bold text-[#C2410C]">Growth Workspace</Link>
+              <Link href={href("/intern/assignments")} className="rounded-xl bg-[#EFF6FF] px-3 py-3 text-sm font-bold text-[#1D4ED8]">My Assignments</Link>
+              <Link href={href("/intern/time")} className="rounded-xl bg-[#F0FDF4] px-3 py-3 text-sm font-bold text-[#166534]">My Hours</Link>
+              <Link href={href("/intern/growth")} className="rounded-xl bg-[#FFF7ED] px-3 py-3 text-sm font-bold text-[#C2410C]">Growth Workspace</Link>
             </div>
           </article>
         </div>

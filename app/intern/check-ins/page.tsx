@@ -10,7 +10,7 @@ export default async function InternCheckInsPage({searchParams}:{
 }) {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
-  const data = await loadInternSectionWorkspace();
+  const data = await loadInternSectionWorkspace(searchParams);
   if (!data) {
     return (
       <div className="mx-auto max-w-lg rounded-[1.75rem] border border-rose-100 bg-white p-6 shadow-sm">
@@ -22,6 +22,6 @@ export default async function InternCheckInsPage({searchParams}:{
   const params=searchParams?await searchParams:{};
   const first=(v:string|string[]|undefined)=>Array.isArray(v)?v[0]||"":v||"";
   return (
-    <InternCheckInsPageView semesterCheckIns={semesterCheckIns} workspace={data.workspace} hourSummary={data.hourSummary} notice={first(params.ok)} error={first(params.error)} />
+    <InternCheckInsPageView semesterCheckIns={semesterCheckIns} workspace={data.workspace} hourSummary={data.hourSummary} notice={first(params.ok)} error={first(params.error)} preview={data.preview} viewId={data.viewId} />
   );
 }

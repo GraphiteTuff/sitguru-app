@@ -29,7 +29,7 @@ export default function InternReferralHome({
           Share your personal SitGuru QR as you grow. When someone signs up with your code, SitGuru records intern growth credit for {firstName}.
         </p>
         {preview ? (
-          <p className="mt-3 text-xs font-bold text-amber-900">Synthetic intern referral preview. Authenticated identity is unverified.</p>
+          <p className="mt-3 text-xs font-bold text-amber-900">Read-only referral view for this intern. Sharing and new codes stay on their login.</p>
         ) : null}
       </section>
 

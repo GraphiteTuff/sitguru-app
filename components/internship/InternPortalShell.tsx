@@ -37,6 +37,7 @@ import {
   isInternPortalChromePath,
 } from "@/lib/internship/intern-portal-nav";
 import { INTERN_BANNER, DESK_LOGO, DESK_UI } from "@/lib/portal/desk-ui";
+import { withInternView } from "@/lib/internship/intern-view-links";
 import DeskChatDock from "@/components/messaging/DeskChatDock";
 
 const ICONS = {
@@ -91,7 +92,9 @@ export default function InternPortalShell({
   const isMessengerPage = pathname === "/intern/messages" || pathname.startsWith("/intern/messages/");
   const searchParams = useSearchParams();
   const search = searchParams?.toString() ? `?${searchParams.toString()}` : "";
-  const messageAlert = useDeskMessageAlert("/intern/messages", assigned && onboarded && !localVerification, unreadMessages);
+  const viewId = String(searchParams?.get("view") || "").trim();
+  const hrefFor = (href: string) => withInternView(href, viewId);
+  const messageAlert = useDeskMessageAlert(hrefFor("/intern/messages"), assigned && onboarded && !localVerification, unreadMessages);
 
   if (!isInternPortalChromePath(pathname)) {
     return <>{children}</>;
@@ -105,7 +108,7 @@ export default function InternPortalShell({
         {showFullChrome ? (
           <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-emerald-950/10 bg-white xl:flex">
             <div className="border-b border-slate-100 px-4 py-5">
-              <Link href="/intern" className="block" aria-label="SitGuru Intern Portal">
+              <Link href={hrefFor("/intern")} className="block" aria-label="SitGuru Intern Portal">
                 <Image
                   src={DESK_LOGO}
                   alt="SitGuru. Trusted Pet Care Simplified."
@@ -127,7 +130,7 @@ export default function InternPortalShell({
                 return (
                   <Link
                     key={item.id}
-                    href={item.id === "messages" ? messageAlert.href : item.href}
+                    href={item.id === "messages" ? messageAlert.href : hrefFor(item.href)}
                     aria-current={active ? "page" : undefined}
                     className={
                       active
@@ -148,7 +151,7 @@ export default function InternPortalShell({
             </nav>
             <div className="space-y-3 p-4">
               <Link
-                href="/intern/settings"
+                href={hrefFor("/intern/settings")}
                 className={`flex min-h-10 items-center gap-3 rounded-2xl px-3 text-sm font-semibold ${
                   pathname === "/intern/settings" || pathname.startsWith("/intern/settings/")
                     ? DESK_UI.sidebarActive
@@ -190,7 +193,7 @@ export default function InternPortalShell({
           {showFullChrome ? (
             <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur">
               <div className={`flex items-center gap-3 px-3 sm:px-5 lg:px-6 ${isMessengerPage ? "min-h-12 py-0.5 md:min-h-[4.75rem] md:py-2" : "min-h-[4.75rem] py-2"}`}>
-                <Link href="/intern" className="flex min-h-11 min-w-0 items-center gap-2 xl:hidden">
+                <Link href={hrefFor("/intern")} className="flex min-h-11 min-w-0 items-center gap-2 xl:hidden">
                   <Image src="/images/sitguru-christmas-mark.webp" alt="SitGuru" width={32} height={32} unoptimized className="h-8 w-8 shrink-0 object-contain" />
                   <span className="truncate text-sm font-black text-[#0F2744]">{INTERN_PORTAL_BRAND.title}</span>
                 </Link>
@@ -217,12 +220,12 @@ export default function InternPortalShell({
             <WebappBottomNav
               label="Intern navigation"
               items={[
-                { label: "Home", href: "/intern", icon: Home, match: (path) => path === "/intern" || path === "/intern/" },
-                { label: "Work", href: "/intern/work", icon: Briefcase, match: (path) => path.startsWith("/intern/work") },
+                { label: "Home", href: hrefFor("/intern"), icon: Home, match: (path) => path === "/intern" || path === "/intern/" },
+                { label: "Work", href: hrefFor("/intern/work"), icon: Briefcase, match: (path) => path.startsWith("/intern/work") },
                 { label: "Messages", href: messageAlert.href, icon: MessageCircle, match: (path) => path.startsWith("/intern/messages") },
-                { label: "Hours", href: "/intern/time", icon: Clock3, match: (path) => path.startsWith("/intern/time") },
+                { label: "Hours", href: hrefFor("/intern/time"), icon: Clock3, match: (path) => path.startsWith("/intern/time") },
               ]}
-              more={INTERN_PORTAL_MOBILE_MORE.map((item) => ({ label: item.label, href: item.href }))}
+              more={INTERN_PORTAL_MOBILE_MORE.map((item) => ({ label: item.label, href: hrefFor(item.href) }))}
             />
           ) : null}
         </div>

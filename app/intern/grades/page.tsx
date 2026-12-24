@@ -4,6 +4,7 @@ import Link from "next/link";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { getInternReleasedAssignmentEvaluations } from "@/lib/internship/assignment-evaluations";
 import { loadInternSectionWorkspace } from "@/lib/internship/intern-section-data";
+import { withInternView } from "@/lib/internship/intern-portal-view";
 import { assignmentGrowthPillar, readAssignmentBrief } from "@/lib/internship/manager-assignment";
 import { ASSIGNMENT_RUBRIC } from "@/lib/internship/assignment-rubric";
 import { GROWTH_PILLARS } from "@/lib/internship/university-syllabus";
@@ -20,10 +21,14 @@ function assignmentStanding(status: string, dueOn: string | null, submittedAt: s
   return "Ungraded";
 }
 
-export default async function InternGradebookPage() {
+export default async function InternGradebookPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
-  const data = await loadInternSectionWorkspace();
+  const data = await loadInternSectionWorkspace(searchParams);
   if (!data) return <p className="rounded-2xl bg-white p-5">Grades require a linked intern account.</p>;
 
   const { intern, tasks } = data.workspace;
@@ -85,7 +90,7 @@ export default async function InternGradebookPage() {
               return (
                 <li key={task.id} className="space-y-2 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Link href={`/intern/assignments/${encodeURIComponent(task.id)}`} className="inline-flex min-h-11 min-w-0 items-center break-words font-bold text-emerald-900 hover:underline">{task.title}</Link>
+                    <Link href={withInternView(`/intern/assignments/${encodeURIComponent(task.id)}`, data.viewId)} className="inline-flex min-h-11 min-w-0 items-center break-words font-bold text-emerald-900 hover:underline">{task.title}</Link>
                     <p className="text-sm text-slate-700">{assignmentStanding(task.status, task.dueOn, task.submittedAt, today)}</p>
                   </div>
                   {evaluation ? (

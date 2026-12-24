@@ -40,7 +40,7 @@ export default async function InternSettingsPage({
   const params = searchParams ? await searchParams : {};
   const error = (Array.isArray(params.error) ? params.error[0] : params.error) || "";
   const ok = (Array.isArray(params.ok) ? params.ok[0] : params.ok) || "";
-  const data = await loadInternSectionWorkspace();
+  const data = await loadInternSectionWorkspace(params);
   const intern = data?.workspace.intern;
   const school = intern?.universityId ? await getUniversity(intern.universityId) : null;
   const supabase = await createClient();
@@ -55,7 +55,12 @@ export default async function InternSettingsPage({
 
   return (
     <>
-      {paidStaff ? (
+      {data?.preview ? (
+        <p className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">
+          Read-only settings for {intern?.fullName || "this intern"}. Profile changes stay on their login.
+        </p>
+      ) : null}
+      {paidStaff && !data?.preview ? (
         <section className="mb-4 rounded-[1.5rem] border border-emerald-200 bg-emerald-50 px-4 py-4 sm:px-6">
           <h2 className="text-base font-black text-[#0F2744]">Secure paid-intern HR forms</h2>
           <p className="mt-1 text-sm font-semibold text-slate-600">
@@ -66,6 +71,14 @@ export default async function InternSettingsPage({
           </Link>
         </section>
       ) : null}
+      {data?.preview ? (
+        <section className="rounded-[1.5rem] border border-slate-200 bg-white p-5">
+          <h1 className="text-2xl font-black text-[#0F2744]">{intern?.fullName || "Intern"}</h1>
+          <p className="mt-2 text-sm font-semibold text-slate-600">{intern?.email || "No intern email on file"}</p>
+          <p className="mt-1 text-sm text-slate-600">{intern?.internshipTitle || "Social Media & Content Intern"}</p>
+          <p className="mt-1 text-sm text-slate-600">{intern?.academicProgram || intern?.departmentName || "University not on file"}</p>
+        </section>
+      ) : (
       <DeskSettings
       audience="intern"
       fullName={intern?.fullName || "Intern"}
@@ -80,6 +93,7 @@ export default async function InternSettingsPage({
       noticeIsError={Boolean(error)}
       schoolLogoUrl={school?.logoUrl || ""}
       />
+      )}
     </>
   );
 }

@@ -88,6 +88,7 @@ export default function ManagerMessagesHome({
   notice,
   noticeError = false,
   audience = "manager",
+  preview = false,
   initialConversationId = "",
   initialRecipientId = "",
 }: {
@@ -98,6 +99,7 @@ export default function ManagerMessagesHome({
   notice?: string | null;
   noticeError?: boolean;
   audience?: "manager" | "intern";
+  preview?: boolean;
   initialConversationId?: string;
   initialRecipientId?: string;
 }) {
@@ -448,10 +450,12 @@ export default function ManagerMessagesHome({
         <Link href={audience === "manager" ? "/manager/help/team-messaging" : "/intern/help"} aria-label="Messaging help" title="Messaging help" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[#2563EB] hover:bg-[#EFF6FF]">
           <CircleHelp size={19} aria-hidden="true" />
         </Link>
+        {preview ? null : (
         <button type="button" onClick={beginNew} aria-label="New message"
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#2563EB] px-3 text-sm font-black !text-white hover:bg-[#1D4ED8]">
           <Plus size={17} aria-hidden="true" /> New
         </button>
+        )}
       </div>
       <section className={DESK_UI.card + " grid min-w-0 overflow-hidden lg:grid-cols-[minmax(270px,340px)_minmax(0,1fr)]"} aria-label="SitGuru conversations">
         <aside className={(showMobileThread ? "hidden " : "flex ") + "min-h-0 flex-col border-r border-slate-100 lg:flex"}>
@@ -573,7 +577,7 @@ export default function ManagerMessagesHome({
                   <a href={sitguruTeamsHref()} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#F8FAFC] px-3 text-xs font-black text-[#0F2744]">Microsoft Teams <ExternalLink size={13} /></a>
                 </div>
                 <p className="text-xs font-medium text-slate-600">{attachments} shared files · {selected.statusLabel.replaceAll("_", " ")} · Formal approvals happen in the relevant SitGuru workspace, not here.</p>
-                {!selected.id.startsWith("new-") ? (
+                {!preview && !selected.id.startsWith("new-") ? (
                   <form action={reportMessage} className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 py-3">
                     <input type="hidden" name="conversationId" value={selected.id} />
                     <input type="hidden" name="returnTo" value={returnTo} />
@@ -584,6 +588,11 @@ export default function ManagerMessagesHome({
                   </form>
                 ) : null}
               </details>
+              {preview ? (
+                <p className="border-t border-slate-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">
+                  Read-only messages for this intern. Replies stay on their login.
+                </p>
+              ) : (
               <form onSubmit={event => void sendLive(event)} className="border-t border-slate-200 bg-white p-2 sm:p-4">
                 {media.length ? (
                   <div className="mb-2 flex flex-wrap gap-2" aria-label="Attachments awaiting send">
@@ -627,6 +636,7 @@ export default function ManagerMessagesHome({
                 </div>
                 <p className="mt-1.5 hidden text-[11px] font-medium text-slate-500 sm:block">Enter to send · Shift+Enter for a new line · No passwords or financial details</p>
               </form>
+              )}
             </>
           ) : newConversation ? (
             <div className="flex min-h-[420px] flex-col p-4 sm:p-6">
@@ -677,7 +687,9 @@ export default function ManagerMessagesHome({
               <span className="grid h-16 w-16 place-items-center rounded-3xl bg-[#EFF6FF]"><MessageCircle size={30} className="text-[#2563EB]" /></span>
               <h2 className="mt-4 text-xl font-black text-[#0F2744]">Your conversations, organized</h2>
               <p className="mt-2 max-w-sm text-sm font-medium leading-6 text-slate-600">Choose a conversation to read and reply, or start a new one. Unread messages stay unread until you open them.</p>
+              {preview ? null : (
               <button type="button" onClick={beginNew} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2563EB] px-5 text-sm font-black !text-white"><Plus size={18} /> Start a message</button>
+              )}
             </div>
           )}
         </section>

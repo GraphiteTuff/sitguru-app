@@ -45,14 +45,16 @@ export default async function InternToolkitPage({
       const value = first(params[field]).slice(0, 120);
       if (value) next.set(field, value);
     }
-    const qs = next.toString();
-    redirect(qs ? `/intern/toolkit/brand?${qs}` : "/intern/toolkit/brand");
+    const view = first(params.view);
+    if (view) next.set("view", view);
+    const branded = next.toString();
+    redirect(branded ? `/intern/toolkit/brand?${branded}` : "/intern/toolkit/brand");
   }
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
   const notice = first(params.ok) || first(params.error);
   const noticeError = Boolean(first(params.error));
-  const section = await loadInternSectionWorkspace();
+  const section = await loadInternSectionWorkspace(params);
 
   if (isTool(requested)) {
     if (!section) {

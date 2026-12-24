@@ -1,14 +1,20 @@
-import { currentAssignedIntern, requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
+import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
+import { loadViewedIntern } from "@/lib/internship/intern-portal-view";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
-export default async function InternAnnouncementsPage() {
+export default async function InternAnnouncementsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
-  const intern = await currentAssignedIntern();
+  const viewed = await loadViewedIntern(searchParams);
+  const intern = viewed.intern;
   if (!intern) return <p className="rounded-2xl bg-white p-5">Announcements require a linked intern account.</p>;
 
   const { data, error } = await supabaseAdmin

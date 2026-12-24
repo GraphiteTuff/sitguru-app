@@ -8,10 +8,14 @@ import { listAssignmentIntegrations } from "@/lib/microsoft/assignment-integrati
 
 export const dynamic = "force-dynamic";
 
-export default async function InternAssignmentsPage() {
+export default async function InternAssignmentsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await requireGrowthWorkplace("intern");
   if (!access.ok) return access.ui;
-  const data = await loadInternSectionWorkspace();
+  const data = await loadInternSectionWorkspace(searchParams);
   if (!data) {
     // Admin HQ does not impersonate an intern's Supabase login.
     // Redirect to an explicit, authorized intern picker instead of the
@@ -39,7 +43,7 @@ export default async function InternAssignmentsPage() {
   return (
     <div className="space-y-4">
       <SyllabusGrowthOverview mode="intern" />
-      <InternAssignmentsPageView workspace={data.workspace} links={links} today={today} />
+      <InternAssignmentsPageView workspace={data.workspace} links={links} today={today} preview={data.preview} viewId={data.viewId} />
     </div>
   );
 }

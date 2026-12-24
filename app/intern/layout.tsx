@@ -8,6 +8,8 @@ import { internDocumentationModeEnabled } from "@/lib/internship/documentation-m
 import { internOnboardingComplete } from "@/lib/internship/onboarding";
 import { currentAssignedIntern } from "@/lib/admin/growth/workplace";
 import { getInternOnboarding, getUniversity } from "@/lib/internship/queries";
+import { staffCanAssistInternPortal } from "@/lib/internship/intern-portal-view";
+import InternAssistBanner from "@/components/internship/InternAssistBanner";
 import { countDeskUnread } from "@/lib/messaging/mark-conversation-read";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,6 +34,7 @@ export default async function InternLayout({
   }
 
   const intern = await currentAssignedIntern();
+  const staffAssist = intern ? false : await staffCanAssistInternPortal();
   const [ack, school, status] = await Promise.all([
     intern ? getInternOnboarding(intern.id) : null,
     intern?.universityId ? getUniversity(intern.universityId) : null,
@@ -40,19 +43,22 @@ export default async function InternLayout({
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const unreadMessages = user ? await countDeskUnread(user.id) : 0;
+  const assigned = Boolean(intern) || staffAssist;
+  const onboarded = intern ? internOnboardingComplete(ack) : staffAssist;
 
   return (
     <>
       <WorkspaceLiveSyncMount />
       <Suspense fallback={<div className="min-h-dvh bg-[#F3F6F4]" />}>
         <InternPortalShell
-          assigned={Boolean(intern)}
-          onboarded={internOnboardingComplete(ack)}
+          assigned={assigned}
+          onboarded={onboarded}
           schoolLogoUrl={school?.logoUrl || ""}
           unreadMessages={unreadMessages}
         >
           {intern ? <ProgramStatusBanner status={status} /> : null}
           <GrowthWorkstreamSwitcher role="intern" />
+          {staffAssist ? <InternAssistBanner /> : null}
           {children}
         </InternPortalShell>
       </Suspense>

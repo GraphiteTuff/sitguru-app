@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminIdentity, type AdminIdentity } from "@/lib/admin/access";
 import { findInternByAccount, getInternOnboarding } from "@/lib/internship/queries";
+import { staffCanAssistInternPortal } from "@/lib/internship/intern-portal-view";
 import { INTERNSHIP_GROWTH_PATH } from "@/lib/internship/intern-growth";
 import { internOnboardingComplete, INTERNSHIP_ONBOARDING_PATH } from "@/lib/internship/onboarding";
 import { canUseGrowthPortal, requireGrowthPortal } from "@/lib/admin/growth/access";
@@ -144,7 +145,7 @@ export async function requireGrowthWorkplace(
     }
 
     const admin = await getAdminIdentity();
-    if (canUseGrowthPortal(admin) && admin) {
+    if ((canUseGrowthPortal(admin) && admin) || (admin && (await staffCanAssistInternPortal()))) {
       return {
         ok: true,
         kind,

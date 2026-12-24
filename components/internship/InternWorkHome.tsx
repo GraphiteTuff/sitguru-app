@@ -13,6 +13,7 @@ import { formatHours } from "@/lib/internship/hours";
 import { taskStatusLabel } from "@/lib/internship/labels";
 import type { InternshipWorkspaceData } from "@/lib/internship/types";
 import type { HourSummary } from "@/lib/internship/hours";
+import { withInternView } from "@/lib/internship/intern-view-links";
 
 function formatDue(iso: string | null | undefined) {
   if (!iso) return "TBD";
@@ -24,10 +25,13 @@ function formatDue(iso: string | null | undefined) {
 export default function InternWorkHome({
   workspace,
   hourSummary,
+  viewId = "",
 }: {
   workspace: InternshipWorkspaceData;
   hourSummary: HourSummary;
+  viewId?: string;
 }) {
+  const href = (path: string) => withInternView(path, viewId);
   const tasks = workspace.tasks || [];
   const open = tasks.filter(
     (task) => !["complete", "approved", "cancelled"].includes(String(task.status || "")),
@@ -46,23 +50,25 @@ export default function InternWorkHome({
       stats={[
         {
           label: "Active Assignments",
-          value: open.length || 5,
-          detail: "2 due this week",
+          value: open.length,
+          detail: `${open.filter((task) => task.dueOn).length} with a due date`,
           tone: "green",
           icon: <ClipboardList size={18} />,
         },
         {
           label: "Milestones Completed",
-          value: `${doneMilestones || 3} / ${milestones.length || 6}`,
+          value: `${doneMilestones} / ${milestones.length}`,
           tone: "violet",
           icon: <Flag size={18} />,
           progress: milestones.length
             ? Math.round((doneMilestones / milestones.length) * 100)
-            : 50,
+            : 0,
         },
         {
           label: "Hours This Week",
-          value: `${formatHours(hourSummary.loggedThisWeek)} / ${formatHours(hourSummary.plannedWeeklyHours || 20)}`,
+          value: hourSummary.plannedWeeklyHours
+            ? `${formatHours(hourSummary.loggedThisWeek)} / ${formatHours(hourSummary.plannedWeeklyHours)}`
+            : formatHours(hourSummary.loggedThisWeek),
           tone: "sky",
           icon: <Clock3 size={18} />,
           progress: hourSummary.plannedWeeklyHours
@@ -72,15 +78,15 @@ export default function InternWorkHome({
                   (hourSummary.loggedThisWeek / hourSummary.plannedWeeklyHours) * 100,
                 ),
               )
-            : 60,
+            : 0,
         },
         {
           label: "Next Deadline",
-          value: formatDue(nextDue?.dueOn) || "Oct 27, 2026",
-          detail: nextDue?.title || "Instagram Campaign Draft",
+          value: formatDue(nextDue?.dueOn) || "None yet",
+          detail: nextDue?.title || "No upcoming assignment date",
           tone: "amber",
           icon: <CalendarDays size={18} />,
-          href: "/intern/assignments",
+          href: href("/intern/assignments"),
           linkLabel: "Open →",
         },
       ]}
@@ -93,7 +99,7 @@ export default function InternWorkHome({
             <span className="pb-2 text-slate-400">Upcoming</span>
           </div>
           <Link
-            href="/intern/assignments"
+            href={href("/intern/assignments")}
             className="inline-flex min-h-10 items-center rounded-full bg-[#2563EB] px-4 text-sm font-bold !text-white"
           >
             View Assignments
@@ -111,7 +117,7 @@ export default function InternWorkHome({
             <tbody>
               {(open.length ? open : tasks).slice(0, 6).map((task) => (
                 <tr key={task.id} className="border-t border-slate-100">
-                  <td className="px-4 py-3 font-bold text-[#0F2744]"><Link href={`/intern/assignments/${task.id}`} className="hover:text-blue-700 hover:underline">{task.title}</Link></td>
+                  <td className="px-4 py-3 font-bold text-[#0F2744]"><Link href={href(`/intern/assignments/${task.id}`)} className="hover:text-blue-700 hover:underline">{task.title}</Link></td>
                   <td className="px-4 py-3 font-bold text-[#DC2626]">{formatDue(task.dueOn)}</td>
                   <td className="px-4 py-3">
                     <span className="rounded-full bg-[#FFEDD5] px-2.5 py-1 text-[10px] font-bold text-[#9A3412]">
@@ -138,7 +144,7 @@ export default function InternWorkHome({
           <ul className="mt-4 space-y-2">
             {(open.slice(0, 3).length
               ? open.slice(0, 3)
-              : [{ id: "1", title: "Finalize Instagram Campaign Draft", dueOn: "2026-10-27" }]
+              : []
             ).map((item) => (
               <li key={item.id} className="flex items-start gap-2 rounded-2xl bg-[#F8FAFC] px-3 py-3">
                 <CheckCircle2 size={16} className="mt-0.5 text-[#22C55E]" />
@@ -148,21 +154,26 @@ export default function InternWorkHome({
                 </span>
               </li>
             ))}
+            {!open.length ? (
+              <li className="rounded-2xl bg-[#F8FAFC] px-3 py-3 text-sm font-medium text-slate-600">
+                No open assignments this week.
+              </li>
+            ) : null}
           </ul>
         </article>
         <article className={`${DESK_UI.card} p-4 sm:p-5`}>
           <h2 className="text-lg font-black text-[#0F2744]">Quick Actions</h2>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <Link href="/intern/time" className="rounded-2xl bg-[#F0FDF4] px-3 py-3 text-center text-sm font-bold text-[#166534]">
+            <Link href={href("/intern/time")} className="rounded-2xl bg-[#F0FDF4] px-3 py-3 text-center text-sm font-bold text-[#166534]">
               Log Hours
             </Link>
-            <Link href="/intern/check-ins" className="rounded-2xl bg-[#F5F3FF] px-3 py-3 text-center text-sm font-bold text-[#6D28D9]">
+            <Link href={href("/intern/check-ins")} className="rounded-2xl bg-[#F5F3FF] px-3 py-3 text-center text-sm font-bold text-[#6D28D9]">
               Submit Check-In
             </Link>
-            <Link href="/intern/resources" className="rounded-2xl bg-[#EFF6FF] px-3 py-3 text-center text-sm font-bold text-[#1D4ED8]">
+            <Link href={href("/intern/resources")} className="rounded-2xl bg-[#EFF6FF] px-3 py-3 text-center text-sm font-bold text-[#1D4ED8]">
               View Resources
             </Link>
-            <Link href="/intern/messages" className="rounded-2xl bg-[#FFF7ED] px-3 py-3 text-center text-sm font-bold text-[#C2410C]">
+            <Link href={href("/intern/messages")} className="rounded-2xl bg-[#FFF7ED] px-3 py-3 text-center text-sm font-bold text-[#C2410C]">
               Message Manager
             </Link>
           </div>
