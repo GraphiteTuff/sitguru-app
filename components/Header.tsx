@@ -124,7 +124,6 @@ const publicNavLinks: NavLink[] = [
   { label: "Find Care", href: PUBLIC_GURU_SEARCH_HREF },
   { label: "Pet Events", href: "/events" },
   { label: "Reads & Listens", href: "/reads" },
-  { label: "Social Studio", href: "/social-studio" },
   { label: "Become a Guru", href: "/become-a-guru" },
   { label: "Why SitGuru?", href: "/why-sitguru" },
   { label: "Programs", href: "/programs" },
