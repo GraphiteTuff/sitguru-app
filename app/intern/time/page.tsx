@@ -1,3 +1,4 @@
+import { internPortalFirstName } from "@/lib/internship/portal";
 import PaidInternPayrollPanel from "@/components/staff-time/PaidInternPayrollPanel";
 import { loadPaidInternPayroll } from "@/lib/staff-time/paid-intern";
 import { Clock3 } from "lucide-react";
@@ -124,7 +125,7 @@ export default async function InternTimePage({
       />
       {preview ? (
         <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">
-          Read-only time for <InternName name={intern.preferredName || intern.fullName} src={intern.avatarUrl} />. Their timer and weekly submit stay on their login.
+          Read-only time for <InternName name={internPortalFirstName(intern)} src={intern.avatarUrl} />. Their timer and weekly submit stay on their login.
         </p>
       ) : null}
       {notice ? <p className={`rounded-2xl px-4 py-3 text-sm font-semibold ${error ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-900"}`}>{notice}</p> : null}

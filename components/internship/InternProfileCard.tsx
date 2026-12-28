@@ -7,7 +7,7 @@ import InternAvatar from "@/components/internship/InternAvatar";
 import { saveInternProfile } from "@/lib/internship/actions";
 import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
 import { internGhostBtnClass, internPressClass, internPrimaryBtnClass } from "@/lib/internship/intern-ui";
-import { INTERN_PORTAL_THEMES } from "@/lib/internship/portal";
+import { INTERN_PORTAL_THEMES, internPortalFirstName } from "@/lib/internship/portal";
 import type { InternshipIntern } from "@/lib/internship/types";
 
 function SaveInternPageButton() {
@@ -159,7 +159,7 @@ export default function InternProfileCard({
         <div className="p-4 sm:p-5">
           <div className="flex items-start gap-4">
             <InternAvatar
-              name={intern.preferredName || intern.fullName}
+              name={internPortalFirstName(intern)}
               email={intern.email}
               src={intern.avatarUrl}
               size="lg"
@@ -169,7 +169,7 @@ export default function InternProfileCard({
                 Your intern page
               </p>
               <h2 id="intern-page-title" className="mt-1 font-black text-slate-950">
-                {intern.preferredName || intern.fullName}
+                {internPortalFirstName(intern)}
               </h2>
               <p className="mt-1 text-sm font-semibold text-slate-600">
                 {intern.headline ||

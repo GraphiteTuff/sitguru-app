@@ -1,3 +1,4 @@
+import { internPortalFirstName } from "@/lib/internship/portal";
 import AssignmentSubmissionHistory from "@/components/internship/AssignmentSubmissionHistory";
 import type { getInternReleasedAssignmentEvaluations } from "@/lib/internship/assignment-evaluations";
 import type { listAssignmentSubmissionHistory } from "@/lib/internship/submission-history";
@@ -106,7 +107,7 @@ export default function InternAssignmentDetailLayout({
 
       {adminPreview ? (
         <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-4 text-sm font-semibold text-amber-950">
-          <p className="font-black">Admin preview · {workspace.intern.fullName} · Read only</p>
+          <p className="font-black">Admin preview · {internPortalFirstName(workspace.intern)} · Read only</p>
           <p className="mt-1">
             You are viewing this intern&apos;s actual assignment data without signing in as them. Saving, submitting, and editing are disabled. Use Employer review to manage work.
           </p>
@@ -128,7 +129,7 @@ export default function InternAssignmentDetailLayout({
         <p className="text-xs font-black uppercase tracking-widest text-blue-700">{brief.category || "Intern assignment"}</p>
         <h1 className="mt-2 text-2xl font-black text-slate-950 sm:text-3xl">{task.title}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-600">
-          <span>{workspace.intern.fullName}</span>
+          <span>{internPortalFirstName(workspace.intern)}</span>
           <span>·</span>
           <span>Due {task.dueOn || "TBD"}</span>
           <span>·</span>

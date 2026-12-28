@@ -1,3 +1,4 @@
+import { internPortalFirstName } from "@/lib/internship/portal";
 import Link from "next/link";
 import { ContentCreativeField } from "@/components/internship/ContentCreativeField";
 import InternAutosaveForm from "@/components/internship/InternAutosaveForm";
@@ -28,7 +29,8 @@ export default async function InternContentPage({
   }
   const studio = await loadInternContentStudio(intern.id);
   const editing = studio.items.find((item) => item.id === first(params.edit)) || null;
-  const manager = (intern.dayToDayManagerName || "").split(" ")[0] || "your manager";
+  const managerName = intern.dayToDayManagerName?.trim() || intern.managerName?.trim();
+  const manager = managerName ? internPortalFirstName({ fullName: managerName }) : "your manager";
   const field = "min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-900";
   const href = (path: string) => withInternView(path, viewed.preview ? viewed.viewId : "");
 
@@ -37,7 +39,7 @@ export default async function InternContentPage({
       <header>
         <h1 className="text-3xl font-black text-slate-950">Create content</h1>
         <p className="mt-1 text-sm font-semibold text-slate-600">
-          Save a draft, attach an approved Brand Kit file, then submit it to {intern.dayToDayManagerName || "your manager"}.
+          Save a draft, attach an approved Brand Kit file, then submit it to {manager}.
         </p>
         <Link
           href={href("/intern/content/reads")}
@@ -48,7 +50,7 @@ export default async function InternContentPage({
       </header>
       {viewed.preview ? (
         <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">
-          Read-only content for {intern.fullName}. Drafts and submissions stay on their login.
+          Read-only content for {internPortalFirstName(intern)}. Drafts and submissions stay on their login.
         </p>
       ) : null}
       {first(params.ok) ? <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">{first(params.ok)}</p> : null}
