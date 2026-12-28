@@ -28,6 +28,8 @@ import { FinalSectionSelect } from "@/components/internship/InternshipFinalProje
 import { isSubmittedWeeklyReview, isApprovedWeeklyReview, weekMonday } from "@/lib/internship/checkins-summary";
 import { reviewStageLabel } from "@/lib/internship/review-flow";
 import type { InternshipWorkspaceData } from "@/lib/internship/types";
+import { buildLearningDashboard, assignmentComplete } from "@/lib/internship/learning-dashboard";
+import { readAssignmentBrief } from "@/lib/internship/manager-assignment";
 import { withInternView } from "@/lib/internship/intern-view-links";
 
 function formatDue(iso: string | null | undefined) {
@@ -51,13 +53,8 @@ export function InternAssignmentsPageView({
   viewId?: string;
 }) {
   const href = (path: string) => withInternView(path, viewId);
-  const tasks = workspace.tasks || [];
-  const open = tasks.filter(
-    (task) => !["complete", "approved", "cancelled"].includes(String(task.status || "")),
-  );
-  const completed = tasks.filter((task) =>
-    ["complete", "approved"].includes(String(task.status || "")),
-  ).length;
+  const { assignments: tasks, active: open, completedCount: completed, overdue, priorities, awaitingReview } = buildLearningDashboard(workspace, today);
+  const orderedTasks = [...priorities, ...awaitingReview, ...tasks.filter(task => !open.some(active => active.id === task.id))];
 
   return (
     <InternSectionScaffold
@@ -81,17 +78,17 @@ export function InternAssignmentsPageView({
         },
         {
           label: "Past Due",
-          value: open.filter((task) => task.dueOn && task.dueOn.slice(0, 10) < today).length,
+          value: overdue.length,
           detail: "Needs attention",
           tone: "amber",
           icon: <Flag size={18} />,
         },
         {
           label: "Overall Progress",
-          value: tasks.length ? `${Math.round((completed / tasks.length) * 100)}%` : "0%",
+          value: open.length + completed ? `${Math.round((completed / (open.length + completed)) * 100)}%` : "0%",
           tone: "teal",
           icon: <BarChart3 size={18} />,
-          progress: tasks.length ? Math.round((completed / tasks.length) * 100) : 0,
+          progress: open.length + completed ? Math.round((completed / (open.length + completed)) * 100) : 0,
         },
       ]}
     >
@@ -103,16 +100,16 @@ export function InternAssignmentsPageView({
           </Link>
         </div>
         <ul className="divide-y divide-slate-100">
-          {tasks.map((task) => (
+          {orderedTasks.map((task) => (
             <li key={task.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
                 <Link href={href(`/intern/assignments/${task.id}`)} className="font-bold text-[#0F2744] hover:text-blue-700 hover:underline">{task.title}</Link>
-                <p className="text-xs font-medium text-slate-500">Due {formatDue(task.dueOn)}</p>
+                <p className="mt-1 text-sm font-medium text-slate-600">Due {formatDue(task.dueOn)}{readAssignmentBrief(task.briefPayload).estimatedHours ? ` · Estimated ${readAssignmentBrief(task.briefPayload).estimatedHours} hours` : ""}</p>
                 <Link href={href(`/intern/assignments/${task.id}`)} className="mt-1 inline-flex min-h-9 items-center text-xs font-black text-blue-700">
                   {preview ? "Open in SitGuru →" : "Open & update →"}
                 </Link>
               </div>
-              <span className="rounded-full bg-[#FFEDD5] px-2.5 py-1 text-[10px] font-bold text-[#9A3412]">
+              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${assignmentComplete(task) ? "bg-emerald-100 text-emerald-900" : overdue.some(item => item.id === task.id) ? "bg-rose-100 text-rose-900" : awaitingReview.some(item => item.id === task.id) ? "bg-indigo-100 text-indigo-900" : "bg-amber-100 text-amber-900"}`}>
                 {taskStatusLabel(task.status, task.reviewStage)}
               </span>
               <span className="flex flex-wrap gap-2 text-xs font-bold text-slate-600">

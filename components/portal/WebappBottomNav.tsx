@@ -25,7 +25,7 @@ export default function WebappBottomNav({
   label,
 }: {
   items: WebappTab[];
-  more: Array<{ label: string; href: string }>;
+  more: Array<{ label: string; href: string; group?: string }>;
   label: string;
 }) {
   const pathname = usePathname() || "";
@@ -44,9 +44,11 @@ export default function WebappBottomNav({
     };
   }, [moreOpen]);
   useBrowserChromeInset();
-  const moreActive = more.some(
-    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
-  );
+  const matchesMore = (href: string) => {
+    const path = href.split(/[?#]/)[0];
+    return pathname === path || pathname.startsWith(`${path}/`);
+  };
+  const moreActive = more.some(item => matchesMore(item.href));
 
   return (
     <>
@@ -62,11 +64,12 @@ export default function WebappBottomNav({
         <div className="fixed inset-x-0 z-[97] px-3 xl:hidden" style={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom, 0px) + var(--sg-chrome-bottom, 0px))" }}>
           <div className="max-h-[50vh] overflow-y-auto rounded-[1.5rem] border border-slate-200 bg-white p-2 shadow-[0_-8px_28px_rgba(15,23,42,0.08)]">
             <MobilePopupDismiss onClose={() => setMoreOpen(false)} label="Close More menu" />
-            {more.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            {more.map((item, index) => {
+              const active = matchesMore(item.href);
               return (
+                <div key={item.href}>
+                  {item.group && item.group !== more[index - 1]?.group ? <p className="px-3 pb-1 pt-3 text-xs font-bold text-slate-600">{item.group}</p> : null}
                 <Link
-                  key={item.href}
                   href={item.href}
                   onClick={() => setMoreOpen(false)}
                   className={`block rounded-xl px-3 py-3 text-sm font-black ${
@@ -75,6 +78,7 @@ export default function WebappBottomNav({
                 >
                   {item.label}
                 </Link>
+                </div>
               );
             })}
           </div>

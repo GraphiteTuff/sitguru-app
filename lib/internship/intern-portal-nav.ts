@@ -157,7 +157,7 @@ export function isInternPortalChromePath(pathname: string) {
 export function internPortalNavActive(
   pathname: string,
   search: string,
-  item: (typeof INTERN_PORTAL_SIDEBAR)[number],
+  item: (typeof INTERN_STUDENT_DESTINATIONS)[number],
 ) {
   void search;
   if (item.match === "none") return false;
@@ -184,4 +184,28 @@ export function internPortalNavActive(
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
   }
   return false;
+}
+
+/** Student-facing groups keep existing routes reachable, without a long undifferentiated menu. */
+export const INTERN_STUDENT_NAV_GROUPS = [
+  { label: "My Dashboard", tone: "emerald", ids: ["home"] },
+  { label: "My Assignments", tone: "violet", ids: ["assignments", "work", "grades"] },
+  { label: "My Schedule", tone: "sky", ids: ["calendar", "hours", "checkins", "milestones"] },
+  { label: "Growth Studio", tone: "orange", ids: ["campus", "community", "guruMatch", "pack-crm", "pack-followups", "social-studio", "content", "reads", "referrals", "results", "metrics", "insights", "socialIntelligence", "growth"] },
+  { label: "Learning Center", tone: "teal", ids: ["training", "resources", "toolkit", "announcements", "help"] },
+  { label: "Messages", tone: "pink", ids: ["messages"] },
+  { label: "My Portfolio", tone: "slate", ids: ["files", "final-project"] },
+] as const;
+
+const extraStudentDestinations = [
+  { id: "grades", href: "/intern/grades", label: "My Grades", match: "prefix" as const },
+  { id: "announcements", href: "/intern/announcements", label: "Announcements", match: "prefix" as const },
+  { id: "files", href: "/intern/files", label: "My Files", match: "prefix" as const },
+  { id: "final-project", href: "/intern/final-project", label: "Final Project", match: "prefix" as const },
+] as const;
+
+export const INTERN_STUDENT_DESTINATIONS = [...INTERN_PORTAL_SIDEBAR, ...extraStudentDestinations];
+
+export function studentNavGroupItems(group: (typeof INTERN_STUDENT_NAV_GROUPS)[number]) {
+  return group.ids.flatMap(id => INTERN_STUDENT_DESTINATIONS.filter(item => item.id === id));
 }

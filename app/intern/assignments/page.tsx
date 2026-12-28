@@ -42,8 +42,8 @@ export default async function InternAssignmentsPage({
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   return (
     <div className="space-y-4">
-      <SyllabusGrowthOverview mode="intern" />
       <InternAssignmentsPageView workspace={data.workspace} links={links} today={today} preview={data.preview} viewId={data.viewId} />
+      <SyllabusGrowthOverview mode="intern" />
     </div>
   );
 }

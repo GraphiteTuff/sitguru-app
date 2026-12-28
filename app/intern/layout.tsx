@@ -53,6 +53,7 @@ export default async function InternLayout({
         <InternPortalShell
           assigned={assigned}
           onboarded={onboarded}
+          profileTitle={intern?.internshipTitle || "Intern Portal"}
           schoolLogoUrl={school?.logoUrl || ""}
           unreadMessages={unreadMessages}
         >
