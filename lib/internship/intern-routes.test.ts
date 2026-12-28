@@ -31,5 +31,5 @@ it("student navigation preserves all distinct established routes and adds academ
   assert.equal(INTERN_STUDENT_NAV_GROUPS.length, 7);
   assert.equal(new Set(links.map(item => item.href)).size, links.length);
   for (const destination of INTERN_PORTAL_SIDEBAR) assert.ok(links.some(item => item.href === destination.href), destination.href);
-  for (const path of ["/intern/grades", "/intern/announcements", "/intern/files", "/intern/final-project"]) assert.ok(links.some(item => item.href === path), path);
+  for (const path of ["/intern/learning", "/intern/grades", "/intern/announcements", "/intern/files", "/intern/final-project"]) assert.ok(links.some(item => item.href === path), path);
 });

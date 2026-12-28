@@ -22,8 +22,8 @@ export default async function InternMilestonesPage({
   }
   return (
     <div className="space-y-4">
-      <div id="syllabus" className="scroll-mt-24"><SyllabusGrowthOverview mode="intern" /></div>
       <InternMilestonesPageView workspace={data.workspace} hourSummary={data.hourSummary} viewId={data.viewId} />
+      <div id="syllabus" className="scroll-mt-24"><SyllabusGrowthOverview mode="intern" /></div>
     </div>
   );
 }

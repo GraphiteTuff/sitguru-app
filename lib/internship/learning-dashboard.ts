@@ -70,6 +70,7 @@ export function buildLearningDashboard(workspace: InternshipWorkspaceData, today
     ...workspace.milestones
       .filter((milestone) => isAssignmentDate(milestone.dueOn) && milestone.dueOn >= today &&
         (!milestone.universityId || milestone.universityId === workspace.intern.universityId) &&
+        (!milestone.cohortId || milestone.cohortId === workspace.intern.cohortId) &&
         !closed.has(milestone.status) && !completed.has(milestone.status))
       .map((milestone) => ({ id: milestone.id, type: "Milestone", title: milestone.title, date: milestone.dueOn, href: "/intern/milestones" })),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)).slice(0, 5);

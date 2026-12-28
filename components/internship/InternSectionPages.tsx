@@ -8,6 +8,8 @@ import {
   ClipboardCheck,
   ClipboardList,
   Clock3,
+  Trophy,
+  AlertCircle,
   Flag,
   FolderOpen,
   GraduationCap,
@@ -30,6 +32,7 @@ import { reviewStageLabel } from "@/lib/internship/review-flow";
 import type { InternshipWorkspaceData } from "@/lib/internship/types";
 import { buildLearningDashboard, assignmentComplete } from "@/lib/internship/learning-dashboard";
 import { readAssignmentBrief } from "@/lib/internship/manager-assignment";
+import { studentMilestoneStatus } from "@/lib/internship/student-overview";
 import { withInternView } from "@/lib/internship/intern-view-links";
 
 function formatDue(iso: string | null | undefined) {
@@ -138,17 +141,17 @@ export function InternMilestonesPageView({
   viewId?: string;
 }) {
   const href = (path: string) => withInternView(path, viewId);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const milestones = (workspace.milestones || []).filter(item =>
-    !item.universityId || item.universityId === workspace.intern.universityId
-  );
-  const done = milestones.filter(item => ["done", "complete", "completed", "approved"].includes(String(item.status || "").toLowerCase())).length;
+    (!item.universityId || item.universityId === workspace.intern.universityId) &&
+    (!item.cohortId || item.cohortId === workspace.intern.cohortId) &&
+    studentMilestoneStatus(item.status, item.dueOn, today) !== "closed"
+  ).sort((a, b) => (a.dueOn || "9999").localeCompare(b.dueOn || "9999"));
+  const done = milestones.filter(item => studentMilestoneStatus(item.status, item.dueOn, today) === "completed").length;
   const total = milestones.length;
   const required = hourSummary.requiredHours;
   const final = milestones.find(item => item.key === "closeout" || /final report|closeout/i.test(item.title));
-  const finalStatus = final
-    ? (["done", "complete", "completed", "approved"].includes(String(final.status || "").toLowerCase()) ? "Completed" :
-       ["in_progress", "active"].includes(String(final.status || "").toLowerCase()) ? "In progress" : "Scheduled")
-    : "Not scheduled";
+  const finalStatus = final ? studentMilestoneStatus(final.status, final.dueOn, today).replaceAll("_", " ") : "Not scheduled";
 
   return (
     <InternSectionScaffold
@@ -191,17 +194,17 @@ export function InternMilestonesPageView({
           <h2 className="text-lg font-black text-[#0F2744]">Your Program Milestones</h2>
           <p className="mt-1 text-xs font-semibold text-slate-600">Shared SitGuru milestones appear alongside dates applicable to your own university, never another school&apos;s deadlines.</p>
           {milestones.length ? (
-            <ol className="mt-4 space-y-3">
-              {milestones.map((item, index) => {
-                const status = String(item.status || "").toLowerCase();
-                const complete = ["done", "complete", "completed", "approved"].includes(status);
-                const active = ["in_progress", "active"].includes(status);
-                const blocked = status === "blocked";
+            <ol className="mt-4 space-y-3 border-l-2 border-violet-200 pl-4">
+              {milestones.map((item) => {
+                const status = studentMilestoneStatus(item.status, item.dueOn, today);
+                const complete = status === "completed";
+                const active = status === "in_progress";
+                const blocked = status === "blocked" || status === "past_due";
                 return (
                   <li key={item.id} className="flex flex-wrap items-start gap-3 rounded-2xl border border-slate-100 px-3 py-3">
                     <span className={"inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black " +
                       (complete ? "bg-[#DCFCE7] text-[#166534]" : active ? "bg-[#DBEAFE] text-[#1D4ED8]" : "bg-slate-100 text-slate-500")}>
-                      {complete ? "✓" : index + 1}
+                      {complete ? <Trophy size={17} aria-hidden="true" /> : blocked ? <AlertCircle size={17} aria-hidden="true" /> : <Flag size={17} aria-hidden="true" />}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-black text-[#0F2744]">{item.title}</p>
@@ -212,7 +215,7 @@ export function InternMilestonesPageView({
                     </div>
                     <span className={"rounded-full px-2.5 py-1 text-[10px] font-black " +
                       (complete ? "bg-[#DCFCE7] text-[#166534]" : active ? "bg-[#DBEAFE] text-[#1D4ED8]" : blocked ? "bg-[#FEE2E2] text-[#B91C1C]" : "bg-slate-100 text-slate-700")}>
-                      {complete ? "Completed" : active ? "In progress" : blocked ? "Blocked" : "Scheduled"}
+                      {complete ? "Completed" : active ? "In progress" : status === "past_due" ? "Past due" : blocked ? "Blocked" : "Scheduled"}
                     </span>
                   </li>
                 );

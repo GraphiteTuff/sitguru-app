@@ -68,6 +68,7 @@ const ICONS = {
   "Campus Growth": GraduationCap,
   "My Referral QR": PawPrint,
   Training: GraduationCap,
+  "Learning Center": BookOpen,
   Resources: FolderOpen,
   Help: CircleHelp,
   "Success Center": CircleHelp,

@@ -192,12 +192,13 @@ export const INTERN_STUDENT_NAV_GROUPS = [
   { label: "My Assignments", tone: "violet", ids: ["assignments", "work", "grades"] },
   { label: "My Schedule", tone: "sky", ids: ["calendar", "hours", "checkins", "milestones"] },
   { label: "Growth Studio", tone: "orange", ids: ["campus", "community", "guruMatch", "pack-crm", "pack-followups", "social-studio", "content", "reads", "referrals", "results", "metrics", "insights", "socialIntelligence", "growth"] },
-  { label: "Learning Center", tone: "teal", ids: ["training", "resources", "toolkit", "announcements", "help"] },
+  { label: "Learning Center", tone: "teal", ids: ["learning", "training", "resources", "toolkit", "announcements", "help"] },
   { label: "Messages", tone: "pink", ids: ["messages"] },
   { label: "My Portfolio", tone: "slate", ids: ["files", "final-project"] },
 ] as const;
 
 const extraStudentDestinations = [
+  { id: "learning", href: "/intern/learning", label: "Learning Center", match: "prefix" as const },
   { id: "grades", href: "/intern/grades", label: "My Grades", match: "prefix" as const },
   { id: "announcements", href: "/intern/announcements", label: "Announcements", match: "prefix" as const },
   { id: "files", href: "/intern/files", label: "My Files", match: "prefix" as const },
