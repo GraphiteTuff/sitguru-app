@@ -1,5 +1,6 @@
 /** Intern Portal chrome — light sidebar, one-click flat destinations. */
 
+import { isNamedInternDashboardPath } from "@/lib/internship/named-dashboard";
 import { INTERN_ROUTES } from "@/lib/internship/intern-routes";
 import { INTERNSHIP_HELP_PATH, INTERNSHIP_GROWTH_PATH } from "@/lib/internship/intern-growth";
 
@@ -162,7 +163,7 @@ export function internPortalNavActive(
   void search;
   if (item.match === "none") return false;
   if (item.match === "exact") {
-    return pathname === "/intern" || pathname === "/intern/";
+    return pathname === "/intern" || pathname === "/intern/" || isNamedInternDashboardPath(pathname);
   }
   if (item.match === "content") {
     return (
@@ -194,10 +195,11 @@ export const INTERN_STUDENT_NAV_GROUPS = [
   { label: "Growth Studio", tone: "orange", ids: ["campus", "community", "guruMatch", "pack-crm", "pack-followups", "social-studio", "content", "reads", "referrals", "results", "metrics", "insights", "socialIntelligence", "growth"] },
   { label: "Learning Center", tone: "teal", ids: ["learning", "training", "resources", "toolkit", "announcements", "help"] },
   { label: "Messages", tone: "pink", ids: ["messages"] },
-  { label: "My Portfolio", tone: "slate", ids: ["files", "final-project"] },
+  { label: "My Portfolio", tone: "slate", ids: ["portfolio", "files", "final-project"] },
 ] as const;
 
 const extraStudentDestinations = [
+  { id: "portfolio", href: "/intern/portfolio", label: "Portfolio overview", match: "prefix" as const },
   { id: "learning", href: "/intern/learning", label: "Learning Center", match: "prefix" as const },
   { id: "grades", href: "/intern/grades", label: "My Grades", match: "prefix" as const },
   { id: "announcements", href: "/intern/announcements", label: "Announcements", match: "prefix" as const },
