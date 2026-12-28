@@ -58,3 +58,20 @@ test("links approved hours to one assignment and its explicit pillar", () => {
     ["social", 0, 0],
   ]);
 });
+
+test("weekly priorities separate revisions, overdue work, and review queue", () => {
+  const data = documentationInternWorkspace();
+  const [task] = data.tasks;
+  data.tasks = [
+    { ...task, id: "revision", status: "revision_requested", reviewStage: "changes_requested", dueOn: "2027-03-15", supervisorApproved: false },
+    { ...task, id: "late", status: "todo", reviewStage: "", dueOn: "2027-03-01", supervisorApproved: false },
+    { ...task, id: "review", status: "submitted", reviewStage: "submitted_to_ava", dueOn: "2027-03-02", supervisorApproved: false },
+    { ...task, id: "done", status: "approved", reviewStage: "approved_complete", dueOn: "2027-03-03", supervisorApproved: true },
+    { ...task, id: "draft", status: "draft" as typeof task.status, reviewStage: "", supervisorApproved: false },
+  ];
+  const summary = buildLearningDashboard(data, "2027-03-08");
+  assert.deepEqual(summary.priorities.map(task => task.id), ["revision", "late"]);
+  assert.deepEqual(summary.overdue.map(task => task.id), ["late"]);
+  assert.deepEqual(summary.awaitingReview.map(task => task.id), ["review"]);
+  assert.equal(summary.completedCount, 1);
+});

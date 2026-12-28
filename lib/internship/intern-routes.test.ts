@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { INTERN_STUDENT_NAV_GROUPS, INTERN_PORTAL_SIDEBAR, studentNavGroupItems } from "./intern-portal-nav";
 import { INTERN_MENU_WIRED, INTERN_ROUTES, internLegacySectionRedirect } from "./intern-routes";
 
 describe("intern flat routes", () => {
@@ -23,4 +24,12 @@ describe("intern flat routes", () => {
     assert.equal(internLegacySectionRedirect({ tool: "toolkit" }), "/intern/toolkit");
     assert.equal(internLegacySectionRedirect({ edit: "page" }), "/intern/settings");
   });
+});
+
+it("student navigation preserves all distinct established routes and adds academic destinations", () => {
+  const links = INTERN_STUDENT_NAV_GROUPS.flatMap(studentNavGroupItems);
+  assert.equal(INTERN_STUDENT_NAV_GROUPS.length, 7);
+  assert.equal(new Set(links.map(item => item.href)).size, links.length);
+  for (const destination of INTERN_PORTAL_SIDEBAR) assert.ok(links.some(item => item.href === destination.href), destination.href);
+  for (const path of ["/intern/grades", "/intern/announcements", "/intern/files", "/intern/final-project"]) assert.ok(links.some(item => item.href === path), path);
 });

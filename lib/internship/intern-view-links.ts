@@ -12,9 +12,13 @@ export function internViewIdFromParams(params: InternSearchParams) {
 export function withInternView(href: string, viewId?: string | null) {
   const id = String(viewId || "").trim();
   if (!id) return href;
-  const [path, query = ""] = href.split("?");
+  // A fragment belongs after the query, including when previewing an anchor.
+  const hashIndex = href.indexOf("#");
+  const hash = hashIndex < 0 ? "" : href.slice(hashIndex);
+  const base = hashIndex < 0 ? href : href.slice(0, hashIndex);
+  const [path, query = ""] = base.split("?");
   const params = new URLSearchParams(query);
   params.set("view", id);
   const next = params.toString();
-  return next ? `${path}?${next}` : path;
+  return next ? `${path}?${next}${hash}` : path + hash;
 }

@@ -9,6 +9,9 @@ import {
   Briefcase,
   CalendarDays,
   CircleHelp,
+  ChevronDown,
+  FileCheck2,
+  Megaphone,
   ClipboardCheck,
   ClipboardList,
   Clock3,
@@ -31,8 +34,8 @@ import DeskSearch from "@/components/portal/DeskSearch";
 import WebappBottomNav from "@/components/portal/WebappBottomNav";
 import {
   INTERN_PORTAL_BRAND,
-  INTERN_PORTAL_MOBILE_MORE,
-  INTERN_PORTAL_SIDEBAR,
+  INTERN_STUDENT_NAV_GROUPS,
+  studentNavGroupItems,
   internPortalNavActive,
   isInternPortalChromePath,
 } from "@/lib/internship/intern-portal-nav";
@@ -67,6 +70,11 @@ const ICONS = {
   Training: GraduationCap,
   Resources: FolderOpen,
   Help: CircleHelp,
+  "Success Center": CircleHelp,
+  "My Grades": FileCheck2,
+  Announcements: Megaphone,
+  "My Files": FolderOpen,
+  "Final Project": Flag,
 } as const;
 
 export default function InternPortalShell({
@@ -124,28 +132,47 @@ export default function InternPortalShell({
               aria-label="Intern Portal"
               className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-4"
             >
-              {INTERN_PORTAL_SIDEBAR.map((item) => {
-                const Icon = ICONS[item.label as keyof typeof ICONS] || Home;
-                const active = internPortalNavActive(pathname, search, item);
+              {INTERN_STUDENT_NAV_GROUPS.map((group) => {
+                const items = studentNavGroupItems(group);
+                const groupActive = items.some(item => internPortalNavActive(pathname, search, item));
+                const tone = {
+                  emerald: "bg-emerald-100 text-emerald-800",
+                  violet: "bg-violet-100 text-violet-800",
+                  sky: "bg-sky-100 text-sky-800",
+                  orange: "bg-orange-100 text-orange-800",
+                  teal: "bg-teal-100 text-teal-800",
+                  pink: "bg-pink-100 text-pink-800",
+                  slate: "bg-slate-100 text-slate-800",
+                }[group.tone];
+                const GroupIcon = ICONS[items[0]?.label as keyof typeof ICONS] || Home;
+                const renderItem = (item: (typeof items)[number], single = false) => {
+                  const Icon = ICONS[item.label as keyof typeof ICONS] || Home;
+                  const active = internPortalNavActive(pathname, search, item);
+                  return (
+                    <Link
+                      key={item.id}
+                      href={item.id === "messages" ? messageAlert.href : hrefFor(item.href)}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${active ? "bg-[#10583f] !text-white" : DESK_UI.sidebarIdle}`}
+                    >
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${single && !active ? tone : ""}`}><Icon size={17} aria-hidden="true" /></span>
+                      <span className="flex-1">{single ? group.label : item.label}</span>
+                      {item.id === "messages" && messageAlert.count > 0 ? (
+                        <span className="rounded-full bg-[#F05A4A] px-2 py-0.5 text-xs font-bold !text-white">{messageAlert.count > 9 ? "9+" : messageAlert.count}</span>
+                      ) : null}
+                    </Link>
+                  );
+                };
+                if (items.length === 1) return renderItem(items[0], true);
                 return (
-                  <Link
-                    key={item.id}
-                    href={item.id === "messages" ? messageAlert.href : hrefFor(item.href)}
-                    aria-current={active ? "page" : undefined}
-                    className={
-                      active
-                        ? `flex min-h-11 items-center gap-3 rounded-xl bg-[#10583f] px-3 text-sm font-bold !text-white`
-                        : `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${DESK_UI.sidebarIdle}`
-                    }
-                  >
-                    <Icon size={17} className="shrink-0 opacity-90" />
-                    <span className="flex-1">{item.label}</span>
-                    {item.id === "messages" && messageAlert.count > 0 ? (
-                      <span className="rounded-full bg-[#F05A4A] px-2 py-0.5 text-[10px] font-black !text-white">
-                        {messageAlert.count > 9 ? "9+" : messageAlert.count}
-                      </span>
-                    ) : null}
-                  </Link>
+                  <details key={`${group.label}-${pathname}`} open={groupActive || undefined} className="group rounded-xl">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-xl px-2 text-sm font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone}`}><GroupIcon size={17} aria-hidden="true" /></span>
+                      <span className="flex-1">{group.label}</span>
+                      <ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden="true" />
+                    </summary>
+                    <div className="ml-4 border-l border-slate-200 pl-1">{items.map(item => renderItem(item))}</div>
+                  </details>
                 );
               })}
             </nav>
@@ -221,11 +248,11 @@ export default function InternPortalShell({
               label="Intern navigation"
               items={[
                 { label: "Home", href: hrefFor("/intern"), icon: Home, match: (path) => path === "/intern" || path === "/intern/" },
-                { label: "Work", href: hrefFor("/intern/work"), icon: Briefcase, match: (path) => path.startsWith("/intern/work") },
+                { label: "Work", href: hrefFor("/intern/assignments"), icon: Briefcase, match: (path) => path.startsWith("/intern/assignments") || path.startsWith("/intern/work") },
                 { label: "Messages", href: messageAlert.href, icon: MessageCircle, match: (path) => path.startsWith("/intern/messages") },
                 { label: "Hours", href: hrefFor("/intern/time"), icon: Clock3, match: (path) => path.startsWith("/intern/time") },
               ]}
-              more={INTERN_PORTAL_MOBILE_MORE.map((item) => ({ label: item.label, href: hrefFor(item.href) }))}
+              more={[...INTERN_STUDENT_NAV_GROUPS.flatMap(group => studentNavGroupItems(group).filter(item => !["home", "assignments", "messages", "hours"].includes(item.id)).map(item => ({ label: item.label, href: hrefFor(item.href), group: group.label }))), { label: "Settings", href: hrefFor("/intern/settings"), group: "Account" }]}
             />
           ) : null}
         </div>

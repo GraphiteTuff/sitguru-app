@@ -10,6 +10,8 @@ describe("intern portal view links", () => {
       "/intern/toolkit?tool=brand&view=abc",
     );
     assert.equal(withInternView("/intern/assignments", ""), "/intern/assignments");
+    assert.equal(withInternView("/intern/milestones#syllabus", "abc"), "/intern/milestones?view=abc#syllabus");
+    assert.equal(withInternView("/intern/final-project?tab=work#growth-study", "abc"), "/intern/final-project?tab=work&view=abc#growth-study");
   });
 
   it("reads the intern view id from search params", () => {

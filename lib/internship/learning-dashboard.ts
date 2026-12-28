@@ -7,7 +7,7 @@ const completed = new Set(["approved", "complete", "completed", "done"]);
 const closed = new Set(["cancelled", "canceled", "not_accepted", "excused"]);
 const finalReviewStages = new Set(["approved_complete", "ceo_approved"]);
 
-function assignmentComplete(task: InternshipTask) {
+export function assignmentComplete(task: InternshipTask) {
   if (task.reviewStage === "submitted_to_jason" || task.reviewStage === "ceo_review_required") {
     return false;
   }
@@ -35,6 +35,19 @@ export function buildLearningDashboard(workspace: InternshipWorkspaceData, today
     (task) => task.internId === workspace.intern.id && assignmentIsVisibleToIntern(task.status),
   );
   const categorized = assignments.filter((task) => !closed.has(task.status));
+  const active = categorized.filter((task) => !assignmentComplete(task));
+  const awaitingReview = active.filter((task) =>
+    ["submitted", "submitted_to_ava", "submitted_to_jason", "ceo_review_required", "ava_approved"].includes(task.reviewStage || task.status),
+  );
+  const awaitingIds = new Set(awaitingReview.map((task) => task.id));
+  const actionable = active.filter((task) => !awaitingIds.has(task.id));
+  const needsRevision = (task: InternshipTask) => task.status === "revision_requested" || task.reviewStage === "changes_requested";
+  const overdue = actionable.filter((task) => task.dueOn && isAssignmentDate(task.dueOn) && task.dueOn < today);
+  const priorities = [...actionable].sort((a, b) =>
+    Number(needsRevision(b)) - Number(needsRevision(a)) ||
+    (a.dueOn || "9999").localeCompare(b.dueOn || "9999") ||
+    a.title.localeCompare(b.title)
+  );
   const approvedHours = approvedHoursByAssignment(workspace);
   const pillars = GROWTH_PILLARS.map((pillar) => {
     const tasks = categorized.filter(
@@ -63,6 +76,12 @@ export function buildLearningDashboard(workspace: InternshipWorkspaceData, today
 
   return {
     assignments,
+    active,
+    actionable,
+    awaitingReview,
+    overdue,
+    priorities,
+    completedCount: categorized.filter(assignmentComplete).length,
     pillars,
     unclassified: categorized.length - pillars.reduce((total, pillar) => total + pillar.assigned, 0),
     upcoming,
