@@ -92,7 +92,15 @@ export function internPortalFirstName(intern: {
   preferredName?: string | null;
   fullName?: string | null;
 }) {
-  return internFirstName(intern.preferredName || intern.fullName || "");
+  return internFirstName(intern.preferredName?.trim() || intern.fullName?.trim() || "");
+}
+
+/** Only friendly account labels use first names; official records keep their original name. */
+export function internAccountDisplayName(name: string) {
+  const trimmed = name.trim();
+  return !trimmed || trimmed.includes("@") || trimmed === "My Account"
+    ? "My Account"
+    : internFirstName(trimmed);
 }
 
 export function internWorkItemType(value: string | null | undefined): InternWorkItemType | null {

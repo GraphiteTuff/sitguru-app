@@ -1,3 +1,4 @@
+import { internPortalFirstName } from "@/lib/internship/portal";
 import { documentationInternWorkspace } from "@/lib/internship/documentation-fixture";
 import { internDocumentationModeEnabled } from "@/lib/internship/documentation-mode";
 import { summarizeInternshipHours } from "@/lib/internship/hours";
@@ -48,10 +49,7 @@ export async function loadInternSectionWorkspace(
     internshipStatus: workspace.intern.status,
   });
 
-  const firstName =
-    workspace.intern.preferredName ||
-    workspace.intern.fullName.split(/\s+/)[0] ||
-    "Intern";
+  const firstName = internPortalFirstName(workspace.intern);
 
   return {
     workspace,

@@ -39,7 +39,8 @@ export default function InternPortalHome({
   const messageHref = href(staffMessageHref("intern", data.intern.managerUserId));
   const firstName = internPortalFirstName(data.intern);
   const semester = data.intern.semester || data.cohort?.name || "Internship";
-  const manager = data.intern.dayToDayManagerName || data.intern.managerName || "your manager";
+  const managerName = data.intern.dayToDayManagerName?.trim() || data.intern.managerName?.trim();
+  const manager = managerName ? internPortalFirstName({ fullName: managerName }) : "your manager";
   const milestones = [
     { label: "First assignment", done: completedCount > 0, icon: Trophy, tone: "bg-amber-100 text-amber-900" },
     { label: "Community work", done: pillars.some(p => p.id === "community" && p.completed > 0), icon: Users, tone: "bg-teal-100 text-teal-900" },
@@ -51,10 +52,10 @@ export default function InternPortalHome({
         <div className="grid items-center gap-3 p-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:p-5">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <InternAvatar name={data.intern.fullName} email={data.intern.email} src={data.intern.avatarUrl} size="md" />
+              <InternAvatar name={firstName} email={data.intern.email} src={data.intern.avatarUrl} size="md" />
               <div className="min-w-0">
                 {preview ? <p className="text-xs font-bold text-indigo-900">Student preview · staff account</p> : null}
-                <h1 className="break-words text-2xl font-black tracking-tight !text-slate-950 sm:text-3xl">{preview ? `Viewing ${data.intern.fullName}’s dashboard` : `Hey, ${firstName}! 👋`}</h1>
+                <h1 className="break-words text-2xl font-black tracking-tight !text-slate-950 sm:text-3xl">{preview ? `Viewing ${firstName}’s dashboard` : `Hey, ${firstName}! 👋`}</h1>
                 <p className="mt-1 text-sm font-semibold text-slate-700">{[semester, data.intern.internshipTitle || data.intern.academicProgram].filter(Boolean).join(" · ")}</p>
               </div>
             </div>

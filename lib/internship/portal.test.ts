@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   attachmentsForItem,
+  internAccountDisplayName,
   internAllowedUpload,
   internPortalFirstName,
   internSafeLinkedInUrl,
@@ -15,6 +16,15 @@ describe("intern portal personalization", () => {
       "Alex",
     );
     assert.equal(internPortalFirstName({ fullName: "Jordan Lee" }), "Jordan");
+    assert.equal(internPortalFirstName({ preferredName: "  ", fullName: " Jason Graff " }), "Jason");
+    assert.equal(internPortalFirstName({ preferredName: "Mary-Jane Smith", fullName: "Mary Smith" }), "Mary-Jane");
+  });
+
+  it("shows only first names in friendly account labels without treating email as a name", () => {
+    assert.equal(internAccountDisplayName("Jason Graff"), "Jason");
+    assert.equal(internAccountDisplayName("  Mary-Jane Smith "), "Mary-Jane");
+    assert.equal(internAccountDisplayName("example@domain.test"), "My Account");
+    assert.equal(internAccountDisplayName(""), "My Account");
   });
 
   it("only keeps LinkedIn URLs", () => {

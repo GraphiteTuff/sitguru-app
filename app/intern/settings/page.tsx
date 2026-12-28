@@ -1,3 +1,4 @@
+import { internPortalFirstName } from "@/lib/internship/portal";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
@@ -57,7 +58,7 @@ export default async function InternSettingsPage({
     <>
       {data?.preview ? (
         <p className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">
-          Read-only settings for {intern?.fullName || "this intern"}. Profile changes stay on their login.
+          Read-only settings for {intern ? internPortalFirstName(intern) : "this intern"}. Profile changes stay on their login.
         </p>
       ) : null}
       {paidStaff && !data?.preview ? (
@@ -73,7 +74,7 @@ export default async function InternSettingsPage({
       ) : null}
       {data?.preview ? (
         <section className="rounded-[1.5rem] border border-slate-200 bg-white p-5">
-          <h1 className="text-2xl font-black text-[#0F2744]">{intern?.fullName || "Intern"}</h1>
+          <h1 className="text-2xl font-black text-[#0F2744]">{intern ? internPortalFirstName(intern) : "Intern"}</h1>
           <p className="mt-2 text-sm font-semibold text-slate-600">{intern?.email || "No intern email on file"}</p>
           <p className="mt-1 text-sm text-slate-600">{intern?.internshipTitle || "Social Media & Content Intern"}</p>
           <p className="mt-1 text-sm text-slate-600">{intern?.academicProgram || intern?.departmentName || "University not on file"}</p>

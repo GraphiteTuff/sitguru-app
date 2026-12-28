@@ -1,3 +1,4 @@
+import { internPortalFirstName } from "@/lib/internship/portal";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminIdentity } from "@/lib/admin/access";
@@ -212,8 +213,8 @@ export default async function InternPortalPage({
         <section>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-amber-200 bg-amber-50 px-4 py-3">
             <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-amber-950">
-              <InternAvatar name={workspace.intern.fullName} email={workspace.intern.email} src={workspace.intern.avatarUrl} size="sm" />
-              Student preview: {workspace.intern.fullName}. Your signed-in account is unchanged.
+              <InternAvatar name={internPortalFirstName(workspace.intern)} email={workspace.intern.email} src={workspace.intern.avatarUrl} size="sm" />
+              Student preview: {internPortalFirstName(workspace.intern)}. Your signed-in account is unchanged.
             </p>
             <Link
               href={`${INTERNSHIP_ADMIN_PATH}/interns/${intern.id}`}

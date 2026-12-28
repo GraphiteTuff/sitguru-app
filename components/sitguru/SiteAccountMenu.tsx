@@ -24,6 +24,7 @@ import {
   normalizePetParentAvatarUrl,
   resolvePetParentAvatarUrl,
 } from "@/lib/pet-parent-avatar";
+import { internAccountDisplayName } from "@/lib/internship/portal";
 import { deskRoleLines } from "@/lib/portal/desk-ui";
 
 type LoadedAccount = {
@@ -191,8 +192,12 @@ export function SiteAccountMenu({
   if (!account) return null;
 
   const loadedAccount = account;
-  const initials = getInitials(loadedAccount.name, loadedAccount.email);
   const currentRole = resolveDashboardRoleFromPath(pathname);
+  // Only the student portal personalizes name display; other workspaces keep their existing labels.
+  const displayName = currentRole === "intern"
+    ? internAccountDisplayName(loadedAccount.name)
+    : loadedAccount.name;
+  const initials = getInitials(displayName, loadedAccount.email);
   const isPartnerWorkspace = pathname.startsWith("/partners/dashboard");
   const roleLabel = isPartnerWorkspace ? "SitGuru Partner" :
     currentRole === "guru"
@@ -264,7 +269,7 @@ export function SiteAccountMenu({
           <Image
             src={loadedAccount.avatarUrl}
             onError={() => setFailedAvatar(loadedAccount.avatarUrl || "")}
-            alt={`${loadedAccount.name} profile photo`}
+            alt={`${displayName} profile photo`}
             width={64}
             height={64}
             className={
@@ -306,7 +311,7 @@ export function SiteAccountMenu({
               {renderAvatar("h-16 w-16")}
               <div className="min-w-0">
                 <p className="truncate text-xl font-semibold leading-tight text-slate-950">
-                  {loadedAccount.name}
+                  {displayName}
                 </p>
                 {loadedAccount.email ? (
                   <p className="mt-1 truncate text-sm font-medium text-slate-500">
@@ -403,7 +408,7 @@ export function SiteAccountMenu({
           <>
             <span className="hidden max-w-[9.5rem] shrink text-left sm:block">
               <span className="block truncate text-sm font-bold leading-tight text-[#0F2744]">
-                {loadedAccount.name}
+                {displayName}
               </span>
               <span className="mt-0.5 block text-[11px] font-medium leading-[1.15] text-slate-500">
                 {deskRoleLines(deskRoleTitle).map((line) => (
@@ -423,7 +428,7 @@ export function SiteAccountMenu({
           <>
             {compact ? null : (
               <span className="hidden max-w-[100px] truncate text-sm font-semibold text-slate-950 xl:block">
-                {loadedAccount.name}
+                {displayName}
               </span>
             )}
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
