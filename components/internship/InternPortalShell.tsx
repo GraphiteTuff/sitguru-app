@@ -40,6 +40,7 @@ import {
   isInternPortalChromePath,
 } from "@/lib/internship/intern-portal-nav";
 import { INTERN_BANNER, DESK_LOGO, DESK_UI } from "@/lib/portal/desk-ui";
+import { isNamedInternDashboardPath } from "@/lib/internship/named-dashboard";
 import { withInternView } from "@/lib/internship/intern-view-links";
 import DeskChatDock from "@/components/messaging/DeskChatDock";
 
@@ -75,6 +76,7 @@ const ICONS = {
   "My Grades": FileCheck2,
   Announcements: Megaphone,
   "My Files": FolderOpen,
+  "Portfolio overview": GraduationCap,
   "Final Project": Flag,
 } as const;
 
@@ -86,6 +88,10 @@ export default function InternPortalShell({
   profileTitle = "Social Media & Content Intern",
   schoolLogoUrl = "",
   localVerification = false,
+  skipNamedHome = false,
+  namedHomePath,
+  namedPreviewId,
+  beforeChildren,
 }: {
   children: React.ReactNode;
   assigned?: boolean;
@@ -95,18 +101,24 @@ export default function InternPortalShell({
   schoolLogoUrl?: string;
   /** Render existing chrome in the guarded /dev fixture; never changes authentication. */
   localVerification?: boolean;
+  skipNamedHome?: boolean;
+  namedHomePath?: string;
+  namedPreviewId?: string;
+  beforeChildren?: React.ReactNode;
 }) {
   const currentPathname = usePathname() || "/intern";
   const pathname = process.env.NODE_ENV === "development" && localVerification ? "/intern" : currentPathname;
   const isMessengerPage = pathname === "/intern/messages" || pathname.startsWith("/intern/messages/");
   const searchParams = useSearchParams();
   const search = searchParams?.toString() ? `?${searchParams.toString()}` : "";
-  const viewId = String(searchParams?.get("view") || "").trim();
-  const hrefFor = (href: string) => withInternView(href, viewId);
-  const messageAlert = useDeskMessageAlert(hrefFor("/intern/messages"), assigned && onboarded && !localVerification, unreadMessages);
+  const skip = skipNamedHome && isNamedInternDashboardPath(currentPathname);
+  const viewId = namedHomePath ? namedPreviewId || "" : String(searchParams?.get("view") || "").trim();
+  const hrefFor = (href: string) => href === "/intern" && namedHomePath ? namedHomePath : withInternView(href, viewId);
+  const messageAlert = useDeskMessageAlert(hrefFor("/intern/messages"), !skip && assigned && onboarded && !localVerification, unreadMessages);
+  if (skip) return <>{children}</>;
 
   if (!isInternPortalChromePath(pathname)) {
-    return <>{children}</>;
+    return <>{beforeChildren}{children}</>;
   }
 
   const showFullChrome = assigned && onboarded;
@@ -241,14 +253,14 @@ export default function InternPortalShell({
             </header>
           ) : null}
 
-          <main className={`min-w-0 flex-1 px-3 pb-28 sm:px-5 lg:px-6 xl:pb-8 xl:pr-22 ${isMessengerPage ? "pt-1 lg:pt-3" : "py-4 lg:py-6"}`}>{children}</main>
+          <main className={`min-w-0 flex-1 px-3 pb-28 sm:px-5 lg:px-6 xl:pb-8 xl:pr-22 ${isMessengerPage ? "pt-1 lg:pt-3" : "py-4 lg:py-6"}`}>{beforeChildren}{children}</main>
           {showFullChrome ? <DeskChatDock mode="intern" aboveBottomNav hideMobileLauncher={isMessengerPage} /> : null}
 
           {showFullChrome ? (
             <WebappBottomNav
               label="Intern navigation"
               items={[
-                { label: "Home", href: hrefFor("/intern"), icon: Home, match: (path) => path === "/intern" || path === "/intern/" },
+                { label: "Home", href: hrefFor("/intern"), icon: Home, match: (path) => path === "/intern" || path === "/intern/" || isNamedInternDashboardPath(path) },
                 { label: "Work", href: hrefFor("/intern/assignments"), icon: Briefcase, match: (path) => path.startsWith("/intern/assignments") || path.startsWith("/intern/work") },
                 { label: "Messages", href: messageAlert.href, icon: MessageCircle, match: (path) => path.startsWith("/intern/messages") },
                 { label: "Hours", href: hrefFor("/intern/time"), icon: Clock3, match: (path) => path.startsWith("/intern/time") },

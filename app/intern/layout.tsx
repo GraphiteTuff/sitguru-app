@@ -23,9 +23,7 @@ export default async function InternLayout({
       <>
         <WorkspaceLiveSyncMount />
         <Suspense fallback={<div className="min-h-dvh bg-[#F3F6F4]" />}>
-          <InternPortalShell assigned onboarded>
-            <ProgramStatusBanner status="pre_launch" />
-            <GrowthWorkstreamSwitcher role="intern" />
+          <InternPortalShell assigned onboarded beforeChildren={<><ProgramStatusBanner status="pre_launch" /><GrowthWorkstreamSwitcher role="intern" /></>}>
             {children}
           </InternPortalShell>
         </Suspense>
@@ -56,10 +54,9 @@ export default async function InternLayout({
           profileTitle={intern?.internshipTitle || "Intern Portal"}
           schoolLogoUrl={school?.logoUrl || ""}
           unreadMessages={unreadMessages}
+          skipNamedHome
+          beforeChildren={<>{intern ? <ProgramStatusBanner status={status} /> : null}<GrowthWorkstreamSwitcher role="intern" />{staffAssist ? <InternAssistBanner /> : null}</>}
         >
-          {intern ? <ProgramStatusBanner status={status} /> : null}
-          <GrowthWorkstreamSwitcher role="intern" />
-          {staffAssist ? <InternAssistBanner /> : null}
           {children}
         </InternPortalShell>
       </Suspense>
