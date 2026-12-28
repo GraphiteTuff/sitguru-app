@@ -34,7 +34,7 @@ export default async function InternLayout({
   }
 
   const intern = await currentAssignedIntern();
-  const staffAssist = intern ? false : await staffCanAssistInternPortal();
+  const staffAssist = await staffCanAssistInternPortal();
   const [ack, school, status] = await Promise.all([
     intern ? getInternOnboarding(intern.id) : null,
     intern?.universityId ? getUniversity(intern.universityId) : null,

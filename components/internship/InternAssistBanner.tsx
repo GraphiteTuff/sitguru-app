@@ -1,42 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { loadInternPreviewIdentity } from "@/lib/internship/preview-identity-action";
 
 export default function InternAssistBanner() {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const viewId = String(searchParams?.get("view") || "").trim();
-  if (!viewId) return null;
-
+  const [identity, setIdentity] = useState<{ id: string; name: string } | null>(null);
+  const home = pathname === "/intern" || pathname === "/intern/";
+  useEffect(() => {
+    if (!viewId || home) return;
+    let active = true;
+    loadInternPreviewIdentity(viewId).then(result => { if (active) setIdentity(result); }).catch(() => { if (active) setIdentity(null); });
+    return () => { active = false; };
+  }, [viewId, home]);
+  if (home || !viewId || identity?.id !== viewId) return null;
   return (
-    <div
-      role="status"
-      className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950"
-    >
-      <p className="font-black">Helping in this intern’s portal</p>
-      <p className="mt-1">
-        You are seeing the same pages this intern sees. Work stays in SitGuru. Saved copies go to Microsoft 365.
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link
-          href={`/intern?view=${encodeURIComponent(viewId)}`}
-          className="inline-flex min-h-11 items-center rounded-xl bg-[#0D5C3A] px-3 text-xs font-black !text-white"
-        >
-          Intern home
-        </Link>
-        <Link
-          href={`/intern/work?view=${encodeURIComponent(viewId)}`}
-          className="inline-flex min-h-11 items-center rounded-xl border border-amber-300 bg-white px-3 text-xs font-black text-amber-950"
-        >
-          Their work
-        </Link>
-        <Link
-          href={`/intern/time?view=${encodeURIComponent(viewId)}`}
-          className="inline-flex min-h-11 items-center rounded-xl border border-amber-300 bg-white px-3 text-xs font-black text-amber-950"
-        >
-          Their hours
-        </Link>
-      </div>
+    <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+      <p className="font-semibold">Student preview: <strong>{identity.name}</strong> · Your staff account is unchanged.</p>
+      <Link href={`/intern?view=${encodeURIComponent(viewId)}`} className="inline-flex min-h-10 items-center rounded-lg bg-amber-200 px-3 text-xs font-black text-amber-950">Student dashboard</Link>
     </div>
   );
 }

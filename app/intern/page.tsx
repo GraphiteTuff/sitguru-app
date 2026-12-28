@@ -7,7 +7,6 @@ import { isFounderPersonalMarketplaceEmail } from "@/lib/admin/super-users";
 import InternStudentDashboard from "@/components/internship/InternStudentDashboard";
 import InternshipGrowthWorkspace from "@/components/internship/InternshipGrowthWorkspace";
 import InternAvatar from "@/components/internship/InternAvatar";
-import InternshipBackToProgram from "@/components/internship/InternshipBackToProgram";
 import { INTERNSHIP_ADMIN_PATH } from "@/lib/internship/constants";
 import {
   documentationInternWorkspace,
@@ -210,12 +209,11 @@ export default async function InternPortalPage({
   return (
     <div className="w-full min-w-0 space-y-4">
       {preview ? (
-        <section className="space-y-3">
-          <InternshipBackToProgram />
+        <section>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-amber-200 bg-amber-50 px-4 py-3">
             <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-amber-950">
               <InternAvatar name={workspace.intern.fullName} email={workspace.intern.email} src={workspace.intern.avatarUrl} size="sm" />
-              Student view for {workspace.intern.fullName}. Grade work from Employer review.
+              Student preview: {workspace.intern.fullName}. Your signed-in account is unchanged.
             </p>
             <Link
               href={`${INTERNSHIP_ADMIN_PATH}/interns/${intern.id}`}

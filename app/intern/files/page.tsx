@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { loadInternSectionWorkspace } from "@/lib/internship/intern-section-data";
 import { listAssignmentIntegrations } from "@/lib/microsoft/assignment-integrations";
-import { internStoredWorkHref, isMicrosoft365StorageUrl } from "@/lib/microsoft/intern-storage";
+import { expectedInternFolder, internStoredWorkHref, isMicrosoft365StorageUrl } from "@/lib/microsoft/intern-storage";
 import { withInternView } from "@/lib/internship/intern-portal-view";
 import { taskStatusLabel } from "@/lib/internship/labels";
 
@@ -32,6 +32,10 @@ export default async function InternFilesPage({
       <p className="text-sm leading-6 text-slate-700">
         Open the assignment in SitGuru to write, save, and submit. SitGuru stores the saved copy in Microsoft 365.
       </p>
+      <div className="flex flex-wrap gap-2">
+        <a href={expectedInternFolder(intern.fullName).url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-indigo-100 px-4 text-sm font-bold text-indigo-950">Saved Microsoft 365 folder</a>
+        <Link href={href("/intern/learning")} className="inline-flex min-h-11 items-center rounded-xl bg-teal-100 px-4 text-sm font-bold text-teal-950">Work system guide</Link>
+      </div>
       {assignments.length ? (
         <ul className="divide-y divide-slate-100">
           {assignments.map((task) => {
