@@ -1,3 +1,4 @@
+import Link from "next/link";
 import InstructorCenter from "@/components/internship/InstructorCenter";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { documentationInternWorkspace } from "@/lib/internship/documentation-fixture";
@@ -33,7 +34,7 @@ export default async function InternGrowthHomePage({
         <p className="mt-2 text-sm font-semibold text-slate-600">
           No assigned internship workspace could be loaded for this account. Open your Intern Portal or ask your manager to review your linked account.
         </p>
-        <a href="/intern" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#2563EB] px-4 text-sm font-black !text-white">Intern Portal</a>
+        <Link href="/intern" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#2563EB] px-4 text-sm font-black !text-white">Intern Portal</Link>
       </section>
     );
   }
@@ -50,7 +51,7 @@ export default async function InternGrowthHomePage({
   return (
     <div className="space-y-4">
       <div className="px-3 pt-3 sm:px-5">
-        <a href={withInternView("/intern/growth/referrals", viewId)} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-black text-emerald-950 hover:bg-emerald-100">Referral & Partner Results →</a>
+        <Link href={withInternView("/intern/growth/referrals", viewId)} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-black text-emerald-950 hover:bg-emerald-100">Referral & Partner Results →</Link>
       </div>
       <InstructorCenter mode="intern" />
       <InternGrowthWorkspaceHome {...summary} />
