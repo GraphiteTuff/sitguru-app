@@ -836,7 +836,7 @@ export default function Header({ user = null }: HeaderProps) {
           aria-label="Go to SitGuru homepage"
         >
           <Image
-            src="/images/sitguru-christmas-logo.webp"
+            src="/images/sitguru-2027-logo.webp"
             alt="SitGuru"
             width={1050}
             height={375}

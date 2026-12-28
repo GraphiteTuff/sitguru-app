@@ -194,7 +194,7 @@ export default function InternPortalShell({
             <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur">
               <div className={`flex items-center gap-3 px-3 sm:px-5 lg:px-6 ${isMessengerPage ? "min-h-12 py-0.5 md:min-h-[4.75rem] md:py-2" : "min-h-[4.75rem] py-2"}`}>
                 <Link href={hrefFor("/intern")} className="flex min-h-11 min-w-0 items-center gap-2 xl:hidden">
-                  <Image src="/images/sitguru-christmas-mark.webp" alt="SitGuru" width={32} height={32} unoptimized className="h-8 w-8 shrink-0 object-contain" />
+                  <Image src="/images/sitguru-2027-mark.webp" alt="SitGuru" width={32} height={32} unoptimized className="h-8 w-8 shrink-0 object-contain" />
                   <span className="truncate text-sm font-black text-[#0F2744]">{INTERN_PORTAL_BRAND.title}</span>
                 </Link>
 

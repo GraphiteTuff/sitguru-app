@@ -56,7 +56,7 @@ export default function GuruDashboardHeader({ activeTab, active }: GuruDashboard
           aria-label="SitGuru Guru Dashboard"
         >
           <Image
-            src="/images/sitguru-christmas-logo.webp"
+            src="/images/sitguru-2027-logo.webp"
             alt="SitGuru"
             width={190}
             height={68}

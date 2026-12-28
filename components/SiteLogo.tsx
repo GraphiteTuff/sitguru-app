@@ -6,12 +6,12 @@ type SiteLogoProps = {
   priority?: boolean;
   imageClassName?: string;
   wrapperClassName?: string;
-  variant?: "default" | "halloween" | "thanksgiving" | "christmas";
+  variant?: "default" | "halloween" | "thanksgiving" | "christmas" | "newYear";
 };
 
 const logos = {
   default: {
-    src: "/images/sitguru-christmas-logo.webp",
+    src: "/images/sitguru-2027-logo.webp",
     width: 1050,
     height: 375,
   },
@@ -27,6 +27,11 @@ const logos = {
   },
   christmas: {
     src: "/images/sitguru-christmas-logo.webp",
+    width: 1050,
+    height: 375,
+  },
+  newYear: {
+    src: "/images/sitguru-2027-logo.webp",
     width: 1050,
     height: 375,
   },

@@ -21,7 +21,7 @@ export default function SitGuruDarkLogo({
       aria-label="Go to SitGuru home"
     >
       <Image
-        src="/images/sitguru-christmas-logo-dark.webp"
+        src="/images/sitguru-2027-logo-dark.webp"
         alt="SitGuru"
         width={1050}
         height={375}

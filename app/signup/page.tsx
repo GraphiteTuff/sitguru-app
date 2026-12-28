@@ -1457,7 +1457,7 @@ function SignupPageContent() {
             </div>
 
             <Image
-              src="/images/sitguru-christmas-logo-dark.webp"
+              src="/images/sitguru-2027-logo-dark.webp"
               alt="SitGuru"
               width={168}
               height={60}
@@ -1565,7 +1565,7 @@ function SignupPageContent() {
             </div>
 
             <Image
-              src="/images/sitguru-christmas-logo.webp"
+              src="/images/sitguru-2027-logo.webp"
               alt="SitGuru"
               width={112}
               height={40}
