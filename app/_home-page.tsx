@@ -16,10 +16,9 @@ import { PawIcon } from "@/components/ui/PawIcon";
 import { trackEvent } from "@/lib/analytics/track";
 import {
   getGuruProfilePhotoUrl,
-  hasGuruProfilePhoto,
 } from "@/lib/gurus/profile-photo";
 import { SEARCH_SERVICE_OPTIONS } from "@/lib/search/service-options";
-import { isRemovedGuruAccount } from "@/lib/gurus/removed-account";
+import { isHomepageCarouselGuruEligible, rotateHomepageGurus } from "@/lib/gurus/homepage-carousel";
 import { supabase } from "@/lib/supabase";
 import {
   companionChatHref,
@@ -164,23 +163,6 @@ const featuredHomepageGuruTargets: FeaturedHomepageGuruTarget[] = [
   { label: "Vanessa Guedez", fullName: "vanessa guedez" },
 ];
 
-// Order these featured Guru cards first, in the order requested. A first-name
-// target includes every matching Guru (e.g. multiple Ashleys), never duplicates.
-const prioritizedHomepageGuruTargets: FeaturedHomepageGuruTarget[] = [
-  { label: "Ru", firstName: "ru" },
-  { label: "Norah Wallace", fullName: "norah wallace" },
-  { label: "Olivia Goode", fullName: "olivia goode" },
-  { label: "Lola", firstName: "lola" },
-  { label: "Jennifer Kelly", fullName: "jennifer kelly" },
-  { label: "Ashley", firstName: "ashley" },
-  { label: "Victoria", firstName: "victoria" },
-  { label: "Kat Jourdan", fullName: "kat jourdan" },
-  { label: "Brianna", firstName: "brianna" },
-  { label: "Chloe", firstName: "chloe" },
-  { label: "Linda", firstName: "linda" },
-  { label: "James", firstName: "james" },
-];
-
 // Keep these Gurus last while retaining their public profiles and badges.
 const endingHomepageGuruTargets: FeaturedHomepageGuruTarget[] = [
   { label: "Vanessa Guedez", fullName: "vanessa guedez" },
@@ -192,6 +174,7 @@ const endingHomepageGuruTargets: FeaturedHomepageGuruTarget[] = [
 
 // Home carousel placement is separate from a Guru's public profile and search eligibility.
 const excludedHomepageCarouselGuruNames = new Set(["george medina"]);
+const lastHomepageGuruLeadKey = "sitguru-homepage-guru-lead";
 
 const zipCodeFallbackMap: Record<
   string,
@@ -298,6 +281,7 @@ const homepageAssistTopicLabels: Record<HomepageAssistTopic, string> = {
 type Guru = {
   [key: string]: unknown;
   id: string | number;
+  created_at?: string | null;
   user_id?: string | null;
   slug?: string | null;
   display_name?: string | null;
@@ -449,53 +433,21 @@ function doesGuruMatchFeaturedTarget(
   return false;
 }
 
-function getHomepageGuruOrder(
-  guru: Guru,
-  targets: FeaturedHomepageGuruTarget[],
-) {
-  return targets.findIndex((target) => doesGuruMatchFeaturedTarget(guru, target));
-}
-
 function orderHomepageGurus(gurus: Guru[]) {
-  return gurus
-    .map((guru, originalIndex) => ({
-      guru,
-      originalIndex,
-      promotedOrder: getHomepageGuruOrder(guru, prioritizedHomepageGuruTargets),
-      endingOrder: getHomepageGuruOrder(guru, endingHomepageGuruTargets),
-      foundingOrder: getHomepageGuruOrder(guru, featuredHomepageGuruTargets),
-    }))
-    .sort((left, right) => {
-      // Group 0: requested first; group 1: all other eligible Gurus;
-      // group 2: requested last. No cards are duplicated or omitted.
-      const group = (item: {
-        promotedOrder: number;
-        endingOrder: number;
-      }) => item.promotedOrder >= 0 ? 0 : item.endingOrder >= 0 ? 2 : 1;
-      const leftGroup = group(left);
-      const rightGroup = group(right);
-      if (leftGroup !== rightGroup) return leftGroup - rightGroup;
+  let previousLeadId: string | null = null;
+  try {
+    previousLeadId = window.localStorage.getItem(lastHomepageGuruLeadKey);
+  } catch {
+    // Storage may be disabled; the shuffle still works.
+  }
 
-      if (leftGroup === 0) {
-        return left.promotedOrder - right.promotedOrder ||
-          left.originalIndex - right.originalIndex;
-      }
-      if (leftGroup === 2) {
-        return left.endingOrder - right.endingOrder ||
-          left.originalIndex - right.originalIndex;
-      }
-
-      // Preserve existing Founding Guru prioritization for everyone else.
-      const leftIsFounding = left.foundingOrder >= 0;
-      const rightIsFounding = right.foundingOrder >= 0;
-      if (leftIsFounding && rightIsFounding) {
-        return left.foundingOrder - right.foundingOrder;
-      }
-      if (leftIsFounding) return -1;
-      if (rightIsFounding) return 1;
-      return left.originalIndex - right.originalIndex;
-    })
-    .map(({ guru }) => guru);
+  return rotateHomepageGurus(gurus, {
+    previousLeadId,
+    getEndingOrder: (guru) =>
+      endingHomepageGuruTargets.findIndex((target) =>
+        doesGuruMatchFeaturedTarget(guru, target),
+      ),
+  });
 }
 
 function getGuruPhotoUrl(guru: Guru) {
@@ -2031,6 +1983,8 @@ export default function HomePage() {
   const [zipLookupMessage, setZipLookupMessage] = useState("");
   const [guruCards, setGuruCards] = useState<GuruCard[]>([]);
   const [isLoadingGurus, setIsLoadingGurus] = useState(true);
+  const guruCarouselViewportRef = useRef<HTMLDivElement | null>(null);
+  const [isGuruCarouselInView, setIsGuruCarouselInView] = useState(false);
   const source = useBrowserSnapshot(detectSourceFromUrl, "direct");
   const [activeHeroVideoIndex, setActiveHeroVideoIndex] = useState(0);
   const [isHeroVideoTransitioning, setIsHeroVideoTransitioning] = useState(false);
@@ -2151,6 +2105,25 @@ export default function HomePage() {
   );
 
   useEffect(() => {
+    const viewport = guruCarouselViewportRef.current;
+    if (!viewport) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const frame = window.requestAnimationFrame(() => setIsGuruCarouselInView(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    // Keep the opening lineup in place until visitors actually scroll to it.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsGuruCarouselInView(entry.isIntersecting && entry.intersectionRatio >= 0.25);
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [visibleGuruCards.length]);
+
+  useEffect(() => {
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
@@ -2184,7 +2157,8 @@ export default function HomePage() {
         .select("*")
         .eq("is_active", true)
         .eq("is_public", true)
-        .order("updated_at", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false, nullsFirst: false })
+        .order("id", { ascending: true })
         .limit(100);
 
       if (!isMounted) return;
@@ -2208,10 +2182,7 @@ export default function HomePage() {
 
       const liveGuruRows = ((data || []) as Guru[]).filter(
         (guru) =>
-          guru.is_active !== false &&
-          guru.is_public !== false &&
-          hasGuruProfilePhoto(guru) &&
-          !isRemovedGuruAccount(guru) &&
+          isHomepageCarouselGuruEligible(guru) &&
           !excludedHomepageCarouselGuruNames.has(
             normalizeGuruDisplayName(getGuruName(guru)),
           ),
@@ -2249,6 +2220,14 @@ export default function HomePage() {
         orderedGuruRows,
         certifiedGuruUserIds,
       );
+
+      if (orderedGuruRows.length) {
+        try {
+          window.localStorage.setItem(lastHomepageGuruLeadKey, String(orderedGuruRows[0].id));
+        } catch {
+          // The carousel does not depend on storage.
+        }
+      }
 
       setGuruCards(liveGuruCards);
       setIsLoadingGurus(false);
@@ -2553,6 +2532,8 @@ export default function HomePage() {
           ) : visibleGuruCards.length > 0 ? (
             <>
               <div
+                ref={guruCarouselViewportRef}
+                data-in-view={isGuruCarouselInView}
                 aria-label="All active SitGuru Pet Gurus"
                 aria-roledescription="carousel"
                 className="sitguru-guru-carousel-viewport -mx-4 mt-8 overflow-hidden px-4 py-8"
@@ -2601,6 +2582,11 @@ export default function HomePage() {
                   animation-name: sitguru-guru-carousel-loop;
                   animation-timing-function: linear;
                   animation-iteration-count: infinite;
+                }
+
+                .sitguru-guru-carousel-viewport[data-in-view="false"]
+                  .sitguru-guru-carousel-track {
+                  animation-play-state: paused;
                 }
 
                 .sitguru-guru-carousel-card {
