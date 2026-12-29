@@ -76,3 +76,18 @@ export function shouldThrottleSync(
   const parsed = lastAttemptAt ? Date.parse(lastAttemptAt) : NaN;
   return Number.isFinite(parsed) && parsed <= now && now - parsed < cooldownMs;
 }
+
+/** Account connection colors are distinct from post-import and analytics availability. */
+export function channelConnectionPresentation(
+  status: "connected" | "manual" | "not_configured" | "error",
+  syncStatus?: AutoSyncStatus,
+): { tone: "green" | "amber" | "red"; label: string } {
+  if (status === "connected") return { tone: "green", label: "Connected" };
+  // Stale/failed official data needs attention; never mislabel it as ready.
+  if (status === "error") return { tone: "red", label: "Connection error" };
+  if (syncStatus === "needs_approval" || syncStatus === "sandbox_only") {
+    return { tone: "amber", label: "Pending approval" };
+  }
+  if (status === "manual") return { tone: "amber", label: "Pending verification" };
+  return { tone: "red", label: "Not connected" };
+}
