@@ -152,7 +152,7 @@ export default function LiveResultsBoard({
             <p className="text-xs font-bold text-[#2563EB]">Live SitGuru Results</p>
             <h2 className="text-2xl font-black text-[#0F2744]">People and social visits</h2>
             <p className="text-sm font-medium text-slate-500">
-              People totals come from SitGuru. Social cards show verified API followers when connected, with website visits and QR scans listed separately.
+              People totals come from SitGuru. Social cards show verified API followers or YouTube subscribers when connected, with website visits and QR scans listed separately.
             </p>
           </div>
           <LiveResultsClock />
@@ -189,7 +189,7 @@ export default function LiveResultsBoard({
           <div>
             <h3 className="text-base font-black text-[#0F2744]">Social</h3>
             <p className="mt-1 text-xs font-medium text-slate-500">
-              Official follower snapshots · auto-refreshes on this page every minute
+              Official follower and subscriber snapshots · auto-refreshes on this page every minute
             </p>
           </div>
           {canSyncSocials && manager ? <SocialSyncControl /> : null}
@@ -217,7 +217,7 @@ export default function LiveResultsBoard({
                     {statusLabel}
                   </span>
                 </div>
-                <p className="mt-3 text-[10px] font-black uppercase tracking-wide text-slate-400">Followers</p>
+                <p className="mt-3 text-[10px] font-black uppercase tracking-wide text-slate-400">{card.label === "YouTube" ? "Subscribers" : "Followers"}</p>
                 <p className="mt-1 text-3xl font-black tabular-nums text-[#0F2744]">
                   {verified && card.verifiedFollowers !== null ? formatCount(card.verifiedFollowers) : "—"}
                 </p>
@@ -228,11 +228,14 @@ export default function LiveResultsBoard({
                       : `${card.verifiedFollowerDelta >= 0 ? "+" : ""}${formatCount(card.verifiedFollowerDelta)} since first verified sync`
                     : card.verifiedStatus === "error"
                       ? "The last verified sync is stale"
-                      : "Official follower count unavailable"}
+                      : card.label === "YouTube" ? "Official subscriber count unavailable" : "Official follower count unavailable"}
                 </p>
                 {card.accountLabel && (
                   <p className="truncate text-[11px] font-semibold text-slate-500">{card.accountLabel}</p>
                 )}
+                {manager && card.label === "YouTube" ? (
+                  <Link href="/manager/metrics?view=social-intelligence&platform=youtube&preset=last_365" className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-800 hover:bg-red-100">View YouTube video analytics</Link>
+                ) : null}
                 {canConnectTikTok && manager && card.label === "TikTok" ? (
                   <Link
                     href="/api/integrations/tiktok/start"
@@ -285,7 +288,7 @@ export default function LiveResultsBoard({
         <p className="text-xs font-medium text-slate-500">
           Facebook &amp; Instagram refresh in the background about every 15 minutes.
           TikTok uses authorized snapshots when available; X remains opt-in to control API charges.
-          YouTube stays unavailable until officially connected.
+          YouTube uses verified public subscriber snapshots; video views, likes and comments are available in Social Intelligence.
         </p>
       </section>
 

@@ -12,6 +12,7 @@ export type GrowthDatePreset =
   | "last_7"
   | "last_28"
   | "last_90"
+  | "last_365"
   | "this_month"
   | "last_month"
   | "custom";

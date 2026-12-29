@@ -9,13 +9,13 @@ import {
   ExternalLink, FileDown, MousePointerClick, RefreshCw,
   TrendingUp, Users, Video, PawPrint, Trophy,
 } from "lucide-react";
-import type { SocialIntelligenceSnapshot, SocialPost } from "@/lib/social-intelligence/types";
+import { SOCIAL_LABELS, type SocialIntelligenceSnapshot, type SocialPost } from "@/lib/social-intelligence/types";
 import { DESK_STAT, DESK_UI } from "@/lib/portal/desk-ui";
 import MetaPublishedContentPanel from "./MetaPublishedContentPanel";
 
 type SeriesMetric = "pageViews" | "linkClicks" | "signupEvents" | "bookingEvents";
 const TIME_WINDOWS = [
-  ["last_7", "7 days"], ["last_28", "28 days"], ["last_90", "90 days"],
+  ["last_7", "7 days"], ["last_28", "28 days"], ["last_90", "90 days"], ["last_365", "365 days"],
   ["this_month", "This month"], ["last_month", "Last month"],
 ];
 const SOURCES = [
@@ -268,6 +268,7 @@ export default function SocialIntelligenceBoard({
     const p = new URLSearchParams(searchParams.toString());
     p.delete("view");
     p.delete("post");
+    p.set("preset", snapshot.preset);
     return "/api/social-intelligence/export?" + p.toString();
   }
   const sorted = [...snapshot.posts].sort((a, b) => {
@@ -350,11 +351,11 @@ export default function SocialIntelligenceBoard({
             <button type="button" onClick={() => {
               const params = new URLSearchParams(searchParams.toString());
               params.set("view", "social-intelligence");
-              params.set("preset", "last_90");
+              params.set("preset", "last_365");
               params.delete("start"); params.delete("end"); params.delete("platform"); params.delete("campaign");
               transition(() => router.push(pathname + "?" + params.toString()));
             }} className="min-h-11 rounded-xl bg-[#0D5C3A] px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">
-              Find post in last 90 days
+              Find post in last 365 days
             </button>
             <button type="button" onClick={() => setFilter("post", "")}
               className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-[#0F2744]">
@@ -365,7 +366,7 @@ export default function SocialIntelligenceBoard({
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-            <StatCard label="Post views" value={fmt(snapshot.postViews)} detail={snapshot.postMetricsAt ? "Last synced " + new Date(snapshot.postMetricsAt).toLocaleDateString() : "Provider insights not synced"} icon={Video} tone="violet"/>
+            <StatCard label="Lifetime post views" value={fmt(snapshot.postViews)} detail={snapshot.postMetricsAt ? "Posts in selected period · Synced " + new Date(snapshot.postMetricsAt).toLocaleDateString() : "Provider insights not synced"} icon={Video} tone="violet"/>
             <StatCard label="Site visits" value={fmt(snapshot.total.pageViews)} detail={changeLabel(snapshot.total.pageViews, snapshot.prior.pageViews)} icon={BarChart3} tone="sky"/>
             <StatCard label="Link clicks" value={fmt(snapshot.total.linkClicks)} detail={changeLabel(snapshot.total.linkClicks, snapshot.prior.linkClicks)} icon={MousePointerClick} tone="amber"/>
             <StatCard label="Signup events" value={fmt(snapshot.total.signupEvents)} detail={changeLabel(snapshot.total.signupEvents, snapshot.prior.signupEvents)} icon={Users} tone="green"/>
@@ -421,8 +422,8 @@ export default function SocialIntelligenceBoard({
             <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
               {snapshot.channels.map((item) => (
                 <button type="button" onClick={() => setFilter("platform",item.channel)} key={item.channel} className="min-h-24 rounded-xl border border-[#DBEAFE] bg-[#F8FAFC] p-3 text-left shadow-sm transition hover:border-[#2563EB] hover:bg-[#EFF6FF] focus-visible:ring-2 focus-visible:ring-[#2563EB]/30">
-                  <p className="font-black capitalize text-[#0F2744]">{item.channel}</p>
-                  <p className="text-xs font-semibold text-slate-600">Followers: {fmt(item.followers)}</p>
+                  <p className="font-black text-[#0F2744]">{SOCIAL_LABELS[item.channel]}</p>
+                  <p className="text-xs font-semibold text-slate-600">{item.channel === "youtube" ? "Subscribers" : "Followers"}: {fmt(item.followers)}</p>
                   <p className="text-xs text-slate-500">{item.status.replaceAll("_"," ")} · {item.impact.pageViews} site views</p>
                 </button>
               ))}
@@ -461,7 +462,7 @@ export default function SocialIntelligenceBoard({
                   </tr>
                 ))}</tbody>
               </table>
-              {!sorted.length ? <p className="py-6 text-center text-sm text-slate-600">No published posts are cataloged for these filters yet. Once SitGuru publishes or connects its official post IDs, performance will appear here.</p> : null}
+              {!sorted.length ? <div className="py-6 text-center text-sm text-slate-600"><p>No published posts match the selected reporting period and filters.</p>{snapshot.preset !== "last_365" ? <button type="button" onClick={() => setFilter("preset", "last_365")} className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 font-bold text-blue-900">View past 365 days</button> : null}</div> : null}
               {sorted.length && sorted.every((post) => score(post, sort) == null) ? <p className="py-3 text-xs font-semibold text-amber-800">No verified {leaderboardTitle.toLowerCase()} data yet. A dash means unavailable, not zero. Provider permissions or tracked post links may be required.</p> : null}
             </div>
           </section>

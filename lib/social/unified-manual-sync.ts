@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getAdminIdentity } from "@/lib/admin/access";
+import { loadSocialConnectorStatus } from "@/lib/growth-center-v2/social-connectors";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { syncOfficialMetaNow } from "@/lib/meta/manual-social-sync";
 import { syncAuthorizedTikTok } from "@/lib/tiktok/social-analytics";
@@ -29,7 +30,7 @@ const FLAGS = () => ({
 
 /** Explicit founder-only sync. Never purchases X API credits or publishes posts.
  * Meta is supported; TikTok is included only after production authorization.
- * X remains an independent opt-in paid lookup. YouTube awaits an official API integration.
+ * X remains an independent opt-in paid lookup. YouTube reads the latest hourly sync snapshot without duplicating provider requests.
  */
 export async function syncConnectedSocialNow(): Promise<UnifiedSocialSyncResult> {
   const actor = await getAdminIdentity();
@@ -122,10 +123,14 @@ export async function syncConnectedSocialNow(): Promise<UnifiedSocialSyncResult>
     platform: "x", status: "manual", followers: null,
     detail: "X refresh stays separate and requires approval because the API may charge credits.",
   });
-  rows.push({
-    platform: "youtube", status: "skipped", followers: null,
-    detail: "YouTube verified follower statistics are not connected yet.",
-  });
+  try {
+    const youtube = (await loadSocialConnectorStatus()).find((item) => item.platform === "youtube");
+    const verified = youtube?.status === "connected" && youtube.followers !== null;
+    rows.push({ platform: "youtube", status: verified ? "fresh" : youtube?.status === "error" ? "failed" : "skipped", followers: verified ? youtube.followers : null,
+      detail: verified ? "Verified YouTube subscriber snapshot from hourly Data API sync; no duplicate provider request sent." : "YouTube subscriber snapshot unavailable or stale. Use Social Intelligence to check the official connection and video imports." });
+  } catch {
+    rows.push({ platform: "youtube", status: "failed", followers: null, detail: "YouTube subscriber snapshot could not be checked." });
+  }
 
   for (const path of [
     "/manager/results", "/manager/metrics", "/manager/insights", "/manager/reports",

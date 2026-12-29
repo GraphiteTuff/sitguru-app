@@ -26,7 +26,8 @@ export default async function ManagerMetricsPage({
   });
   const socialMode = (Array.isArray(params.view) ? params.view[0] : params.view) === "social-intelligence";
   if (socialMode) {
-    const socialSnapshot = await loadSocialIntelligenceSnapshot({ filters });
+    const socialFilters = parseFiltersFromSearch({ ...params, preset: params.preset || "last_365" });
+    const socialSnapshot = await loadSocialIntelligenceSnapshot({ filters: socialFilters });
     return <>
       <nav aria-label="Manager metrics views" className="mb-4 flex flex-wrap gap-2">
         <Link href="/manager/growth-intelligence" className="inline-flex min-h-11 items-center rounded-xl bg-[#17634B] px-4 py-2 text-sm font-black !text-white">Growth Intelligence</Link>
