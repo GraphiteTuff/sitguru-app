@@ -1642,6 +1642,12 @@ export default async function AdminGurusPage({ searchParams }: PageProps) {
 
             <div className="flex flex-wrap gap-2">
               <Link
+                href="/admin/gurus/homepage-carousel"
+                className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-black text-sky-800 transition hover:bg-sky-100"
+              >
+                Homepage Carousel
+              </Link>
+              <Link
                 href={adminRoutes.approvals}
                 className="rounded-2xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-black text-emerald-800 transition hover:bg-emerald-50"
               >

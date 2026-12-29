@@ -14,11 +14,8 @@ import HomepageOnTheMic from "@/components/reads/HomepageOnTheMic";
 import AcademyGraduateBadge from "@/components/university/AcademyGraduateBadge";
 import { PawIcon } from "@/components/ui/PawIcon";
 import { trackEvent } from "@/lib/analytics/track";
-import {
-  getGuruProfilePhotoUrl,
-} from "@/lib/gurus/profile-photo";
 import { SEARCH_SERVICE_OPTIONS } from "@/lib/search/service-options";
-import { isHomepageCarouselGuruEligible, rotateHomepageGurus } from "@/lib/gurus/homepage-carousel";
+import { getHomepageCarouselPhotoUrl, isHomepageGuruIncluded, rotateHomepageGurus, type HomepageGuruProfile } from "@/lib/gurus/homepage-carousel";
 import { supabase } from "@/lib/supabase";
 import {
   companionChatHref,
@@ -172,8 +169,6 @@ const endingHomepageGuruTargets: FeaturedHomepageGuruTarget[] = [
   { label: "Latavea Tillman", fullName: "latavea tillman" },
 ];
 
-// Home carousel placement is separate from a Guru's public profile and search eligibility.
-const excludedHomepageCarouselGuruNames = new Set(["george medina"]);
 const lastHomepageGuruLeadKey = "sitguru-homepage-guru-lead";
 
 const zipCodeFallbackMap: Record<
@@ -278,7 +273,7 @@ const homepageAssistTopicLabels: Record<HomepageAssistTopic, string> = {
   general: "General",
 };
 
-type Guru = {
+type Guru = HomepageGuruProfile & {
   [key: string]: unknown;
   id: string | number;
   created_at?: string | null;
@@ -443,6 +438,7 @@ function orderHomepageGurus(gurus: Guru[]) {
 
   return rotateHomepageGurus(gurus, {
     previousLeadId,
+    limit: 100,
     getEndingOrder: (guru) =>
       endingHomepageGuruTargets.findIndex((target) =>
         doesGuruMatchFeaturedTarget(guru, target),
@@ -451,7 +447,7 @@ function orderHomepageGurus(gurus: Guru[]) {
 }
 
 function getGuruPhotoUrl(guru: Guru) {
-  return getGuruProfilePhotoUrl(guru) || defaultGuruAvatarPath;
+  return getHomepageCarouselPhotoUrl(guru) || defaultGuruAvatarPath;
 }
 
 function getGuruHref(guru: Guru) {
@@ -2152,14 +2148,29 @@ export default function HomePage() {
     async function loadHomepageGurus() {
       setIsLoadingGurus(true);
 
-      const { data, error } = await supabase
-        .from("gurus")
-        .select("*")
-        .eq("is_active", true)
-        .eq("is_public", true)
-        .order("created_at", { ascending: false, nullsFirst: false })
-        .order("id", { ascending: true })
-        .limit(100);
+      // Gather all public candidates before sampling a visit's 100-card rotation.
+      // This keeps older profiles and less-represented states in the rotation pool.
+      const guruRows: Guru[] = [];
+      const pageSize = 200;
+      let error: { message: string } | null = null;
+      for (let offset = 0; ; offset += pageSize) {
+        const page = await supabase
+          .from("gurus")
+          .select("*, homepage_guru_carousel_overrides(included)")
+          .eq("is_active", true)
+          .eq("is_public", true)
+          .order("created_at", { ascending: false, nullsFirst: false })
+          .order("id", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (!isMounted) return;
+        if (page.error) {
+          error = page.error;
+          break;
+        }
+        const rows = (page.data || []) as Guru[];
+        guruRows.push(...rows);
+        if (rows.length < pageSize) break;
+      }
 
       if (!isMounted) return;
 
@@ -2180,12 +2191,8 @@ export default function HomePage() {
         return;
       }
 
-      const liveGuruRows = ((data || []) as Guru[]).filter(
-        (guru) =>
-          isHomepageCarouselGuruEligible(guru) &&
-          !excludedHomepageCarouselGuruNames.has(
-            normalizeGuruDisplayName(getGuruName(guru)),
-          ),
+      const liveGuruRows = Array.from(
+        new Map(guruRows.filter(isHomepageGuruIncluded).map((guru) => [String(guru.id), guru])).values(),
       );
       const orderedGuruRows = orderHomepageGurus(liveGuruRows);
       const missingFeaturedGuruNames = featuredHomepageGuruTargets

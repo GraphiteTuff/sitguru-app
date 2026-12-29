@@ -37,6 +37,13 @@ const websiteRoutes = [
     icon: Globe2,
   },
   {
+    title: "Homepage Guru Carousel",
+    description: "Choose which photo-ready Guru profiles appear on the homepage.",
+    publicHref: "/",
+    adminHref: "/admin/gurus/homepage-carousel",
+    icon: Users,
+  },
+  {
     title: "Find a Guru",
     description: "Customer search and booking entry point.",
     publicHref: "/search",

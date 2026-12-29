@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isHomepageCarouselGuruEligible, rotateHomepageGurus } from "./homepage-carousel";
+import { isHomepageCarouselGuruEligible, isHomepageGuruIncluded, rotateHomepageGurus } from "./homepage-carousel";
 
 const now = Date.parse("2026-12-29T12:00:00Z");
 const recent = "2026-12-24T12:00:00Z";
@@ -18,6 +18,8 @@ test("only active public Gurus with a real photo qualify", () => {
   assert.equal(isHomepageCarouselGuruEligible({ ...profile, is_public: false }), false);
   assert.equal(isHomepageCarouselGuruEligible({ ...profile, profile_photo_url: "" }), false);
   assert.equal(isHomepageCarouselGuruEligible({ ...profile, profile_photo_url: "/images/avatar-placeholder.png" }), false);
+  assert.equal(isHomepageCarouselGuruEligible({ ...profile, profile_photo_url: "/images/default-avatar.png" }), false);
+  assert.equal(isHomepageCarouselGuruEligible({ ...profile, profile_photo_url: "javascript:alert(1)" }), false);
   assert.equal(isHomepageCarouselGuruEligible({ ...profile, profile_photo_url: null, image_url: "/avatars/other.webp" }), true);
 });
 
@@ -81,4 +83,26 @@ test("handles single, missing, invalid and future registration dates", () => {
   assert.deepEqual(rotateHomepageGurus([only], { now, random, previousLeadId: "only" }), [only]);
   const rows = [{ ...guru("missing"), created_at: null }, guru("invalid", "unknown"), guru("future", "2027-01-01"), only];
   assert.equal(rotateHomepageGurus(rows, { now, random })[0].id, "only");
+});
+
+test("new photo-ready Gurus are included automatically and admin removal is respected", () => {
+  const profile = guru("new", recent);
+  assert.equal(isHomepageGuruIncluded(profile), true);
+  assert.equal(isHomepageGuruIncluded({ ...profile, homepage_guru_carousel_overrides: { included: false } }), false);
+  assert.equal(isHomepageGuruIncluded({ ...profile, homepage_guru_carousel_overrides: [{ included: true }] }), true);
+});
+
+test("admin preference cannot override photo or public eligibility", () => {
+  const profile = guru("new", recent);
+  assert.equal(isHomepageGuruIncluded({ ...profile, profile_photo_url: "", homepage_guru_carousel_overrides: { included: true } }), false);
+  assert.equal(isHomepageGuruIncluded({ ...profile, is_public: false, homepage_guru_carousel_overrides: { included: true } }), false);
+});
+
+test("the visit cap applies only after rotation and preserves configured end placement", () => {
+  const rows = Array.from({ length: 120 }, (_, i) => guru(String(i), old, i % 2 === 0 ? "PA" : "FL"));
+  const result = rotateHomepageGurus(rows, { now, random: () => 0, limit: 100, getEndingOrder: (row) => row.id === "119" ? 0 : -1 });
+  assert.equal(result.length, 100);
+  assert.equal(result[99].id, "119");
+  assert.equal(new Set(result.map((row) => row.id)).size, 100);
+  assert.ok(result.some((row) => Number(row.id) >= 100));
 });

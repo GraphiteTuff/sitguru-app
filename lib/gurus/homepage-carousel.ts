@@ -1,5 +1,6 @@
 import { normalizeUsState } from "../seo/us-locations";
-import { hasGuruProfilePhoto } from "./profile-photo";
+import { getGuruProfilePhotoUrl } from "./profile-photo";
+import { resolveGuruDisplayName } from "./display-name";
 import { isRemovedGuruAccount } from "./removed-account";
 
 /** Rotate eligible public Guru profiles once per homepage visit, not per render. */
@@ -13,7 +14,11 @@ type HomepageGuru = {
   service_state?: string | null;
 };
 
-type HomepageGuruProfile = HomepageGuru & {
+export type HomepageGuruProfile = HomepageGuru & {
+  [key: string]: unknown;
+  display_name?: string | null;
+  full_name?: string | null;
+  homepage_guru_carousel_overrides?: { included?: boolean | null } | { included?: boolean | null }[] | null;
   is_active?: boolean | null;
   is_public?: boolean | null;
   profile_photo_url?: string | null;
@@ -22,11 +27,41 @@ type HomepageGuruProfile = HomepageGuru & {
   image_url?: string | null;
 };
 
+export function getHomepageCarouselPhotoUrl(guru: HomepageGuruProfile): string | null {
+  for (const source of [guru.profile_photo_url, guru.photo_url, guru.avatar_url, guru.image_url]) {
+    const photo = getGuruProfilePhotoUrl({ profile_photo_url: source });
+    if (!photo || /default[-_](?:avatar|profile)|(?:avatar|profile)[-_]default|\/images\/paw[-_]?print\./i.test(photo)) continue;
+    if (/^https?:\/\//i.test(photo)) {
+      try {
+        if (new URL(photo).hostname) return photo;
+      } catch { /* Try another saved photo. */ }
+    } else if ((photo.startsWith("/") && !photo.startsWith("//")) || /^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(photo)) {
+      return photo;
+    } else if (/^[a-z0-9_][a-z0-9_./%-]*\.(?:png|jpe?g|webp|gif|avif)(?:\?[^\s]*)?$/i.test(photo)) {
+      return "/" + photo;
+    }
+  }
+  return null;
+}
+
 export function isHomepageCarouselGuruEligible(guru: HomepageGuruProfile): boolean {
   return guru.is_active === true &&
     guru.is_public === true &&
-    hasGuruProfilePhoto(guru) &&
+    Boolean(getHomepageCarouselPhotoUrl(guru)) &&
     !isRemovedGuruAccount(guru);
+}
+
+// Preserve the previous owner-configured exclusion until an admin explicitly changes it.
+const legacyExcludedNames = new Set(["george medina"]);
+
+export function isHomepageGuruIncluded(guru: HomepageGuruProfile): boolean {
+  if (!isHomepageCarouselGuruEligible(guru)) return false;
+  const relation = guru.homepage_guru_carousel_overrides;
+  const override = Array.isArray(relation) ? relation[0] : relation;
+  if (typeof override?.included === "boolean") return override.included;
+  const name = resolveGuruDisplayName(guru, "Local Pet Guru")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  return !legacyExcludedNames.has(name);
 }
 
 function guruState(guru: HomepageGuru): string | null {
@@ -38,6 +73,7 @@ type RotationOptions<T> = {
   random?: () => number;
   previousLeadId?: string | null;
   getEndingOrder?: (guru: T) => number;
+  limit?: number;
 };
 
 function shuffle<T>(items: T[], random: () => number): T[] {
@@ -56,6 +92,7 @@ export function rotateHomepageGurus<T extends HomepageGuru>(
     random = Math.random,
     previousLeadId,
     getEndingOrder = () => -1,
+    limit = Infinity,
   }: RotationOptions<T> = {},
 ): T[] {
   const recent: T[] = [];
@@ -127,5 +164,6 @@ export function rotateHomepageGurus<T extends HomepageGuru>(
 
   // Preserve explicitly configured end-of-carousel placement.
   ending.sort((a, b) => a.order - b.order);
-  return [...rotation, ...ending.map(({ guru }) => guru)];
+  const tail = ending.slice(0, limit).map(({ guru }) => guru);
+  return [...rotation.slice(0, Math.max(0, limit - tail.length)), ...tail];
 }
