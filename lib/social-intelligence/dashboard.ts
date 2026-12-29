@@ -296,7 +296,7 @@ export async function loadSocialIntelligenceSnapshot(input: {
   const matchedPostEventCount = catalog.reduce((sum, post) => sum + post.impact.pageViews + post.impact.linkClicks + post.impact.signupEvents + post.impact.bookingEvents, 0);
   const truncated = allEvents.length === EVENT_LIMIT;
   if (truncated) notices.push("The selected range contains more activity than the event-read limit; first-party totals may be incomplete.");
-  if (!catalog.length) notices.push("No published posts are linked to this date range yet. Publish or import verified post IDs to unlock Reel analytics.");
+  if (!catalog.length) notices.push("No published content matches the selected period and filters. Choose a longer reporting period to see older imported posts.");
   if (!matchedPostEventCount) notices.push("Post-by-post conversions require a unique utm_content tracking key on each published link.");
   notices.push("Social views are lifetime provider snapshots, not unique people or views during the selected date range.");
   notices.push("Tracked signup and booking events are not equivalent to verified new customers or paid revenue.");

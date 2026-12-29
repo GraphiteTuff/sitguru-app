@@ -5,6 +5,7 @@ import { Camera, ExternalLink, MessageSquareText, Music2, RefreshCw, Video } fro
 import type { SocialConnectorStatus } from "@/lib/growth-center-v2/types";
 import type { MetaPublishedSync, SocialChannel, SocialPost } from "@/lib/social-intelligence/types";
 import type { AutoSyncEntry } from "@/lib/social-intelligence/sync-all-policy";
+import { youtubeImportPresentation } from "@/lib/social-intelligence/youtube-presentation";
 
 const CHANNELS = [
   { id: "facebook", label: "Facebook", icon: MessageSquareText, tint: "border-[#DBEAFE] bg-[#EFF6FF]", iconTone: "bg-[#2563EB]", chip: "bg-[#2563EB]" },
@@ -42,6 +43,7 @@ function postStatus(
   }
 
   const auto = autoSync.find((entry) => entry.platform === channel);
+  if (channel === "youtube") return youtubeImportPresentation(auto, count);
   if (channel === "tiktok" && auto?.status === "sandbox_only") return {
     text: "Sandbox only", tone: "warning",
     detail: "The official @sitguruofficial account is linked in testing mode. Production API approval and video.list are required to import its real published videos.",
@@ -167,8 +169,9 @@ export default function MetaPublishedContentPanel({
           const count = publishedChannelCounts[channel] ?? 0;
           const status = postStatus(channel, sync, connections, count, autoSync);
           const lastCheck = autoSync.find((item) => item.platform === channel);
-          const importUnavailable = count === 0 && channel !== "facebook" && channel !== "instagram" &&
-            status.text !== "Posts cataloged";
+          const importUnavailable = channel === "youtube"
+            ? youtubeImportPresentation(lastCheck, count).importUnavailable
+            : count === 0 && channel !== "facebook" && channel !== "instagram" && status.text !== "Posts cataloged";
           const Icon = platform.icon;
           const selected = selectedPlatform === channel;
           return (
@@ -186,7 +189,7 @@ export default function MetaPublishedContentPanel({
                 <div className="min-w-0">
                   <p className="text-sm font-black text-[#0F2744]">{platform.label}</p>
                   <p className="text-xs font-semibold text-slate-600">
-                    {importUnavailable ? "— posts not imported" : count + " " + (count === 1 ? "post" : "posts") + " in period"}
+                    {importUnavailable ? (channel === "youtube" ? "— videos not imported" : "— posts not imported") : count + " " + (channel === "youtube" ? (count === 1 ? "video" : "videos") : (count === 1 ? "post" : "posts")) + " in period"}
                   </p>
                 </div>
               </div>
@@ -307,15 +310,12 @@ export default function MetaPublishedContentPanel({
         <div className="p-5 sm:p-7">
           <p className="text-sm font-black text-[#0F2744]">No published posts cataloged for these filters yet.</p>
           <p className="mt-1 text-sm text-slate-600">
-            Select All networks or choose 28 or 90 days to explore older posts. The Meta button syncs Facebook and Instagram only.
-            Other channels show posts as verified imports or published Content Studio links become available.
+            Select All networks or choose 365 days to explore older posts. Sync All Socials checks authorized providers; X remains a separate approved refresh.
           </p>
         </div>
       )}
       <p className="border-t border-slate-100 bg-[#F8FAFC] px-4 py-3 text-xs font-medium leading-5 text-slate-600 sm:px-5">
-        Meta sync covers Facebook and Instagram only. TikTok direct post imports require approved production video access;
-        X post polling, YouTube Analytics and LinkedIn organization analytics are not yet verified for this feed. A connected account does not necessarily provide
-        post insights. A dash means the provider did not supply that metric. Content authorship is attributed only when linked to an approved SitGuru Content Studio record.
+        YouTube Data API imports public videos, subscriber counts, views, likes and comments when available. Private analytics such as watch time require separate authorization. Meta sync covers Facebook and Instagram; TikTok production video access, X post imports and LinkedIn organization analytics still require verification. A dash means a metric is unavailable. Content authorship is attributed only when linked to an approved SitGuru Content Studio record.
       </p>
     </section>
   );

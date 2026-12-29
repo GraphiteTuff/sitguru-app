@@ -51,7 +51,9 @@ export function zonedLocalToUtc(
 ) {
   const utcGuess = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
   const first = new Date(utcGuess.getTime() - offsetMs(utcGuess, timeZone));
-  return new Date(first.getTime() - offsetMs(first, timeZone));
+  // Re-evaluate the offset at the candidate instant, but always apply it to
+  // the original wall-clock guess. Applying it to `first` doubles the offset.
+  return new Date(utcGuess.getTime() - offsetMs(first, timeZone));
 }
 
 function addDays(year: number, month: number, day: number, delta: number) {
@@ -81,6 +83,7 @@ export function resolveDateRange(input: {
       "last_7",
       "last_28",
       "last_90",
+      "last_365",
       "this_month",
       "last_month",
       "custom",
@@ -108,6 +111,8 @@ export function resolveDateRange(input: {
     startLocal = addDays(today.year, today.month, today.day, -27);
   } else if (preset === "last_90") {
     startLocal = addDays(today.year, today.month, today.day, -89);
+  } else if (preset === "last_365") {
+    startLocal = addDays(today.year, today.month, today.day, -364);
   } else if (preset === "this_month") {
     startLocal = { year: today.year, month: today.month, day: 1 };
   } else if (preset === "last_month") {

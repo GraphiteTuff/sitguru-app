@@ -76,7 +76,7 @@ export default function SocialSyncControl() {
                 {result.results.map((item) => (
                   <li key={item.platform}>
                     <strong>{LABEL[item.platform] || item.platform}:</strong>{" "}
-                    {item.followers !== null ? item.followers.toLocaleString("en-US") + " followers · " : ""}
+                    {item.followers !== null ? item.followers.toLocaleString("en-US") + (item.platform === "youtube" ? " subscribers · " : " followers · ") : ""}
                     {item.detail}
                   </li>
                 ))}

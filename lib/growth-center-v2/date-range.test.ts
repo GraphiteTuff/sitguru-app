@@ -7,6 +7,18 @@ import { snapshotToCsv } from "./reports";
 import type { GrowthCenterSnapshot } from "./types";
 
 describe("growth center v2 date ranges", () => {
+  it("includes older published videos in the past 365 days", () => {
+    const filters = resolveDateRange({ preset: "last_365", now: new Date("2026-12-29T20:42:00Z"), timeZone: "America/New_York" });
+    assert.equal(filters.preset, "last_365");
+    assert.equal(filters.startIso, "2025-12-30T05:00:00.000Z");
+    assert.equal(filters.endIso, "2026-12-30T05:00:00.000Z");
+    assert.ok("2026-05-23T12:00:00Z" >= filters.startIso && "2026-06-01T12:00:00Z" < filters.endIso);
+  });
+  it("uses midnight Eastern in daylight saving time without doubling the offset", () => {
+    const filters = resolveDateRange({ preset: "today", now: new Date("2026-06-15T18:00:00Z"), timeZone: "America/New_York" });
+    assert.equal(filters.startIso, "2026-06-15T04:00:00.000Z");
+    assert.equal(filters.endIso, "2026-06-16T04:00:00.000Z");
+  });
   it("builds last_7 with matching prior window length", () => {
     const filters = resolveDateRange({
       preset: "last_7",

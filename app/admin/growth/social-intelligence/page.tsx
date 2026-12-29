@@ -24,7 +24,7 @@ export default async function AdminSocialIntelligencePage({
     );
   }
   const params = searchParams ? await searchParams : {};
-  const filters = parseFiltersFromSearch(params);
+  const filters = parseFiltersFromSearch({ ...params, preset: params.preset || "last_365" });
   const snapshot = await loadSocialIntelligenceSnapshot({ filters });
   return <SocialIntelligenceBoard role="admin" snapshot={snapshot} />;
 }
