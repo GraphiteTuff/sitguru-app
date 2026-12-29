@@ -10,8 +10,10 @@ import {
   TrendingUp, Users, Video, PawPrint, Trophy,
 } from "lucide-react";
 import { SOCIAL_LABELS, type SocialIntelligenceSnapshot, type SocialPost } from "@/lib/social-intelligence/types";
+import { channelConnectionPresentation } from "@/lib/social-intelligence/sync-all-policy";
 import { DESK_STAT, DESK_UI } from "@/lib/portal/desk-ui";
 import MetaPublishedContentPanel from "./MetaPublishedContentPanel";
+import ChannelStatusPill, { CHANNEL_CONNECTION_STYLES } from "./ChannelStatusPill";
 
 type SeriesMetric = "pageViews" | "linkClicks" | "signupEvents" | "bookingEvents";
 const TIME_WINDOWS = [
@@ -420,13 +422,22 @@ export default function SocialIntelligenceBoard({
           <section className={DESK_SECTION}>
             <h2 className="flex items-center gap-2 text-lg font-black text-[#0F2744]"><Activity size={19} className="text-[#2563EB]" /> Connected channels</h2>
             <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-              {snapshot.channels.map((item) => (
-                <button type="button" onClick={() => setFilter("platform",item.channel)} key={item.channel} className="min-h-24 rounded-xl border border-[#DBEAFE] bg-[#F8FAFC] p-3 text-left shadow-sm transition hover:border-[#2563EB] hover:bg-[#EFF6FF] focus-visible:ring-2 focus-visible:ring-[#2563EB]/30">
-                  <p className="font-black text-[#0F2744]">{SOCIAL_LABELS[item.channel]}</p>
-                  <p className="text-xs font-semibold text-slate-600">{item.channel === "youtube" ? "Subscribers" : "Followers"}: {fmt(item.followers)}</p>
-                  <p className="text-xs text-slate-500">{item.status.replaceAll("_"," ")} · {item.impact.pageViews} site views</p>
-                </button>
-              ))}
+              {snapshot.channels.map((item) => {
+                const sync = snapshot.autoSync.find((entry) => entry.platform === item.channel);
+                const connector = snapshot.connections.find((entry) => entry.platform === item.channel);
+                const status = channelConnectionPresentation(item.status, sync?.status, connector?.approvalPending);
+                const style = CHANNEL_CONNECTION_STYLES[status.tone];
+                return (
+                  <button type="button" onClick={() => setFilter("platform",item.channel)} key={item.channel}
+                    aria-label={SOCIAL_LABELS[item.channel] + ": " + status.label + ". View channel analytics"}
+                    className={`min-h-24 rounded-xl border p-3 text-left shadow-sm transition focus-visible:ring-2 ${style.card} ${style.interactive}`}>
+                    <p className="font-black text-[#0F2744]">{SOCIAL_LABELS[item.channel]}</p>
+                    <p className="text-xs font-semibold text-slate-700">{item.channel === "youtube" ? "Subscribers" : "Followers"}: {fmt(item.followers)}</p>
+                    <div className="mt-2"><ChannelStatusPill tone={status.tone} label={status.label} /></div>
+                    <p className="mt-1 text-xs text-slate-600">{item.impact.pageViews} site views</p>
+                  </button>
+                );
+              })}
             </div>
           </section>
           <section className={DESK_SECTION}>

@@ -59,6 +59,7 @@ export type LiveResultsData = {
     verifiedFollowers: number | null;
     verifiedFollowerDelta: number | null;
     verifiedStatus: "connected" | "manual" | "not_configured" | "error";
+    approvalPending?: boolean;
     verifiedAt: string | null;
     accountLabel: string | null;
   }>;
@@ -223,6 +224,7 @@ export async function loadLiveResults(): Promise<LiveResultsData> {
         verifiedFollowerDelta:
           followers != null && baseline != null ? followers - baseline : null,
         verifiedStatus: connector?.status || "not_configured",
+        approvalPending: connector?.approvalPending === true,
         verifiedAt: connector?.lastSyncedAt || null,
         accountLabel: connector?.accountLabel || null,
       };
