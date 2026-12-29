@@ -6,6 +6,7 @@
 import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { fetchLinkedInOrganizationPosts } from "./linkedin-posts";
+import { linkedinReviewEnabled, REVIEW_CALLBACK, REVIEW_URL } from "./linkedin-review-guard";
 
 const AUTHORIZE_URL = "https://www.linkedin.com/oauth/v2/authorization";
 const TOKEN_URL = "https://www.linkedin.com/oauth/v2/accessToken";
@@ -20,6 +21,7 @@ export type LinkedInConfig = {
   organizationId: string;
   redirectUri: string;
   encryptionKey: Buffer;
+  environment: "production" | "staging";
 };
 export type LinkedInCredentials = {
   accessToken: string;
@@ -46,24 +48,25 @@ export function isLinkedInOAuthConfigured() {
     process.env.LINKEDIN_CLIENT_SECRET?.trim() &&
     process.env.LINKEDIN_TOKEN_ENCRYPTION_KEY?.trim() &&
     process.env.LINKEDIN_ORGANIZATION_ID?.trim() &&
-    process.env.SITGURU_ISOLATED_STAGING !== "true"
+    (process.env.SITGURU_ISOLATED_STAGING !== "true" || linkedinReviewEnabled())
   );
 }
 export function getLinkedInConfig(): LinkedInConfig {
-  if (process.env.SITGURU_ISOLATED_STAGING === "true") {
-    throw new Error("LinkedIn production OAuth is not available in staging.");
-  }
+  const staging = process.env.SITGURU_ISOLATED_STAGING === "true";
+  if (staging && !linkedinReviewEnabled()) throw new Error("LinkedIn review is not enabled in this isolated staging project.");
+  const expectedCallback = staging ? REVIEW_CALLBACK : CALLBACK_URL;
   const organizationId = required(process.env.LINKEDIN_ORGANIZATION_ID, "LINKEDIN_ORGANIZATION_ID");
   // Never let an arbitrary Page be connected by supplying a different env ID.
   if (organizationId !== "146968607") throw new Error("Only SitGuru's verified LinkedIn Company Page may connect.");
-  const configuredCallback = (process.env.LINKEDIN_OAUTH_CALLBACK_URL || CALLBACK_URL).trim();
-  if (configuredCallback !== CALLBACK_URL) throw new Error("LinkedIn redirect URI must match SitGuru production.");
+  const configuredCallback = (process.env.LINKEDIN_OAUTH_CALLBACK_URL || (staging ? "" : CALLBACK_URL)).trim();
+  if (configuredCallback !== expectedCallback) throw new Error("LinkedIn redirect URI must match the pinned environment.");
   const encryptionKey = Buffer.from(required(process.env.LINKEDIN_TOKEN_ENCRYPTION_KEY, "LINKEDIN_TOKEN_ENCRYPTION_KEY"), "base64");
   if (encryptionKey.length !== 32) throw new Error("LinkedIn encryption key must be 32 secure random bytes in base64.");
   return {
     clientId: required(process.env.LINKEDIN_CLIENT_ID, "LINKEDIN_CLIENT_ID"),
     clientSecret: required(process.env.LINKEDIN_CLIENT_SECRET, "LINKEDIN_CLIENT_SECRET"),
-    redirectUri: CALLBACK_URL,
+    redirectUri: expectedCallback,
+    environment: staging ? "staging" : "production",
     organizationId,
     encryptionKey,
   };
@@ -148,7 +151,7 @@ async function saveLinkedInCredentials(config: LinkedInConfig, bundle: LinkedInC
     scopes: bundle.scopes,
     last_synced_at: now,
     error_message: null,
-    metadata: { environment: "production", organization_id: config.organizationId },
+    metadata: { environment: config.environment, organization_id: config.organizationId },
     updated_at: now,
   }, { onConflict: "platform" });
   if (error) throw new Error("Could not securely store LinkedIn organization authorization.");
@@ -173,7 +176,7 @@ export async function getAuthorizedLinkedInToken(): Promise<string> {
     throw new Error("LinkedIn has not been authorized by the SitGuru owner.");
   }
   const metadata = data.metadata as { environment?: string; organization_id?: string } | null;
-  if (metadata?.environment !== "production" || metadata.organization_id !== config.organizationId) {
+  if (metadata?.environment !== config.environment || metadata.organization_id !== config.organizationId) {
     throw new Error("LinkedIn organization authorization does not match SitGuru.");
   }
   const bundle = unsealLinkedInCredentials(data.token_ciphertext, config.encryptionKey);
@@ -188,4 +191,9 @@ export async function getAuthorizedLinkedInToken(): Promise<string> {
     return updated.accessToken;
   }
   return bundle.accessToken;
+}
+
+/** Callback and error redirects never send a staging user to production. */
+export function getLinkedInDestination(): string {
+  return process.env.SITGURU_ISOLATED_STAGING === "true" ? REVIEW_URL : "https://www.sitguru.com/admin/growth/social-intelligence?view=social-intelligence";
 }

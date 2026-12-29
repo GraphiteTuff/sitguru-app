@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminIdentity } from "@/lib/admin/access";
-import { connectLinkedInCode, equalLinkedInState, getLinkedInConfig } from "@/lib/social-intelligence/linkedin-oauth";
+import { connectLinkedInCode, equalLinkedInState, getLinkedInConfig, getLinkedInDestination } from "@/lib/social-intelligence/linkedin-oauth";
 import { classifyLinkedInOAuthFailure } from "@/lib/social-intelligence/linkedin-oauth-errors";
 
 export const runtime = "nodejs";
@@ -8,10 +8,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const COOKIE = "sitguru_linkedin_oauth_state";
 const PATH = "/api/integrations/linkedin";
-const DESTINATION = "https://www.sitguru.com/admin/growth/social-intelligence?view=social-intelligence";
 
 function finish(status: string) {
-  const url = new URL(DESTINATION);
+  const url = new URL(getLinkedInDestination());
   url.searchParams.set("linkedin", status);
   const response = NextResponse.redirect(url);
   response.cookies.set(COOKIE, "", {
