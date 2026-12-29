@@ -10,7 +10,7 @@ import { fetchLinkedInOrganizationPosts } from "./linkedin-posts";
 const AUTHORIZE_URL = "https://www.linkedin.com/oauth/v2/authorization";
 const TOKEN_URL = "https://www.linkedin.com/oauth/v2/accessToken";
 const CALLBACK_URL = "https://www.sitguru.com/api/integrations/linkedin/callback";
-const SCOPES = ["r_organization_social"] as const;
+const SCOPES = ["r_organization_social", "rw_organization_admin"] as const;
 const MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
 
 export type LinkedInConfig = {
@@ -107,7 +107,7 @@ export function unsealLinkedInCredentials(value: string, key: Buffer): LinkedInC
   }
   return bundle;
 }
-async function requestLinkedInToken(config: LinkedInConfig, fields: URLSearchParams): Promise<LinkedInCredentials> {
+async function requestLinkedInToken(config: LinkedInConfig, fields: URLSearchParams, requestedScopes: readonly string[] = SCOPES): Promise<LinkedInCredentials> {
   fields.set("client_id", config.clientId);
   fields.set("client_secret", config.clientSecret);
   const response = await fetch(TOKEN_URL, {
@@ -126,8 +126,8 @@ async function requestLinkedInToken(config: LinkedInConfig, fields: URLSearchPar
     throw new Error("LinkedIn did not return a valid expiring member token.");
   }
   const scopes = typeof payload.scope === "string"
-    ? payload.scope.split(/[\s,]+/).filter(Boolean) : [...SCOPES];
-  if (!SCOPES.every((scope) => scopes.includes(scope))) throw new Error("LinkedIn did not grant organization post read access.");
+    ? payload.scope.split(/[\s,]+/).filter(Boolean) : [...requestedScopes];
+  if (!scopes.includes("r_organization_social")) throw new Error("LinkedIn did not grant organization post read access.");
   return {
     accessToken: payload.access_token,
     refreshToken: typeof payload.refresh_token === "string" ? payload.refresh_token : null,
@@ -181,7 +181,7 @@ export async function getAuthorizedLinkedInToken(): Promise<string> {
     if (!bundle.refreshToken) throw new Error("LinkedIn authorization expired. Reconnect SitGuru LinkedIn.");
     const updated = await requestLinkedInToken(config, new URLSearchParams({
       grant_type: "refresh_token", refresh_token: bundle.refreshToken,
-    }));
+    }), bundle.scopes);
     await fetchLinkedInOrganizationPosts(config.organizationId, updated.accessToken);
     await saveLinkedInCredentials(config, updated);
     return updated.accessToken;

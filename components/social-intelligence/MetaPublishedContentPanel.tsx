@@ -134,10 +134,10 @@ export default function MetaPublishedContentPanel({
               {refreshing ? "Checking all six socials…" : "Sync All Socials"}
             </button>
           ) : null}
-          {!linkedInConnected && canManageLinkedIn ? (
+          {canManageLinkedIn && (!linkedInConnected || connections.find(entry => entry.platform === "linkedin")?.followers == null) ? (
             <a href="/api/integrations/linkedin/start"
               className="inline-flex min-h-11 items-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs font-black text-[#0A66C2] transition hover:bg-[#DBEAFE]">
-              Connect LinkedIn
+              {linkedInConnected ? "Authorize LinkedIn analytics" : "Connect LinkedIn"}
             </a>
           ) : null}
           {canManageLinkedIn && (tikTokSync?.status === "sandbox_only" || tikTokSync?.status === "needs_connection") ? (
@@ -238,7 +238,7 @@ export default function MetaPublishedContentPanel({
                     }) : "Date unavailable"}
                   </p>
                   <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-3 text-xs font-bold text-[#0F2744]">
-                    <span className="inline-flex items-center gap-1"><Video size={13} aria-hidden="true" /> {compact(post.metrics.views)} views</span>
+                    <span className="inline-flex items-center gap-1"><Video size={13} aria-hidden="true" /> {post.channel === "linkedin" ? compact(post.metrics.impressions ?? null) + " impressions" : compact(post.metrics.views) + " views"}</span>
                     <span>{compact(post.metrics.likes)} likes</span>
                     <span>{compact(post.metrics.comments)} comments</span>
                   </div>
@@ -272,6 +272,7 @@ export default function MetaPublishedContentPanel({
                       <dl className="grid grid-cols-2 gap-2">
                         {([
                           ["Views", post.metrics.views],
+                          ...(post.channel === "linkedin" ? [["Impressions", post.metrics.impressions ?? null], ["Unique impressions", post.metrics.uniqueImpressions ?? null], ["LinkedIn clicks", post.metrics.providerClicks ?? null]] as const : []),
                           ["Reach", post.metrics.reach],
                           ["Likes", post.metrics.likes],
                           ["Comments", post.metrics.comments],

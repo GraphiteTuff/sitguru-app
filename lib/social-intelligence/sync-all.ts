@@ -7,6 +7,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { syncOfficialMetaPosts } from "./meta-post-sync";
 import { fetchOfficialMetaSnapshot, persistOfficialMetaSnapshot } from "@/lib/meta/social-analytics";
 import { syncProviderPosts } from "./provider-sync";
+import { youtubeConfigured } from "./company-analytics";
 import { syncAuthorizedTikTok } from "@/lib/tiktok/social-analytics";
 import {
   OFFICIAL_NETWORKS, eligibilityFor, shouldThrottleSync,
@@ -60,6 +61,7 @@ export async function synchronizeAllSocials(mode: "manual" | "scheduled"): Promi
       text(tiktok?.token_ciphertext)
     ),
     tiktokScopes: scopes(tiktok?.scopes),
+    youtubeConfigured: youtubeConfigured(),
     linkedinEnabled: process.env.LINKEDIN_SOCIAL_SYNC_ENABLED === "true",
     linkedinConnected: Boolean(
       text(linkedin?.status) === "connected" &&
@@ -87,7 +89,7 @@ export async function synchronizeAllSocials(mode: "manual" | "scheduled"): Promi
     }
     const prior = previous(platform);
     const elapsed = shouldThrottleSync(text(prior?.last_attempt_at), now);
-    if (elapsed && ["synced", "partial", "recent"].includes(text(prior?.status))) {
+    if (elapsed && (["synced", "partial", "recent"].includes(text(prior?.status)) || ((platform === "linkedin" || platform === "youtube") && text(prior?.status) === "error"))) {
       record(platform, "recent", "Recently refreshed; retaining verified data and respecting API limits.",
         count(prior?.posts), count(prior?.metric_snapshots));
     } else {
@@ -152,10 +154,8 @@ export async function synchronizeAllSocials(mode: "manual" | "scheduled"): Promi
     work.push((async () => {
       try {
         const imported = await syncProviderPosts("linkedin");
-        record("linkedin", imported.status === "imported" ? "synced" : "error",
-          imported.status === "imported"
-            ? "Verified SitGuru LinkedIn Company Page posts imported; analytics require additional API access."
-            : imported.note,
+        record("linkedin", imported.status === "imported" ? imported.followerRefreshed && imported.analyticsComplete ? "synced" : "partial" : "error",
+          imported.note,
           imported.posts, imported.metricSnapshots);
       } catch {
         record("linkedin", "error",
@@ -164,6 +164,16 @@ export async function synchronizeAllSocials(mode: "manual" | "scheduled"): Promi
     })());
   }
 
+  if (attempted.has("youtube")) {
+    work.push((async () => {
+      try {
+        const imported = await syncProviderPosts("youtube");
+        record("youtube", imported.status === "imported" ? imported.followerRefreshed ? "synced" : "partial" : "error", imported.note, imported.posts, imported.metricSnapshots);
+      } catch {
+        record("youtube", "error", "YouTube Data API unavailable. Verify key restrictions, channel ID and quota; no estimated metrics imported.");
+      }
+    })());
+  }
   await Promise.all(work);
   const ordered = OFFICIAL_NETWORKS.map((platform) => results.get(platform) ?? {
     platform, status: "error" as const, posts: null, metricSnapshots: null,

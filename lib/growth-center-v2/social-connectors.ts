@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { OFFICIAL_META_ENTITY_ID } from "@/lib/meta/social-analytics";
 import { OFFICIAL_TIKTOK_ENTITY_ID } from "@/lib/tiktok/social-analytics";
 import { OFFICIAL_X_ENTITY_ID, STAGING_X_ENTITY_ID } from "@/lib/x/social-analytics";
+import { OFFICIAL_LINKEDIN_ENTITY_ID, OFFICIAL_YOUTUBE_ENTITY_ID, youtubeConfigured } from "@/lib/social-intelligence/company-analytics";
 import type { SocialConnectorStatus } from "./types";
 
 const PLATFORMS = [
@@ -20,6 +21,7 @@ function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 function count(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
   const number = typeof value === "number" ? value : Number(value);
   return Number.isSafeInteger(number) && number >= 0 ? number : null;
 }
@@ -47,7 +49,7 @@ export async function loadSocialConnectorStatus(): Promise<SocialConnectorStatus
     const { data, error } = await supabaseAdmin
       .from("social_platform_metrics")
       .select("entity_id,platform,current_followers,baseline_followers,updated_at")
-      .in("entity_id", [OFFICIAL_META_ENTITY_ID, OFFICIAL_TIKTOK_ENTITY_ID, OFFICIAL_X_ENTITY_ID, STAGING_X_ENTITY_ID, "brand"])
+      .in("entity_id", [OFFICIAL_META_ENTITY_ID, OFFICIAL_TIKTOK_ENTITY_ID, OFFICIAL_X_ENTITY_ID, STAGING_X_ENTITY_ID, OFFICIAL_LINKEDIN_ENTITY_ID, OFFICIAL_YOUTUBE_ENTITY_ID, "brand"])
       .limit(100);
     if (!error && Array.isArray(data)) metricRows = data as AnyRow[];
   } catch {
@@ -164,22 +166,37 @@ export async function loadSocialConnectorStatus(): Promise<SocialConnectorStatus
         metadata.organization_id === "146968607" &&
         Number.isFinite(expiry) && expiry > Date.now() + 5 * 60 * 1000;
       const expired = text(connection?.status) === "connected" && Number.isFinite(expiry) && expiry <= Date.now() + 5 * 60 * 1000;
+      const verified = metricRows.find(row => text(row.entity_id) === OFFICIAL_LINKEDIN_ENTITY_ID && text(row.platform) === "linkedin");
+      const age = Date.now() - Date.parse(text(verified?.updated_at));
+      const fresh = valid && process.env.LINKEDIN_ANALYTICS_SYNC_ENABLED === "true" && Number.isFinite(age) && age >= -5 * 60 * 1000 && age <= MAX_META_AGE_MS;
+      const followers = fresh ? count(verified?.current_followers) : null;
       return {
         platform: "linkedin",
         label: "LinkedIn",
         status: valid ? "connected" : expired ? "error" : "not_configured",
         accountLabel: "SitGuru · Company Page 146968607",
-        lastSyncedAt: valid ? text(connection?.last_synced_at) || null : null,
-        followers: null,
-        baselineFollowers: null,
+        lastSyncedAt: fresh ? text(verified?.updated_at) || null : valid ? text(connection?.last_synced_at) || null : null,
+        followers,
+        baselineFollowers: followers !== null ? count(verified?.baseline_followers) : null,
         setupHint: valid
-          ? "Founder-authorized LinkedIn Company Page; post import available. Engagement and follower analytics require separate verification."
+          ? followers !== null ? "Verified official LinkedIn follower count." : "Company Page authorized for posts; organic reporting awaits approved API access and founder reauthorization."
           : expired
             ? "LinkedIn OAuth authorization expired. The founder must reconnect the Company Page."
             : "Connect a LinkedIn developer app approved for Community Management API and authorize SitGuru's Company Page.",
       };
     }
 
+    if (item.platform === "youtube") {
+      const configured = youtubeConfigured();
+      const verified = metricRows.find(row => text(row.entity_id) === OFFICIAL_YOUTUBE_ENTITY_ID && text(row.platform) === "youtube");
+      const age = Date.now() - Date.parse(text(verified?.updated_at));
+      const fresh = configured && Number.isFinite(age) && age >= -5 * 60 * 1000 && age <= MAX_META_AGE_MS;
+      const followers = fresh ? count(verified?.current_followers) : null;
+      return { platform: "youtube", label: "YouTube", status: followers !== null ? "connected" : configured && verified ? "error" : "not_configured",
+        accountLabel: "@SitGuruOfficial", lastSyncedAt: fresh ? text(verified?.updated_at) : null, followers,
+        baselineFollowers: followers !== null ? count(verified?.baseline_followers) : null,
+        setupHint: followers !== null ? "Verified public YouTube subscriber count, rounded by YouTube." : "Official public subscriber statistics await configured Data API and a successful refresh." };
+    }
     // Other platforms are not connected to official APIs in this phase.
     // Historical seed rows are explicitly excluded from verified follower KPIs.
     const conn = connectionRows.find(
