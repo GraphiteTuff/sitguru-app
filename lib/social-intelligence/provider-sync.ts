@@ -31,6 +31,7 @@ type ImportedPost = {
   saves: number | null;
   follows: number | null;
   analytics?: LinkedInPostAnalytics;
+  impressions?: number | null;
 };
 export type ProviderSyncResult = {
   platform: SocialChannel;
@@ -426,7 +427,7 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
       published_at: post.publishedAt,
       campaign_slug: string(studio?.campaign_id) ? (campaigns.get(string(studio?.campaign_id)) || "") : string(prior?.campaign_slug),
       tracking_key: studioId ? "sg_" + studioId : string(prior?.tracking_key),
-      source: platform === "linkedin" ? "linkedin_posts_api" : platform === "youtube" ? "youtube_data_api" : platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
+      source: platform === "linkedin" ? "linkedin_posts_api" : platform === "youtube" ? "youtube_data_api" : platform === "tiktok" ? "tiktok_display_api" : platform === "x" ? "x_api" : "meta_graph_api",
       updated_at: new Date().toISOString(),
     };
   });
@@ -443,11 +444,11 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
     likes: post.likes, comments: post.comments, shares: post.shares,
     saves: post.saves, follows: post.follows, hook_rate: null,
     average_watch_seconds: null,
-    impressions: post.analytics?.impressions ?? null,
+    impressions: post.impressions ?? post.analytics?.impressions ?? null,
     unique_impressions: post.analytics?.uniqueImpressions ?? null,
     provider_clicks: post.analytics?.providerClicks ?? null,
     engagement_rate: post.analytics?.engagementRate ?? null,
-    source: platform === "linkedin" ? "linkedin_share_statistics_api" : platform === "youtube" ? "youtube_data_api" : platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
+    source: platform === "linkedin" ? "linkedin_share_statistics_api" : platform === "youtube" ? "youtube_data_api" : platform === "tiktok" ? "tiktok_display_api" : platform === "x" ? "x_api" : "meta_graph_api",
   })).filter((row) => Boolean(row.publication_id));
   let savedMetrics = 0;
   if (metricRows.length) {
@@ -457,6 +458,10 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
     savedMetrics = metricRows.length;
   }
   return { posts: publications.length, metricSnapshots: savedMetrics };
+}
+/** Persist a verified, bounded X page; never fetch X from the shared provider importer. */
+export async function saveVerifiedXPosts(posts: import("@/lib/x/post-analytics").XPostAnalytics[]) {
+  return savePosts("x", posts);
 }
 export async function syncProviderPosts(platform: "facebook" | "instagram" | "tiktok" | "linkedin" | "youtube"): Promise<ProviderSyncResult> {
   if (platform === "linkedin") {

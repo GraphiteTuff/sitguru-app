@@ -7,6 +7,8 @@
  */
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { fetchOfficialXPosts } from "./post-analytics";
+import { xDailyEnabled } from "./daily-policy";
 
 const AUTHORIZATION_URL = "https://x.com/i/oauth2/authorize";
 const TOKEN_URL = "https://api.x.com/2/oauth2/token";
@@ -239,19 +241,19 @@ export async function connectXCode(code: string, verifier: string) {
   return { account: "@SitGuruOfficial", followers: user.followers, mode: config.mode };
 }
 
-/** Deliberate/manual sync: no polling and no automatic X API spend. */
-export async function syncAuthorizedX() {
+/** Verify and refresh the already-authorized account once. */
+async function syncVerifiedX() {
   const config = getXConfig();
   const { data, error } = await supabaseAdmin
     .from("growth_social_connections")
-    .select("token_ciphertext,metadata")
+    .select("status,token_ciphertext,metadata")
     .eq("platform", "x")
     .maybeSingle();
-  if (error || !data?.token_ciphertext) throw new Error("X account has not been authorized.");
+  if (error || data?.status !== "connected" || !data.token_ciphertext) throw new Error("X account has not been authorized.");
   const metadata = data.metadata as { environment?: unknown; x_user_id?: unknown } | null;
   if (metadata?.environment !== config.mode) throw new Error("X authorization environment mismatch.");
   const bundle = unseal(data.token_ciphertext, config.encryptionKey);
-  if (bundle.userId !== metadata?.x_user_id) throw new Error("X account identity mismatch.");
+  if (bundle.userId !== metadata?.x_user_id || (config.expectedUserId && bundle.userId !== config.expectedUserId) || !SCOPES.every(scope => bundle.scopes.includes(scope))) throw new Error("X account identity or scopes mismatch.");
 
   if (Date.parse(bundle.expiresAt) <= Date.now() + 5 * 60 * 1000) {
     const refreshed = await requestTokens(
@@ -260,16 +262,38 @@ export async function syncAuthorizedX() {
       bundle.userId,
       bundle.scopes,
     );
-    // Persist rotated refresh token before using the new access token.
+    // Persist rotation even when a later API lookup fails (for example when credits run out).
+    const { data: rotated, error: rotationError } = await supabaseAdmin.from("growth_social_connections")
+      .update({ token_ciphertext: seal(refreshed, config.encryptionKey), token_expires_at: refreshed.expiresAt, scopes: refreshed.scopes, updated_at: new Date().toISOString() })
+      .eq("platform", "x").eq("token_ciphertext", data.token_ciphertext).select("platform").maybeSingle();
+    if (rotationError || !rotated) throw new Error("Could not securely store rotated X authorization.");
     const refreshedUser = await getVerifiedXUser(refreshed.accessToken, config);
     if (refreshedUser.id !== bundle.userId) throw new Error("X refresh returned a different account.");
     await saveTokens(refreshed, config, refreshedUser);
     await saveMetrics(refreshedUser, config);
-    return refreshedUser;
+    return { user: refreshedUser, bundle: refreshed, config };
   }
   const user = await getVerifiedXUser(bundle.accessToken, config);
   if (user.id !== bundle.userId) throw new Error("X returned a different authorized account.");
   await saveMetrics(user, config);
   await saveTokens(bundle, config, user);
-  return user;
+  return { user, bundle, config };
+}
+
+/** Explicit founder-approved follower lookup (legacy manual mode). */
+export async function syncAuthorizedX() {
+  return (await syncVerifiedX()).user;
+}
+
+/** Only called from the guarded daily scheduled path; verified followers precede post import. */
+export async function syncDailyXAnalytics() {
+  if (!xDailyEnabled()) throw new Error("Daily X analytics are not enabled in production.");
+  const { user, bundle, config } = await syncVerifiedX();
+  if (config.mode !== "production") throw new Error("X analytics requires production authorization.");
+  if (user.posts === 0) return { user, posts: [], postsFailed: false };
+  try {
+    return { user, posts: await fetchOfficialXPosts(user.id, bundle.accessToken), postsFailed: false };
+  } catch {
+    return { user, posts: [], postsFailed: true };
+  }
 }

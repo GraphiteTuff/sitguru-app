@@ -1,6 +1,7 @@
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import { loadLiveResults } from "@/lib/admin/growth/live-results";
 import LiveResultsBoard from "@/components/portal/LiveResultsBoard";
+import { xDailyEnabled } from "@/lib/x/daily-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ const X_NOTICES: Record<string, string> = {
   invalid_state: "X sign-in could not be verified. Start the connection again.",
   invalid_code: "X did not return an authorization code.",
   connection_failed: "X connection was not completed. Verify the official account, callback address and API credit balance.",
+  daily_budget: "X is on its approved daily synchronization budget. No extra paid request was made.",
   synced: "X followers were refreshed from the official API.",
   too_soon: "X follower data was checked recently. No extra paid X API request was made.",
   not_connected: "Connect the verified SitGuru X account before refreshing follower metrics.",
@@ -60,6 +62,7 @@ export default async function ManagerResultsPage({
       tiktokIsProduction={tiktokMode === "production"}
       canConnectX={canConnectX}
       xIsStaging={xIsStaging}
+      xDailySync={xDailyEnabled()}
       xNotice={access.actor.isSuperUser ? X_NOTICES[params?.x || ""] || "" : ""}
       tiktokNotice={access.actor.isSuperUser ? TIKTOK_NOTICES[params?.tiktok || ""] || "" : ""}
     />

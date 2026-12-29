@@ -1,12 +1,14 @@
 /**
  * SitGuru unified six-network sync. Server only; all results are provider-sourced.
- * The shared button and hourly Cron never call X's billable API.
+ * The shared button never calls X. Scheduled X reads are explicitly enabled and atomically bounded to once daily.
  * TikTok sandbox metrics never enter production follower/post reporting.
  */
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { syncOfficialMetaPosts } from "./meta-post-sync";
 import { fetchOfficialMetaSnapshot, persistOfficialMetaSnapshot } from "@/lib/meta/social-analytics";
-import { syncProviderPosts } from "./provider-sync";
+import { syncProviderPosts, saveVerifiedXPosts } from "./provider-sync";
+import { syncDailyXAnalytics } from "@/lib/x/social-analytics";
+import { xDailyDue, xDailyEnabled } from "@/lib/x/daily-policy";
 import { youtubeConfigured } from "./company-analytics";
 import { syncAuthorizedTikTok } from "@/lib/tiktok/social-analytics";
 import {
@@ -33,7 +35,7 @@ export async function synchronizeAllSocials(mode: "manual" | "scheduled"): Promi
       .select("platform,status,metadata,scopes,token_ciphertext,token_expires_at")
       .in("platform", ["tiktok", "linkedin"]),
     supabaseAdmin.from("growth_social_auto_sync_status")
-      .select("platform,status,posts,metric_snapshots,last_attempt_at,last_success_at"),
+      .select("platform,status,posts,metric_snapshots,last_attempt_at,last_success_at,note"),
   ]);
   if (storedCredentials.error || storedChecks.error) {
     throw new Error("Social auto-sync authorization or operational status storage is unavailable.");
@@ -82,6 +84,7 @@ export async function synchronizeAllSocials(mode: "manual" | "scheduled"): Promi
     });
   };
   for (const platform of OFFICIAL_NETWORKS) {
+    if (platform === "x") continue; // X has its own atomic daily claim below.
     const eligibility = eligibilityFor(platform, ready);
     if (eligibility.action === "skip") {
       record(platform, eligibility.status, eligibility.note);
@@ -98,6 +101,66 @@ export async function synchronizeAllSocials(mode: "manual" | "scheduled"): Promi
   }
 
   const work: Promise<void>[] = [];
+  work.push((async () => {
+    const prior = previous("x");
+    const retain = (note: string) => {
+      const status = text(prior?.status) as AutoSyncEntry["status"];
+      results.set("x", {
+        platform: "x", status: prior ? status : "manual_paid",
+        posts: count(prior?.posts), metricSnapshots: count(prior?.metric_snapshots),
+        checkedAt: text(prior?.last_attempt_at) || null,
+        lastSuccessAt: text(prior?.last_success_at) || null, note,
+      });
+    };
+    if (!xDailyEnabled()) {
+      retain("X paid automatic refresh is disabled; only an explicitly approved founder lookup is permitted.");
+      return;
+    }
+    if (mode !== "scheduled") {
+      retain("X is on its founder-approved daily budget. Shared and page refreshes never make paid X requests.");
+      return;
+    }
+    const last = text(prior?.last_attempt_at) || null;
+    if (!xDailyDue(last, now)) {
+      retain(text(prior?.note) || "Daily X budget slot already used; retaining previous verified data.");
+      return;
+    }
+    // Reserve a daily attempt BEFORE external requests. Concurrent hourly tasks
+    // and failures cannot consume another daily slot. A DB failure is fail-closed.
+    if (prior) {
+      let claim = supabaseAdmin.from("growth_social_auto_sync_status")
+        .update({ last_attempt_at: checkedAt, updated_at: checkedAt }).eq("platform", "x");
+      claim = last === null ? claim.is("last_attempt_at", null) : claim.eq("last_attempt_at", last);
+      const { data, error } = await claim.select("platform").maybeSingle();
+      if (error || !data) { retain("No X requests made: daily slot could not be reserved."); return; }
+    } else {
+      const { data, error } = await supabaseAdmin.from("growth_social_auto_sync_status")
+        .insert({ platform: "x", status: "manual_paid", note: "Daily X sync in progress.", last_attempt_at: checkedAt, updated_at: checkedAt })
+        .select("platform").maybeSingle();
+      if (error || !data) { retain("No X requests made: daily slot could not be reserved."); return; }
+    }
+    try {
+      const result = await syncDailyXAnalytics();
+      if (result.postsFailed) {
+        record("x", "partial", "Verified X followers refreshed; post import failed. No retry until the next daily slot.");
+      } else {
+        try {
+          const saved = await saveVerifiedXPosts(result.posts);
+          record("x", "synced", "Official X followers and up to ten recent original posts refreshed within the daily budget.", saved.posts, saved.metricSnapshots);
+        } catch {
+          record("x", "partial", "Verified X followers refreshed; post persistence failed. No duplicate provider requests.");
+        }
+      }
+    } catch {
+      record("x", "error", "Daily X sync did not complete. Verify account authorization and X credit/spending limit. No immediate retry.");
+    }
+    const outcome = results.get("x")!;
+    const { error } = await supabaseAdmin.from("growth_social_auto_sync_status").update({
+      status: outcome.status, posts: outcome.posts, metric_snapshots: outcome.metricSnapshots,
+      note: outcome.note, last_success_at: outcome.lastSuccessAt, updated_at: new Date().toISOString(),
+    }).eq("platform", "x").eq("last_attempt_at", checkedAt);
+    if (error) console.warn("X daily sync status write unavailable; daily reservation retained.");
+  })());
   if (attempted.has("facebook") || attempted.has("instagram")) {
     work.push((async () => {
       // Preserve the existing hourly Meta follower sync as well as posts.
@@ -180,9 +243,9 @@ export async function synchronizeAllSocials(mode: "manual" | "scheduled"): Promi
     checkedAt, lastSuccessAt: text(previous(platform)?.last_success_at) || null,
     note: "No verified provider response was returned.",
   });
-  // Persist a safe record for all channels. No provider credential material or
+  // Persist a safe record for other channels. X owns its atomic daily reservation. No provider credential material or
   // raw third-party error bodies are stored here.
-  const saved = await Promise.allSettled(ordered.map((item) =>
+  const saved = await Promise.allSettled(ordered.filter((item) => item.platform !== "x").map((item) =>
     supabaseAdmin.from("growth_social_auto_sync_status").upsert({
       platform: item.platform,
       status: item.status,

@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { OFFICIAL_META_ENTITY_ID } from "@/lib/meta/social-analytics";
 import { OFFICIAL_TIKTOK_ENTITY_ID } from "@/lib/tiktok/social-analytics";
 import { OFFICIAL_X_ENTITY_ID, STAGING_X_ENTITY_ID } from "@/lib/x/social-analytics";
+import { xDailyEnabled } from "@/lib/x/daily-policy";
 import { OFFICIAL_LINKEDIN_ENTITY_ID, OFFICIAL_YOUTUBE_ENTITY_ID, youtubeConfigured } from "@/lib/social-intelligence/company-analytics";
 import type { SocialConnectorStatus } from "./types";
 
@@ -150,7 +151,7 @@ export async function loadSocialConnectorStatus(): Promise<SocialConnectorStatus
         setupHint: !authorized
           ? "Official X OAuth is not authorized here. Isolated staging data is never production data."
           : !available
-            ? "X follower data is stale or unavailable. A founder-approved, billable API sync is required."
+            ? xDailyEnabled() ? "X follower data is stale or unavailable. The next budgeted daily sync will check it; reconnect if authorization or credits need review." : "X follower data is stale or unavailable. A founder-approved, billable API sync is required."
             : staging
               ? "Verified X account snapshot in isolated staging; not included in public production KPIs."
               : "Verified official X API follower count, captured at the time shown.",
