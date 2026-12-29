@@ -13,24 +13,7 @@ import { SOCIAL_LABELS, type SocialIntelligenceSnapshot, type SocialPost } from 
 import { channelConnectionPresentation } from "@/lib/social-intelligence/sync-all-policy";
 import { DESK_STAT, DESK_UI } from "@/lib/portal/desk-ui";
 import MetaPublishedContentPanel from "./MetaPublishedContentPanel";
-
-const CONNECTION_STYLES = {
-  green: {
-    card: "border-emerald-300 bg-emerald-50 hover:border-emerald-500 hover:bg-emerald-100 focus-visible:ring-emerald-500/40",
-    pill: "bg-emerald-100 text-emerald-900",
-    dot: "bg-emerald-600",
-  },
-  red: {
-    card: "border-red-300 bg-red-50 hover:border-red-500 hover:bg-red-100 focus-visible:ring-red-500/40",
-    pill: "bg-red-100 text-red-900",
-    dot: "bg-red-600",
-  },
-  amber: {
-    card: "border-amber-300 bg-amber-50 hover:border-amber-500 hover:bg-amber-100 focus-visible:ring-amber-500/40",
-    pill: "bg-amber-100 text-amber-950",
-    dot: "bg-amber-600",
-  },
-} as const;
+import ChannelStatusPill, { CHANNEL_CONNECTION_STYLES } from "./ChannelStatusPill";
 
 type SeriesMetric = "pageViews" | "linkClicks" | "signupEvents" | "bookingEvents";
 const TIME_WINDOWS = [
@@ -441,18 +424,16 @@ export default function SocialIntelligenceBoard({
             <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
               {snapshot.channels.map((item) => {
                 const sync = snapshot.autoSync.find((entry) => entry.platform === item.channel);
-                const status = channelConnectionPresentation(item.status, sync?.status);
-                const style = CONNECTION_STYLES[status.tone];
+                const connector = snapshot.connections.find((entry) => entry.platform === item.channel);
+                const status = channelConnectionPresentation(item.status, sync?.status, connector?.approvalPending);
+                const style = CHANNEL_CONNECTION_STYLES[status.tone];
                 return (
                   <button type="button" onClick={() => setFilter("platform",item.channel)} key={item.channel}
                     aria-label={SOCIAL_LABELS[item.channel] + ": " + status.label + ". View channel analytics"}
-                    className={`min-h-24 rounded-xl border p-3 text-left shadow-sm transition focus-visible:ring-2 ${style.card}`}>
+                    className={`min-h-24 rounded-xl border p-3 text-left shadow-sm transition focus-visible:ring-2 ${style.card} ${style.interactive}`}>
                     <p className="font-black text-[#0F2744]">{SOCIAL_LABELS[item.channel]}</p>
                     <p className="text-xs font-semibold text-slate-700">{item.channel === "youtube" ? "Subscribers" : "Followers"}: {fmt(item.followers)}</p>
-                    <span className={`mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-bold leading-tight ${style.pill}`}>
-                      <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
-                      {status.label}
-                    </span>
+                    <div className="mt-2"><ChannelStatusPill tone={status.tone} label={status.label} /></div>
                     <p className="mt-1 text-xs text-slate-600">{item.impact.pageViews} site views</p>
                   </button>
                 );

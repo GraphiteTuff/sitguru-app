@@ -39,6 +39,9 @@ test("connection card colors reflect provider connection status, not metric avai
   assert.deepEqual(channelConnectionPresentation("connected", "partial"), { tone: "green", label: "Connected" });
   assert.deepEqual(channelConnectionPresentation("not_configured", "sandbox_only"), { tone: "amber", label: "Pending approval" });
   assert.deepEqual(channelConnectionPresentation("not_configured", "needs_approval"), { tone: "amber", label: "Pending approval" });
+  assert.deepEqual(channelConnectionPresentation("not_configured", undefined, true), { tone: "amber", label: "Pending approval" });
+  assert.deepEqual(channelConnectionPresentation("connected", undefined, true), { tone: "green", label: "Connected" });
+  assert.deepEqual(channelConnectionPresentation("error", undefined, true), { tone: "red", label: "Connection error" });
   assert.deepEqual(channelConnectionPresentation("manual"), { tone: "amber", label: "Pending verification" });
   assert.deepEqual(channelConnectionPresentation("not_configured", "needs_connection"), { tone: "red", label: "Not connected" });
   assert.deepEqual(channelConnectionPresentation("not_configured"), { tone: "red", label: "Not connected" });

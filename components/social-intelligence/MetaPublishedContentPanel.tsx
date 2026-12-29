@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Camera, ExternalLink, MessageSquareText, Music2, RefreshCw, Video } from "lucide-react";
 import type { SocialConnectorStatus } from "@/lib/growth-center-v2/types";
 import type { MetaPublishedSync, SocialChannel, SocialPost } from "@/lib/social-intelligence/types";
-import type { AutoSyncEntry } from "@/lib/social-intelligence/sync-all-policy";
+import { channelConnectionPresentation, type AutoSyncEntry } from "@/lib/social-intelligence/sync-all-policy";
+import ChannelStatusPill, { CHANNEL_CONNECTION_STYLES } from "./ChannelStatusPill";
 import { youtubeImportPresentation } from "@/lib/social-intelligence/youtube-presentation";
 
 const CHANNELS = [
@@ -82,12 +83,6 @@ function postStatus(
     detail: "This channel stays visible. Verified published links will appear when they are recorded.",
   };
 }
-
-const STATUS_TONES = {
-  good: "bg-[#DCFCE7] text-[#166534]",
-  warning: "bg-[#FFF1F2] text-[#BE123C]",
-  neutral: "bg-white text-[#475569]",
-} as const;
 
 export default function MetaPublishedContentPanel({
   posts, sync, connections, autoSync, publishedChannelCounts, selectedPlatform,
@@ -169,6 +164,11 @@ export default function MetaPublishedContentPanel({
           const count = publishedChannelCounts[channel] ?? 0;
           const status = postStatus(channel, sync, connections, count, autoSync);
           const lastCheck = autoSync.find((item) => item.platform === channel);
+          const connector = connections.find((item) => item.platform === channel);
+          const connection = channelConnectionPresentation(connector?.status || "not_configured", lastCheck?.status, connector?.approvalPending);
+          // Each published-content pill describes import status, not just account authorization.
+          const tone = status.tone === "good" ? "green" : connection.tone === "red" || lastCheck?.status === "error" || status.text === "Import needs access" ? "red" : "amber";
+          const style = CHANNEL_CONNECTION_STYLES[tone];
           const importUnavailable = channel === "youtube"
             ? youtubeImportPresentation(lastCheck, count).importUnavailable
             : count === 0 && channel !== "facebook" && channel !== "instagram" && status.text !== "Posts cataloged";
@@ -180,7 +180,7 @@ export default function MetaPublishedContentPanel({
               aria-label={platform.label + ": " + (importUnavailable ? "post import not yet available" : count + " published posts in selected period") + ". " + status.text + ". Filter to " + platform.label}
               className={[
                 "flex min-w-0 flex-col items-start gap-2 rounded-xl border p-3 text-left transition hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]",
-                platform.tint, selected ? "ring-2 ring-[#2563EB]" : "",
+                style.card, style.interactive, selected ? "ring-2 ring-[#2563EB]" : "",
               ].join(" ")}>
               <div className="flex w-full min-w-0 items-center gap-2.5">
                 <div className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white " + platform.iconTone}>
@@ -193,9 +193,7 @@ export default function MetaPublishedContentPanel({
                   </p>
                 </div>
               </div>
-              <span className={"rounded-full px-2.5 py-1 text-[11px] font-bold " + STATUS_TONES[status.tone]}>
-                {status.text}
-              </span>
+              <ChannelStatusPill tone={tone} label={status.text} />
               <p className="text-[11px] leading-4 text-slate-600">{status.detail}</p>
               {lastCheck?.checkedAt ? (
                 <p className="text-[10px] font-semibold leading-4 text-slate-500">

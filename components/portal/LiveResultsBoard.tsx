@@ -20,6 +20,8 @@ import SocialSyncControl from "@/components/portal/SocialSyncControl";
 import { refreshXFollowers } from "@/lib/x/refresh-action";
 import { DESK_UI } from "@/lib/portal/desk-ui";
 import type { LiveResultsData } from "@/lib/admin/growth/live-results";
+import { channelConnectionPresentation } from "@/lib/social-intelligence/sync-all-policy";
+import ChannelStatusPill, { CHANNEL_CONNECTION_STYLES } from "@/components/social-intelligence/ChannelStatusPill";
 
 const PEOPLE_META = [
   {
@@ -197,25 +199,16 @@ export default function LiveResultsBoard({
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {data.social.map((card) => {
             const verified = card.verifiedStatus === "connected" && card.verifiedFollowers !== null;
-            const statusLabel = verified
-              ? "Verified API"
-              : card.verifiedStatus === "error"
-                ? "Stale data"
-                : card.verifiedStatus === "manual"
-                  ? "Not verified"
-                  : "Not connected";
+            const status = channelConnectionPresentation(card.verifiedStatus, undefined, card.approvalPending);
+            const style = CHANNEL_CONNECTION_STYLES[status.tone];
             const updatedAt = card.verifiedAt ? Date.parse(card.verifiedAt) : NaN;
             return (
-              <article key={card.label} className={`${DESK_UI.card} p-4`}>
+              <article key={card.label} className={`rounded-2xl border p-4 shadow-sm ${style.card}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-black uppercase tracking-wide" style={{ color: card.color }}>
                     {card.label}
                   </p>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    verified ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
-                  }`}>
-                    {statusLabel}
-                  </span>
+                  <ChannelStatusPill tone={status.tone} label={status.label} />
                 </div>
                 <p className="mt-3 text-[10px] font-black uppercase tracking-wide text-slate-400">{card.label === "YouTube" ? "Subscribers" : "Followers"}</p>
                 <p className="mt-1 text-3xl font-black tabular-nums text-[#0F2744]">
@@ -234,7 +227,7 @@ export default function LiveResultsBoard({
                   <p className="truncate text-[11px] font-semibold text-slate-500">{card.accountLabel}</p>
                 )}
                 {manager && card.label === "YouTube" ? (
-                  <Link href="/manager/metrics?view=social-intelligence&platform=youtube&preset=last_365" className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-800 hover:bg-red-100">View YouTube video analytics</Link>
+                  <Link href="/manager/metrics?view=social-intelligence&platform=youtube&preset=last_365" className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-blue-200 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50">View YouTube video analytics</Link>
                 ) : null}
                 {canConnectTikTok && manager && card.label === "TikTok" ? (
                   <Link

@@ -81,11 +81,12 @@ export function shouldThrottleSync(
 export function channelConnectionPresentation(
   status: "connected" | "manual" | "not_configured" | "error",
   syncStatus?: AutoSyncStatus,
+  approvalPending = false,
 ): { tone: "green" | "amber" | "red"; label: string } {
   if (status === "connected") return { tone: "green", label: "Connected" };
   // Stale/failed official data needs attention; never mislabel it as ready.
   if (status === "error") return { tone: "red", label: "Connection error" };
-  if (syncStatus === "needs_approval" || syncStatus === "sandbox_only") {
+  if (approvalPending || syncStatus === "needs_approval" || syncStatus === "sandbox_only") {
     return { tone: "amber", label: "Pending approval" };
   }
   if (status === "manual") return { tone: "amber", label: "Pending verification" };

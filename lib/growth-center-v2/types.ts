@@ -52,6 +52,8 @@ export type SocialConnectorStatus = {
   platform: Exclude<GrowthPlatform, "all" | "sitguru">;
   label: string;
   status: "connected" | "manual" | "not_configured" | "error";
+  /** Sandbox authorization is awaiting production access, not a verified live connection. */
+  approvalPending?: boolean;
   accountLabel: string | null;
   lastSyncedAt: string | null;
   followers: number | null;

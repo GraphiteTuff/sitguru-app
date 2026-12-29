@@ -22,6 +22,8 @@ import { useWorkspaceLiveSync } from "@/hooks/useWorkspaceLiveSync";
 import { DESK_UI } from "@/lib/portal/desk-ui";
 import { GROWTH_CHART_COLORS, GROWTH_KPI_TONES } from "@/lib/growth-center-v2/colors";
 import type { GrowthAudience, GrowthCenterSnapshot } from "@/lib/growth-center-v2/types";
+import { channelConnectionPresentation } from "@/lib/social-intelligence/sync-all-policy";
+import ChannelStatusPill, { CHANNEL_CONNECTION_STYLES } from "@/components/social-intelligence/ChannelStatusPill";
 
 const PRESETS = [
   { id: "today", label: "Today" },
@@ -371,23 +373,14 @@ export default function GrowthCenterInsightsBoard({
             Official APIs only when authorized. Manual/seeded follower rows are labeled — never fabricated.
           </p>
           <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {snapshot.social.map((item) => (
-              <article key={item.platform} className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4">
-                <div className="flex items-center justify-between gap-2">
+            {snapshot.social.map((item) => {
+              const status = channelConnectionPresentation(item.status, undefined, item.approvalPending);
+              const style = CHANNEL_CONNECTION_STYLES[status.tone];
+              return (
+              <article key={item.platform} className={`rounded-2xl border p-4 ${style.card}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-black text-[#0F2744]">{item.label}</h3>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${
-                      item.status === "connected"
-                        ? "bg-emerald-100 text-emerald-800"
-                        : item.status === "manual"
-                          ? "bg-amber-100 text-amber-800"
-                          : item.status === "error"
-                            ? "bg-rose-100 text-rose-800"
-                            : "bg-slate-200 text-slate-700"
-                    }`}
-                  >
-                    {item.status.replace("_", " ")}
-                  </span>
+                  <ChannelStatusPill tone={status.tone} label={status.label} />
                 </div>
                 <p className="mt-2 text-2xl font-black text-[#0F2744]">
                   {item.followers == null ? "—" : item.followers.toLocaleString("en-US")}
@@ -404,7 +397,8 @@ export default function GrowthCenterInsightsBoard({
                     : "No sync yet"}
                 </p>
               </article>
-            ))}
+              );
+            })}
           </div>
         </section>
       ) : null}

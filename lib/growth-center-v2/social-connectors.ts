@@ -110,6 +110,7 @@ export async function loadSocialConnectorStatus(): Promise<SocialConnectorStatus
         platform: "tiktok",
         label: "TikTok",
         status: !isProductionAuthorization || !verified ? "not_configured" : available ? "connected" : "error",
+        approvalPending: metadata?.environment === "sandbox",
         accountLabel: isProductionAuthorization ? "@sitguruofficial" : null,
         lastSyncedAt,
         followers: available ? followers : null,
