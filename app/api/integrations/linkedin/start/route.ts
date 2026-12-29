@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 import { getAdminIdentity } from "@/lib/admin/access";
-import { getLinkedInConfig, makeLinkedInAuthorizeUrl, makeLinkedInState } from "@/lib/social-intelligence/linkedin-oauth";
+import { getLinkedInConfig, getLinkedInDestination, makeLinkedInAuthorizeUrl, makeLinkedInState } from "@/lib/social-intelligence/linkedin-oauth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const COOKIE = "sitguru_linkedin_oauth_state";
 const PATH = "/api/integrations/linkedin";
-const DESTINATION = "https://www.sitguru.com/admin/growth/social-intelligence?view=social-intelligence";
 function setupRedirect(status: string) {
-  const url = new URL(DESTINATION);
+  const url = new URL(getLinkedInDestination());
   url.searchParams.set("linkedin", status);
   const response = NextResponse.redirect(url);
   response.headers.set("Cache-Control", "no-store");
