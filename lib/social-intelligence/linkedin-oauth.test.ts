@@ -9,7 +9,7 @@ test("LinkedIn authorization uses code flow with pinned redirect, requested orga
   const state = makeLinkedInState();
   const url = new URL(makeLinkedInAuthorizeUrl({
     clientId: "test-client", redirectUri: "https://www.sitguru.com/api/integrations/linkedin/callback",
-  }, state));
+  }, state, false));
   assert.equal(url.origin, "https://www.linkedin.com");
   assert.equal(url.pathname, "/oauth/v2/authorization");
   assert.equal(url.searchParams.get("response_type"), "code");
@@ -36,4 +36,11 @@ test("LinkedIn tokens encrypt with AES-GCM, rotate nonce, and enforce integrity"
   const parts = first.split(".");
   parts[3] = parts[3].slice(0, -2) + "xx";
   assert.throws(() => unsealLinkedInCredentials(parts.join("."), key));
+});
+
+test("LinkedIn reporting requests organization admin scope only when reporting is enabled", () => {
+  const config = { clientId: "test-client", redirectUri: "https://www.sitguru.com/api/integrations/linkedin/callback" };
+  const url = new URL(makeLinkedInAuthorizeUrl(config, makeLinkedInState(), true));
+  assert.equal(url.searchParams.get("scope"), "r_organization_social rw_organization_admin");
+  assert.ok(!url.searchParams.get("scope")?.includes("w_organization_social"));
 });

@@ -197,33 +197,6 @@ export async function loadSocialConnectorStatus(): Promise<SocialConnectorStatus
         baselineFollowers: followers !== null ? count(verified?.baseline_followers) : null,
         setupHint: followers !== null ? "Verified public YouTube subscriber count, rounded by YouTube." : "Official public subscriber statistics await configured Data API and a successful refresh." };
     }
-    // Other platforms are not connected to official APIs in this phase.
-    // Historical seed rows are explicitly excluded from verified follower KPIs.
-    const conn = connectionRows.find(
-      (row) => text(row.platform).toLowerCase() === item.platform,
-    );
-    const manual = metricRows.some(
-      (row) =>
-        text(row.entity_id) === "brand" &&
-        text(row.platform) === item.platform,
-    );
-    const connectionStatus = text(conn?.status).toLowerCase();
-    const status: SocialConnectorStatus["status"] =
-      connectionStatus === "error"
-        ? "error"
-        : manual || connectionStatus === "manual"
-          ? "manual"
-          : "not_configured";
-
-    return {
-      platform: item.platform,
-      label: item.label,
-      status,
-      accountLabel: text(conn?.account_label) || null,
-      lastSyncedAt: text(conn?.last_synced_at) || null,
-      followers: null,
-      baselineFollowers: null,
-      setupHint: "Official API not verified. Seeded and manual follower values are excluded.",
-    };
+    throw new Error("Unknown social platform.");
   });
 }

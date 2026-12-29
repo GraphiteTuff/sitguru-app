@@ -10,7 +10,8 @@ import { fetchLinkedInOrganizationPosts } from "./linkedin-posts";
 const AUTHORIZE_URL = "https://www.linkedin.com/oauth/v2/authorization";
 const TOKEN_URL = "https://www.linkedin.com/oauth/v2/accessToken";
 const CALLBACK_URL = "https://www.sitguru.com/api/integrations/linkedin/callback";
-const SCOPES = ["r_organization_social", "rw_organization_admin"] as const;
+const requestedLinkedInScopes = (includeAnalytics = process.env.LINKEDIN_ANALYTICS_SYNC_ENABLED === "true"): readonly string[] =>
+  includeAnalytics ? ["r_organization_social", "rw_organization_admin"] : ["r_organization_social"];
 const MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
 
 export type LinkedInConfig = {
@@ -67,14 +68,14 @@ export function getLinkedInConfig(): LinkedInConfig {
     encryptionKey,
   };
 }
-export function makeLinkedInAuthorizeUrl(config: Pick<LinkedInConfig, "clientId" | "redirectUri">, state: string) {
+export function makeLinkedInAuthorizeUrl(config: Pick<LinkedInConfig, "clientId" | "redirectUri">, state: string, includeAnalytics = process.env.LINKEDIN_ANALYTICS_SYNC_ENABLED === "true") {
   if (!/^[A-Za-z0-9_-]{32,100}$/.test(state)) throw new Error("Invalid OAuth state.");
   const url = new URL(AUTHORIZE_URL);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("client_id", config.clientId);
   url.searchParams.set("redirect_uri", config.redirectUri);
   url.searchParams.set("state", state);
-  url.searchParams.set("scope", SCOPES.join(" "));
+  url.searchParams.set("scope", requestedLinkedInScopes(includeAnalytics).join(" "));
   return url.toString();
 }
 export function makeLinkedInState() {
@@ -107,7 +108,7 @@ export function unsealLinkedInCredentials(value: string, key: Buffer): LinkedInC
   }
   return bundle;
 }
-async function requestLinkedInToken(config: LinkedInConfig, fields: URLSearchParams, requestedScopes: readonly string[] = SCOPES): Promise<LinkedInCredentials> {
+async function requestLinkedInToken(config: LinkedInConfig, fields: URLSearchParams, requestedScopes: readonly string[] = requestedLinkedInScopes()): Promise<LinkedInCredentials> {
   fields.set("client_id", config.clientId);
   fields.set("client_secret", config.clientSecret);
   const response = await fetch(TOKEN_URL, {
