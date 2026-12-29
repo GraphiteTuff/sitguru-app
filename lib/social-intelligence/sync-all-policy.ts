@@ -27,6 +27,7 @@ export type AutoSyncReadiness = {
   tiktokScopes: string[];
   linkedinEnabled: boolean;
   linkedinConnected: boolean;
+  youtubeConfigured?: boolean;
 };
 export type AutoSyncEligibility = { action: "sync" | "skip"; status: AutoSyncStatus; note: string };
 
@@ -62,8 +63,9 @@ export function eligibilityFor(
     action: "skip", status: "manual_paid",
     note: "X uses a billable API. Automatic X requests are disabled until the founder authorizes a usage budget.",
   };
-  return { action: "skip", status: "needs_connection",
-    note: "YouTube's verified Data/Analytics API read connection has not been configured. No metrics are estimated." };
+  return state.youtubeConfigured
+    ? { action: "sync", status: "synced", note: "Pinned YouTube public channel is eligible for Data API import." }
+    : { action: "skip", status: "needs_connection", note: "YouTube requires the official channel ID and a restricted Data API key. No metrics are estimated." };
 }
 
 export function shouldThrottleSync(

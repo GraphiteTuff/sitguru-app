@@ -90,6 +90,12 @@ function StatCard({
 function PostDetail({ post, onBack, contentHref, overviewHref }: { post: SocialPost; onBack: () => void; contentHref: string; overviewHref: string }) {
   const actions: Array<{ label: string; value: number | null; suffix?: string }> = [
     { label: "Views", value: post.metrics.views },
+    ...(post.channel === "linkedin" ? [
+      { label: "Impressions", value: post.metrics.impressions ?? null },
+      { label: "Unique impressions", value: post.metrics.uniqueImpressions ?? null },
+      { label: "LinkedIn clicks", value: post.metrics.providerClicks ?? null },
+      { label: "Organic engagement rate", value: post.metrics.engagementRate ?? null, suffix: "%" },
+    ] : []),
     { label: "Reach", value: post.metrics.reach },
     { label: "Likes", value: post.metrics.likes },
     { label: "Comments", value: post.metrics.comments },

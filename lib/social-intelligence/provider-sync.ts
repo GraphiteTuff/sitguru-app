@@ -11,6 +11,7 @@ import { verifiedSitGuruFacebookPageToken } from "@/lib/meta/facebook-page-acces
 import { fetchFacebookMediaViews } from "./facebook-insights";
 import { fetchLinkedInOrganizationPosts } from "./linkedin-posts";
 import { getAuthorizedLinkedInToken } from "./linkedin-oauth";
+import { fetchLinkedInFollowers, fetchLinkedInPostAnalytics, fetchYouTubePublicAnalytics, youtubeConfigured, OFFICIAL_LINKEDIN_ENTITY_ID, OFFICIAL_YOUTUBE_ENTITY_ID, type LinkedInPostAnalytics } from "./company-analytics";
 import { fetchAuthorizedTikTokVideoList } from "@/lib/tiktok/social-analytics";
 import type { SocialChannel } from "./types";
 
@@ -29,12 +30,15 @@ type ImportedPost = {
   shares: number | null;
   saves: number | null;
   follows: number | null;
+  analytics?: LinkedInPostAnalytics;
 };
 export type ProviderSyncResult = {
   platform: SocialChannel;
   status: "imported" | "unavailable";
   posts: number;
   metricSnapshots: number;
+  followerRefreshed?: boolean;
+  analyticsComplete?: boolean;
   note: string;
 };
 function string(value: unknown) {
@@ -54,6 +58,10 @@ function permalinkKey(raw: string) {
     if (parsed.protocol !== "https:") return "";
     const name = parsed.hostname.toLowerCase().replace(/^www\./, "");
     if (!["instagram.com", "facebook.com", "tiktok.com", "youtube.com", "x.com", "linkedin.com"].includes(name)) return "";
+    if (name === "youtube.com") {
+      const videoId = parsed.pathname === "/watch" ? parsed.searchParams.get("v") : /^\/(?:shorts|live)\/([A-Za-z0-9_-]{11})\/?$/.exec(parsed.pathname)?.[1];
+      return videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId) ? "youtube.com/watch?v=" + videoId : "";
+    }
     return name + parsed.pathname.replace(/\/$/, "").toLowerCase();
   } catch {
     return "";
@@ -328,15 +336,44 @@ async function importFacebook(): Promise<ImportedPost[]> {
   }
   return result;
 }
-async function importLinkedIn(): Promise<ImportedPost[]> {
+async function importLinkedIn(): Promise<{ posts: ImportedPost[]; followerRefreshed: boolean; analyticsComplete: boolean }> {
   const orgId = string(process.env.LINKEDIN_ORGANIZATION_ID);
   const token = await getAuthorizedLinkedInToken();
   const posts = await fetchLinkedInOrganizationPosts(orgId, token);
-  return posts.map((post) => ({
-    ...post, platform: "linkedin" as const, thumbnail: null,
-    views: null, reach: null, likes: null, comments: null, shares: null,
-    saves: null, follows: null,
-  }));
+  const { data: authorization } = await supabaseAdmin.from("growth_social_connections").select("scopes").eq("platform", "linkedin").maybeSingle();
+  // Reporting is explicitly enabled only after the approved production tier and consent.
+  const reporting = process.env.LINKEDIN_ANALYTICS_SYNC_ENABLED === "true" && Array.isArray(authorization?.scopes) && authorization.scopes.includes("rw_organization_admin");
+  let followerRefreshed = false, analyticsComplete = false;
+  let analytics = new Map<string, LinkedInPostAnalytics>();
+  if (reporting) {
+    const [followers, metrics] = await Promise.allSettled([
+      fetchLinkedInFollowers(token).then(n => persistFollowers("linkedin", OFFICIAL_LINKEDIN_ENTITY_ID, n)),
+      fetchLinkedInPostAnalytics(token, posts.map(p => p.id)),
+    ]);
+    followerRefreshed = followers.status === "fulfilled" && followers.value;
+    if (metrics.status === "fulfilled") {
+      analytics = metrics.value;
+      analyticsComplete = posts.every(p => analytics.has(p.id));
+    }
+  }
+  return { followerRefreshed, analyticsComplete, posts: posts.map((post) => {
+    const stats = analytics.get(post.id);
+    return { ...post, platform: "linkedin" as const, thumbnail: null,
+      views: null, reach: null, likes: stats?.likes ?? null, comments: stats?.comments ?? null,
+      shares: stats?.shares ?? null, saves: null, follows: null, analytics: stats };
+  }) };
+}
+async function persistFollowers(platform: "linkedin" | "youtube", entityId: string, followers: number | null): Promise<boolean> {
+  if (followers === null) return false;
+  const { data: previous, error: readError } = await supabaseAdmin.from("social_platform_metrics")
+    .select("baseline_followers").eq("entity_id", entityId).eq("platform", platform).maybeSingle();
+  if (readError) throw new Error("Verified follower baseline unavailable.");
+  const { error } = await supabaseAdmin.from("social_platform_metrics").upsert({
+    entity_id: entityId, platform, current_followers: followers,
+    baseline_followers: previous?.baseline_followers ?? followers, updated_at: new Date().toISOString(),
+  }, { onConflict: "entity_id,platform" });
+  if (error) throw new Error("Verified follower snapshot could not be saved.");
+  return true;
 }
 async function importTikTok(): Promise<{ videos: ImportedPost[]; reason: string | null }> {
   const result = await fetchAuthorizedTikTokVideoList();
@@ -389,7 +426,7 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
       published_at: post.publishedAt,
       campaign_slug: string(studio?.campaign_id) ? (campaigns.get(string(studio?.campaign_id)) || "") : string(prior?.campaign_slug),
       tracking_key: studioId ? "sg_" + studioId : string(prior?.tracking_key),
-      source: platform === "linkedin" ? "linkedin_posts_api" : platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
+      source: platform === "linkedin" ? "linkedin_posts_api" : platform === "youtube" ? "youtube_data_api" : platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
       updated_at: new Date().toISOString(),
     };
   });
@@ -400,13 +437,17 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
   if (writeError || !publications) throw new Error("Could not save verified social post catalog.");
   const byId = new Map(publications.map((row) => [String(row.provider_post_id), String(row.id)]));
   const capturedAt = new Date().toISOString();
-  const metricRows = (platform === "linkedin" ? [] : posts).map((post) => ({
+  const metricRows = posts.filter(post => platform !== "linkedin" || post.analytics).map((post) => ({
     publication_id: byId.get(post.id),
     captured_at: capturedAt, views: post.views, reach: post.reach,
     likes: post.likes, comments: post.comments, shares: post.shares,
     saves: post.saves, follows: post.follows, hook_rate: null,
     average_watch_seconds: null,
-    source: platform === "linkedin" ? "linkedin_posts_api" : platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
+    impressions: post.analytics?.impressions ?? null,
+    unique_impressions: post.analytics?.uniqueImpressions ?? null,
+    provider_clicks: post.analytics?.providerClicks ?? null,
+    engagement_rate: post.analytics?.engagementRate ?? null,
+    source: platform === "linkedin" ? "linkedin_share_statistics_api" : platform === "youtube" ? "youtube_data_api" : platform === "tiktok" ? "tiktok_display_api" : "meta_graph_api",
   })).filter((row) => Boolean(row.publication_id));
   let savedMetrics = 0;
   if (metricRows.length) {
@@ -417,12 +458,19 @@ async function savePosts(platform: SocialChannel, posts: ImportedPost[]) {
   }
   return { posts: publications.length, metricSnapshots: savedMetrics };
 }
-export async function syncProviderPosts(platform: "facebook" | "instagram" | "tiktok" | "linkedin"): Promise<ProviderSyncResult> {
+export async function syncProviderPosts(platform: "facebook" | "instagram" | "tiktok" | "linkedin" | "youtube"): Promise<ProviderSyncResult> {
   if (platform === "linkedin") {
-    const posts = await importLinkedIn();
-    const saved = await savePosts(platform, posts);
-    return { platform, status: "imported", ...saved,
-      note: "Official LinkedIn organization posts imported; engagement analytics require additional API authorization." };
+    const result = await importLinkedIn();
+    const saved = await savePosts(platform, result.posts);
+    return { platform, status: "imported", ...saved, followerRefreshed: result.followerRefreshed, analyticsComplete: result.analyticsComplete,
+      note: result.followerRefreshed && result.analyticsComplete ? "Official LinkedIn posts, organic reporting and followers refreshed." : "Official LinkedIn posts imported; some organic reporting requires approved API access and founder reauthorization." };
+  }
+  if (platform === "youtube") {
+    if (!youtubeConfigured()) return { platform, status: "unavailable", posts: 0, metricSnapshots: 0, note: "Configure the official channel ID and restricted YouTube Data API key." };
+    const result = await fetchYouTubePublicAnalytics(process.env.YOUTUBE_CHANNEL_ID!.trim(), process.env.YOUTUBE_DATA_API_KEY!.trim());
+    const followerRefreshed = await persistFollowers("youtube", OFFICIAL_YOUTUBE_ENTITY_ID, result.subscribers).catch(() => false);
+    const saved = await savePosts(platform, result.videos.map(video => ({ ...video, platform, reach: null, shares: null, saves: null, follows: null })));
+    return { platform, status: "imported", ...saved, followerRefreshed, note: followerRefreshed ? "Official public YouTube videos and subscriber count refreshed (provider-rounded)." : "Official public YouTube videos imported; subscriber count is unavailable." };
   }
   if (platform === "tiktok") {
     const result = await importTikTok();

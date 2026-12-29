@@ -20,6 +20,10 @@ export type ImpactCounts = {
   netRevenueCents: number | null;
 };
 export type PostMetrics = {
+  impressions?: number | null;
+  uniqueImpressions?: number | null;
+  providerClicks?: number | null;
+  engagementRate?: number | null;
   views: number | null;
   reach: number | null;
   likes: number | null;

@@ -15,6 +15,7 @@ import {
 type Row = Record<string, unknown>;
 const EVENT_LIMIT = 16000;
 const EMPTY_METRICS: PostMetrics = {
+  impressions: null, uniqueImpressions: null, providerClicks: null, engagementRate: null,
   views: null, reach: null, likes: null, comments: null, shares: null, saves: null,
   follows: null, hookRate: null, averageWatchSeconds: null, capturedAt: null, source: null,
 };
@@ -64,6 +65,8 @@ function selectedEvent(row: Row, filters: GrowthCenterFilters) {
 function emptyPostMetrics(row?: Row): PostMetrics {
   if (!row) return { ...EMPTY_METRICS };
   return {
+    impressions: count(row.impressions), uniqueImpressions: count(row.unique_impressions),
+    providerClicks: count(row.provider_clicks), engagementRate: count(row.engagement_rate),
     views: count(row.views), reach: count(row.reach), likes: count(row.likes),
     comments: count(row.comments), shares: count(row.shares), saves: count(row.saves),
     follows: count(row.follows), hookRate: count(row.hook_rate),
@@ -145,7 +148,7 @@ export async function loadSocialIntelligenceSnapshot(input: {
       .select("id,studio_content_id,platform,provider_post_id,permalink,title,thumbnail_url,published_at,campaign_slug,tracking_key")
       .order("published_at", { ascending: false }).limit(350), "Published social post catalog", notices),
     rows(supabaseAdmin.from("growth_social_post_metrics")
-      .select("publication_id,captured_at,views,reach,likes,comments,shares,saves,follows,hook_rate,average_watch_seconds,source")
+      .select("publication_id,captured_at,views,reach,likes,comments,shares,saves,follows,hook_rate,average_watch_seconds,source,impressions,unique_impressions,provider_clicks,engagement_rate")
       .order("captured_at", { ascending: false }).limit(5000), "Provider post insights", notices),
     rows(contentQuery, "Content Studio published posts", notices),
     loadSocialConnectorStatus(),
