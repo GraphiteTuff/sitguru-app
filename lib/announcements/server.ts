@@ -10,7 +10,7 @@ export async function announcementPublisher() {
   const actor = await getAdminIdentity();
   const kind = internshipActorKind({role:actor?.role,isSuperUser:actor?.isSuperUser});
   if (!actor || (kind !== "manager" && kind !== "supervisor")) return null;
-  return {id:actor.id,kind,canAccessAdmin:actor.canAccessAdmin} as const;
+  return {id:actor.id,kind,canAccessAdmin:actor.canAccessAdmin,loadedAt:Date.now()} as const;
 }
 type Publisher = NonNullable<Awaited<ReturnType<typeof announcementPublisher>>>;
 export async function eligibleTargets(actor: Publisher) {
