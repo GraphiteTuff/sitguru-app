@@ -60,7 +60,7 @@ export default function EventMatchBoard({role}:{role:Role}){
    <h1 className="mt-2 text-3xl font-black !text-white">Event Match &amp; Share</h1>
    <p className="mt-2 text-sm !text-white">Discover events from the daily-updated directory, choose a relevant audience, share SitGuru-branded outreach, and measure clicks returning to SitGuru.</p>
    <nav className="mt-4 flex flex-wrap gap-3 text-sm font-bold">
-    <Link href={role==="admin"?"/admin/growth":"/"+role+"/community-studio"} className="rounded-lg bg-white/15 px-3 py-2 !text-white">Community Studio</Link>
+    <Link href={role==="admin"?"/admin/growth/community-studio":"/"+role+"/community-studio"} className="rounded-lg bg-white/15 px-3 py-2 !text-white">Community Studio</Link>
     <Link href={role==="admin"?"/admin/growth/guru-match":"/"+role+"/community-studio/guru-match"} className="rounded-lg bg-white/15 px-3 py-2 !text-white">Guru Match &amp; Share</Link>
    </nav>
   </header>

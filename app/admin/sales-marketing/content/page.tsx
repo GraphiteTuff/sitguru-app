@@ -328,10 +328,10 @@ export default async function SalesMarketingContentPage() {
                 description="Open your authorized team social performance, recent posts and growth results." icon={BarChart3} featured />
             ) : null}
             {actor.isSuperUser ? (
-              <DestinationCard href="/admin/growth/guru-match" title="Guru Match & Share"
+              <DestinationCard href="/admin/growth/community-studio" title="Community Studio"
                 description="See Guru outreach, unique QR scans, profile clicks and manually reported shares." icon={PawPrint} featured />
             ) : canSeeStudio ? (
-              <DestinationCard href="/manager/community-studio/guru-match" title="Guru Match & Share"
+              <DestinationCard href="/manager/community-studio" title="Community Studio"
                 description="Match local Gurus and prepare approved social reply cards." icon={PawPrint} featured />
             ) : null}
             <DestinationCard href="/admin/growth/reads" title="Reads & Media"

@@ -3,11 +3,8 @@ import {
   BarChart3,
   CalendarDays,
   ClipboardList,
-  Clock3,
-  CreditCard,
   Lightbulb,
   Megaphone,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import { growthHref, type GrowthWorkplaceAccess } from "@/lib/admin/growth/workplace";
@@ -46,7 +43,7 @@ export default function GrowthQuickActions({
     },
     {
       href: growthHref(base, "/events"),
-      label: "Community & Events",
+      label: "Event results",
       icon: CalendarDays,
     },
     {
@@ -64,26 +61,6 @@ export default function GrowthQuickActions({
       label: "Analytics / Results",
       icon: BarChart3,
     },
-    {
-      href: intern ? "/intern" : "/intern/manage",
-      label: intern ? "Intern Portal" : "Intern Team Desk",
-      icon: Users,
-    },
-    ...(!intern
-      ? [
-          {
-            href: growthHref(base, "/my-time"),
-            label: "Add Time",
-            icon: Clock3,
-            primary: true as const,
-          },
-          {
-            href: growthHref(base, "/payments"),
-            label: "My Payments",
-            icon: CreditCard,
-          },
-        ]
-      : []),
   ];
 
   if (planner) {

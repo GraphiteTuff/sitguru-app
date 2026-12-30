@@ -301,7 +301,7 @@ export default function GuruMatchBoard({role,initialMarket}:{role:Role;initialMa
       <details className="mt-3 text-sm font-bold">
         <summary className="cursor-pointer py-1">Other tools</summary>
       <nav className="mt-2 flex flex-wrap gap-2 text-xs font-black" aria-label="Community Studio workspaces">
-        <Link href={role==="admin"?"/admin/sales-marketing/content":`/${role}/community-studio`}
+        <Link href={role==="admin"?"/admin/growth/community-studio":`/${role}/community-studio`}
           className="rounded-xl border border-white/25 bg-white/15 px-3 py-2 !text-white">Community Studio</Link>
         <Link href={role==="admin"?"/admin/growth/social-intelligence":role==="manager"?"/manager/metrics?view=social-intelligence":"/intern/social-intelligence"}
           className="rounded-xl border border-white/25 bg-white/15 px-3 py-2 !text-white">Social Intelligence</Link>

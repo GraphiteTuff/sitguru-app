@@ -30,8 +30,6 @@ import {
   documentationGrowthCampaigns,
   documentationGrowthHomeStats,
 } from "@/lib/internship/documentation-fixture";
-import GrowthOperatingGuide from "@/components/admin/growth/GrowthOperatingGuide";
-import AdminPortalDirectory from "@/components/admin/AdminPortalDirectory";
 import { internDocumentationModeEnabled } from "@/lib/internship/documentation-mode";
 import {
   growthHref,
@@ -46,8 +44,6 @@ import GrowthEmptyState from "@/components/admin/growth/GrowthEmptyState";
 import GrowthQuickActions from "@/components/admin/growth/GrowthQuickActions";
 import GrowthResourcesPanel from "@/components/admin/growth/GrowthResourcesPanel";
 import GrowthTeamPanel from "@/components/admin/growth/GrowthTeamPanel";
-import ManagerHomeTimeCards from "@/components/admin/growth/ManagerHomeTimeCards";
-import { loadManagerHomeExtras } from "@/lib/staff-time/home-summary";
 
 function formatEventWhen(iso: string | null) {
   if (!iso) return "Date TBD";
@@ -78,7 +74,6 @@ export async function GrowthWorkplaceHome({
     intelligence,
     initiatives,
     team,
-    managerExtras,
   ] = documentation
     ? [
         documentationGrowthHomeStats(),
@@ -89,7 +84,6 @@ export async function GrowthWorkplaceHome({
         [],
         [],
         [],
-        { myTime: null, needsAttention: [] },
       ]
     : await Promise.all([
         getGrowthHomeStats(),
@@ -104,14 +98,6 @@ export async function GrowthWorkplaceHome({
           : listGrowthTeamSummary({
               actorUserId: workplace.actor.id,
               isSuperUser: workplace.actor.isSuperUser,
-            }),
-        intern
-          ? Promise.resolve({ myTime: null, needsAttention: [] })
-          : loadManagerHomeExtras({
-              userId: workplace.actor.id,
-              email: workplace.actor.email,
-              isSuperUser: workplace.actor.isSuperUser,
-              basePath: base,
             }),
       ]);
 
@@ -188,7 +174,7 @@ export async function GrowthWorkplaceHome({
   const desktopActions = [
     {
       href: growthHref(base, "/events"),
-      label: "Community & Events",
+      label: "Event results",
       detail: "Upcoming activations + event-day results",
       icon: CalendarDays,
       primary: true,
@@ -220,30 +206,6 @@ export async function GrowthWorkplaceHome({
         }]
       : []),
     {
-      href: intern ? "/intern" : "/intern/manage",
-      label: intern ? "Intern Portal" : "Intern Team Desk",
-      detail: intern
-        ? "Hours & university record"
-        : "Formal intern oversight",
-      icon: Users,
-    },
-    ...(!intern
-      ? [
-          {
-            href: growthHref(base, "/my-time"),
-            label: "My Time",
-            detail: "Log hours and current payment period",
-            icon: ClipboardList,
-          },
-          {
-            href: growthHref(base, "/payments"),
-            label: "My Payments",
-            detail: "Payment history and status",
-            icon: CheckCircle2,
-          },
-        ]
-      : []),
-    {
       href: growthHref(base, "/create"),
       label: "Tracking link",
       detail: "Campaign destination for measurable signups",
@@ -268,62 +230,9 @@ export async function GrowthWorkplaceHome({
             ? "Super Admin · Growth Workspace"
             : "Social & Community Growth Workspace"
       }
-      title="Measure SitGuru growth. Decide what to do next."
-      detail={
-        intern
-          ? "Outcomes and learning live here. Planner owns assignments. Intern Portal owns hours and university requirements."
-          : "Teams communicates. Planner manages work. This workspace records results — Messages, My Time, and Intern Team Desk stay one tap away."
-      }
-      action={
-        intern ? (
-          <Link
-            href="/intern"
-            className="inline-flex min-h-11 items-center rounded-2xl bg-white px-4 text-sm font-black text-emerald-900"
-          >
-            Intern Portal
-          </Link>
-        ) : (
-          <Link
-            href="/intern/manage"
-            className="inline-flex min-h-11 items-center rounded-2xl bg-white px-4 text-sm font-black text-emerald-900"
-          >
-            Intern Team Desk
-          </Link>
-        )
-      }
+      title={workplace.kind === "admin" ? "Growth HQ" : "Growth performance"}
+      detail="Monitor registrations, campaign outcomes and community growth."
     >
-      <div className="rounded-[1.4rem] border border-emerald-100 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm">
-        <span className="font-black text-emerald-900">Operating model:</span>{" "}
-        Founder direction → Growth strategy → Teams discussion → Planner
-        execution → Growth Workspace measures results → learning → next
-        experiment. Routine work does not wait on Founder approval.
-      </div>
-
-      {!intern ? (
-        <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            [growthHref(base, "/messages"), "Messages"],
-            ["/intern/manage", "Intern team"],
-            [growthHref(base, "/my-time"), "My Time"],
-            [growthHref(base, "/payments"), "My Payments"],
-            [growthHref(base, "/onboarding"), "Onboarding"],
-            ...(workplace.actor.isSuperUser
-              ? [
-                  ["/admin/internship/time", "Approve hours"],
-                  ["/admin/hr/people", "People"],
-                  ["/admin/hr/people/payments", "Team Payments"],
-                  ["/admin/messages/moderation", "Reports"],
-                ]
-              : []),
-          ].map(([href, label]) => (
-            <Link key={href} href={href} className="flex min-h-16 items-center justify-center rounded-2xl border border-emerald-100 bg-white px-3 text-center text-sm font-black text-emerald-950">
-              {label}
-            </Link>
-          ))}
-        </section>
-      ) : null}
-      {!intern ? <AdminPortalDirectory /> : null}
-      {!intern ? <GrowthOperatingGuide /> : null}
       {!intern && parents && parents.new24h > 0 ? (
         workplace.actor.isSuperUser ? (
           <Link
@@ -356,9 +265,6 @@ export async function GrowthWorkplaceHome({
       ) : null}
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-5">
-        {!intern ? (
-          <ManagerHomeTimeCards extras={managerExtras} basePath={base} />
-        ) : null}
 
         {/* Overview */}
         <section className="order-2 min-w-0 space-y-3 lg:col-span-12">
@@ -459,7 +365,7 @@ export async function GrowthWorkplaceHome({
           <GrowthCollapsibleSection
             eyebrow="Current initiatives"
             title="High-level growth initiatives"
-            defaultOpen={false}
+            defaultOpen={true}
           >
             <div className="space-y-3 pt-4">
               <p className="text-sm font-semibold text-slate-600">

@@ -21,6 +21,7 @@ import {
   StatusPill,
 } from "@/components/admin/growth/GrowthPageFrame";
 import { getAdminIdentity } from "@/lib/admin/access";
+import { canUseGrowthPortal } from "@/lib/admin/growth/access";
 import {
   getSalesMarketingDashboardData,
   type SalesMarketingRecentItem,
@@ -213,6 +214,11 @@ export default async function SalesMarketingAdminPage() {
   ];
 
   const actions = [
+    ...(canUseGrowthPortal(actor) ? [
+      { href: "/admin/growth", label: "Growth HQ", detail: "Business growth and results", icon: TrendingUp },
+      { href: "/admin/growth/community-studio", label: "Community Studio", detail: "Community stories and local outreach", icon: Users },
+      { href: "/admin/growth/social-intelligence", label: "Social Intelligence", detail: "Company social performance", icon: Megaphone },
+    ] : []),
     {
       href: routes.leadEntry,
       label: "New lead",
