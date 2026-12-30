@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { campaignFromMetadata,campaignFromPagePath,campaignMetadata,isCampaignLandingPath } from "@/lib/growth-center-v2/campaign-tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -339,24 +340,6 @@ function metadataString(metadata: Record<string, unknown>, keys: string[]) {
   return "";
 }
 
-function metadataNumber(metadata: Record<string, unknown>, keys: string[]) {
-  for (const key of keys) {
-    const value = metadata[key];
-
-    if (typeof value === "number" && Number.isFinite(value)) {
-      return value;
-    }
-
-    if (typeof value === "string") {
-      const parsed = Number(value.replace(/[$,%\s,]/g, ""));
-
-      if (Number.isFinite(parsed)) return parsed;
-    }
-  }
-
-  return 0;
-}
-
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value,
@@ -452,6 +435,14 @@ function shouldMirrorToGrowthCampaignEvents({
     return false;
   }
 
+  const normalizedEvent = normalizeGrowthEventType(eventName,eventType);
+  // Conversion records come exclusively from authenticated provisioning/booking handlers.
+  if (["signup","booking","completed_booking"].includes(normalizedEvent)) return false;
+  const tag = campaignFromMetadata(metadata) || campaignFromPagePath(pagePath) || campaignFromPagePath(metadataString(metadata,["pathname"]) + metadataString(metadata,["search"]));
+  if (eventName === "campaign_landing_page_view") return Boolean(tag && isCampaignLandingPath(pagePath));
+  // The global campaign tracker owns tagged landing events, not page-specific widgets.
+  if (normalizedEvent === "page_view" && tag) return false;
+
   const campaignFields = [
     "campaignId",
     "campaign_id",
@@ -475,23 +466,8 @@ function shouldMirrorToGrowthCampaignEvents({
 
   const hasCampaignField = campaignFields.some((key) => safeString(metadata[key], 200));
 
-  if (hasCampaignField) return true;
-
-  return [
-    "page_view",
-    "view",
-    "visit",
-    "click",
-    "qr_scan",
-    "scan",
-    "lead",
-    "application",
-    "signup",
-    "sign_up",
-    "registration",
-    "booking",
-    "checkout",
-  ].some((keyword) => normalizedText.includes(keyword));
+  // General product/audit analytics remain in analytics_events, not the campaign ledger.
+  return hasCampaignField || Boolean(tag);
 }
 
 async function writeGrowthCampaignEvent({
@@ -516,14 +492,14 @@ async function writeGrowthCampaignEvent({
   metadata: Record<string, unknown>;
 }) {
   void userId;
-  void pagePath;
   void guruId;
   void bookingId;
   void sessionId;
 
+  const tag = campaignFromMetadata(metadata) || campaignFromPagePath(pagePath) || campaignFromPagePath(metadataString(metadata,["pathname"]) + metadataString(metadata,["search"]));
   const campaignId = metadataString(metadata, ["campaignId", "campaign_id"]);
   const campaignSlug =
-    metadataString(metadata, ["campaignSlug", "campaign_slug", "utm_campaign", "utmCampaign"]) ||
+    tag?.campaign || metadataString(metadata, ["campaignSlug", "campaign_slug", "utm_campaign", "utmCampaign"]) ||
     source ||
     "unassigned";
   const campaignName =
@@ -531,30 +507,22 @@ async function writeGrowthCampaignEvent({
     campaignSlug ||
     "Unassigned Campaign";
   const campaignSource =
-    metadataString(metadata, ["utm_source", "utmSource", "source", "referralSource"]) ||
+    tag?.source || metadataString(metadata, ["utm_source", "utmSource", "source", "referralSource"]) ||
     source ||
     "direct";
   const normalizedEventType = normalizeGrowthEventType(eventName, eventType);
-
-  const revenue = metadataNumber(metadata, ["revenue", "attributedRevenue", "attributed_revenue"]);
-  const bookingAmount = metadataNumber(metadata, [
-    "bookingAmount",
-    "booking_amount",
-    "grossAmount",
-    "gross_amount",
-    "totalAmount",
-    "total_amount",
-  ]);
-  const amount = metadataNumber(metadata, ["amount", "value"]);
 
   const growthPayload: Record<string, unknown> = {
     campaign_slug: campaignSlug,
     campaign_name: campaignName,
     source: campaignSource,
+    medium: tag?.medium || metadataString(metadata, ["utm_medium","utmMedium"]) || null,
     event_type: normalizedEventType,
-    revenue,
-    booking_amount: bookingAmount,
-    amount,
+    metadata: {
+      ...(tag ? campaignMetadata(tag) : {}),
+      via: eventName === "campaign_landing_page_view" ? "tagged_landing" : "analytics_collector",
+      ...(tag ? {landing_path:pagePath.split("?")[0].slice(0,200)} : {}),
+    },
     created_at: new Date().toISOString(),
   };
 

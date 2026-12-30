@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
+import { Suspense } from "react";
+import CampaignLandingTracker from "@/components/analytics/CampaignLandingTracker";
 import { SITE_CONFIG } from "@/lib/config/site";
 import { sitguruSocialPreview } from "@/lib/seo/social-preview";
 
@@ -118,6 +120,7 @@ export default function RootLayout({
           <GlobalTapPawFeedback />
           <HomepagePodcastPlayer><RouteShell>{children}</RouteShell></HomepagePodcastPlayer>
         </PawPulseProvider>
+        <Suspense fallback={null}><CampaignLandingTracker /></Suspense>
         <AmbassadorReferralCapture />
         <GoogleOneTapHost />
         <CrispWidget />

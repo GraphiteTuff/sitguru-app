@@ -10,7 +10,7 @@ export const CONTENT_TYPES = [
   { id: "other", label: "Other" },
 ] as const;
 
-export const CONTENT_PLATFORMS = ["Facebook", "Instagram", "TikTok", "X", "YouTube", "Multiple"] as const;
+export const CONTENT_PLATFORMS = ["Facebook", "Instagram", "TikTok", "X", "YouTube", "LinkedIn", "Multiple"] as const;
 
 export function contentCreativeKey(input: {
   caption: string;

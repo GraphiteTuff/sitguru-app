@@ -51,7 +51,7 @@ export const METRIC_DEFINITIONS: Record<string, MetricDefinition> = {
     id: "campaign_visits",
     label: "Campaign Visits",
     description:
-      "growth_campaign_events of type click or page_view in the window.",
+      "Campaign page_view or visit events in the window; link clicks and QR scans are separate, avoiding double counting a click and its landing.",
     numerator: "campaign visit events",
     denominator: null,
     unit: "count",

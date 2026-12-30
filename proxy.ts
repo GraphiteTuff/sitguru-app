@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { identifyCrawler,isProductionHost,publicLanding } from "@/lib/ai-search/model";
+import { campaignQuery,campaignCookieEntries,isCampaignLandingPath,automatedCampaignVisit } from "@/lib/growth-center-v2/campaign-tracking";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import {
   isFounderPersonalMarketplaceEmail,
@@ -345,6 +346,10 @@ export async function proxy(request: NextRequest, event?: NextFetchEvent) {
     !requiresInternAccess
   ) {
     const passthrough = NextResponse.next();
+    if (request.method === "GET" && isCampaignLandingPath(pathname) && !automatedCampaignVisit(request.headers)) {
+      const tag = campaignQuery(request.nextUrl.searchParams);
+      if (tag) for (const cookie of campaignCookieEntries(tag)) passthrough.cookies.set({...cookie,path:"/",sameSite:"lax",secure:process.env.NODE_ENV === "production",httpOnly:false});
+    }
     if (normalizedRef) {
       passthrough.cookies.set({
         name: "sitguru_ambassador_ref",

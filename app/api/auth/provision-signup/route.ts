@@ -2239,7 +2239,8 @@ export async function POST(request: NextRequest) {
         referral.applied && referralResolution.status === "resolved"
           ? referralResolution.owner
           : null;
-      await recordGrowthSignupAttribution({
+      // Existing accounts signing in again must not become new campaign signups.
+      if (isRecentAuthUser(authUser.created_at) || (!existingProfile && verifiedUserId === userId)) await recordGrowthSignupAttribution({
         userId,
         profileId: userId,
         role: requestedIntent,
