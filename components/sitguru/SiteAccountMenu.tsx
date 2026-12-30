@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import MobilePopupDismiss from "@/components/portal/MobilePopupDismiss";
 import { useVisualViewportBounds } from "@/hooks/useVisualViewportBounds";
-import { ChevronDown, ChevronUp, LogOut, Settings, UserRound, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LogOut, Megaphone, Settings, UserRound, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { clearCompanionSessionOnLogout } from "@/lib/chat/clear-companion-session";
 import { AccountRoleSwitcher } from "@/components/sitguru/AccountRoleSwitcher";
@@ -352,6 +352,7 @@ export function SiteAccountMenu({
               </Link>
             ) : null}
             {settingsHref !== "/account/settings" && <Link href="/account/settings" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700"><Settings className="h-5 w-5" /> Account settings</Link>}
+            <Link href={currentRole === "intern" ? "/intern/announcements" : "/announcements"} role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-slate-800 hover:bg-emerald-50"><Megaphone className="h-5 w-5" /> Announcements</Link>
             <Link href="/social-studio" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-indigo-800 hover:bg-indigo-50">Social Studio</Link>
             <Link href="/account/settings#messenger-sounds" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700"><Settings className="h-5 w-5" /> Messenger Sounds</Link>
             {includeLogout ? <button

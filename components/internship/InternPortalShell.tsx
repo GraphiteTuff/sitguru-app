@@ -85,6 +85,7 @@ export default function InternPortalShell({
   assigned = false,
   onboarded = false,
   unreadMessages = 0,
+  unreadAnnouncements = 0,
   profileTitle = "Social Media & Content Intern",
   schoolLogoUrl = "",
   localVerification = false,
@@ -97,6 +98,7 @@ export default function InternPortalShell({
   assigned?: boolean;
   onboarded?: boolean;
   unreadMessages?: number;
+  unreadAnnouncements?: number;
   profileTitle?: string;
   schoolLogoUrl?: string;
   /** Render existing chrome in the guarded /dev fixture; never changes authentication. */
@@ -170,6 +172,7 @@ export default function InternPortalShell({
                     >
                       <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${single && !active ? tone : ""}`}><Icon size={17} aria-hidden="true" /></span>
                       <span className="flex-1">{single ? group.label : item.label}</span>
+                      {item.id === "announcements" && unreadAnnouncements > 0 ? <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-900">{unreadAnnouncements > 9 ? "9+" : unreadAnnouncements}</span> : null}
                       {item.id === "messages" && messageAlert.count > 0 ? (
                         <span className="rounded-full bg-[#F05A4A] px-2 py-0.5 text-xs font-bold !text-white">{messageAlert.count > 9 ? "9+" : messageAlert.count}</span>
                       ) : null}

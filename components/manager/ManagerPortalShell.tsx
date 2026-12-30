@@ -68,6 +68,7 @@ const ICONS = {
   "Check-Ins": CalendarCheck2,
   Milestones: Flag,
   Messaging: MessageCircle,
+  Announcements: Megaphone,
   "Live Results": LineChart,
   Calendar: CalendarDays,
   "Pack Relationship Center": Users,
