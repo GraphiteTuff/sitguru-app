@@ -24,7 +24,6 @@ export default async function ManagerCommunityStudioPage() {
     draftPhotoUrl = data?.signedUrl;
   }
   return <div className="space-y-5">
-    <GrowthPlaybookPanel mode="manager" />
     <Link href="/manager/community-studio/guru-match"
       className="flex min-h-20 flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D1EADD] bg-gradient-to-r from-[#EFF6FF] via-[#F0FDF4] to-white p-5 shadow-sm hover:border-[#0D5C3A]">
       <span><span className="block text-lg font-black text-[#0F2744]">🐾 Guru Match &amp; Share</span>
@@ -40,5 +39,6 @@ export default async function ManagerCommunityStudioPage() {
     {canEditSpotlight && <PartnerSpotlightEditor spotlight={spotlight} draftPhotoUrl={draftPhotoUrl} />}
     <CommunityStudioBoard workspace={workspace} />
     <CommunityWorkLinks mode="manager" />
+    <GrowthPlaybookPanel mode="manager" />
   </div>;
 }

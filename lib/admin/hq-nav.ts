@@ -101,10 +101,10 @@ export const HQ_NAV_SECTIONS: HqNavSection[] = [
     title: "Community & Growth",
     items: [
       { label: "Manager Portal", href: "/manager", icon: "briefcase" },
-      { label: "Growth Workplace", href: "/admin/growth", icon: "megaphone" },
+      { label: "Growth HQ", href: "/admin/growth", icon: "megaphone" },
       { label: "Social Intelligence", href: "/admin/growth/social-intelligence", icon: "chart" },
       { label: "AI Search Intelligence", href: "/admin/growth/ai-search-intelligence", icon: "insights" },
-      { label: "Guru Match & Share", href: "/admin/growth/guru-match", icon: "paw" },
+      { label: "Community Studio", href: "/admin/growth/community-studio", icon: "paw" },
       { label: "Content Studio Hub", href: "/admin/sales-marketing/content", icon: "megaphone" },
       { label: "Admin Toolkit", href: "/admin/toolkit", icon: "book" },
       { label: "Shared Brand Kit", href: "/admin/toolkit/brand", icon: "website" },
@@ -171,7 +171,8 @@ export const HQ_HEADER_LINKS = [
 
 export function isActiveAdminPath(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
-  if (href === "/admin") return pathname === "/admin";
+  if (href === "/admin" || href === "/admin/growth") return pathname === href;
+  if (href === "/admin/growth/community-studio" && ["/admin/growth/guru-match", "/admin/growth/event-match"].includes(pathname)) return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

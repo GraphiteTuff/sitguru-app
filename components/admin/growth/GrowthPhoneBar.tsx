@@ -84,6 +84,12 @@ export default function GrowthPhoneBar({
         { suffix: suffixes.intelligence, label: "Intelligence", icon: Lightbulb, href: "" },
         { suffix: suffixes.create, label: "Create", icon: Plus, href: "" },
         { suffix: suffixes.content, label: "Content", icon: FolderOpen, href: "" },
+        ...(basePath === "/admin/growth" ? [
+          { suffix: "/community-studio", label: "Community Studio", icon: Users, href: "" },
+          { suffix: "/social-intelligence", label: "Social Intelligence", icon: BarChart3, href: "" },
+          { suffix: "/ai-search-intelligence", label: "AI Search Intelligence", icon: Lightbulb, href: "" },
+          { suffix: "/campaigns", label: "Campaign outcomes", icon: Megaphone, href: "" },
+        ] : []),
         { suffix: suffixes.events, label: "Events", icon: CalendarDays, href: "" },
         { suffix: suffixes.partners, label: "Partners", icon: Handshake, href: "" },
         { suffix: suffixes.analytics, label: "Analytics", icon: BarChart3, href: "" },

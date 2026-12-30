@@ -2,7 +2,6 @@ import { countUnreadAnnouncements } from "@/lib/announcements/server";
 import ProgramStatusBanner from "@/components/internship/ProgramStatusBanner";
 import { getProgramStatus } from "@/lib/internship/program-controls";
 import { Suspense } from "react";
-import GrowthWorkstreamSwitcher from "@/components/portal/GrowthWorkstreamSwitcher";
 import InternPortalShell from "@/components/internship/InternPortalShell";
 import WorkspaceLiveSyncMount from "@/components/realtime/WorkspaceLiveSyncMount";
 import { internDocumentationModeEnabled } from "@/lib/internship/documentation-mode";
@@ -24,7 +23,7 @@ export default async function InternLayout({
       <>
         <WorkspaceLiveSyncMount />
         <Suspense fallback={<div className="min-h-dvh bg-[#F3F6F4]" />}>
-          <InternPortalShell assigned onboarded beforeChildren={<><ProgramStatusBanner status="pre_launch" /><GrowthWorkstreamSwitcher role="intern" /></>}>
+          <InternPortalShell assigned onboarded beforeChildren={<><ProgramStatusBanner status="pre_launch" /></>}>
             {children}
           </InternPortalShell>
         </Suspense>
@@ -57,7 +56,7 @@ export default async function InternLayout({
           unreadMessages={unreadMessages}
           unreadAnnouncements={unreadAnnouncements}
           skipNamedHome
-          beforeChildren={<>{intern ? <ProgramStatusBanner status={status} /> : null}<GrowthWorkstreamSwitcher role="intern" />{staffAssist ? <InternAssistBanner /> : null}</>}
+          beforeChildren={<>{intern ? <ProgramStatusBanner status={status} /> : null}{staffAssist ? <InternAssistBanner /> : null}</>}
         >
           {children}
         </InternPortalShell>

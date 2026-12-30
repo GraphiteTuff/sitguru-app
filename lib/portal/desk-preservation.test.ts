@@ -21,7 +21,7 @@ test('new capabilities stay adjacent to approved peers without replacing Intern 
   ]);
   assert.equal(manager[manager.indexOf('Campus Growth')+1],'Market Density');
   assert.deepEqual(INTERN_PORTAL_SIDEBAR.map(item=>item.id),[
-    'home','portal','work','social-studio','content','reads','community','guruMatch','assignments','milestones',
+    'home','portal','work','social-studio','content','reads','community','assignments','milestones',
     'hours','checkins','messages','results','pack-crm','pack-followups','calendar','metrics','socialIntelligence',
     'growth','toolkit','campus','referrals','training','resources','help',
   ]);
@@ -57,4 +57,22 @@ test('referral command center uses readable light hero and non-overlapping mobil
   assert.match(rogue,/inlineOnMobile && !open \? "hidden lg:flex"/);
   assert.match(dock,/hideMobileLauncher && !open/);
   assert.match(dock,/\{alert \? \(/);
+});
+
+test('Community Studio is the primary destination for outreach rather than repeated menu buttons', () => {
+  const read = (path: string) => readFileSync(path, 'utf8');
+  const admin = read('app/admin/layout.tsx');
+  assert.doesNotMatch(admin, /Social Media Manager/);
+  assert.match(admin, /seenMoreHrefs/);
+  assert.doesNotMatch(read('app/admin/growth/page.tsx'), /Guru Match|Event Match/);
+  assert.match(read('app/admin/growth/community-studio/page.tsx'), /requireGrowthWorkplace\("admin"\)/);
+  for (const [role, route] of [['manager', '/manager/community-studio'], ['intern', '/intern/community-studio']] as const) {
+    const studio = read(`app/${role}/community-studio/page.tsx`);
+    assert.equal(studio.split(`href="${route}/guru-match"`).length - 1, 1);
+    assert.equal(studio.split(`href="${route}/event-match"`).length - 1, 1);
+    assert.doesNotMatch(read(`app/${role}/metrics/page.tsx`), /community-studio\/(guru-match|event-match)/);
+  }
+  assert.doesNotMatch(read('components/community-studio/CommunityWorkLinks.tsx'), /Guru Match/);
+  assert.equal(MANAGER_PORTAL_SIDEBAR.filter(item => item.href === '/manager/community-studio').length, 1);
+  assert.equal(INTERN_PORTAL_SIDEBAR.filter(item => item.href === '/intern/community-studio').length, 1);
 });

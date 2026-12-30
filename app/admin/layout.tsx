@@ -33,7 +33,6 @@ import {
   Radio,
   Settings,
   ShieldCheck,
-  Sparkles,
   UserPlus,
   Users,
   WalletCards,
@@ -48,7 +47,6 @@ import {
   Globe,
 } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
-import GrowthWorkstreamSwitcher from "@/components/portal/GrowthWorkstreamSwitcher";
 import { SiteAccountMenu } from "@/components/sitguru/SiteAccountMenu";
 import AdminDeskSearch from "@/components/admin/AdminDeskSearch";
 import RogueFloatingAssistant from "@/components/admin/RogueFloatingAssistant";
@@ -186,7 +184,10 @@ const growthNavSections = [
   {
     title: "Growth",
     items: [
-      { label: "Home", href: adminRoutes.growth, icon: Home },
+      { label: "Growth HQ", href: adminRoutes.growth, icon: Home },
+      { label: "Community Studio", href: "/admin/growth/community-studio", icon: PawPrint },
+      { label: "Social Intelligence", href: "/admin/growth/social-intelligence", icon: BarChart3 },
+      { label: "AI Search Intelligence", href: "/admin/growth/ai-search-intelligence", icon: Lightbulb },
       { label: "Messages", href: "/admin/growth/messages", icon: MessageCircle },
       { label: "Intern team", href: "/intern/manage", icon: Users },
       { label: "Pack Relationship Center", href: "/admin/pack-crm", icon: CalendarDays },
@@ -231,10 +232,10 @@ const topHeaderLinks = HQ_HEADER_LINKS;
 
 const mobileQuickLinks = [
   {
-    label: "Social Media Manager",
-    href: adminRoutes.growth,
-    icon: Sparkles,
-    description: "Campaigns, posts, and signups",
+    label: "Sales & Marketing",
+    href: adminRoutes.salesMarketing,
+    icon: Megaphone,
+    description: "Growth, campaigns, content and analytics",
     featured: true,
   },
   {
@@ -306,11 +307,6 @@ const mobileGrowthLinks = [
     label: "Academy Progress",
     href: adminRoutes.universityProgress,
     icon: ClipboardCheck,
-  },
-  {
-    label: "Sales & Marketing",
-    href: adminRoutes.salesMarketing,
-    icon: Megaphone,
   },
   {
     label: "Reads & Media",
@@ -503,6 +499,7 @@ function MobileNav({
         { label: "HR", href: adminRoutes.hr, icon: HeartHandshake },
       ];
   const tabs = primary.filter((item) => allow(item.href)).slice(0, 4);
+  const seenMoreHrefs = new Set(tabs.map((item) => item.href));
   const moreSections = [
     {
       title: "Quick Access",
@@ -520,7 +517,11 @@ function MobileNav({
         title: section.title,
         links: section.items.filter((item) => allow(item.href)),
       })),
-  ].filter((section) => section.links.length > 0);
+  ].map((section) => ({ ...section, links: section.links.filter((item) => {
+    if (seenMoreHrefs.has(item.href)) return false;
+    seenMoreHrefs.add(item.href);
+    return true;
+  }) })).filter((section) => section.links.length > 0);
   const moreActive = !tabs.some((item) => isActivePath(pathname, item.href)) && pathname !== adminRoutes.dashboard;
 
   return (
@@ -692,7 +693,7 @@ function AdminFooter({
     {
       title: "Growth & Marketing",
       links: [
-        { label: "Social Media Manager", href: adminRoutes.growth },
+        { label: "Growth HQ", href: adminRoutes.growth },
         { label: "Growth & Referrals", href: adminRoutes.referrals },
         { label: "Sales & Marketing", href: adminRoutes.salesMarketing },
         { label: "Reads & Media", href: adminRoutes.readsMedia },
@@ -877,9 +878,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         section: section.title,
       })),
     ),
-    ...(isGrowthChrome || (limitNav && !modules?.social_media)
-      ? []
-      : [{ label: "Social Media Manager", href: adminRoutes.growth, section: "Quick actions" }]),
     ...(isGrowthChrome || (limitNav && !modules?.analytics_admin)
       ? []
       : [{ label: "Add Guru", href: "/admin/gurus/new", section: "Quick actions" }]),
@@ -969,16 +967,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </button>
               ) : null}
 
-              {isGrowthChrome || (limitNav && !modules?.social_media) ? null : (
-                <Link
-                  href={adminRoutes.growth}
-                  className="mt-2 flex min-h-10 items-center justify-center gap-2 rounded-2xl px-3 text-xs font-black text-white shadow-sm"
-                  style={{ background: DESK_UI.teal }}
-                >
-                  <Sparkles size={15} />
-                  Social Media Manager
-                </Link>
-              )}
 
               {isSuperUser && onGrowthPortal && workspace !== "growth" ? (
                 <Link
@@ -1109,7 +1097,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   : "w-full max-w-none"
               }
             >
-              <GrowthWorkstreamSwitcher role="admin" />
               {isReferralWorkspace && (
                 <SafeAssistantBubble>
                   <RogueFloatingAssistant inlineOnMobile />
