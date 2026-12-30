@@ -1,3 +1,4 @@
+import { loadInbox } from "@/lib/announcements/server";
 import { canViewOfficialGrades, getProgramStatus } from "@/lib/internship/program-controls";
 import { partnerProposalWorkspaceVerified } from "@/lib/admin/growth/partner-proposal-access";
 import { NextRequest, NextResponse } from "next/server";
@@ -55,8 +56,7 @@ export async function GET(request: NextRequest) {
     canViewOfficialGrades(programStatus) ? supabaseAdmin.from("internship_assignment_evaluations")
       .select("task_id,total,total_possible,feedback,released_at").eq("intern_id", intern.id)
       .not("released_at", "is", null).order("released_at", { ascending: false }).limit(250) : { data: [], error: null },
-    supabaseAdmin.from("internship_announcements").select("id,title,body,created_at")
-      .eq("intern_id", intern.id).order("created_at", { ascending: false }).limit(20),
+    loadInbox("intern",intern.id),
     partnerProposalWorkspaceVerified() ? supabaseAdmin.from("growth_partner_proposals").select("id,name,category,status")
       .eq("intern_id", intern.id).order("created_at", { ascending: false }).limit(30) : { data: [], error: null },
   ]);
@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
     pillars: summary.pillars,
     upcoming: summary.upcoming.map(({ id, title, date, type }) => ({ id, title, date, type })),
     grades: evaluations.error ? null : [...grades.values()],
-    announcements: announcements.error ? null : announcements.data,
+    announcements: announcements.error && !announcements.items.length ? null : announcements.items.slice(0,20).map(({announcement:a})=>({id:a.id,title:a.title,body:a.body,created_at:a.publish_at})),
     partners: partners.error ? null : partners.data,
   });
 }

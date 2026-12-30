@@ -65,6 +65,7 @@ const PORTAL_AREA_PREFIXES: Record<AdminNavModule, readonly string[]> = {
     "/admin/background-checks",
     "/admin/support",
     "/admin/messages",
+    "/admin/announcements",
     "/admin/customers",
     "/admin/users",
     "/admin/account-lifecycle",

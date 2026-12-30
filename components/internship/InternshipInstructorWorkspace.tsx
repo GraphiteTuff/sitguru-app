@@ -1,11 +1,9 @@
 import { GROWTH_PILLARS } from "@/lib/internship/university-syllabus";
 import { listCohortMilestones } from "@/lib/internship/queries";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { randomUUID } from "node:crypto";
 import { getProgramControlsActor, getProgramStatus, listProgramCohorts, PROGRAM_CONTROL_PATHS } from "@/lib/internship/program-controls";
 import ProgramStatusBanner from "@/components/internship/ProgramStatusBanner";
 import Link from "next/link";
-import { publishInternAnnouncement } from "@/lib/internship/announcement-actions";
 import { getAdminIdentity } from "@/lib/admin/access";
 import { canGiveCeoReview, internshipActorKind } from "@/lib/internship/manager-access";
 import { loadManagerDashboard } from "@/lib/internship/manager-data";
@@ -161,28 +159,8 @@ export default async function InternshipInstructorWorkspace({ mode, searchParams
       {!speedReview && data.cards.length ? (
         <section aria-labelledby="instructor-announcement-heading" className={baseCard}>
           <h2 id="instructor-announcement-heading" className="text-xl font-black text-emerald-950">Publish an announcement</h2>
-          <form action={publishInternAnnouncement} className="mt-3 space-y-3">
-            <input type="hidden" name="mode" value={mode} />
-            <input type="hidden" name="requestId" value={randomUUID()} />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block min-w-0 text-sm font-semibold text-slate-800">
-                Intern
-                <select name="internId" required defaultValue="" className="mt-1 block min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base">
-                  <option value="" disabled>Choose an intern</option>
-                  {data.cards.map((intern) => <option key={intern.id} value={intern.id}>{intern.name}</option>)}
-                </select>
-              </label>
-              <label className="block min-w-0 text-sm font-semibold text-slate-800">
-                Title
-                <input name="title" required maxLength={140} className="mt-1 block min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base" />
-              </label>
-            </div>
-            <label className="block text-sm font-semibold text-slate-800">
-              Announcement
-              <textarea name="body" required maxLength={4000} rows={4} className="mt-1 block w-full rounded-xl border border-slate-300 p-2.5 text-base" />
-            </label>
-            <button type="submit" className={button}>Publish announcement</button>
-          </form>
+          <p className="mt-2 text-sm text-slate-600">Publish to your assigned interns and track acknowledgments.</p>
+          <Link className={button} href={mode === "admin" ? "/admin/announcements" : "/manager/announcements"}>Open Announcement Center</Link>
         </section>
       ) : null}
       {!speedReview ? <section aria-labelledby="instructor-roster-heading" className={baseCard}>

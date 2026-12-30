@@ -1,3 +1,5 @@
+import { loadInbox } from "@/lib/announcements/server";
+import { withInternView } from "@/lib/internship/intern-view-links";
 import { internPortalFirstName } from "@/lib/internship/portal";
 import { redirect, notFound } from "next/navigation";
 import { canonicalInternDashboardPath, findNamedInternDashboardId } from "@/lib/internship/named-dashboard-server";
@@ -224,7 +226,8 @@ export default async function InternDashboardPage({
   const workspace = await getInternWorkspace(intern.id);
   if (!workspace) redirect("/intern/login");
 
-  const promoteEvents = await listInternPromoteEvents();
+  const [promoteEvents, announcementInbox] = await Promise.all([listInternPromoteEvents(),loadInbox("intern",intern.id)]);
+  const unreadAnnouncements=announcementInbox.items.filter(i=>!i.read_at).length;
 
   const dashboard = (
     <div className="w-full min-w-0 space-y-4">
@@ -244,6 +247,7 @@ export default async function InternDashboardPage({
           </div>
         </section>
       ) : null}
+      <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-black text-sky-950">Announcements {unreadAnnouncements ? `· ${unreadAnnouncements} unread` : ""}</h2><Link href={withInternView("/intern/announcements",preview?intern.id:null)} className="font-bold text-sky-900 underline">View all</Link></div>{announcementInbox.items.slice(0,3).map(i=><p key={i.announcement.id} className="mt-2 text-sm text-slate-800">{i.announcement.title}{i.announcement.requires_ack&&!i.acknowledged_at?" · Action required":""}</p>)}{!announcementInbox.items.length&&<p className="mt-2 text-sm text-slate-600">{announcementInbox.error?"Announcements temporarily unavailable.":"No recent announcements."}</p>}</section>
       <InternStudentDashboard
         data={workspace}
         events={promoteEvents}
@@ -272,7 +276,7 @@ export default async function InternDashboardPage({
   return (
     <InternPortalShell assigned onboarded namedHomePath={canonical!} namedPreviewId={preview ? intern.id : ""}
       profileTitle={preview ? "Intern Portal" : intern.internshipTitle || "Intern Portal"}
-      schoolLogoUrl={workspace.university?.logoUrl || ""} unreadMessages={unreadMessages}
+      schoolLogoUrl={workspace.university?.logoUrl || ""} unreadMessages={unreadMessages} unreadAnnouncements={unreadAnnouncements}
       beforeChildren={<>{!preview ? <ProgramStatusBanner status={status} /> : null}<GrowthWorkstreamSwitcher role="intern" /></>}>
       {dashboard}
     </InternPortalShell>

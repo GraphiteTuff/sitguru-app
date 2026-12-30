@@ -1,3 +1,4 @@
+import { countUnreadAnnouncements } from "@/lib/announcements/server";
 import ProgramStatusBanner from "@/components/internship/ProgramStatusBanner";
 import { getProgramStatus } from "@/lib/internship/program-controls";
 import { Suspense } from "react";
@@ -40,7 +41,7 @@ export default async function InternLayout({
   ]);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const unreadMessages = user ? await countDeskUnread(user.id) : 0;
+  const [unreadMessages, unreadAnnouncements] = await Promise.all([user ? countDeskUnread(user.id) : 0, intern ? countUnreadAnnouncements(intern.id) : 0]);
   const assigned = Boolean(intern) || staffAssist;
   const onboarded = intern ? internOnboardingComplete(ack) : staffAssist;
 
@@ -54,6 +55,7 @@ export default async function InternLayout({
           profileTitle={intern?.internshipTitle || "Intern Portal"}
           schoolLogoUrl={school?.logoUrl || ""}
           unreadMessages={unreadMessages}
+          unreadAnnouncements={unreadAnnouncements}
           skipNamedHome
           beforeChildren={<>{intern ? <ProgramStatusBanner status={status} /> : null}<GrowthWorkstreamSwitcher role="intern" />{staffAssist ? <InternAssistBanner /> : null}</>}
         >

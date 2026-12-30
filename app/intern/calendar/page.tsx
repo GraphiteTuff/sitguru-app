@@ -1,3 +1,4 @@
+import { loadInbox } from "@/lib/announcements/server";
 import { packFollowUpCalendarEvents } from "@/lib/pack-followups/calendar";
 import { redirect } from "next/navigation";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
@@ -36,5 +37,7 @@ export default async function InternCalendarPage({
     tasks: data.workspace.tasks,
   });
   const followUps=await packFollowUpCalendarEvents({actorId:data.preview ? data.workspace.intern.userId || access.actor.id : access.actor.id,audience:"intern"});
-  return <DeskCalendar audience="intern" events={[...events,...followUps]} />;
+  const inbox=await loadInbox("intern",data.workspace.intern.id);
+  const deadlines=inbox.items.flatMap(({announcement:a})=>a.due_at?[{id:`announcement-${a.id}`,date:new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(a.due_at)),title:a.title,kind:"assignment" as const,time:"",href:`/intern/announcements${data.preview?`?view=${data.workspace.intern.id}`:""}`}]:[]);
+  return <DeskCalendar audience="intern" events={[...events,...followUps,...deadlines]} />;
 }

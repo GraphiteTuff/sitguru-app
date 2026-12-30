@@ -6,6 +6,10 @@ on:
     paths:
       - "app/**/internship/**"
       - "app/intern/**"
+      - "app/announcements/**"
+      - "components/announcements/**"
+      - "lib/announcements/**"
+      - "supabase/migrations/*site_announcements*"
       - "app/manager/**"
       - "app/api/growth-center/v2/**"
       - "app/api/admin/rogue-ai/**"
@@ -55,6 +59,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:sitguru3
       - run: npm run test:desks
+      - run: node --test lib/announcements/policy.test.mjs
       - run: node --import tsx --test lib/internship/*.test.ts
       - run: node scripts/internship-migration-smoke.mjs
       - run: npm run build:isolated
