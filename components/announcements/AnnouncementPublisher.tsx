@@ -1,3 +1,4 @@
+import { sitguruTeamsChannelHref } from "@/lib/admin/growth/teams-access";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { announcementPublisher, publisherOptions, type Announcement } from "@/lib/announcements/server";
@@ -15,7 +16,7 @@ export default async function AnnouncementPublisher({mode,searchParams}:{mode:"a
  if(actor.kind==="manager")query=query.eq("published_by",actor.id);
  const {data,error}=await query;
  const messages=(data||[]) as (Announcement&{recipients:{recipient_name:string;read_at:string|null;acknowledged_at:string|null;notified_at:string|null}[]})[];
- return <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6"><header className="rounded-3xl bg-gradient-to-br from-emerald-900 to-teal-700 p-6 !text-white"><h1 className="text-3xl font-black !text-white">Announcement Command Center</h1><p className="mt-2 text-emerald-50">Publish to the right audience and track delivery and acknowledgment.</p><Link href="/announcements" className="mt-3 inline-block font-bold !text-white underline">Open my received announcements</Link></header>
+ return <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6"><header className="rounded-3xl bg-gradient-to-br from-emerald-900 to-teal-700 p-6 !text-white"><h1 className="text-3xl font-black !text-white">Announcement Command Center</h1><p className="mt-2 text-emerald-50">Publish to the right audience and track delivery and acknowledgment.</p><Link href="/announcements" className="mt-3 inline-block font-bold !text-white underline">Open my received announcements</Link><a href={sitguruTeamsChannelHref("announcements")} target="_blank" rel="noopener noreferrer" className="ml-4 mt-3 inline-block font-bold !text-white underline">Open Teams Announcements</a></header>
  {typeof params?.error==="string"&&<p role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-900">{params.error}</p>}{typeof params?.ok==="string"&&<p role="status" className="rounded-xl bg-emerald-50 p-4 text-emerald-900">{params.ok}</p>}
  <section className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-xl font-black text-slate-900">Create announcement</h2><p className="mt-1 text-sm text-slate-600">Sent from your signed-in account. Audience membership is captured when you save.</p>
  <div className="mt-3 flex flex-wrap gap-2">{templates.map((t,i)=><Link key={t.title} href={`?template=${i}`} className="rounded-full bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-900">{t.title}</Link>)}</div>

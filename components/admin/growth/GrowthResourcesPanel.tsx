@@ -28,7 +28,7 @@ export default function GrowthResourcesPanel({
   const items = (
     links || getGrowthResourceLinks({ intern, email, includeChannels: false })
   ).filter((item) => item.id !== "teams" && !item.id.startsWith("teams-"));
-  const channels = showTeams ? sitguruGrowthTeamsChannelLinks() : [];
+  const channels = showTeams ? sitguruGrowthTeamsChannelLinks(intern ? null : email) : [];
 
   return (
     <div className="space-y-5 pt-4">
@@ -82,7 +82,7 @@ export default function GrowthResourcesPanel({
                       rel="noreferrer"
                       className="shrink-0 text-sm font-bold text-[#2563EB]"
                     >
-                      Open →
+                      {channel.configured ? "Open channel →" : "Open workspace →"}
                     </a>
                   </div>
                   <p className="mt-1 text-xs font-medium leading-5 text-slate-500">
@@ -93,7 +93,7 @@ export default function GrowthResourcesPanel({
             </ul>
           </div>
 
-          <GrowthSharePointShortcuts email={email} includeLeadership compact />
+          <GrowthSharePointShortcuts email={email} includeLeadership={!intern} sharedInternOnly={intern} compact />
           <GrowthOneNoteShortcuts email={email} compact />
         </div>
       ) : (

@@ -1,3 +1,4 @@
+import TeamsCollaborationLinks from "@/components/portal/TeamsCollaborationLinks";
 import GrowthOneNoteShortcuts from "@/components/admin/growth/GrowthOneNoteShortcuts";
 import GrowthSharePointShortcuts from "@/components/admin/growth/GrowthSharePointShortcuts";
 import ManagerResourceLibrary from "@/components/manager/ManagerResourceLibrary";
@@ -40,6 +41,7 @@ export default async function ManagerResourcesPage({
 
   return (
     <div className="space-y-5">
+      <TeamsCollaborationLinks email={access.actor.email} audience="manager" />
       <SharedTeamToolkitAssets role="manager" assets={approved.assets} total={approved.total} error={approved.error} />
     <ManagerResourceLibrary groups={groups} query={query} empty={Boolean(query) && groups.length === 0}>
       {showWorkLinks ? (

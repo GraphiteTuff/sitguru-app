@@ -24,6 +24,11 @@ export const GROWTH_TEAMS_CHANNELS = {
     idEnv: "SITGURU_TEAMS_CHANNEL_PARTNERSHIPS_ID",
     urlEnv: "NEXT_PUBLIC_SITGURU_TEAMS_CHANNEL_PARTNERSHIPS_URL",
   },
+  "campus-growth": {
+    label: "Campus Growth",
+    idEnv: "SITGURU_TEAMS_CHANNEL_CAMPUS_GROWTH_ID",
+    urlEnv: "NEXT_PUBLIC_SITGURU_TEAMS_CHANNEL_CAMPUS_URL",
+  },
   "analytics-results": {
     label: "Analytics and Results",
     idEnv: "SITGURU_TEAMS_CHANNEL_ANALYTICS_ID",
@@ -49,7 +54,7 @@ const CATEGORY_ROUTES: Record<string, AssignmentWorkRoute> = {
   campaign: route("growth-strategy", false),
   growth: route("growth-strategy", false),
   "growth experiment": route("growth-strategy", false),
-  "campus growth": route("growth-strategy", false),
+  "campus growth": route("campus-growth", false),
   planning: route("growth-strategy", false),
   "community outreach": route("partnerships-community", false),
   partnership: route("partnerships-community", false),

@@ -9,13 +9,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import DeskPageHero from "@/components/manager/DeskPageHero";
-import { sitguruTeamsHref } from "@/lib/admin/growth/teams-access";
 import { DESK_UI } from "@/lib/portal/desk-ui";
 
 export default function ResourcesBoard({ audience }: { audience: "manager" | "intern" }) {
   const manager = audience === "manager";
   const base = manager ? "/manager" : "/intern";
-  const teams = sitguruTeamsHref();
   const sections: Array<{
     title: string;
     subtitle: string;
@@ -102,8 +100,6 @@ export default function ResourcesBoard({ audience }: { audience: "manager" | "in
         { label: "SitGuru Website", href: "https://www.sitguru.com" },
         { label: "SitGuru Social Media", href: "https://www.instagram.com/SitGuruOfficial" },
         { label: "Canva", href: "https://www.canva.com" },
-        { label: "Microsoft Teams", href: teams },
-        { label: "Microsoft Planner", href: teams },
       ],
     },
   ];

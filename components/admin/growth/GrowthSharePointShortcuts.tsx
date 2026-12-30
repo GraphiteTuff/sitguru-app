@@ -14,12 +14,14 @@ import { isSitGuruWorkEmail } from "@/lib/admin/growth/teams-access";
 export default function GrowthSharePointShortcuts({
   email = null,
   includeLeadership = true,
+  sharedInternOnly = false,
   section,
   compact = false,
 }: {
   email?: string | null;
   /** Leadership library — Jason, Danette, Ava. */
   includeLeadership?: boolean;
+  sharedInternOnly?: boolean;
   section?: string;
   compact?: boolean;
 }) {
@@ -28,6 +30,7 @@ export default function GrowthSharePointShortcuts({
   const shortcuts = sitguruSharePointShortcuts({
     email,
     includeLeadership,
+    sharedInternOnly,
     section,
   });
   if (!shortcuts.length) return null;
