@@ -1,7 +1,8 @@
 "use client";
 import { useBrowserSnapshot } from "@/hooks/useBrowserSnapshot";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { withInternView } from "@/lib/internship/intern-view-links";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BarChart3, CalendarDays, LayoutGrid, Megaphone, PawPrint, TrendingUp } from "lucide-react";
 
@@ -23,6 +24,7 @@ const NAV = {
     ["Event Match", "/intern/community-studio/event-match", CalendarDays],
     ["Content Studio", "/intern/content", Megaphone],
     ["Social Intelligence", "/intern/social-intelligence", BarChart3],
+    ["My Metrics & Insights", "/intern/metrics", TrendingUp],
   ],
   admin: [
     ["Community Studio", "/admin/growth", LayoutGrid],
@@ -47,7 +49,8 @@ function inWorkstream(path: string, role: Role): boolean {
     ["/intern/content", "/intern/metrics", "/intern/social-intelligence"].includes(path);
 }
 
-function selected(path: string): number {
+function selected(path: string, role: Role): number {
+  if (role === "intern" && path === "/intern/metrics") return 5;
   if(path.endsWith("/ai-search-intelligence"))return 6;
   if (path === "/manager/growth-intelligence" || path === "/admin/growth/registration-intelligence" || path === "/admin/market-growth") return 5;
   if (path.endsWith("/guru-match")) return 1;
@@ -60,6 +63,9 @@ function selected(path: string): number {
 /** One-tap switching from any matching staff workflow. Previous stays inside SitGuru. */
 export default function GrowthWorkstreamSwitcher({role}:{role:Role}) {
   const path = usePathname();
+  const searchParams = useSearchParams();
+  const viewId = role === "intern" ? searchParams.get("view") : null;
+  const hrefFor = (href: string) => withInternView(href, viewId);
   const [previous,setPrevious] = useState<string>("");
   const visible = inWorkstream(path,role);
   const lastPath = useBrowserSnapshot(() => {
@@ -80,7 +86,7 @@ export default function GrowthWorkstreamSwitcher({role}:{role:Role}) {
 
   if(!visible)return null;
   const tabs=NAV[role];
-  const active=selected(path);
+  const active=selected(path, role);
   const base="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:px-3";
   return <nav aria-label="SitGuru workspaces: switch between events, Gurus, content, social and growth intelligence"
     className="relative mb-3 flex w-full min-w-0 max-w-full items-center gap-2 overflow-hidden rounded-xl border border-emerald-100 bg-white px-2 py-2 shadow-sm sm:px-3">
@@ -89,7 +95,7 @@ export default function GrowthWorkstreamSwitcher({role}:{role:Role}) {
     </span>
     <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto overscroll-x-contain">
       {tabs.map(([label,href,Icon],index)=>
-        <Link key={href} href={href} aria-current={active===index?"page":undefined}
+        <Link key={href} href={hrefFor(href)} aria-current={active===index?"page":undefined}
           className={base+" "+(active===index
             ?"border-emerald-800 bg-[#0D5C3A] text-white shadow-sm"
             :"border-emerald-100 bg-[#F0FDF4] text-[#0D5C3A] hover:bg-emerald-100")}>
@@ -97,7 +103,7 @@ export default function GrowthWorkstreamSwitcher({role}:{role:Role}) {
         </Link>
       )}
     </div>
-    <Link href={previous||tabs[0][1]}
+    <Link href={hrefFor(previous||tabs[0][1])}
       className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-black text-[#0F2744] hover:bg-blue-50"
       aria-label={previous?"Previous workspace":"Community Studio home"}
       title={previous?"Return to previous workspace":"Return to Community Studio"}>

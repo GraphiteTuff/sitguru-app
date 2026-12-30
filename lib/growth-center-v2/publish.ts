@@ -6,8 +6,6 @@ const GROWTH_INSIGHT_PATHS = [
   "/manager/insights",
   "/manager/metrics",
   "/manager/results",
-  "/intern/insights",
-  "/intern/metrics",
   "/admin/growth/insights",
   "/admin/growth/analytics",
 ];
@@ -19,7 +17,7 @@ export async function publishGrowthCenterUpdate(input: {
   eventType?: string;
   entityId?: string | null;
 }) {
-  const paths = [...pathsForGrowthWorkspace(), ...GROWTH_INSIGHT_PATHS];
+  const paths = [...new Set([...pathsForGrowthWorkspace(), ...GROWTH_INSIGHT_PATHS])];
   for (const path of paths) {
     try {
       revalidatePath(path);

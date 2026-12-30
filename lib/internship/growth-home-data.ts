@@ -92,7 +92,7 @@ export function buildInternGrowthSummary(input:{
       {step:1,title:nextTask?`Work on “${nextTask.title}”`:"Review your assignments",href:"/intern/assignments",cta:nextTask?"Open assignment":"View assignments"},
       {step:2,title:hourSummary.weekNumber>0?"Log this week's hours":"Review internship hour requirements",href:"/intern/time",cta:"Open My Hours"},
       {step:3,title:reviewThisWeek?"Your check-in has been submitted":activeWeek?"Submit this week's check-in":"Review check-in requirements",href:"/intern/check-ins",cta:"View check-ins"},
-      {step:4,title:"Review live growth insights",href:"/intern/insights",cta:"Open Growth Insights"},
+      {step:4,title:"Review live metrics and insights",href:"/intern/metrics",cta:"Open My Metrics & Insights"},
     ],
     messages,
     upcoming,

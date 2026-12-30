@@ -22,7 +22,7 @@ test('new capabilities stay adjacent to approved peers without replacing Intern 
   assert.equal(manager[manager.indexOf('Campus Growth')+1],'Market Density');
   assert.deepEqual(INTERN_PORTAL_SIDEBAR.map(item=>item.id),[
     'home','portal','work','social-studio','content','reads','community','guruMatch','assignments','milestones',
-    'hours','checkins','messages','results','pack-crm','pack-followups','calendar','metrics','insights','socialIntelligence',
+    'hours','checkins','messages','results','pack-crm','pack-followups','calendar','metrics','socialIntelligence',
     'growth','toolkit','campus','referrals','training','resources','help',
   ]);
   assert.ok(INTERN_PORTAL_MOBILE_MORE.some(item=>item.href==='/intern/community-studio'));

@@ -51,7 +51,7 @@ const INTERN: DeskSearchHit[] = [
   { href: "/intern/messages", title: "Messages", detail: "Notes with your manager", keywords: "messages chat" },
   { href: "/intern/results", title: "Live Results", detail: "Community results", keywords: "results live" },
   { href: "/intern/calendar", title: "Calendar", detail: "Dates and deadlines", keywords: "calendar schedule" },
-  { href: "/intern/metrics", title: "Metrics", detail: "Visits and signups", keywords: "metrics analytics" },
+  { href: "/intern/metrics", title: "My Metrics & Insights", detail: "Growth, visits, signups, campaigns and reports", keywords: "metrics analytics insights performance" },
   { href: "/intern/growth", title: "Business Growth Report", detail: "Your growth report", keywords: "report growth" },
   { href: "/intern/toolkit", title: "Intern Toolkit", detail: "Brand and tracking tools", keywords: "toolkit tools" },
   { href: "/intern/campus-growth", title: "Campus Growth", detail: "Campus opportunities, QR codes, and leads", keywords: "campus university qr petperks event" },
