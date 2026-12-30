@@ -53,6 +53,7 @@ export default function LiveResultsBoard({
   tiktokIsProduction = false,
   canConnectX = false,
   xIsStaging = false,
+  xDailySync = false,
   tiktokNotice = "",
   xNotice = "",
 }: {
@@ -63,6 +64,7 @@ export default function LiveResultsBoard({
   tiktokIsProduction?: boolean;
   canConnectX?: boolean;
   xIsStaging?: boolean;
+  xDailySync?: boolean;
   tiktokNotice?: string;
   xNotice?: string;
 }) {
@@ -237,15 +239,15 @@ export default function LiveResultsBoard({
                     {tiktokIsProduction ? "Connect TikTok (production)" : "Connect TikTok (sandbox)"}
                   </Link>
                 ) : null}
-                {canConnectX && manager && card.label === "X" && !card.accountLabel ? (
+                {canConnectX && manager && card.label === "X" && (!card.accountLabel || !verified) ? (
                   <Link
                     href="/api/integrations/x/start"
                     className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-sky-200 bg-sky-50 px-3 text-xs font-bold text-sky-800 hover:bg-sky-100"
                   >
-                    Connect X{xIsStaging ? " (staging)" : ""}
+                    {card.accountLabel ? "Reconnect X" : "Connect X"}{xIsStaging ? " (staging)" : ""}
                   </Link>
                 ) : null}
-                {canConnectX && manager && card.label === "X" && Boolean(card.accountLabel) ? (
+                {canConnectX && manager && card.label === "X" && Boolean(card.accountLabel) && !xDailySync ? (
                   <form action={refreshXFollowers} className="mt-3 space-y-2 border-t border-slate-100 pt-3">
                     <label className="flex items-start gap-2 text-[11px] font-medium leading-relaxed text-slate-600">
                       <input name="confirm" type="checkbox" value="yes" required className="mt-0.5" />
@@ -254,9 +256,10 @@ export default function LiveResultsBoard({
                     <button type="submit" className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-900 hover:bg-blue-100">
                       Refresh X followers
                     </button>
-                    <p className="text-[10px] text-slate-500">X refresh is optional and rate-limited; no paid automatic polling.</p>
+                    <p className="text-[10px] text-slate-500">Manual lookup uses credits and is available only when daily synchronization is off.</p>
                   </form>
                 ) : null}
+                {card.label === "X" && xDailySync ? <p className="mt-2 text-[11px] font-medium text-slate-600">Founder-approved daily sync · up to 10 recent posts · no page-triggered paid requests.</p> : null}
                 {verified && Number.isFinite(updatedAt) && (
                   <p className="mt-1 text-[10px] text-slate-400">
                     Synced {new Date(updatedAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "short", timeStyle: "short" })} ET
@@ -280,7 +283,7 @@ export default function LiveResultsBoard({
         </div>
         <p className="text-xs font-medium text-slate-500">
           Facebook &amp; Instagram refresh in the background about every 15 minutes.
-          TikTok uses authorized snapshots when available; X remains opt-in to control API charges.
+          TikTok uses authorized snapshots when available; X follows a separate founder-approved usage budget. Page refreshes never trigger paid X requests.
           YouTube uses verified public subscriber snapshots; video views, likes and comments are available in Social Intelligence.
         </p>
       </section>

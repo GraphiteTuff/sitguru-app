@@ -45,6 +45,15 @@ function postStatus(
 
   const auto = autoSync.find((entry) => entry.platform === channel);
   if (channel === "youtube") return youtubeImportPresentation(auto, count);
+  if (channel === "x" && auto?.status === "error") return {
+    text: "Import needs review", tone: "warning", detail: auto.note,
+  };
+  if (channel === "x" && auto?.status === "synced" && auto.posts !== null) return {
+    text: "X imported", tone: "good", detail: "Official posts and available engagement metrics imported. Up to 10 recent original posts refreshed daily; counts reflect the selected period.",
+  };
+  if (channel === "x" && auto?.status === "partial") return {
+    text: "Partial X sync", tone: "warning", detail: auto.note,
+  };
   if (channel === "tiktok" && auto?.status === "sandbox_only") return {
     text: "Sandbox only", tone: "warning",
     detail: "The official @sitguruofficial account is linked in testing mode. Production API approval and video.list are required to import its real published videos.",
@@ -156,7 +165,7 @@ export default function MetaPublishedContentPanel({
       ) : null}
       <p className="border-b border-slate-100 bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-slate-600 sm:px-5">
         Automatically checks all six networks hourly. Only authorized, available provider data is imported.
-        TikTok sandbox data is excluded; X paid API calls require separate founder approval.
+        TikTok sandbox data is excluded; X uses a separate founder-approved daily usage budget when enabled. Shared refreshes never spend X credits.
       </p>
       <div className="grid gap-2 border-b border-slate-100 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 sm:px-5">
         {CHANNELS.map((platform) => {
@@ -167,11 +176,11 @@ export default function MetaPublishedContentPanel({
           const connector = connections.find((item) => item.platform === channel);
           const connection = channelConnectionPresentation(connector?.status || "not_configured", lastCheck?.status, connector?.approvalPending);
           // Each published-content pill describes import status, not just account authorization.
-          const tone = status.tone === "good" ? "green" : connection.tone === "red" || lastCheck?.status === "error" || status.text === "Import needs access" ? "red" : "amber";
+          const tone = status.tone === "good" ? "green" : connection.tone === "red" || lastCheck?.status === "error" || status.text === "Import needs access" || status.text === "Import needs review" ? "red" : "amber";
           const style = CHANNEL_CONNECTION_STYLES[tone];
           const importUnavailable = channel === "youtube"
             ? youtubeImportPresentation(lastCheck, count).importUnavailable
-            : count === 0 && channel !== "facebook" && channel !== "instagram" && status.text !== "Posts cataloged";
+            : count === 0 && channel !== "facebook" && channel !== "instagram" && status.text !== "Posts cataloged" && status.text !== "X imported";
           const Icon = platform.icon;
           const selected = selectedPlatform === channel;
           return (
@@ -239,7 +248,7 @@ export default function MetaPublishedContentPanel({
                     }) : "Date unavailable"}
                   </p>
                   <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-3 text-xs font-bold text-[#0F2744]">
-                    <span className="inline-flex items-center gap-1"><Video size={13} aria-hidden="true" /> {post.channel === "linkedin" ? compact(post.metrics.impressions ?? null) + " impressions" : compact(post.metrics.views) + " views"}</span>
+                    <span className="inline-flex items-center gap-1"><Video size={13} aria-hidden="true" /> {(post.channel === "linkedin" || post.channel === "x") ? compact(post.metrics.impressions ?? null) + " impressions" : compact(post.metrics.views) + " views"}</span>
                     <span>{compact(post.metrics.likes)} likes</span>
                     <span>{compact(post.metrics.comments)} comments</span>
                   </div>
@@ -272,13 +281,13 @@ export default function MetaPublishedContentPanel({
                       </div>
                       <dl className="grid grid-cols-2 gap-2">
                         {([
-                          ["Views", post.metrics.views],
+                          ...(post.channel === "x" ? [["Impressions", post.metrics.impressions ?? null]] as const : [["Views", post.metrics.views]] as const),
                           ...(post.channel === "linkedin" ? [["Impressions", post.metrics.impressions ?? null], ["Unique impressions", post.metrics.uniqueImpressions ?? null], ["LinkedIn clicks", post.metrics.providerClicks ?? null]] as const : []),
                           ["Reach", post.metrics.reach],
                           ["Likes", post.metrics.likes],
-                          ["Comments", post.metrics.comments],
-                          ["Shares", post.metrics.shares],
-                          ["Saves", post.metrics.saves],
+                          [post.channel === "x" ? "Replies" : "Comments", post.metrics.comments],
+                          [post.channel === "x" ? "Reposts" : "Shares", post.metrics.shares],
+                          [post.channel === "x" ? "Bookmarks" : "Saves", post.metrics.saves],
                           ["Follows", post.metrics.follows],
                         ] as const).map(([label, value]) => (
                           <div key={label} className="rounded-lg border border-emerald-100 bg-white px-2.5 py-2">
@@ -308,12 +317,12 @@ export default function MetaPublishedContentPanel({
         <div className="p-5 sm:p-7">
           <p className="text-sm font-black text-[#0F2744]">No published posts cataloged for these filters yet.</p>
           <p className="mt-1 text-sm text-slate-600">
-            Select All networks or choose 365 days to explore older posts. Sync All Socials checks authorized providers; X remains a separate approved refresh.
+            Select All networks or choose 365 days to explore older posts. Sync All Socials checks authorized providers; X is refreshed independently under its approved daily budget when enabled.
           </p>
         </div>
       )}
       <p className="border-t border-slate-100 bg-[#F8FAFC] px-4 py-3 text-xs font-medium leading-5 text-slate-600 sm:px-5">
-        YouTube Data API imports public videos, subscriber counts, views, likes and comments when available. Private analytics such as watch time require separate authorization. Meta sync covers Facebook and Instagram; TikTok production video access, X post imports and LinkedIn organization analytics still require verification. A dash means a metric is unavailable. Content authorship is attributed only when linked to an approved SitGuru Content Studio record.
+        YouTube Data API imports public videos, subscriber counts, views, likes and comments when available. Private analytics such as watch time require separate authorization. Meta sync covers Facebook and Instagram; X impressions, likes, replies, reposts and bookmarks appear only after a verified daily import. TikTok production video access and LinkedIn organization analytics require authorized provider access. A dash means a metric is unavailable. Content authorship is attributed only when linked to an approved SitGuru Content Studio record.
       </p>
     </section>
   );

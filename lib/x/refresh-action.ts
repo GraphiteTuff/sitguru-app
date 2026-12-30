@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getAdminIdentity } from "@/lib/admin/access";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getXConfig, syncAuthorizedX } from "@/lib/x/social-analytics";
+import { xDailyEnabled } from "@/lib/x/daily-policy";
 
 const X_SYNC_COOLDOWN_MS = 30 * 60 * 1000;
 
@@ -15,6 +16,7 @@ export async function refreshXFollowers(formData: FormData) {
   if (formData.get("confirm") !== "yes") {
     redirect("/manager/results?x=not_confirmed");
   }
+  if (xDailyEnabled()) redirect("/manager/results?x=daily_budget");
   let result = "sync_failed";
   try {
     const config = getXConfig();
