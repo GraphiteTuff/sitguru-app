@@ -34,6 +34,10 @@ describe("SitGuru Growth SharePoint Documents", () => {
       includeLeadership: false,
     });
     assert.ok(without.every((item) => !item.leadershipOnly));
+    assert.ok(sitguruSharePointShortcuts({email: "lola@sitguru.com", includeLeadership: true}).every((item) => !item.leadershipOnly));
+    const shared = sitguruSharePointShortcuts({ email: "lola@sitguru.com", sharedInternOnly: true });
+    assert.equal(shared.length, 3);
+    assert.ok(shared.every((item) => !item.leadershipOnly && item.section === "Intern Projects"));
     assert.equal(sitguruSharePointLibraryHref(), SITGURU_SHAREPOINT_DOCUMENTS_URL);
     const guides = SITGURU_SHAREPOINT_FOLDERS.find((folder) => folder.id === "general-team-guides");
     assert.ok(guides);

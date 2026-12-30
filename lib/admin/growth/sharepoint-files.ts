@@ -4,7 +4,7 @@
  * (Ava, Jason, Danette, and other Growth staff).
  */
 
-import { isSitGuruWorkEmail } from "@/lib/admin/growth/teams-access";
+import { canSeeLeadershipCollaboration, isSitGuruWorkEmail } from "@/lib/admin/growth/teams-access";
 
 /** Marketing & Community Growth team site. Env URLs still override these. */
 export const SITGURU_SHAREPOINT_SITE_URL =
@@ -446,14 +446,16 @@ export type SitguruSharePointShortcut = {
 export function sitguruSharePointShortcuts(input?: {
   email?: string | null;
   includeLeadership?: boolean;
+  sharedInternOnly?: boolean;
   section?: string;
 }): SitguruSharePointShortcut[] {
   if (!isSitGuruWorkEmail(input?.email)) return [];
-  const includeLeadership = Boolean(input?.includeLeadership);
+  const includeLeadership = Boolean(input?.includeLeadership) && canSeeLeadershipCollaboration(input?.email);
   const sectionFilter = input?.section || "";
 
   return SITGURU_SHAREPOINT_FOLDERS.filter((folder) => {
     if (folder.leadershipOnly && !includeLeadership) return false;
+    if (input?.sharedInternOnly && !["interns-shared", "interns-spring-2027", "interns-final-projects"].includes(folder.id)) return false;
     if (sectionFilter && folder.section !== sectionFilter) return false;
     return true;
   }).map((folder) => {

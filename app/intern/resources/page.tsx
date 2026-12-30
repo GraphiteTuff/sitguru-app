@@ -1,3 +1,4 @@
+import TeamsCollaborationLinks from "@/components/portal/TeamsCollaborationLinks";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
 import ResourcesBoard from "@/components/portal/ResourcesBoard";
 import SharedTeamToolkitAssets from "@/components/portal/SharedTeamToolkitAssets";
@@ -14,6 +15,7 @@ export default async function InternResourcesPage() {
     : { assets: [], total: 0, error: "Complete onboarding to access the shared brand library." };
   return (
     <div className="space-y-5">
+      <TeamsCollaborationLinks email={access.actor.email} audience="intern" />
       <SharedTeamToolkitAssets role="intern" assets={approved.assets} total={approved.total} error={approved.error} />
       <ResourcesBoard audience="intern" />
     </div>

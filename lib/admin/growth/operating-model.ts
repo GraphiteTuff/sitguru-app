@@ -54,7 +54,7 @@ export function getGrowthResourceLinks(input?: {
     });
 
     if (input?.includeChannels !== false) {
-      for (const channel of sitguruGrowthTeamsChannelLinks()) {
+      for (const channel of sitguruGrowthTeamsChannelLinks(intern ? null : input?.email)) {
         links.push({
           id: `teams-${channel.id}`,
           label: channel.label,

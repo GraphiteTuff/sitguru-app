@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, Flag, Plus } from "lucide-react";
 import DeskPageHero from "@/components/manager/DeskPageHero";
-import { sitguruTeamsHref } from "@/lib/admin/growth/teams-access";
+import { sitguruTeamsChannelHref } from "@/lib/admin/growth/teams-access";
 import type { ManagerScheduleItem, ManagerScheduleKind } from "@/lib/internship/manager-dashboard";
 import { DESK_UI } from "@/lib/portal/desk-ui";
 
@@ -289,7 +289,7 @@ export default function DeskCalendar({
             <Link href={`${base}/assignments`} className="rounded-2xl bg-[#ECFDF5] px-3 py-3 text-center text-sm font-bold text-[#047857]">View Assignments</Link>
             <Link href={`${base}/milestones`} className="rounded-2xl bg-[#FFF7ED] px-3 py-3 text-center text-sm font-bold text-[#C2410C]"><Flag size={14} className="mx-auto" />Milestones</Link>
             <Link href={`${base}/check-ins`} className="rounded-2xl bg-[#F5F3FF] px-3 py-3 text-center text-sm font-bold text-[#6D28D9]">Check-Ins</Link>
-            <a href={sitguruTeamsHref()} className="rounded-2xl bg-[#EFF6FF] px-3 py-3 text-center text-sm font-bold text-[#1D4ED8]">Sync with Teams</a>
+            <a href={sitguruTeamsChannelHref("weekly-meetings")} className="rounded-2xl bg-[#EFF6FF] px-3 py-3 text-center text-sm font-bold text-[#1D4ED8]">Open Weekly Meetings in Teams</a>
           </div>
         </article>
       </section>

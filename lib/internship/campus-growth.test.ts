@@ -65,7 +65,8 @@ describe("campus growth permissions and missions", () => {
   });
 
   it("routes campus work through the existing Teams channels", () => {
-    assert.equal(routeCampusLane("strategy").channelLabel, "Growth and Strategy");
+    assert.equal(routeCampusLane("strategy").channelKey, "campus-growth");
+    assert.equal(routeCampusLane("strategy").channelLabel, "Campus Growth");
     assert.equal(routeCampusLane("creative").channelLabel, "Content and Social");
     assert.equal(routeCampusLane("creative").canva, true);
     assert.equal(routeCampusLane("coaching").channelLabel, "Intern Projects");

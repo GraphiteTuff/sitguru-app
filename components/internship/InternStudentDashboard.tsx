@@ -79,7 +79,7 @@ import {
 } from "@/lib/internship/intern-ui";
 import {
   isSitGuruWorkEmail,
-  sitguruTeamsHref,
+  sitguruTeamsChannelHref,
 } from "@/lib/admin/growth/teams-access";
 import InternPortalHome from "@/components/internship/InternPortalHome";
 import type { InternshipWorkspaceData } from "@/lib/internship/types";
@@ -461,12 +461,12 @@ export default function InternStudentDashboard({
               {isSitGuruWorkEmail(data.intern.email) ||
               isSitGuruWorkEmail(data.intern.studentEmail) ? (
                 <a
-                  href={sitguruTeamsHref()}
+                  href={sitguruTeamsChannelHref("weekly-meetings")}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-2 inline-flex min-h-11 items-center text-sm font-black text-emerald-800"
                 >
-                  Marketing & Community Growth · Open in Teams
+                  Weekly Meetings · Open in Teams
                 </a>
               ) : (
                 <p className="mt-2 text-sm font-semibold text-slate-600">
