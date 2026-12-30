@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { recordGuruMatchBookingRequest } from "@/lib/guru-match/booking-attribution";
+import { recordCampaignBookingRequest } from "@/lib/growth-center-v2/booking-attribution";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isRemovedGuruAccount, isRemovedGuruProfileIdentifier } from "@/lib/gurus/removed-account";
@@ -991,7 +991,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    await recordGuruMatchBookingRequest(req,{bookingId,userId:user.id,guru});
+    await recordCampaignBookingRequest(req,{bookingId,userId:user.id,guru});
 
     await safeUpdateBooking(bookingId, {
       pet_id: resolvedPetId,

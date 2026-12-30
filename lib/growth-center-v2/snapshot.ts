@@ -1,3 +1,4 @@
+import { isCampaignVisitEvent } from "./campaign-tracking";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolvePetParentMemberships } from "@/lib/admin/customers/pet-parent-membership";
 import {
@@ -48,6 +49,21 @@ async function safeRows<T>(
   }
 }
 
+async function loadGrowthCampaignEventRows(start:string,end:string):Promise<AnyRow[]> {
+  const output:AnyRow[]=[];
+  const limit=12000;
+  for(let offset=0;offset<limit;offset+=1000){
+    const page=await safeRows<AnyRow>(supabaseAdmin.from("growth_campaign_events")
+      .select("id,campaign_id,campaign_name,campaign_slug,event_type,source,medium,created_at,metadata,referral_code")
+      .gte("created_at",start).lt("created_at",end)
+      .or("campaign_id.not.is.null,referral_code.not.is.null,metadata->>utm_source.not.is.null,metadata->>utm_content.not.is.null")
+      .order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+999),"growth_campaign_events");
+    output.push(...page);
+    if(page.length<1000)break;
+  }
+  return output;
+}
+
 /** Soft-fail Reads signals so Growth Insights stay online if reads_* tables lag. */
 async function loadReadsGrowthSignals(startIso: string, endIso: string) {
   const [events, queue, partners] = await Promise.all([
@@ -94,10 +110,7 @@ async function loadReadsGrowthSignals(startIso: string, endIso: string) {
   };
 }
 
-function isVisitEvent(type: string) {
-  const t = type.toLowerCase();
-  return t === "click" || t === "page_view" || t === "visit" || t === "qr_scan";
-}
+const isVisitEvent = isCampaignVisitEvent;
 
 function isSignupEvent(type: string) {
   const t = type.toLowerCase();
@@ -336,17 +349,7 @@ export async function loadGrowthCenterSnapshot(input: {
         .limit(8000),
       "referral_clicks",
     ),
-    safeRows<AnyRow>(
-      supabaseAdmin
-        .from("growth_campaign_events")
-        .select(
-          "id,campaign_id,campaign_name,campaign_slug,event_type,source,medium,created_at",
-        )
-        .gte("created_at", filters.priorStartIso)
-        .lt("created_at", filters.endIso)
-        .limit(12000),
-      "growth_campaign_events",
-    ),
+    loadGrowthCampaignEventRows(filters.priorStartIso,filters.endIso),
     safeRows<AnyRow>(
       supabaseAdmin
         .from("bookings")
@@ -433,7 +436,13 @@ export async function loadGrowthCenterSnapshot(input: {
     return source.includes(platformFilter);
   };
 
-  const scopedEvents = eventRows.filter(eventMatchesPlatform);
+  const scopedEvents = eventRows.filter(row => {
+    if(!eventMatchesPlatform(row))return false;
+    const meta=(row.metadata && typeof row.metadata==="object"?row.metadata:{}) as AnyRow;
+    // Verified owner/referral, explicit tags, or a real campaign record only.
+    return Boolean(row.campaign_id || row.referral_code || meta.utm_source || meta.utm_content ||
+      (text(row.campaign_slug) && text(row.campaign_slug)!==text(row.source) && !["unassigned","direct"].includes(text(row.campaign_slug))));
+  });
   const visits = countIn(scopedEvents, filters.startIso, filters.endIso, (row) =>
     isVisitEvent(text(row.event_type)),
   );

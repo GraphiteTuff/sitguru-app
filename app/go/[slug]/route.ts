@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { campaignQuery,campaignMetadata,campaignCookieEntries,automatedCampaignVisit } from "@/lib/growth-center-v2/campaign-tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,8 @@ function asText(value: unknown) {
 
 function withUtm(destination: string, campaign: Record<string, unknown>) {
   try {
-    const url = new URL(destination);
+    const url = new URL(destination,"https://www.sitguru.com");
+    if (url.protocol !== "https:") return "https://www.sitguru.com";
     const source = asText(campaign.utm_source) || asText(campaign.channel) || "social";
     const medium = asText(campaign.utm_medium) || "social";
     const slug = asText(campaign.utm_campaign) || asText(campaign.campaign_slug);
@@ -18,9 +20,11 @@ function withUtm(destination: string, campaign: Record<string, unknown>) {
     if (slug && !url.searchParams.get("utm_campaign")) {
       url.searchParams.set("utm_campaign", slug);
     }
+    const content=asText(campaign.utm_content);
+    if (content && !url.searchParams.get("utm_content")) url.searchParams.set("utm_content",content);
     return url.toString();
   } catch {
-    return destination || "https://sitguru.com";
+    return "https://www.sitguru.com";
   }
 }
 
@@ -39,7 +43,7 @@ export async function GET(
   const { data } = await supabaseAdmin
     .from("growth_campaigns")
     .select(
-      "id,campaign_name,campaign_slug,channel,source,medium,utm_source,utm_medium,utm_campaign,destination_url,status",
+      "id,campaign_name,campaign_slug,channel,source,medium,utm_source,utm_medium,utm_campaign,utm_content,destination_url,status",
     )
     .eq("campaign_slug", slug)
     .limit(1)
@@ -49,24 +53,24 @@ export async function GET(
     return NextResponse.redirect(fallback);
   }
 
-  try {
-    await supabaseAdmin.from("growth_campaign_events").insert({
-      campaign_id: data.id,
-      campaign_name: data.campaign_name,
-      campaign_slug: data.campaign_slug,
-      event_type: "click",
-      source: data.utm_source || data.channel || "social",
-      medium: data.utm_medium || "social",
-      metadata: { via: "growth_go", referrer: request.headers.get("referer") },
-    });
-  } catch (error) {
-    console.warn("Growth click log skipped:", error);
+  const destination = withUtm(asText(data.destination_url) || fallback.toString(),data);
+  const tag=campaignQuery(new URL(destination,fallback).searchParams);
+  const automated=automatedCampaignVisit(request.headers);
+  if (!automated) {
+    try {
+      await supabaseAdmin.from("growth_campaign_events").insert({
+        campaign_id:data.id,campaign_name:data.campaign_name,campaign_slug:tag?.campaign || data.campaign_slug,
+        event_type:"click",source:tag?.source || data.utm_source || data.channel || "social",
+        medium:tag?.medium || data.utm_medium || "social",
+        metadata:{...(tag ? campaignMetadata(tag) : {}),via:"growth_go"},
+      });
+    } catch { console.warn("Growth campaign click log skipped."); }
   }
-
-  const destination = withUtm(
-    asText(data.destination_url) || fallback.toString(),
-    data,
-  );
-
-  return NextResponse.redirect(destination, 307);
+  const response=NextResponse.redirect(destination,307);
+  response.headers.set("Cache-Control","private, no-store");
+  const target=new URL(destination,fallback);
+  if (!automated && tag && target.protocol==="https:" && ["sitguru.com","www.sitguru.com"].includes(target.hostname)) {
+    for (const cookie of campaignCookieEntries(tag)) response.cookies.set({...cookie,path:"/",sameSite:"lax",secure:true,httpOnly:false});
+  }
+  return response;
 }

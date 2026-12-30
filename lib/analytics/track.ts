@@ -13,7 +13,8 @@ function getSessionId() {
   if (typeof window === "undefined") return "";
 
   const key = "sitguru_session_id";
-  const existing = window.localStorage.getItem(key);
+  let existing: string | null = null;
+  try { existing = window.localStorage.getItem(key); } catch { /* storage blocked */ }
 
   if (existing) return existing;
 
@@ -22,7 +23,7 @@ function getSessionId() {
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-  window.localStorage.setItem(key, sessionId);
+  try { window.localStorage.setItem(key, sessionId); } catch { /* storage blocked */ }
 
   return sessionId;
 }
@@ -31,6 +32,7 @@ export async function trackEvent(input: TrackEventInput) {
   try {
     await fetch("/api/analytics/track", {
       method: "POST",
+      keepalive: true,
       headers: {
         "Content-Type": "application/json",
       },

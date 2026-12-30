@@ -133,10 +133,10 @@ export default function LiveResultsBoard({
           </p>
         </article>
         <article className="rounded-2xl border border-amber-100 bg-[#FFFBEB] p-4">
-          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#B45309]">Tracked visits</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#B45309]">Tracked visits · last 14 days</p>
           <p className="mt-2 text-3xl font-black text-[#0F2744]">{formatCount(data.reach)}</p>
           <p className="mt-1 text-sm font-medium text-slate-600">
-            {formatCount(data.reachThisWeek)} public visits and QR scans this week
+            {formatCount(data.reachThisWeek)} attributed visits this week
           </p>
         </article>
         <article className="rounded-2xl border border-rose-100 bg-[#FFF1F2] p-4">
@@ -156,7 +156,7 @@ export default function LiveResultsBoard({
             <p className="text-xs font-bold text-[#2563EB]">Live SitGuru Results</p>
             <h2 className="text-2xl font-black text-[#0F2744]">People and social visits</h2>
             <p className="text-sm font-medium text-slate-500">
-              People totals come from SitGuru. Social cards show verified API followers or YouTube subscribers when connected, with website visits and QR scans listed separately.
+              People totals come from SitGuru. Social cards show verified API followers or YouTube subscribers when connected, with attributed website visits listed separately.
             </p>
           </div>
           <LiveResultsClock />
@@ -198,7 +198,7 @@ export default function LiveResultsBoard({
           </div>
           {canSyncSocials && manager ? <SocialSyncControl /> : null}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
           {data.social.map((card) => {
             const verified = card.verifiedStatus === "connected" && card.verifiedFollowers !== null;
             const status = channelConnectionPresentation(card.verifiedStatus, undefined, card.approvalPending);
@@ -268,14 +268,14 @@ export default function LiveResultsBoard({
                 <div className="mt-3 border-t border-slate-100 pt-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-1">
                     <p className="text-[11px] font-bold text-slate-700">
-                      {formatCount(card.value)} SitGuru visits / QR scans
+                      {formatCount(card.value)} attributed visits · last 14 days
                     </p>
                     <p className={`text-[10px] font-bold ${card.tone === "up" ? "text-[#16A34A]" : "text-slate-500"}`}>
                       {card.badge}
                     </p>
                   </div>
                   <Bars values={card.weekly} color={card.color} />
-                  <p className="mt-1 text-[10px] font-medium text-slate-400">Public referrals, not platform impressions</p>
+                  <p className="mt-1 text-[10px] font-medium text-slate-400">First-party site visits, not platform impressions</p>
                 </div>
               </article>
             );

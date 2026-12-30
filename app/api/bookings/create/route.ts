@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { recordGuruMatchBookingRequest } from "@/lib/guru-match/booking-attribution";
+import { recordCampaignBookingRequest } from "@/lib/growth-center-v2/booking-attribution";
 import { sendExpoPushToUser } from "@/lib/notifications/expo-push";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isRemovedGuruAccount, isRemovedGuruProfileIdentifier } from "@/lib/gurus/removed-account";
@@ -768,7 +768,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    await recordGuruMatchBookingRequest(req,{bookingId,userId:user.id,guru});
+    await recordCampaignBookingRequest(req,{bookingId,userId:user.id,guru});
 
     const guruUserId = getFirstText(guru || {}, ["user_id", "profile_id", "id"]);
     if (guruUserId && guruUserId !== user.id) {

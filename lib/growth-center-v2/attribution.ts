@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { publishGrowthCenterUpdate } from "./publish";
+import { readCampaignTag,campaignMetadata } from "./campaign-tracking";
 
 type Tracking = {
   utmSource?: string | null;
@@ -30,14 +31,15 @@ export async function recordGrowthSignupAttribution(input: {
   actorUserId?: string | null;
 }) {
   const tracking = input.tracking || {};
+  const tag=readCampaignTag(key => ({source:tracking.utmSource,medium:tracking.utmMedium,campaign:tracking.utmCampaign,content:tracking.utmContent})[key]);
   const campaignSlug =
-    text(tracking.utmCampaign) || text(tracking.campaign) || "";
-  const source = text(tracking.utmSource) || text(tracking.source) || "";
-  const medium = text(tracking.utmMedium) || text(tracking.medium) || "";
+    tag?.campaign || text(tracking.campaign) || "";
+  const source = tag?.source || text(tracking.source) || "";
+  const medium = tag?.medium || text(tracking.medium) || "";
   const referralCode = text(tracking.referralCode);
   const ownerType = text(tracking.referralOwnerType).toLowerCase();
 
-  if (!campaignSlug && !referralCode && !source) {
+  if (!campaignSlug && !referralCode && !tag) {
     // Still publish refresh for first-party registration KPIs.
     await publishGrowthCenterUpdate({
       actorUserId: input.actorUserId || input.userId,
@@ -54,7 +56,7 @@ export async function recordGrowthSignupAttribution(input: {
     const { data: existing } = await supabaseAdmin
       .from("growth_campaign_events")
       .select("id")
-      .contains("metadata", { idempotency_key: idempotencyKey })
+      .eq("user_id",input.userId).eq("event_type","signup")
       .limit(1);
     if (existing?.length) {
       return { recorded: false, reason: "duplicate" as const };
@@ -95,7 +97,7 @@ export async function recordGrowthSignupAttribution(input: {
     metadata: {
       idempotency_key: idempotencyKey,
       role: input.role,
-      utm_content: text(tracking.utmContent) || null,
+      ...(tag ? campaignMetadata(tag) : {utm_content:null}),
       attribution: "last_touch_registration",
       referral_owner_type: ownerType || null,
     },

@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { loadSocialConnectorStatus } from "@/lib/growth-center-v2/social-connectors";
+import { SOCIAL_SOURCES,verifiedPaidBookingIds } from "@/lib/growth-center-v2/campaign-tracking";
 import { zonedParts, formatRangeLabel } from "@/lib/growth-center-v2/date-range";
 import type { GrowthCenterFilters } from "@/lib/growth-center-v2/types";
 import {
@@ -95,10 +96,47 @@ async function rows(query: PromiseLike<{ data: unknown; error: unknown }>, label
     return [];
   }
 }
-function eventImpact(events: Row[], start: string, end: string) {
+function eventImpact(events: Row[], start: string, end: string, payments: Row[] | null = null) {
   const result = emptyImpact();
-  for (const row of events) if (inRange(row, start, end)) countEvent(result, text(row.event_type));
+  const linked = new Set<string>();
+  for (const row of events) if (inRange(row,start,end)) {
+    countEvent(result,text(row.event_type));
+    if (row.event_type==="booking" && text(row.booking_id)) linked.add(text(row.booking_id));
+  }
+  if (linked.size && payments !== null) {
+    const paid=verifiedPaidBookingIds(payments,end);
+    result.paidBookings=Array.from(linked).filter(id=>paid.has(id)).length;
+  }
   return result;
+}
+async function loadAttributedSocialEvents(filters:GrowthCenterFilters,notices:string[]):Promise<Row[]> {
+  // Filter in the database before the Data API's default row cap. Paginate
+  // deterministically so abundant unrelated page views cannot hide social data.
+  const result:Row[]=[];
+  const sourceFilter=SOCIAL_SOURCES.map(source=>"source.ilike."+source).join(",");
+  for(let offset=0;offset<EVENT_LIMIT;offset+=1000){
+    const page=await rows(supabaseAdmin.from("growth_campaign_events")
+      .select("id,campaign_id,campaign_name,campaign_slug,event_type,source,medium,created_at,metadata,booking_id")
+      .gte("created_at",filters.priorStartIso).lt("created_at",filters.endIso)
+      .or(sourceFilter).order("created_at",{ascending:false}).order("id",{ascending:false})
+      .range(offset,Math.min(offset+999,EVENT_LIMIT-1)),"Campaign event history",notices);
+    result.push(...page);
+    if(page.length<1000)break;
+  }
+  return result;
+}
+async function loadAttributedPayments(events:Row[],notices:string[]):Promise<Row[]|null> {
+  const linked=Array.from(new Set(events.filter(row=>row.event_type==="booking").map(row=>text(row.booking_id)).filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))));
+  if(!linked.length)return [];
+  const payments:Row[]=[];
+  for(let i=0;i<linked.length;i+=100){
+    const {data,error}=await supabaseAdmin.from("booking_payments")
+      .select("booking_id,status,paid_at,amount_cents,refund_amount_cents,refund_status,refunded_at,dispute_status")
+      .in("booking_id",linked.slice(i,i+100));
+    if(error){notices.push("Verified booking payment attribution could not be read.");return null;}
+    payments.push(...((data||[]) as Row[]));
+  }
+  return payments;
 }
 function eventDateSeries(events: Row[], filters: GrowthCenterFilters) {
   const grouped = new Map<string, { date: string; pageViews: number; linkClicks: number; signupEvents: number; bookingEvents: number }>();
@@ -140,10 +178,7 @@ export async function loadSocialIntelligenceSnapshot(input: {
   if (input.internId) contentQuery.eq("intern_id", input.internId);
 
   const [allEvents, publications, samples, legacyPosts, connections, metaSyncRows, autoSyncRows] = await Promise.all([
-    rows(supabaseAdmin.from("growth_campaign_events")
-      .select("id,campaign_id,campaign_name,campaign_slug,event_type,source,medium,created_at,metadata,booking_id")
-      .gte("created_at", filters.priorStartIso).lt("created_at", filters.endIso)
-      .order("created_at", { ascending: false }).limit(EVENT_LIMIT), "Campaign event history", notices),
+    loadAttributedSocialEvents(filters,notices),
     rows(supabaseAdmin.from("growth_social_publications")
       .select("id,studio_content_id,platform,provider_post_id,permalink,title,thumbnail_url,published_at,campaign_slug,tracking_key")
       .order("published_at", { ascending: false }).limit(350), "Published social post catalog", notices),
@@ -203,8 +238,9 @@ export async function loadSocialIntelligenceSnapshot(input: {
     return allowedTrackingKeys.has(text(metadata.utm_content));
   });
   const currentEvents = scopedEvents.filter((row) => inRange(row, filters.startIso, filters.endIso));
-  const total = eventImpact(scopedEvents, filters.startIso, filters.endIso);
-  const prior = eventImpact(scopedEvents, filters.priorStartIso, filters.priorEndIso);
+  const payments=await loadAttributedPayments(scopedEvents,notices);
+  const total = eventImpact(scopedEvents, filters.startIso, filters.endIso,payments);
+  const prior = eventImpact(scopedEvents, filters.priorStartIso, filters.priorEndIso,payments);
 
   const latest = new Map<string, Row>();
   const history = new Map<string, Row[]>();
@@ -237,7 +273,7 @@ export async function loadSocialIntelligenceSnapshot(input: {
       publishedAt: publishedAt || null, campaignSlug: text(row.campaign_slug), trackingKey: key,
       studioContentId: text(row.studio_content_id) || null,
       metrics: emptyPostMetrics(latest.get(text(row.id))),
-      impact: eventImpact(postEvents, filters.startIso, filters.endIso),
+      impact: eventImpact(postEvents, filters.startIso, filters.endIso,payments),
       daily: points,
     });
   }
@@ -258,7 +294,7 @@ export async function loadSocialIntelligenceSnapshot(input: {
       publishedUrl: url, thumbnailUrl: null, publishedAt, campaignSlug: "",
       trackingKey, studioContentId: text(row.id),
       metrics: emptyPostMetrics(),
-      impact: eventImpact(postEvents, filters.startIso, filters.endIso), daily: [],
+      impact: eventImpact(postEvents, filters.startIso, filters.endIso,payments), daily: [],
     });
   }
 
@@ -267,7 +303,7 @@ export async function loadSocialIntelligenceSnapshot(input: {
       const events = scopedEvents.filter((row) => channelOf(row.source || row.medium) === channel);
       const connector = connections.find((row) => row.platform === channel);
       return {
-        channel, impact: eventImpact(events, filters.startIso, filters.endIso),
+        channel, impact: eventImpact(events, filters.startIso, filters.endIso,payments),
         followers: connector?.followers ?? null, status: connector?.status ?? "not_configured" as const,
         lastSyncedAt: connector?.lastSyncedAt || null,
       };
@@ -281,7 +317,7 @@ export async function loadSocialIntelligenceSnapshot(input: {
     campaignGroups.set(slug, group);
   }
   const campaigns = Array.from(campaignGroups.values())
-    .map((group) => ({ slug: group.slug, label: group.label, channel: group.channel, impact: eventImpact(group.events, filters.startIso, filters.endIso) }))
+    .map((group) => ({ slug: group.slug, label: group.label, channel: group.channel, impact: eventImpact(group.events, filters.startIso, filters.endIso,payments) }))
     .sort((a, b) => (b.impact.pageViews + b.impact.linkClicks) - (a.impact.pageViews + a.impact.linkClicks));
 
   // Compare a provider's known cumulative views only for posts in this catalog.
@@ -300,7 +336,7 @@ export async function loadSocialIntelligenceSnapshot(input: {
   if (!matchedPostEventCount) notices.push("Post-by-post conversions require a unique utm_content tracking key on each published link.");
   notices.push("Social views are lifetime provider snapshots, not unique people or views during the selected date range.");
   notices.push("Tracked signup and booking events are not equivalent to verified new customers or paid revenue.");
-  notices.push("Revenue attribution is withheld until a verified booking-to-post payment link is recorded.");
+  notices.push("Verified paid bookings require a booking ID linked to a recorded, non-refunded payment. Net revenue is withheld until settled marketplace fees and adjustments are reconciled.");
 
   return {
     capturedAt: new Date().toISOString(), rangeLabel: formatRangeLabel(filters), preset: filters.preset,

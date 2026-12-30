@@ -16,6 +16,7 @@ const PLATFORM_LINKS: Record<string, string> = {
   TikTok: "https://www.tiktok.com/",
   X: "https://x.com/",
   YouTube: "https://www.youtube.com/",
+  LinkedIn: "https://www.linkedin.com/",
 };
 
 function CreativePreview({ item }: { item: StudioContentRow }) {
@@ -168,7 +169,7 @@ export function ContentStudioBoard({
                 {item.caption ? <CopyTextButton text={item.caption} label="Copy caption" /> : null}
                 {labels.action === "Publish" || item.publishedUrl ? (
                   item.platform === "Multiple" ? (
-                    ["Facebook", "Instagram", "TikTok", "X", "YouTube"].map((network) => (
+                    ["Facebook", "Instagram", "TikTok", "X", "YouTube", "LinkedIn"].map((network) => (
                       <CopyTextButton key={network} label={`Copy ${network} tracking link`}
                         text={`${getPublicSiteUrl()}/go/post/${item.id}?platform=${network.toLowerCase()}`} />
                     ))

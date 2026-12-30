@@ -19,7 +19,7 @@
 - Rankings: most watched, clicked, shared, saved, engaged, followed, site visits, signup events and booking events. Switch Top 10/25/All, date range, audience, platform and campaign.
 - Provider media metrics: cumulative post views/reach/likes/comments/shares/saves/follows, when permitted and verified. Missing values are null, **not zero**. Provider samples are historical snapshots; views are not unique people.
 - SitGuru first-party: timestamped social-attributed page views, tracking-link clicks, signup events and booking events from `growth_campaign_events`. Events do **not** prove verified new customers, successful paid bookings or causation.
-- Paid booking count and post-attributed net revenue intentionally show unavailable until payment data and provider post-to-conversion IDs are robustly connected.
+- Verified paid booking counts use actual attributed booking IDs and recorded, non-refunded payment rows. Net revenue remains unavailable until settled marketplace fees and adjustments are reconciled.
 - Video watch time/retention, Meta hook rate and revenue attribution require further permissions/implementation. Never infer unavailable metrics.
 
 ## Data ownership and API access
@@ -55,13 +55,13 @@ Once Ava approves a content item, Content Studio offers a copyable URL:
 
 `https://www.sitguru.com/go/post/<studioContentId>?platform=instagram`
 
-Use the CTA in the matching approved post or biography link. It redirects to the allowlisted SitGuru destination, sets `utm_source`, `utm_medium=social`, `utm_campaign` and `utm_content=sg_<studioContentId>`, and logs a first-party click. Share the network-specific link for each channel when repurposing a creative.
+Use the CTA in the matching approved post or biography link. It redirects to an allowlisted SitGuru landing, sets `utm_source`, `utm_medium=social`, `utm_campaign` and `utm_content=sg_<studioContentId>`, and logs a first-party click (excluding known previews/prefetches). Tagged public landings record a separate page-view event once per browser tab and retain the last-touch tags for 30 days. Email/Google signup callbacks and authenticated booking creation preserve the exact key. Share the network-specific link for each channel when repurposing a creative, and record the exact published media URL in Content Studio.
 
 ### Caveats
 
 - Prior posts without post-specific CTAs cannot automatically acquire historical conversion attribution.
 - Signup/booking events attributed only by a campaign or a social referrer are **not** safely attributable to an individual video.
-- Click totals can include repeat users, link previews and bots. Add deduplication and quality controls before treating clicks as unique leads.
+- Click totals may include repeat visitors or undetected bots. Landing events are deduplicated per tag/path per browser tab; they are not unique people.
 - A 10,000-view post with no tracked CTA is an awareness result; it is not proof of 10,000 leads.
 - The first implementation's provider snapshot history is limited to recent imported content and existing provider permissions. Enrich with more provider metrics only after verifying API support.
 

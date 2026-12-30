@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { recordCampaignBookingRequest } from "@/lib/growth-center-v2/booking-attribution";
 import { createClient } from "@/utils/supabase/server";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 import { calculateDistanceMiles } from "@/lib/distance/calculateDistanceMiles";
@@ -1497,6 +1498,8 @@ export async function POST(req: NextRequest) {
         },
       );
     }
+
+    await recordCampaignBookingRequest(req,{bookingId,userId:user.id,guru});
 
     if (customQuoteRequested) {
       return NextResponse.json({

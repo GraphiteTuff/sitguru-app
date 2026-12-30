@@ -31,6 +31,7 @@ type TrackingContext = {
   utmSource: string;
   utmMedium: string;
   utmCampaign: string;
+  utmContent: string;
 };
 
 const fallbackRoutes = {
@@ -254,8 +255,7 @@ function getTrackingContext(
       getMetadataString(metadata, ["referral_campaign", "campaign"]),
     utmSource:
       cleanText(query.get("utm_source")) ||
-      getMetadataString(metadata, ["utm_source"]) ||
-      source,
+      getMetadataString(metadata, ["utm_source"]),
     utmMedium:
       cleanText(query.get("utm_medium")) ||
       cleanText(query.get("medium")) ||
@@ -263,6 +263,7 @@ function getTrackingContext(
     utmCampaign:
       cleanText(query.get("utm_campaign")) ||
       getMetadataString(metadata, ["utm_campaign"]),
+    utmContent: cleanText(query.get("utm_content")) || getMetadataString(metadata, ["utm_content"]),
   };
 }
 
@@ -426,6 +427,7 @@ async function updateAuthMetadata({
       utm_source: tracking.utmSource || null,
       utm_medium: tracking.utmMedium || null,
       utm_campaign: tracking.utmCampaign || null,
+      utm_content: tracking.utmContent || null,
       ...(fullName
         ? {
             full_name: fullName,
@@ -459,7 +461,7 @@ async function callProvisioningRoute({
   zipCode,
   serviceArea,
   ambassadorReferralCode,
-  source,
+  tracking,
 }: {
   requestUrl: URL;
   accessToken: string;
@@ -471,7 +473,7 @@ async function callProvisioningRoute({
   zipCode: string;
   serviceArea: string;
   ambassadorReferralCode: string;
-  source: string;
+  tracking: TrackingContext;
 }) {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -496,7 +498,13 @@ async function callProvisioningRoute({
         zipCode,
         serviceArea,
         ambassadorReferralCode: ambassadorReferralCode || undefined,
-        source,
+        source: tracking.source,
+        referralPlatform: tracking.platform,
+        referralCampaign: tracking.campaign,
+        utmSource: tracking.utmSource,
+        utmMedium: tracking.utmMedium,
+        utmCampaign: tracking.utmCampaign,
+        utmContent: tracking.utmContent,
       }),
     },
   );
@@ -592,6 +600,7 @@ async function enrichCanonicalReferralEvent({
         utm_source: tracking.utmSource || null,
         utm_medium: tracking.utmMedium || null,
         utm_campaign: tracking.utmCampaign || null,
+        utm_content: tracking.utmContent || null,
         callback_enriched_at: new Date().toISOString(),
       },
     })
@@ -770,7 +779,7 @@ export async function GET(request: Request) {
         zipCode,
         serviceArea,
         ambassadorReferralCode,
-        source: tracking.source,
+        tracking,
       });
 
       if ((explicitIntent === "pet_parent" || explicitIntent === "both") && provisioning.appliedReferral?.status === "none") {

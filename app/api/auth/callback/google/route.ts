@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { createClientFromCookieStore } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readCampaignTag,type CampaignTag } from "@/lib/growth-center-v2/campaign-tracking";
 import {
   getGoogleClientId,
   intentFromOneTapRole,
@@ -51,6 +52,7 @@ async function provisionWorkspace(options: {
   intent: ReturnType<typeof intentFromOneTapRole>;
   referralCode: string;
   fullName: string;
+  campaignTag: CampaignTag | null;
 }) {
   try {
     const response = await fetch(
@@ -68,6 +70,10 @@ async function provisionWorkspace(options: {
           referralCode: options.referralCode || undefined,
           fullName: options.fullName || undefined,
           source: "google_one_tap",
+          utmSource: options.campaignTag?.source,
+          utmMedium: options.campaignTag?.medium,
+          utmCampaign: options.campaignTag?.campaign,
+          utmContent: options.campaignTag?.content,
         }),
       },
     );
@@ -200,6 +206,7 @@ export async function POST(request: NextRequest) {
       intent,
       referralCode,
       fullName: name,
+      campaignTag: readCampaignTag(key => request.cookies.get("sitguru_utm_"+key)?.value),
     });
 
     return NextResponse.json({

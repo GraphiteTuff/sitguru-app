@@ -1,32 +1,31 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { loadSocialConnectorStatus } from "@/lib/growth-center-v2/social-connectors";
+import { SOCIAL_SOURCES,readCampaignTag } from "@/lib/growth-center-v2/campaign-tracking";
 import {
   getGrowthHomeStats,
   listGrowthContent,
   listUpcomingGrowthEvents,
 } from "@/lib/admin/growth/data";
 import { loadInternSafeKpiSnapshot } from "@/lib/internship/intern-kpi-snapshot";
-import {
-  internSocialPlatformFromText,
-  isPublicSocialReferralClick,
-  type InternSocialPlatform,
-} from "@/lib/internship/intern-kpis";
 import { isoDaysAgo, type KpiTrend } from "@/lib/sitguru/kpi-trend";
 
-const SOCIAL_ORDER: InternSocialPlatform[] = [
+const SOCIAL_ORDER = [
   "facebook",
   "instagram",
   "tiktok",
   "x",
   "youtube",
-];
+  "linkedin",
+] as const;
+type LiveSocialPlatform=typeof SOCIAL_ORDER[number];
 
-const SOCIAL_LABELS: Record<InternSocialPlatform, string> = {
+const SOCIAL_LABELS: Record<LiveSocialPlatform, string> = {
   facebook: "Facebook",
   instagram: "Instagram",
   tiktok: "TikTok",
   x: "X",
   youtube: "YouTube",
+  linkedin: "LinkedIn",
 };
 
 export type LiveResultsData = {
@@ -78,6 +77,7 @@ function emptySocialWeek() {
     tiktok: [0, 0] as [number, number],
     x: [0, 0] as [number, number],
     youtube: [0, 0] as [number, number],
+    linkedin: [0, 0] as [number, number],
   };
 }
 
@@ -87,28 +87,20 @@ async function socialWeekCounts() {
   const thisStart = isoDaysAgo(7);
   const nowIso = new Date().toISOString();
   try {
-    const { data, error } = await supabaseAdmin
-      .from("referral_clicks")
-      .select("utm_source,utm_medium,landing_page,referrer,created_at")
-      .gte("created_at", priorStart);
-    if (error || !data) return counts;
-    for (const row of data) {
-      const created = String(row.created_at || "");
-      const landing = String(row.landing_page || "");
-      if (
-        !isPublicSocialReferralClick({
-          referrer: String(row.referrer || ""),
-          landingPage: landing,
-        })
-      ) {
-        continue;
+    const sourceFilter=SOCIAL_SOURCES.map(source=>"source.ilike."+source).join(",");
+    for(let offset=0;offset<16000;offset+=1000){
+      const {data,error}=await supabaseAdmin.from("growth_campaign_events")
+        .select("id,source,created_at").in("event_type",["page_view","visit"])
+        .or(sourceFilter).gte("created_at",priorStart).lt("created_at",nowIso)
+        .order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+999);
+      if(error||!data) return counts;
+      for(const row of data){
+        const platform=readCampaignTag(key=>key==="source"?row.source:"")?.source;
+        if(!platform||!SOCIAL_ORDER.includes(platform as LiveSocialPlatform))continue;
+        const created=String(row.created_at||"");
+        counts[platform as LiveSocialPlatform][created>=thisStart?1:0]+=1;
       }
-      const platform = internSocialPlatformFromText(
-        String(row.utm_source || landing || ""),
-      );
-      if (!platform) continue;
-      if (created >= thisStart && created < nowIso) counts[platform][1] += 1;
-      else if (created >= priorStart && created < thisStart) counts[platform][0] += 1;
+      if(data.length<1000)break;
     }
   } catch {
     return counts;
@@ -150,7 +142,7 @@ export async function loadLiveResults(): Promise<LiveResultsData> {
 
   const reach = SOCIAL_ORDER.reduce(
     (sum, platform) =>
-      sum + snapshot.social[platform].visits + snapshot.social[platform].scans,
+      sum + socialWeeks[platform][0] + socialWeeks[platform][1],
     0,
   );
 
@@ -207,8 +199,8 @@ export async function loadLiveResults(): Promise<LiveResultsData> {
       const baseline = verified ? connector.baselineFollowers : null;
       return {
         label: SOCIAL_LABELS[platform],
-        // Existing visit data remains separate from verified follower counts.
-        value: snapshot.social[platform].visits + snapshot.social[platform].scans,
+        // Same first-party social page-view ledger as Social Intelligence, rolling 14 days.
+        value: socialWeeks[platform][0]+socialWeeks[platform][1],
         badge: weekBadge(socialWeeks[platform][1]),
         tone: socialWeeks[platform][1] > 0 ? "up" : "flat",
         weekly: socialWeeks[platform],
@@ -219,7 +211,7 @@ export async function loadLiveResults(): Promise<LiveResultsData> {
               ? "#EC4899"
               : platform === "youtube"
                 ? "#DC2626"
-                : "#0F2744",
+                : platform === "linkedin" ? "#0A66C2" : "#0F2744",
         verifiedFollowers: followers,
         verifiedFollowerDelta:
           followers != null && baseline != null ? followers - baseline : null,

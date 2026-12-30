@@ -90,6 +90,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Check web TypeScript
         run: npm run typecheck
+      - name: Test first-party campaign attribution
+        run: npx tsx --test lib/growth-center-v2/campaign-tracking.test.ts
       - name: Test executive dashboard access, reporting dates and metric integrity
         run: npx tsx --test lib/admin/owner-dashboard/model.test.ts
       - name: Test public SEO directory and location eligibility
