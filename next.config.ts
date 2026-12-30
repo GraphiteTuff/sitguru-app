@@ -107,6 +107,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/intern/insights",
+        destination: "/intern/metrics",
+        permanent: false,
+      },
+      {
         source: "/help-center",
         destination: "/help",
         permanent: true,

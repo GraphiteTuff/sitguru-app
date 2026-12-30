@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { withInternView } from "@/lib/internship/intern-view-links";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -166,12 +167,14 @@ function PostDetail({ post, onBack, contentHref, overviewHref }: { post: SocialP
 export default function SocialIntelligenceBoard({
   snapshot,
   role = "manager",
+  internViewId,
 }: {
   snapshot: SocialIntelligenceSnapshot;
   role?: "manager" | "intern" | "admin";
+  internViewId?: string;
 }) {
-  const overviewHref = role === "admin" ? "/admin/growth" : role === "intern" ? "/intern/insights" : "/manager/metrics";
-  const contentHref = role === "admin" ? "/admin/growth/content" : role === "intern" ? "/intern/content" : "/manager/campaigns-content";
+  const overviewHref = role === "admin" ? "/admin/growth" : role === "intern" ? withInternView("/intern/metrics", internViewId) : "/manager/metrics";
+  const contentHref = role === "admin" ? "/admin/growth/content" : role === "intern" ? withInternView("/intern/content", internViewId) : "/manager/campaigns-content";
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();

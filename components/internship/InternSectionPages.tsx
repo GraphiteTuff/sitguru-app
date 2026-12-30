@@ -441,7 +441,7 @@ export function InternSimpleToolsPage({
       subtitle: "Track real SitGuru results from your content, campaigns, and community growth.",
       icon: <LineChart size={22} />,
       links: [
-        ["/intern/metrics", "View Metrics"],
+        ["/intern/metrics", "My Metrics & Insights"],
         ["/intern/calendar", "View Calendar"],
         [INTERNSHIP_GROWTH_PATH, "Growth Report"],
       ],

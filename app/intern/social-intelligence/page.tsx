@@ -27,5 +27,5 @@ export default async function InternSocialIntelligencePage({
   }
   const filters = parseFiltersFromSearch(params);
   const snapshot = await loadSocialIntelligenceSnapshot({ filters, internId: intern.id });
-  return <SocialIntelligenceBoard role="intern" snapshot={snapshot} />;
+  return <SocialIntelligenceBoard role="intern" snapshot={snapshot} internViewId={viewed.preview ? viewed.viewId : undefined} />;
 }

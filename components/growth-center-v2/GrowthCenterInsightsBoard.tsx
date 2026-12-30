@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { INTERN_METRICS_SECTIONS as VIEWS, internMetricsSection } from "@/lib/internship/intern-metrics-query";
 import { useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -35,16 +36,7 @@ const PRESETS = [
   { id: "last_month", label: "Last month" },
 ] as const;
 
-const VIEWS = [
-  { id: "overview", label: "Overview" },
-  { id: "insights", label: "Insights" },
-  { id: "social", label: "Social" },
-  { id: "campaigns", label: "Campaigns" },
-  { id: "content", label: "Content" },
-  { id: "community", label: "Community" },
-  { id: "goals", label: "Weekly Goals" },
-  { id: "reports", label: "Reports" },
-] as const;
+
 
 function toneFor(id: string) {
   if (id.includes("guru")) return GROWTH_KPI_TONES.guru;
@@ -84,7 +76,8 @@ export default function GrowthCenterInsightsBoard({
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
   const [filterOpen, setFilterOpen] = useState(false);
-  const view = searchParams.get("view") || "overview";
+  const viewKey = snapshot.audience === "intern" ? "section" : "view";
+  const view = snapshot.audience === "intern" ? internMetricsSection(searchParams) : searchParams.get("view") || "overview";
   const sync = useWorkspaceLiveSync({
     userId,
     scopes: ["growth", "workspace"],
@@ -131,7 +124,7 @@ export default function GrowthCenterInsightsBoard({
     <div className="space-y-4 pb-28 lg:pb-8">
       <DeskPageHero
         icon={<LineChart size={22} />}
-        title="Growth Center Insights"
+        title={audience === "intern" ? "My Metrics & Insights" : "Growth Center Insights"}
         subtitle="First-party SitGuru growth intelligence — registrations, campaigns, community, and honest social status."
         banner={audience === "intern" ? "intern" : "manager"}
         quote={"People grow.\nPets bring us together.\nMeasure what matters."}
@@ -159,7 +152,7 @@ export default function GrowthCenterInsightsBoard({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setParam("view", item.id)}
+                onClick={() => setParam(viewKey, item.id)}
                 className={`min-h-10 rounded-full px-3 text-xs font-black transition ${
                   view === item.id
                     ? "bg-[#0F2744] text-white"

@@ -62,7 +62,7 @@ const ICONS = {
   Calendar: CalendarDays,
   "Pack Relationship Center": Briefcase,
   "Pack Follow-Ups": PawPrint,
-  Metrics: BarChart3,
+  "My Metrics & Insights": BarChart3,
   "Social Intelligence": BarChart3,
   "Business Growth Report": Sparkles,
   "Intern Toolkit": Wrench,

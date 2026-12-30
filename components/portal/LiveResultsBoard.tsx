@@ -80,7 +80,7 @@ export default function LiveResultsBoard({
     : [
         { href: "/intern/work", label: "Create a Post", tone: "bg-[#ECFDF5] text-[#047857]", icon: PenLine },
         { href: "/intern/calendar", label: "View Calendar", tone: "bg-[#EFF6FF] text-[#1D4ED8]", icon: CalendarDays },
-        { href: "/intern/metrics", label: "View Metrics", tone: "bg-[#F5F3FF] text-[#6D28D9]", icon: BarChart3 },
+        { href: "/intern/metrics", label: "My Metrics & Insights", tone: "bg-[#F5F3FF] text-[#6D28D9]", icon: BarChart3 },
         { href: "/intern/growth", label: "Export Report", tone: "bg-[#FFF7ED] text-[#C2410C]", icon: FileDown },
       ];
 

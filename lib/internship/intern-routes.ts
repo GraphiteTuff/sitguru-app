@@ -17,7 +17,6 @@ export const INTERN_ROUTES = {
   results: "/intern/results",
   calendar: "/intern/calendar",
   metrics: "/intern/metrics",
-  insights: "/intern/insights",
   growth: INTERNSHIP_GROWTH_PATH,
   toolkit: "/intern/toolkit",
   campusGrowth: "/intern/campus-growth",
@@ -52,7 +51,7 @@ export function internLegacySectionRedirect(input: {
   }
   if (tool === "toolkit") return INTERN_ROUTES.toolkit;
   if (tool === "calendar") return INTERN_ROUTES.calendar;
-  if (tool === "metrics") return INTERN_ROUTES.metrics;
+  if (tool === "metrics" || tool === "insights") return INTERN_ROUTES.metrics;
   if (tab === "work" || work === "tasks" || work === "assignments") {
     return INTERN_ROUTES.assignments;
   }
@@ -91,7 +90,7 @@ export const INTERN_MENU_WIRED = [
   { key: "messages", label: "Messages", href: INTERN_ROUTES.messages },
   { key: "results", label: "Live Results", href: INTERN_ROUTES.results },
   { key: "calendar", label: "Calendar", href: INTERN_ROUTES.calendar },
-  { key: "metrics", label: "Metrics", href: INTERN_ROUTES.metrics },
+  { key: "metrics", label: "My Metrics & Insights", href: INTERN_ROUTES.metrics },
   { key: "growth", label: "Business Growth Report", href: INTERN_ROUTES.growth },
   { key: "toolkit", label: "Intern Toolkit", href: INTERN_ROUTES.toolkit },
   { key: "campusGrowth", label: "Campus Growth", href: INTERN_ROUTES.campusGrowth },
