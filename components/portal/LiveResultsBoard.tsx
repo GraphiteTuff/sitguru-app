@@ -133,10 +133,10 @@ export default function LiveResultsBoard({
           </p>
         </article>
         <article className="rounded-2xl border border-amber-100 bg-[#FFFBEB] p-4">
-          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#B45309]">Tracked visits</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#B45309]">Tracked visits · last 14 days</p>
           <p className="mt-2 text-3xl font-black text-[#0F2744]">{formatCount(data.reach)}</p>
           <p className="mt-1 text-sm font-medium text-slate-600">
-            {formatCount(data.reachThisWeek)} public visits and QR scans this week
+            {formatCount(data.reachThisWeek)} attributed visits this week
           </p>
         </article>
         <article className="rounded-2xl border border-rose-100 bg-[#FFF1F2] p-4">

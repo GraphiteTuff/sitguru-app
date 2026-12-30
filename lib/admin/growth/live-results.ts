@@ -142,7 +142,7 @@ export async function loadLiveResults(): Promise<LiveResultsData> {
 
   const reach = SOCIAL_ORDER.reduce(
     (sum, platform) =>
-      sum + snapshot.social[platform].visits + snapshot.social[platform].scans,
+      sum + socialWeeks[platform][0] + socialWeeks[platform][1],
     0,
   );
 
