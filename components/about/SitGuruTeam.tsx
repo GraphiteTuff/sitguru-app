@@ -18,7 +18,7 @@ function Avatar({ person, large = false }: { person: SitGuruTeamMember; large?: 
       {person.image ? (
         <Image
           src={person.image}
-          alt={`${person.name} — ${person.role}`}
+          alt={`${person.name}, ${person.role}`}
           fill
           sizes={large ? "200px" : "(max-width: 600px) 42vw, (max-width: 1200px) 28vw, 190px"}
           className={styles.portrait}

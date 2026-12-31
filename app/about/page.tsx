@@ -1,6 +1,6 @@
 import CorporateIdentity from "@/components/sitguru/CorporateIdentity";
-import { SITGURU_IDENTITY } from "@/lib/corporate/identity";
-import { publicPageMetadata } from "@/lib/seo/site-seo";
+import { aboutMetadata, aboutSchema } from "@/lib/corporate/about-seo";
+import JsonLd from "@/components/seo/JsonLd";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -12,6 +12,7 @@ import {
   BadgeCheck,
   CheckCircle2,
   Gift,
+  GraduationCap,
   Handshake,
   Heart,
   HeartHandshake,
@@ -23,11 +24,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
-export const metadata: Metadata = publicPageMetadata(
-  "/about",
-  "About Our Free Pet Care Marketplace",
-  "Learn about SitGuru, a free-to-join pet care marketplace connecting Pet Parents and independent local Pet Gurus for walks, sitting, boarding and more.",
-);
+export const metadata: Metadata = aboutMetadata();
 
 const packGradient = "linear-gradient(118deg,#d1fae5 0%,#e0f2fe 48%,#ede9fe 100%)";
 const packDeepGradient = "linear-gradient(118deg,#0D5C3A 0%,#075985 52%,#4338ca 100%)";
@@ -43,128 +40,108 @@ const audiences = [
   {
     title: "Pet Parents",
     description:
-      "Find local Gurus you can trust — for walks, sitting, boarding, drop-ins, and more — then build care relationships that stick.",
+      "Find independent pet sitters, dog walkers and other local pet care professionals for your pet's individual needs.",
     href: "/signup",
     cta: "Join Free",
     icon: <Heart size={22} />,
     points: [
-      "Discover trusted Gurus nearby",
-      "Compare services and profiles",
-      "Book with clearer expectations",
-      "Keep care details easier to manage",
+      "Compare local providers, services and rates",
+      "Discuss routines and care preferences",
+      "Stay connected during eligible bookings",
+      "Build a relationship with your preferred Guru",
     ],
   },
   {
     title: "Gurus",
     description:
-      "Gurus are expert pet care providers — sitters, walkers, trainers, groomers, boarding hosts, and experienced caregivers who lead with reliability.",
+      "A Guru is an independent pet care provider. Start a business or give your existing pet sitting, dog walking or other pet care business another way to reach local clients.",
     href: "/become-a-guru",
     cta: "Become a Guru",
     icon: <PawPrint size={22} />,
     points: [
-      "Build a trusted local profile",
-      "Get discovered by Pet Parents",
-      "Show services clearly",
-      "Grow through consistent care",
+      "Apply for a professional profile at no cost",
+      "Choose your rates, services and availability",
+      "Reach Pet Parents through local discovery",
+      "Access business tools and growth support",
     ],
   },
   {
     title: "Ambassadors",
     description:
-      "Help SitGuru grow by introducing Pet Parents, future Gurus, and local partners through real community connections.",
+      "Build relationships in your neighborhood, campus or professional network by introducing people to SitGuru.",
     href: "/programs/ambassadors",
     cta: "Explore Ambassadors",
     icon: <HeartHandshake size={22} />,
     points: [
-      "Share SitGuru with your network",
-      "Support community outreach",
-      "Earn eligible recognition",
-      "Pair with PetPerks referrals",
+      "Support local pet care businesses",
+      "Connect through community outreach and events",
+      "Explore eligible referral opportunities",
     ],
   },
   {
     title: "Partners & Programs",
     description:
-      "Schools, workforce groups, military orgs, rescues, local businesses, and brands can refer people or collaborate with SitGuru.",
+      "Rescues, schools, pet industry businesses, professional networks and community organizations can collaborate with SitGuru.",
     href: "/partners",
     cta: "Partner with Us",
     icon: <Handshake size={22} />,
     points: [
-      "Student, Community & Veterans pathways",
-      "Local and national partner options",
-      "Clear referral and application routes",
-      "Grow trusted care in your community",
+      "Build relevant local and national connections",
+      "Explore collaborative outreach and education",
+      "Support independent pet care entrepreneurs",
     ],
-  },
-];
-
-const careSteps = [
-  {
-    number: "01",
-    title: "Find local care",
-    description:
-      "Pet Parents discover Gurus nearby and compare services that fit their pet’s routine and personality.",
-  },
-  {
-    number: "02",
-    title: "Connect with confidence",
-    description:
-      "Clear profiles, helpful details, and trust-focused steps make choosing care feel more personal and reassuring.",
-  },
-  {
-    number: "03",
-    title: "Build lasting relationships",
-    description:
-      "SitGuru supports communication, repeat care, and the kind of trust that grows visit after visit.",
   },
 ];
 
 const trustPoints = [
   {
-    title: "Trust before transactions",
-    description:
-      "Profiles, clarity, and care standards come first — so Pet Parents can choose with confidence and Gurus can stand out for the right reasons.",
+    title: "Discover and compare local care",
+    description: "Review Guru profiles, experience, services, rates and availability. Discuss suitability before choosing a provider.",
+    href: "/search",
+    cta: "Find local pet care",
   },
   {
-    title: "Human support when it matters",
-    description:
-      "Technology makes discovery and booking easier, but real people still need real help. Our goal is responsive, thoughtful support.",
+    title: "Communicate directly",
+    description: "Use SitGuru Messenger to discuss expectations, pet routines and care details. Clear communication helps both sides decide if the fit is right.",
+    href: "/help",
+    cta: "Explore the Help Center",
   },
   {
-    title: "Local care, everywhere it happens",
-    description:
-      "Whether care is in a city, suburb, town, or township, SitGuru is built for the communities where pets actually live.",
+    title: "Stay connected with PawReport Live",
+    description: "See care photos, visit notes and available walk updates shared by your Guru. Know more about the care your pet receives, even when you're away.",
+    href: "/pawreport-live",
+    cta: "Learn about PawReport Live",
   },
 ];
 
 const growthPaths = [
   {
-    title: "Become a Guru",
-    description: "The primary path for independent pet care providers.",
-    href: "/become-a-guru",
-    cta: "Start here",
+    title: "Guru Success Center",
+    description: "Explore tools and optional learning to support an independent pet care business.",
+    href: "/guru/success-center",
+    cta: "Explore Guru resources",
     icon: <PawPrint size={20} />,
   },
   {
-    title: "Programs",
-    description: "Student, Community, Veterans & Military Families, and Ambassadors.",
+    title: "Student & community programs",
+    description: "Explore opportunities in independent pet care and outreach for students, community members and military families.",
     href: "/programs",
     cta: "View programs",
     icon: <UsersRound size={20} />,
   },
   {
-    title: "PetPerks",
-    description: "Share SitGuru, refer friends or future Gurus, and earn rewards.",
-    href: "/petperks",
-    cta: "See rewards",
-    icon: <Gift size={20} />,
+    title: "Internship program",
+    description: "Learn about supervised opportunities in marketing, research and community growth, subject to program availability and school requirements.",
+    href: "/help/careers/internship-program",
+    cta: "Explore internships",
+    icon: <GraduationCap size={20} />,
   },
   {
-    title: "Careers",
-    description: "Marketplace paths today, guided programs, and future team roles.",
-    href: "/careers",
-    cta: "Explore careers",
-    icon: <Sparkles size={20} />,
+    title: "PetPerks",
+    description: "Share SitGuru with people in your community and explore eligible referral rewards.",
+    href: "/petperks",
+    cta: "See referral opportunities",
+    icon: <Gift size={20} />,
   },
 ];
 
@@ -203,30 +180,38 @@ const pets = [
 
 const faqs = [
   {
-    q: "What is SitGuru?",
-    a: "SitGuru is a trusted pet care marketplace that helps Pet Parents connect with local Gurus — expert caregivers for walks, sitting, boarding, training support, and more. Tagline: Trusted Pet Care. Simplified.",
+    q: "Is SitGuru free to join?",
+    a: "Yes. Pet Parents can create a free account, and independent providers can apply for a Guru profile for free. Gurus set their own service rates; review the booking details and applicable charges before confirming paid services.",
   },
   {
-    q: "What is a Guru?",
-    a: "A Guru is an expert pet care provider on SitGuru — a sitter, walker, trainer, groomer, boarding host, drop-in caregiver, or experienced pet person who leads with reliability and heart.",
+    q: "Can I use SitGuru if I already own a pet care business?",
+    a: "Yes. SitGuru is designed to complement your existing business and website. You retain your brand, choose your services and availability, and use SitGuru as another way to connect with potential local clients.",
   },
   {
-    q: "Is SitGuru only for big cities?",
-    a: "No. Pet care is local everywhere. SitGuru is built to support Pet Parents and Gurus across cities, suburbs, towns, and townships.",
+    q: "Does SitGuru guarantee bookings or employment?",
+    a: "No. SitGuru is a marketplace for independent pet care providers, not a guarantee of employment, bookings or earnings. Discovery depends on local demand, profile suitability and availability.",
   },
   {
-    q: "How do Ambassadors, Programs, and PetPerks fit in?",
-    a: "Programs are guided pathways into SitGuru. Ambassadors help the pack grow through outreach. PetPerks is the public share-and-earn referral program; PawPerks is where Pet Parents track rewards after signing in.",
+    q: "Where is SitGuru based, and can I find care near me?",
+    a: "SitGuru is based in Quakertown, Bucks County, Pennsylvania, and is building local pet care communities across the United States. Search your location to see available services and independent providers.",
   },
   {
-    q: "Who built SitGuru?",
-    a: "SitGuru is locally owned and operated from Quakertown, PA, and is being built by husband-and-wife founders Jason and Danette — Pet Parents who wanted care to feel more trusted, personal, and community-centered.",
-  },
-  {
-    q: "How do I get started?",
-    a: "Pet Parents can join free and find local care. Providers can become a Guru or apply through Programs. Partners can explore the Partner Network. Ambassadors can apply through the Ambassador Program.",
+    q: "What is the difference between PetPerks and PawPerks?",
+    a: "PetPerks is SitGuru's public referral rewards program. PawPerks is where Pet Parents track eligible rewards after signing in.",
   },
 ];
+
+const aboutLinks = [
+  ["Our story", "#our-story"],
+  ["Our purpose", "#our-purpose"],
+  ["TRUST Framework", "#trust-framework"],
+  ["Who we serve", "#who-we-serve"],
+  ["Trust in action", "#trust-in-action"],
+  ["Growth opportunities", "#grow-with-sitguru"],
+  ["Our journey", "#our-growth-journey"],
+  ["Meet the team", "#meet-the-team"],
+  ["FAQs", "#about-faq"],
+] as const;
 
 function SectionLabel({
   children,
@@ -252,6 +237,7 @@ function SectionLabel({
 export default function AboutPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-slate-50 pb-[calc(6rem+env(safe-area-inset-bottom))] text-slate-950 sm:pb-0">
+      <JsonLd data={aboutSchema()} />
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-emerald-200 bg-white/95 px-4 py-3 shadow-[0_-12px_35px_rgba(15,23,42,0.12)] backdrop-blur sm:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-lg gap-2">
           <Link
@@ -292,16 +278,15 @@ export default function AboutPage() {
                   sizes="28px"
                 />
               </span>
-              SitGuru — Trusted Pet Care. Simplified.
+              Trusted pet care made simple
             </div>
 
             <h1 className="mt-6 max-w-4xl text-4xl font-black leading-[1.02] tracking-[-0.045em] !text-white sm:text-5xl lg:text-6xl">
-              Built by Pet Parents for trusted local pet care.
+              Local pet care. One marketplace. Real community.
             </h1>
 
             <p className="mt-5 max-w-2xl text-base font-semibold leading-7 !text-emerald-50 sm:text-lg">
-              SitGuru connects Pet Parents with local Gurus — expert caregivers
-              who lead with reliability, communication, and heart.
+              SitGuru is a pet care marketplace that connects Pet Parents with independent pet sitters, dog walkers, boarding providers and other local pet care professionals. It is free to join, whether you are looking for care or growing your own pet care business.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -327,7 +312,7 @@ export default function AboutPage() {
               <div className="relative aspect-[5/4] w-full">
                 <Image
                   src="/about/rogue.jpeg"
-                  alt="Rogue, SitGuru’s high-energy German Shorthaired Pointer mascot"
+                  alt="Rogue, SitGuru’s energetic German Shorthaired Pointer mascot"
                   fill
                   priority
                   className="object-cover object-[center_30%]"
@@ -339,12 +324,10 @@ export default function AboutPage() {
                   Meet Rogue
                 </p>
                 <h2 className="mt-1 text-2xl font-black text-emerald-950">
-                  GSP energy. Pack heart.
+                  Meet the inspiration behind SitGuru.
                 </h2>
                 <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                  Rogue — our German Shorthaired Pointer — captures the spirit
-                  behind SitGuru: loyal, high-energy, and fiercely loving about
-                  pets and the people who care for them.
+                  Rogue, our German Shorthaired Pointer, reminds us why a pet&apos;s personality, routine and wellbeing matter. SitGuru was built by Pet Parents who understand that responsibility.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {["Pet Parents", "Gurus", "Ambassadors", "Partners"].map(
@@ -365,30 +348,32 @@ export default function AboutPage() {
       </section>
 
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+        <nav aria-label="Explore About SitGuru" className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+          {aboutLinks.map(([label, href]) => (
+            <Link key={href} href={href} className="inline-flex min-h-11 items-center rounded-full border border-sky-200 bg-sky-50 px-3 text-sm font-bold !text-sky-950 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-2">
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <section id="our-story" className="scroll-mt-28 rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
             <div>
               <SectionLabel icon={<MapPin size={16} />}>Our story</SectionLabel>
               <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
-                Pet care should feel personal, local, and supported.
+                Why we built SitGuru
               </h2>
               <p className="mt-4 text-base font-semibold leading-7 text-slate-600">
-                Choosing care for a beloved pet should never feel rushed or
-                confusing. Pet Parents deserve confidence in who they choose.
-                Gurus deserve a place where real care and communication stand
-                out.
+                Founded by Jason and Danette Graff in Quakertown, Pennsylvania, SitGuru grew out of a simple belief: finding care for a beloved pet should be personal, local and straightforward.
               </p>
               <p className="mt-4 text-base font-semibold leading-7 text-slate-600">
-                SitGuru was built from a Pet Parent perspective — by people who
-                know what it feels like to love pets deeply, protect their
-                routines, and want someone dependable nearby.
+                Pet care is often fragmented across social posts, referrals and individual websites. We bring discovery, communication, business tools and community together so families can compare care options and independent entrepreneurs can be discovered without losing their identity.
               </p>
             </div>
 
             <div className="rounded-[28px] border border-sky-200 p-5 sm:p-6" style={{ background: packGradient }}>
-              <SectionLabel icon={<Heart size={16} />}>Our promise</SectionLabel>
-              <h3 className="mt-2 text-2xl font-black text-emerald-950">{SITGURU_IDENTITY.tagline}</h3>
-              <p className="mt-4 text-base font-semibold leading-7 text-slate-700">We earn trust through every connection, business decision and care experience.</p>
+              <SectionLabel icon={<Heart size={16} />}>Our approach</SectionLabel>
+              <h3 className="mt-2 text-2xl font-black !text-slate-950">More than a directory</h3>
+              <p className="mt-4 text-base font-semibold leading-7 text-slate-700">Our aim is to bring local pet care together in one place, where technology supports human relationships, independent businesses and responsible care.</p>
               <Link href="#trust-framework" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0D5C3A] px-4 text-sm font-bold !text-white">
                 Explore our TRUST Framework <ArrowRight size={16} />
               </Link>
@@ -398,20 +383,16 @@ export default function AboutPage() {
 
         <CorporateIdentity anchors />
 
-        <SitGuruJourney />
-
-        <section>
+        <section id="who-we-serve" className="scroll-mt-28">
           <div className="mb-5 max-w-3xl">
             <SectionLabel icon={<UsersRound size={16} />}>
               Who we serve
             </SectionLabel>
             <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
-              One pack. Different ways to belong.
+              Who can benefit from SitGuru?
             </h2>
             <p className="mt-3 text-base font-semibold leading-7 text-slate-600">
-              SitGuru is for Pet Parents seeking care, Gurus providing it,
-              Ambassadors growing the community, and partners who help people
-              find the right path in.
+              From families finding a dog walker to entrepreneurs building a pet care business, each member has a role in our local community.
             </p>
           </div>
 
@@ -456,48 +437,16 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
-          <div className="max-w-3xl">
-            <SectionLabel icon={<PawPrint size={16} />}>
-              How care works
-            </SectionLabel>
-            <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
-              A clearer path from search to trusted care.
-            </h2>
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {careSteps.map((step, index) => (
-              <div
-                key={step.number}
-                className={`rounded-[26px] border p-5 ${packTones[index].surface}`}
-              >
-                <span className={`rounded-full px-3 py-1 text-xs font-black !text-white ${packTones[index].accent}`}>
-                  {step.number}
-                </span>
-                <h3 className={`mt-4 text-lg font-black ${packTones[index].ink}`}>
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                  {step.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+        <section id="trust-in-action" className="scroll-mt-28 rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <div className="mb-6 max-w-3xl">
             <SectionLabel icon={<ShieldCheck size={16} />}>
-              Trust &amp; safety
+              Trust in action
             </SectionLabel>
             <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
-              Confidence is part of the product.
+              How SitGuru helps you choose pet care with confidence
             </h2>
             <p className="mt-3 text-base font-semibold leading-7 text-slate-600">
-              SitGuru is designed so Pet Parents can choose with more clarity —
-              and Gurus can earn trust through professionalism, communication,
-              and care that shows.
+              Our TRUST principles guide the tools we build, from discovery to care updates. Pet Parents and Gurus can make informed decisions together.
             </p>
           </div>
 
@@ -516,23 +465,27 @@ export default function AboutPage() {
                 <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
                   {item.description}
                 </p>
+                <Link href={item.href} className={`mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-black underline underline-offset-4 ${packTones[index].check}`}>
+                  {item.cta} <ArrowRight size={15} />
+                </Link>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+        <section id="grow-with-sitguru" className="scroll-mt-28 rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <div className="mb-6 max-w-3xl">
             <SectionLabel icon={<Sparkles size={16} />}>
               Grow with SitGuru
             </SectionLabel>
             <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
-              Pathways for providers, advocates, and partners.
+              Build your own pet care business. Grow your skills.
             </h2>
             <p className="mt-3 text-base font-semibold leading-7 text-slate-600">
-              Whether you already provide care, want a guided on-ramp, love
-              referring friends, or represent an organization — there is a clear
-              next step.
+              We want to reduce barriers for solopreneurs, young entrepreneurs, women and minority entrepreneurs, and people from every background. Whether you offer pet care as a side business or already run a company, SitGuru can complement your business and help people discover your services.
+            </p>
+            <p className="mt-3 text-base leading-7 text-slate-700">
+              Ava leads our social media and community growth team, including interns gaining practical experience in outreach, marketing and market research. Their work supports our growing community while helping students develop professional skills.
             </p>
           </div>
 
@@ -563,6 +516,8 @@ export default function AboutPage() {
             ))}
           </div>
         </section>
+
+        <SitGuruJourney />
 
         <SitGuruTeam />
 
@@ -610,7 +565,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+        <section id="about-faq" className="scroll-mt-28 rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <div className="mb-5 flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800">
               <HelpCircle size={22} />
@@ -627,17 +582,15 @@ export default function AboutPage() {
 
           <div className="grid gap-3 md:grid-cols-2">
             {faqs.map((item, index) => (
-              <div
+              <details
                 key={item.q}
-                className={`rounded-[24px] border p-5 ${packTones[index % packTones.length].surface}`}
+                className={`rounded-2xl border p-4 ${packTones[index % packTones.length].surface}`}
               >
-                <h3 className={`text-base font-black ${packTones[index % packTones.length].ink}`}>
+                <summary className={`min-h-11 cursor-pointer rounded-md text-base font-black focus-visible:outline-2 focus-visible:outline-offset-2 ${packTones[index % packTones.length].ink}`}>
                   {item.q}
-                </h3>
-                <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                  {item.a}
-                </p>
-              </div>
+                </summary>
+                <p className="mt-2 text-sm leading-6 !text-slate-700">{item.a}</p>
+              </details>
             ))}
           </div>
         </section>
@@ -653,12 +606,10 @@ export default function AboutPage() {
                 Ready to join the pack?
               </p>
               <h2 className="mt-2 text-3xl font-black tracking-tight !text-white sm:text-4xl">
-                Trusted pet care starts with the right local connection.
+                Find local pet care or grow your pet care business.
               </h2>
               <p className="mt-3 max-w-3xl text-base font-semibold leading-7 !text-white/85">
-                Join free as a Pet Parent, become a Guru, explore Programs, or
-                partner with SitGuru — and help make local pet care feel more
-                trusted, personal, and supported.
+                Join the SitGuru community for free and discover opportunities to connect, care and grow.
               </p>
             </div>
 

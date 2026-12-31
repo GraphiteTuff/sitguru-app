@@ -169,7 +169,7 @@ export default function SitGuruJourney() {
   const selected = journeyMilestones.find((milestone) => milestone.id === selectedId);
 
   return (
-    <section id="our-growth-journey" className={styles.section} aria-labelledby="journey-title">
+    <section id="our-growth-journey" className={`${styles.section} scroll-mt-28`} aria-labelledby="journey-title">
       <div className={styles.hero}>
         <div className={styles.heroArt}>
           <Image
@@ -184,8 +184,7 @@ export default function SitGuruJourney() {
           <span className={styles.eyebrow}><PawPrint size={15} aria-hidden="true" /> Our Story, One Pawprint at a Time</span>
           <h2 id="journey-title">Our <span>Growth</span> Journey</h2>
           <p>
-            From an idea to a growing pet care community — see the people,
-            features, and moments that help SitGuru bring the pack together.
+            See how SitGuru grew from an idea into a pet care community and meet the people helping bring it together.
           </p>
           <div className={styles.statusLegend} aria-label="Milestone status key">
             <span><CheckCircle2 size={15} aria-hidden="true" /> Milestones</span>
@@ -257,13 +256,12 @@ export default function SitGuruJourney() {
 
       <div className={styles.featureIntro}>
         <div>
-          <span className={styles.featureEyebrow}>Built for every part of the pack</span>
-          <h3>More ways to connect, care & grow</h3>
+          <h3>Explore the pet care community</h3>
         </div>
-        <span className={styles.featureNote}>Explore the SitGuru experiences behind the milestones.</span>
+        <span className={styles.featureNote}>Discover pet stories, learning and local events.</span>
       </div>
       <div className={styles.featureGrid}>
-        {journeyFeatures.map((feature) => {
+        {journeyFeatures.filter(feature => feature.icon === "reads" || feature.icon === "studio").map((feature) => {
           const Icon = featureIcons[feature.icon];
           return (
             <article

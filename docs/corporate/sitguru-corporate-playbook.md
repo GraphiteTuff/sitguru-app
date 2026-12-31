@@ -1,4 +1,4 @@
-# SitGuru Corporate Playbook — Identity and TRUST Framework
+# SitGuru Corporate Playbook: Identity and TRUST Framework
 
 **Brand promise:** One marketplace. One community. Everything pet care.
 
@@ -10,41 +10,41 @@ To become the nation's most trusted and inclusive pet care community, uniting Pe
 
 ## Mission
 
-To simplify pet care, empower independent entrepreneurs and strengthen local communities by building trusted connections, removing barriers to business ownership, and delivering transparent technology, education and community-driven support.
+To simplify pet care, empower independent entrepreneurs and strengthen local communities by building trusted connections, removing barriers to business ownership, and delivering transparent technology, education and support from our community.
 
 ## Value proposition
 
-SitGuru brings a saturated and fragmented pet care industry together through a free-to-join, trust-centered marketplace where Pet Parents can discover local care, independent businesses can grow without sacrificing their identity or independence, and the entire pet care community can connect, collaborate and thrive.
+SitGuru brings a fragmented and crowded pet care industry together in a marketplace built on trust that is free to join. Pet Parents can discover local care, independent businesses can grow while keeping their own identity, and the entire pet care community can connect and thrive.
 
 ## TRUST Framework
 
 Trust is the foundation of every relationship, product and decision. Our vision defines where we are going, our mission defines what we do, and TRUST defines how we get there.
 
-### T — Transparency
+### T: Transparency
 
 We communicate openly, honestly and clearly in everything we do.
 
 Decision filter: Are we being transparent?
 
-### R — Relationships
+### R: Relationships
 
 We build meaningful, lasting connections that deliver mutual value.
 
 Decision filter: Does this strengthen relationships?
 
-### U — Unified Community
+### U: Unified Community
 
 We foster inclusion, collaboration and opportunity across the pet care industry.
 
 Decision filter: Does this benefit our community?
 
-### S — Safety & Stewardship
+### S: Safety & Stewardship
 
-We act responsibly, protect those we serve and prioritize the well-being of pets.
+We act responsibly, protect those we serve and prioritize the wellbeing of pets.
 
 Decision filter: Are we acting safely and responsibly?
 
-### T — Technology with Integrity
+### T: Technology with Integrity
 
 We innovate responsibly to empower people and strengthen human relationships.
 
@@ -59,7 +59,7 @@ Decision filter: Are we using technology with integrity?
 - **Purposeful Innovation:** Use technology responsibly to support people and simplify pet care.
 - **Education & Professional Growth:** Invest in learning, mentorship and continued professional development.
 - **Accessibility & Independence:** Make opportunities accessible while respecting each provider's business identity and choices.
-- **Pets at the Heart of Everything:** Put the well-being of pets, their families and caregivers at the center of our decisions.
+- **Pets at the Heart of Everything:** Put the wellbeing of pets, their families and caregivers at the center of our decisions.
 
 ## Applying TRUST
 
