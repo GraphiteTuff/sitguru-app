@@ -5,7 +5,7 @@ import {loadAffiliateCampaign} from '@/lib/creators/affiliate-server';
 import {dollars,WAVE_LINK,WAVE_CODE} from '@/lib/creators/affiliate-model';
 export default async function CreatorAffiliateCampaign({slug}:{slug:string}){
   const data=await loadAffiliateCampaign(slug);
-  if(!data)return <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm !text-amber-900">Affiliate campaign information is not available yet.</p>;
+  if(!data)return <p id="affiliate-campaign" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm !text-amber-900">Affiliate campaign information is not available yet.</p>;
   const {campaign,summary,clicks,visits,attributed,visitors,starts}=data;
   return <DeskSection id="affiliate-campaign" title="WAVE podcast affiliate campaign" eyebrow="Community growth & partnership" tone="violet" Icon={Mic}>
     <div className="rounded-2xl bg-gradient-to-br from-violet-800 via-indigo-700 to-teal-700 p-5 !text-white">
@@ -14,7 +14,7 @@ export default async function CreatorAffiliateCampaign({slug}:{slug:string}){
       {campaign.active&&<div className="mt-3 grid gap-2 sm:grid-cols-2"><label className="text-sm !text-white">Referral code<input readOnly value={WAVE_CODE} className="mt-1 w-full rounded-lg bg-white p-3 font-bold !text-slate-900"/></label><label className="text-sm !text-white">Tracked podcast link<input readOnly value={WAVE_LINK} className="mt-1 w-full rounded-lg bg-white p-3 text-sm !text-slate-900"/></label></div>}
       <p className="mt-3 text-xs !text-white">{campaign.active?'Disclose that SitGuru compensates you for qualifying referrals. Signups and payment eligibility are reviewed separately.':campaign.activated_at?'New referrals are paused. Existing earnings remain visible.':'Referral sharing and earnings begin after SitGuru approves rates and activates this campaign.'}</p>
     </div>
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,140px),1fr))] gap-3">
       <MetricCard label="Referral clicks" value={clicks} Icon={MousePointer2} tone="blue" detail="Tracked podcast link redirects"/>
       <MetricCard label="Site page visits" value={visits} Icon={Globe} tone="violet" detail="Attributed page-view events"/>
       <MetricCard label="Unique browsers" value={visitors} Icon={Globe} tone="blue" detail="Estimated from browser IDs"/>
