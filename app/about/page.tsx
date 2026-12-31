@@ -29,6 +29,16 @@ export const metadata: Metadata = publicPageMetadata(
   "Learn about SitGuru, a free-to-join pet care marketplace connecting Pet Parents and independent local Pet Gurus for walks, sitting, boarding and more.",
 );
 
+const packGradient = "linear-gradient(118deg,#d1fae5 0%,#e0f2fe 48%,#ede9fe 100%)";
+const packDeepGradient = "linear-gradient(118deg,#0D5C3A 0%,#075985 52%,#4338ca 100%)";
+const packTones = [
+  { surface: "border-sky-200 bg-sky-50", accent: "bg-sky-800", ink: "!text-sky-950", check: "!text-sky-800", hover: "hover:bg-sky-900" },
+  { surface: "border-emerald-200 bg-emerald-50", accent: "bg-emerald-800", ink: "!text-emerald-950", check: "!text-emerald-800", hover: "hover:bg-emerald-900" },
+  { surface: "border-amber-200 bg-amber-50", accent: "bg-amber-800", ink: "!text-amber-950", check: "!text-amber-800", hover: "hover:bg-amber-900" },
+  { surface: "border-violet-200 bg-violet-50", accent: "bg-violet-800", ink: "!text-violet-950", check: "!text-violet-800", hover: "hover:bg-violet-900" },
+  { surface: "border-rose-200 bg-rose-50", accent: "bg-rose-800", ink: "!text-rose-950", check: "!text-rose-800", hover: "hover:bg-rose-900" },
+] as const;
+
 const audiences = [
   {
     title: "Pet Parents",
@@ -241,7 +251,7 @@ function SectionLabel({
 
 export default function AboutPage() {
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#f7faf7] pb-[calc(6rem+env(safe-area-inset-bottom))] text-slate-950 sm:pb-0">
+    <main className="min-h-screen overflow-x-hidden bg-slate-50 pb-[calc(6rem+env(safe-area-inset-bottom))] text-slate-950 sm:pb-0">
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-emerald-200 bg-white/95 px-4 py-3 shadow-[0_-12px_35px_rgba(15,23,42,0.12)] backdrop-blur sm:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-lg gap-2">
           <Link
@@ -259,7 +269,7 @@ export default function AboutPage() {
         </div>
       </div>
 
-      <section className="relative overflow-hidden bg-[#0D5C3A]">
+      <section className="relative overflow-hidden" style={{ background: packDeepGradient }}>
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl" />
           <div className="absolute -bottom-32 right-0 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
@@ -338,10 +348,10 @@ export default function AboutPage() {
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {["Pet Parents", "Gurus", "Ambassadors", "Partners"].map(
-                    (label) => (
+                    (label, index) => (
                       <span
                         key={label}
-                        className="rounded-full bg-[#f7faf4] px-3 py-1 text-xs font-black text-emerald-900"
+                        className={`rounded-full border px-3 py-1 text-xs font-black ${packTones[index].surface} ${packTones[index].ink}`}
                       >
                         {label}
                       </span>
@@ -355,11 +365,11 @@ export default function AboutPage() {
       </section>
 
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <section className="rounded-[32px] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
             <div>
               <SectionLabel icon={<MapPin size={16} />}>Our story</SectionLabel>
-              <h2 className="mt-2 text-3xl font-black tracking-tight text-emerald-950 sm:text-4xl">
+              <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
                 Pet care should feel personal, local, and supported.
               </h2>
               <p className="mt-4 text-base font-semibold leading-7 text-slate-600">
@@ -375,7 +385,7 @@ export default function AboutPage() {
               </p>
             </div>
 
-            <div className="rounded-[28px] border border-emerald-100 bg-[#f8fcf8] p-5 sm:p-6">
+            <div className="rounded-[28px] border border-sky-200 p-5 sm:p-6" style={{ background: packGradient }}>
               <SectionLabel icon={<Heart size={16} />}>Our promise</SectionLabel>
               <h3 className="mt-2 text-2xl font-black text-emerald-950">{SITGURU_IDENTITY.tagline}</h3>
               <p className="mt-4 text-base font-semibold leading-7 text-slate-700">We earn trust through every connection, business decision and care experience.</p>
@@ -395,7 +405,7 @@ export default function AboutPage() {
             <SectionLabel icon={<UsersRound size={16} />}>
               Who we serve
             </SectionLabel>
-            <h2 className="mt-2 text-3xl font-black tracking-tight text-emerald-950 sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
               One pack. Different ways to belong.
             </h2>
             <p className="mt-3 text-base font-semibold leading-7 text-slate-600">
@@ -406,15 +416,15 @@ export default function AboutPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            {audiences.map((audience) => (
+            {audiences.map((audience, index) => (
               <article
                 key={audience.title}
-                className="flex flex-col rounded-[28px] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6"
+                className={`flex flex-col rounded-[28px] border p-5 shadow-sm sm:p-6 ${packTones[index].surface}`}
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0D5C3A] text-white">
+                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl !text-white ${packTones[index].accent}`}>
                   {audience.icon}
                 </div>
-                <h3 className="mt-4 text-xl font-black text-emerald-950">
+                <h3 className={`mt-4 text-xl font-black ${packTones[index].ink}`}>
                   {audience.title}
                 </h3>
                 <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
@@ -427,7 +437,7 @@ export default function AboutPage() {
                       className="flex items-start gap-2 text-sm font-bold leading-6 text-slate-700"
                     >
                       <CheckCircle2
-                        className="mt-0.5 shrink-0 text-emerald-700"
+                        className={`mt-0.5 shrink-0 ${packTones[index].check}`}
                         size={15}
                       />
                       <span>{point}</span>
@@ -436,7 +446,7 @@ export default function AboutPage() {
                 </ul>
                 <Link
                   href={audience.href}
-                  className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#0D5C3A] px-5 py-3 text-sm font-black text-white transition hover:bg-[#09462C]"
+                  className={`mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-black !text-white transition ${packTones[index].accent} ${packTones[index].hover}`}
                 >
                   {audience.cta}
                   <ArrowRight size={16} />
@@ -446,26 +456,26 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="rounded-[32px] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <div className="max-w-3xl">
             <SectionLabel icon={<PawPrint size={16} />}>
               How care works
             </SectionLabel>
-            <h2 className="mt-2 text-3xl font-black tracking-tight text-emerald-950 sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
               A clearer path from search to trusted care.
             </h2>
           </div>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {careSteps.map((step) => (
+            {careSteps.map((step, index) => (
               <div
                 key={step.number}
-                className="rounded-[26px] border border-[#e3ece5] bg-[#fbfcf9] p-5"
+                className={`rounded-[26px] border p-5 ${packTones[index].surface}`}
               >
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-emerald-900">
+                <span className={`rounded-full px-3 py-1 text-xs font-black !text-white ${packTones[index].accent}`}>
                   {step.number}
                 </span>
-                <h3 className="mt-4 text-lg font-black text-emerald-950">
+                <h3 className={`mt-4 text-lg font-black ${packTones[index].ink}`}>
                   {step.title}
                 </h3>
                 <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
@@ -476,12 +486,12 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="rounded-[32px] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <div className="mb-6 max-w-3xl">
             <SectionLabel icon={<ShieldCheck size={16} />}>
               Trust &amp; safety
             </SectionLabel>
-            <h2 className="mt-2 text-3xl font-black tracking-tight text-emerald-950 sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
               Confidence is part of the product.
             </h2>
             <p className="mt-3 text-base font-semibold leading-7 text-slate-600">
@@ -492,15 +502,15 @@ export default function AboutPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            {trustPoints.map((item) => (
+            {trustPoints.map((item, index) => (
               <div
                 key={item.title}
-                className="rounded-[26px] border border-[#e3ece5] bg-[#fbfcf9] p-5"
+                className={`rounded-[26px] border p-5 ${packTones[index].surface}`}
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800">
+                <div className={`flex h-11 w-11 items-center justify-center rounded-2xl !text-white ${packTones[index].accent}`}>
                   <BadgeCheck size={20} />
                 </div>
-                <h3 className="mt-4 text-lg font-black text-emerald-950">
+                <h3 className={`mt-4 text-lg font-black ${packTones[index].ink}`}>
                   {item.title}
                 </h3>
                 <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
@@ -511,12 +521,12 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="rounded-[32px] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <div className="mb-6 max-w-3xl">
             <SectionLabel icon={<Sparkles size={16} />}>
               Grow with SitGuru
             </SectionLabel>
-            <h2 className="mt-2 text-3xl font-black tracking-tight text-emerald-950 sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
               Pathways for providers, advocates, and partners.
             </h2>
             <p className="mt-3 text-base font-semibold leading-7 text-slate-600">
@@ -527,22 +537,22 @@ export default function AboutPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {growthPaths.map((path) => (
+            {growthPaths.map((path, index) => (
               <Link
                 key={path.title}
                 href={path.href}
-                className="group rounded-[26px] border border-[#e3ece5] bg-[#fbfcf9] p-5 transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-md"
+                className={`group rounded-[26px] border p-5 transition hover:-translate-y-0.5 hover:shadow-md ${packTones[index].surface}`}
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0D5C3A] text-white">
+                <div className={`flex h-11 w-11 items-center justify-center rounded-2xl !text-white ${packTones[index].accent}`}>
                   {path.icon}
                 </div>
-                <h3 className="mt-4 text-lg font-black text-emerald-950">
+                <h3 className={`mt-4 text-lg font-black ${packTones[index].ink}`}>
                   {path.title}
                 </h3>
                 <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
                   {path.description}
                 </p>
-                <span className="mt-4 inline-flex items-center gap-1 text-sm font-black text-emerald-800">
+                <span className={`mt-4 inline-flex items-center gap-1 text-sm font-black ${packTones[index].check}`}>
                   {path.cta}
                   <ArrowRight
                     size={15}
@@ -556,12 +566,12 @@ export default function AboutPage() {
 
         <SitGuruTeam />
 
-        <section className="rounded-[32px] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <div className="max-w-3xl">
             <SectionLabel icon={<PawPrint size={16} />}>
               Meet the pets behind the mission
             </SectionLabel>
-            <h2 className="mt-2 text-3xl font-black tracking-tight text-emerald-950 sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-black tracking-tight !text-slate-950 sm:text-4xl">
               Our pet family keeps the mission real.
             </h2>
             <p className="mt-4 text-base font-semibold leading-7 text-slate-600">
@@ -573,10 +583,10 @@ export default function AboutPage() {
           </div>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {pets.map((pet) => (
+            {pets.map((pet, index) => (
               <div
                 key={pet.name}
-                className="overflow-hidden rounded-[24px] border border-emerald-100 bg-[#f8fcf8]"
+                className={`overflow-hidden rounded-[24px] border ${packTones[index].surface}`}
               >
                 <div className="relative aspect-[4/5]">
                   <Image
@@ -588,7 +598,7 @@ export default function AboutPage() {
                   />
                 </div>
                 <div className="p-4">
-                  <h3 className="text-lg font-black text-emerald-950">
+                  <h3 className={`text-lg font-black ${packTones[index].ink}`}>
                     {pet.name}
                   </h3>
                   <p className="mt-1 text-sm font-semibold text-slate-600">
@@ -600,7 +610,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="rounded-[32px] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+        <section className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <div className="mb-5 flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800">
               <HelpCircle size={22} />
@@ -609,19 +619,19 @@ export default function AboutPage() {
               <p className="text-xs font-black uppercase tracking-[0.16em] text-emerald-800">
                 FAQ
               </p>
-              <h2 className="text-2xl font-black tracking-tight text-emerald-950 sm:text-3xl">
+              <h2 className="text-2xl font-black tracking-tight !text-slate-950 sm:text-3xl">
                 Quick answers about SitGuru
               </h2>
             </div>
           </div>
 
           <div className="grid gap-3 md:grid-cols-2">
-            {faqs.map((item) => (
+            {faqs.map((item, index) => (
               <div
                 key={item.q}
-                className="rounded-[24px] border border-[#edf3ee] bg-[#fbfcf9] p-5"
+                className={`rounded-[24px] border p-5 ${packTones[index % packTones.length].surface}`}
               >
-                <h3 className="text-base font-black text-emerald-950">
+                <h3 className={`text-base font-black ${packTones[index % packTones.length].ink}`}>
                   {item.q}
                 </h3>
                 <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
@@ -634,7 +644,8 @@ export default function AboutPage() {
 
         <section
           data-brand-green
-          className="public-dark-section rounded-[32px] bg-[#0D5C3A] p-6 text-white shadow-sm sm:p-8"
+          className="public-dark-section rounded-[32px] p-6 text-white shadow-sm sm:p-8"
+          style={{ background: packDeepGradient }}
         >
           <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
