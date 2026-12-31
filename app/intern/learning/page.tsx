@@ -1,3 +1,4 @@
+import CorporateIdentity from "@/components/sitguru/CorporateIdentity";
 import Link from "next/link";
 import { BookOpen, GraduationCap, ClipboardList, FileCheck2, CalendarDays, MessageCircle, Megaphone, FolderOpen, Clock3, ClipboardCheck, Wrench, HelpCircle, Flag, ArrowRight } from "lucide-react";
 import { requireGrowthWorkplace } from "@/lib/admin/growth/workplace";
@@ -41,6 +42,7 @@ export default async function InternLearningPage({ searchParams }: { searchParam
       <nav aria-label="Learning Center destinations" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {links.map(([label, path, Icon, tone]) => <Link key={path} href={href(path)} className={`flex min-h-16 items-center gap-3 rounded-2xl p-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 ${tone}`}><Icon size={21} className="shrink-0" aria-hidden="true" /><span className="flex-1">{label}</span><ArrowRight size={16} aria-hidden="true" /></Link>)}
       </nav>
+      <CorporateIdentity audience="intern" />
       <InternWorkSystemsCard viewId={data.viewId} />
       {!data.preview ? <section className="rounded-2xl border border-pink-100 bg-white p-4"><h2 className="mb-3 text-lg font-black text-slate-950">Ask Ava</h2><AskAvaForm internId={data.workspace.intern.id} /></section> : null}
     </main>

@@ -1,3 +1,4 @@
+import CorporateIdentity from "@/components/sitguru/CorporateIdentity";
 import Link from "next/link";
 import {
   BarChart3,
@@ -16,7 +17,7 @@ import { sitguruTeamsHref } from "@/lib/admin/growth/teams-access";
 import { DESK_UI } from "@/lib/portal/desk-ui";
 
 const MODULES = [
-  { n: 1, title: "Welcome to SitGuru", detail: "Mission, portal overview, roles, and how we make an impact.", tone: "bg-[#DCFCE7] text-[#166534]" },
+  { n: 1, title: "Welcome to SitGuru", detail: "Vision, mission, core values, the TRUST Framework, roles and impact.", tone: "bg-[#DCFCE7] text-[#166534]" },
   { n: 2, title: "Brand & Visual Guidelines", detail: "Logo, colors, voice, templates, and content examples.", tone: "bg-[#FFE4E6] text-[#BE123C]" },
   { n: 3, title: "Social Media Content Creation", detail: "Platforms, best practices, content ideas, and scheduling.", tone: "bg-[#EDE9FE] text-[#6D28D9]" },
   { n: 4, title: "Events & Community Engagement", detail: "Event promotion, on-site support, and follow-up.", tone: "bg-[#FFEDD5] text-[#C2410C]" },
@@ -45,6 +46,8 @@ export default function TrainingBoard({ audience }: { audience: "manager" | "int
         banner={manager ? "manager" : "intern"}
         quote={"Learn. Create.\nMake an impact.\nHappier pets.\nBrighter communities."}
       />
+
+      <CorporateIdentity audience={manager ? "leadership" : "intern"} anchors />
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {(

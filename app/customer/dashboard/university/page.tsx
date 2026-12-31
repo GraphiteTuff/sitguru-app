@@ -1,3 +1,4 @@
+import CorporateIdentity from "@/components/sitguru/CorporateIdentity";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -920,6 +921,8 @@ export default async function CustomerUniversityPage({ searchParams }: PageProps
                 your Certified Pet Parent badge.
               </p>
 
+              <Link href="#trust-framework" className="mt-3 inline-flex min-h-11 items-center font-bold !text-white underline underline-offset-4">Explore our TRUST Framework</Link>
+
               <div className="mt-6 flex flex-wrap gap-3">
                 <TrustBadge icon={<PawPrint size={15} />} label="Pet Parent" />
                 <TrustBadge
@@ -1039,6 +1042,7 @@ export default async function CustomerUniversityPage({ searchParams }: PageProps
             </div>
           </div>
         </section>
+        <CorporateIdentity audience="parent" anchors />
       </div>
     </main>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { TrustFramework } from "@/components/sitguru/CorporateIdentity";
 import {useState} from "react";
 import {playbookChapters,parsePlaybookFinding} from "@/lib/internship/growth-program-plan";
 
@@ -10,6 +11,7 @@ export default function LivingGrowthPlaybook({findings}:{findings:{id:string;ver
   const filtered=rows.filter(r=>(edition==="all"||r.semester===edition)&&(!query.trim()||(r.chapter+" "+r.summary+" "+r.status).toLowerCase().includes(query.trim().toLowerCase())));
   return <section className="space-y-3 rounded-3xl border border-violet-200 bg-white p-4 text-slate-950 sm:p-6">
     <header className="rounded-2xl bg-violet-50 p-4 text-violet-950"><h2 className="text-2xl font-black">Living Growth Playbook</h2><p className="font-semibold">{edition==="Spring 2027"?"Spring 2027 · Foundational Edition":edition==="all"?"All editions":edition}</p><p className="text-sm">Supervisor-approved findings, limitations, costs, recommendations and next experiments. Revisit and test these lessons in future semesters.</p></header>
+    <TrustFramework audience="intern" compact />
     <p className="text-sm font-bold">Spring 2027 plan · 4 interns × 4 individual academic deliverables = 16 deliverables feeding one company playbook.</p>
     <div className="grid gap-2 sm:grid-cols-2"><label className="font-bold">Semester<select value={edition} onChange={e=>setEdition(e.target.value)} className="block min-h-11 w-full rounded-xl border bg-white p-2"><option value="all">All editions</option>{semesters.map(s=><option key={s}>{s}</option>)}</select></label><label className="font-bold">Search findings<input value={query} onChange={e=>setQuery(e.target.value)} className="block min-h-11 w-full rounded-xl border p-2" placeholder="Campus, referrals, results..."/></label></div>
     <p className="text-sm">{filtered.length} reviewed and shared findings · 17 chapters</p>
