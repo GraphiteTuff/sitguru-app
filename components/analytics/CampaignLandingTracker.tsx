@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { campaignQuery, campaignMetadata, campaignVisitSignature, campaignCookieEntries, isCampaignLandingPath } from "@/lib/growth-center-v2/campaign-tracking";
+import { WAVE_TAG } from "@/lib/creators/affiliate-model";
 import { trackEvent } from "@/lib/analytics/track";
 
 /** Track only tagged public landings, once per tag/path per browser tab.
@@ -13,9 +14,12 @@ export default function CampaignLandingTracker() {
   const query = search?.toString() || "";
   useEffect(() => {
     if (!pathname || !isCampaignLandingPath(pathname)) return;
-    const tag = campaignQuery(new URLSearchParams(query));
-    if (!tag) return;
-    for (const cookie of campaignCookieEntries(tag)) {
+    const explicit = campaignQuery(new URLSearchParams(query));
+    const cookie = (key:string) => document.cookie.split('; ').find(part=>part.startsWith('sitguru_utm_'+key+'='))?.split('=').slice(1).join('=');
+    const wave = cookie('source')===WAVE_TAG.source && cookie('campaign')===WAVE_TAG.campaign;
+    const tag = explicit || (wave?WAVE_TAG:null);
+    if (!tag || /^\/reads\/creators\/(studio|sign-in)(?:\/|$)/.test(pathname)) return;
+    if(explicit) for (const cookie of campaignCookieEntries(tag)) {
       document.cookie = cookie.name+"="+encodeURIComponent(cookie.value)+"; Path=/; Max-Age="+cookie.maxAge+"; SameSite=Lax"+(window.location.protocol==="https:"?"; Secure":"");
     }
     const signature = campaignVisitSignature(pathname,tag);

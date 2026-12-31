@@ -2232,6 +2232,12 @@ export async function POST(request: NextRequest) {
         "@/lib/growth-center-v2/attribution"
       );
       const tracking = getTrackingValues(body, metadata);
+      const {isWaveCode,WAVE_TAG,WAVE_CODE}=await import("@/lib/creators/affiliate-model");
+      const {activeWaveCampaign,captureWaveReferral}=await import("@/lib/creators/affiliate-server");
+      const wave = isWaveCode(submittedReferralCode) && referralResolution.status === "not_found" && !publisherAttributed && isRecentAuthUser(authUser.created_at) && (!existingProfile || isWaveCode(metadata.referral_code)) && (verifiedUserId===userId || isWaveCode(metadata.referral_code))
+        ? await activeWaveCampaign() : null;
+      // A WAVE code is a creator campaign rather than a member reward. Never supersede a resolved member referral.
+      const waveCaptured = Boolean(wave && wave.ownerUserId !== userId && await captureWaveReferral(userId,requestedIntent));
       // Never report an arbitrary query parameter as a verified referral.
       // Signup provenance must come from the same owner-resolved capture
       // used by PawPerks and the commission audit ledger.
@@ -2246,11 +2252,15 @@ export async function POST(request: NextRequest) {
         role: requestedIntent,
         tracking: {
           ...tracking,
-          referralCode: verifiedOwner?.code || null,
-          referralOwnerType: verifiedOwner?.ownerType || null,
+          ...(waveCaptured?{utmSource:WAVE_TAG.source,utmMedium:WAVE_TAG.medium,utmCampaign:WAVE_TAG.campaign,utmContent:'',campaign:WAVE_TAG.campaign}:{}),
+          referralCode: waveCaptured?WAVE_CODE:verifiedOwner?.code || null,
+          referralOwnerType: waveCaptured?"creator":verifiedOwner?.ownerType || null,
         },
       });
 
+      if(waveCaptured){
+        referral.applied=true; referral.status="applied"; referral.ownerType="campaign"; referral.warning=""; referral.source=WAVE_TAG.source; referral.medium=WAVE_TAG.medium; referral.campaign=WAVE_TAG.campaign;
+      }
       // Feed the existing partner admin/campaign dashboards without granting
       // a reward automatically. An idempotent signup event is audited by owner.
       if (verifiedOwner?.partnerId) {

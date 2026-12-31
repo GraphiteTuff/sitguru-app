@@ -1,3 +1,5 @@
+import { WAVE_CAMPAIGN } from "@/lib/creators/affiliate-model";
+import { activeWaveCampaign } from "@/lib/creators/affiliate-server";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { campaignQuery,campaignMetadata,campaignCookieEntries,automatedCampaignVisit } from "@/lib/growth-center-v2/campaign-tracking";
@@ -36,6 +38,9 @@ export async function GET(
   const slug = decodeURIComponent(asText(resolved?.slug));
   const fallback = new URL("/", request.nextUrl.origin);
 
+  if (slug === WAVE_CAMPAIGN && !await activeWaveCampaign()) {
+    return NextResponse.redirect(fallback);
+  }
   if (!slug) {
     return NextResponse.redirect(fallback);
   }
