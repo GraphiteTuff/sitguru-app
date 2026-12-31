@@ -94,6 +94,7 @@ export async function recordGrowthSignupAttribution(input: {
     referral_code: referralCode || null,
     partner_code: ownerType === "partner" || ownerType === "business" ? referralCode || null : null,
     ambassador_code: ownerType === "ambassador" ? referralCode || null : null,
+    affiliate_code: ownerType === "creator" ? referralCode || null : null,
     metadata: {
       idempotency_key: idempotencyKey,
       role: input.role,

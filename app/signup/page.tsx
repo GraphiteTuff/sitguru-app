@@ -2,6 +2,8 @@
 
 import { normalizeRegistrationName, hasFirstAndLastName } from "@/lib/gurus/display-name";
 
+import { trackEvent } from "@/lib/analytics/track";
+import { WAVE_TAG, isWaveCode } from "@/lib/creators/affiliate-model";
 import { useBrowserSnapshot } from "@/hooks/useBrowserSnapshot";
 import Image from "next/image";
 import Link from "next/link";
@@ -840,7 +842,13 @@ function SignupPageContent() {
     setPhone(nextPhone);
   }
 
+  function trackWaveRegistrationStart(){
+    if(!isWaveCode(referralCode) && signupTracking.utmCampaign!==WAVE_TAG.campaign)return;
+    void trackEvent({eventName:"wave_registration_started",eventType:"interaction",source:WAVE_TAG.source,pagePath:"/signup",metadata:{utm_source:WAVE_TAG.source,utm_medium:WAVE_TAG.medium,utm_campaign:WAVE_TAG.campaign}});
+  }
+
   async function handleGoogleSignup() {
+    trackWaveRegistrationStart();
     try {
       resetAlerts();
       const basics = getSignupBasics();
@@ -920,6 +928,7 @@ function SignupPageContent() {
 
   async function handleEmailSignup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    trackWaveRegistrationStart();
 
     try {
       resetAlerts();
@@ -1093,6 +1102,7 @@ function SignupPageContent() {
   }
 
   async function handleSendPhoneCode() {
+    trackWaveRegistrationStart();
     try {
       resetAlerts();
 
@@ -1358,6 +1368,7 @@ function SignupPageContent() {
   }
 
   async function handleAppleSignup() {
+    trackWaveRegistrationStart();
     try {
       resetAlerts();
       const basics = getSignupBasics();

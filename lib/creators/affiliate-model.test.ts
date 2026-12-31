@@ -1,0 +1,5 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {affiliateSummary,isWaveCode,WAVE_LINK,WAVE_TAG} from './affiliate-model';
+test('WAVE exact code and tracked campaign match',()=>{assert.equal(isWaveCode(' wave '),true);assert.equal(isWaveCode('WAVE-123'),false);assert.ok(WAVE_LINK.endsWith(WAVE_TAG.campaign));});
+test('pending and rejected referrals are never counted as approved or paid money; dual role counted once',()=>{const result=affiliateSummary([{member_role:'both',status:'pending',amount_cents:0,assistance_status:'awaiting_contact'},{member_role:'guru',status:'approved',amount_cents:200,assistance_status:'contacted'},{member_role:'pet_parent',status:'paid',amount_cents:100,assistance_status:'completed'},{member_role:'ambassador',status:'rejected',amount_cents:0,assistance_status:'contacted'}]);assert.equal(result.registrations,4);assert.equal(result.roles.both,1);assert.equal(result.pending,1);assert.equal(result.approved,200);assert.equal(result.paid,100);assert.equal(result.rejected,1);assert.equal(result.awaitingContact,1);});

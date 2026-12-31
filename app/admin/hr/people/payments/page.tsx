@@ -1,3 +1,4 @@
+import CreatorAffiliateAdmin from "@/components/creators/CreatorAffiliateAdmin";
 import CreatorPaymentHistory from "@/components/creators/CreatorPaymentHistory";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -72,7 +73,7 @@ export default async function AdminPeoplePaymentsPage({
           </div>
         }
       >
-        {!person && <CreatorPaymentHistory admin/>}
+        {!person && <><CreatorPaymentHistory admin/><CreatorAffiliateAdmin/></>}
         <TeamHoursTracking team={team} items={allItems} person={person} avatars={avatars} />
         <section aria-label="Payment status summary" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
