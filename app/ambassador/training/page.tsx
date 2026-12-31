@@ -1,3 +1,4 @@
+import CorporateIdentity from "@/components/sitguru/CorporateIdentity";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -1073,6 +1074,7 @@ export default async function AmbassadorTrainingPage({ searchParams }: PageProps
             </div>
           </DashboardCard>
         </section>
+        <CorporateIdentity audience="ambassador" anchors />
       </div>
     </main>
   );

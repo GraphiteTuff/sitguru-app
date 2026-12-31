@@ -1,3 +1,4 @@
+import { TrustFramework } from "@/components/sitguru/CorporateIdentity";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import InternOnboardingForm, {
@@ -36,12 +37,15 @@ export default async function InternOnboardingPage({
   const params = searchParams ? await searchParams : {};
 
   return (
-    <InternOnboardingForm
-      intern={intern}
-      onboarding={onboarding}
-      school={school.school}
-      program={school.program}
-      notice={internOnboardingNotice(params)}
-    />
+    <div className="space-y-4">
+      <TrustFramework audience="intern" compact />
+      <InternOnboardingForm
+        intern={intern}
+        onboarding={onboarding}
+        school={school.school}
+        program={school.program}
+        notice={internOnboardingNotice(params)}
+      />
+    </div>
   );
 }

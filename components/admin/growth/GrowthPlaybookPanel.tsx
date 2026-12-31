@@ -1,3 +1,4 @@
+import { TrustFramework } from "@/components/sitguru/CorporateIdentity";
 import Link from "next/link";
 
 type Mode = "admin" | "manager" | "intern";
@@ -19,6 +20,7 @@ export default function GrowthPlaybookPanel({ mode }: { mode: Mode }) {
       <h2 id="growth-playbook-title" className="mt-2 text-2xl font-black !text-white">Two pillars. One growth mission.</h2>
       <p className="mt-2 text-sm !text-white">Recruit and activate Gurus, attract and retain Pet Parents, and recruit and empower Ambassadors across both pillars.</p>
     </header>
+    <TrustFramework audience={mode === "intern" ? "intern" : "leadership"} compact />
     <div className="grid gap-3 sm:grid-cols-2">
       <article className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4"><h3 className="text-lg font-black text-emerald-950">50% Community Growth</h3><p className="mt-2 text-sm text-slate-700">Campus growth, local outreach, partnerships, sponsorships, events, media relationships and referrals.</p></article>
       <article className="rounded-2xl border border-orange-200 bg-orange-50 p-4"><h3 className="text-lg font-black text-slate-950">50% Social Media Growth</h3><p className="mt-2 text-sm text-slate-700">Existing content creation, campaigns, trend research, publishing, engagement and analytics.</p></article>

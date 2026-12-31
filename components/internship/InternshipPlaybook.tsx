@@ -1,3 +1,4 @@
+import CorporateIdentity from "@/components/sitguru/CorporateIdentity";
 import {
   ATTRIBUTION_TOOLS,
   COMPLIANCE_CONTROLS,
@@ -24,6 +25,7 @@ import { KPI_LETTER_RUBRIC, rubricTrend } from "@/lib/internship/grading";
 export default function InternshipPlaybook() {
   return (
     <div className="space-y-5">
+      <CorporateIdentity audience="leadership" />
       <section className="rounded-[1.5rem] border border-emerald-100 bg-white p-5 shadow-sm">
         <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-800">
           SitGuru Market Growth Project

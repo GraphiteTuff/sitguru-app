@@ -63,6 +63,7 @@ const programLinks = [
 
 const companyLinks = [
   { label: "About", href: "/about" },
+  { label: "Our TRUST Framework", href: "/about#trust-framework" },
   { label: "Why Choose SitGuru?", href: "/why-sitguru" },
   { label: "Contact", href: "/contact" },
   { label: "Careers", href: "/careers" },

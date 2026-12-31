@@ -1,3 +1,4 @@
+import CorporateIdentity from "@/components/sitguru/CorporateIdentity";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -962,6 +963,8 @@ export default async function GuruUniversityPage({ searchParams }: PageProps) {
                 then acknowledge completion to unlock the badge.
               </p>
 
+              <Link href="#trust-framework" className="mt-3 inline-flex min-h-11 items-center font-bold !text-white underline underline-offset-4">Explore our TRUST Framework</Link>
+
               <div className="mt-6 flex flex-wrap gap-3">
                 <TrustBadge icon={<ShieldCheck size={15} />} label="Guru" />
                 <TrustBadge
@@ -1081,6 +1084,7 @@ export default async function GuruUniversityPage({ searchParams }: PageProps) {
             </div>
           </div>
         </section>
+        <CorporateIdentity audience="guru" anchors />
       </div>
     </main>
   );

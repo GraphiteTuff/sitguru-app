@@ -1,3 +1,5 @@
+import CorporateIdentity from "@/components/sitguru/CorporateIdentity";
+import { SITGURU_IDENTITY } from "@/lib/corporate/identity";
 import { publicPageMetadata } from "@/lib/seo/site-seo";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -153,29 +155,6 @@ const growthPaths = [
     href: "/careers",
     cta: "Explore careers",
     icon: <Sparkles size={20} />,
-  },
-];
-
-const values = [
-  {
-    title: "Trust",
-    description: "Confidence in the people, process, and platform behind every care connection.",
-  },
-  {
-    title: "Care",
-    description: "Every feature should support pets and the peace of mind of the people who love them.",
-  },
-  {
-    title: "Community",
-    description: "Local relationships across neighborhoods, towns, cities, and townships.",
-  },
-  {
-    title: "Clarity",
-    description: "Simple, organized, transparent experiences for Pet Parents and Gurus.",
-  },
-  {
-    title: "Connection",
-    description: "Communication and consistency that turn one booking into lasting care.",
   },
 ];
 
@@ -397,32 +376,17 @@ export default function AboutPage() {
             </div>
 
             <div className="rounded-[28px] border border-emerald-100 bg-[#f8fcf8] p-5 sm:p-6">
-              <SectionLabel icon={<Heart size={16} />}>Mission</SectionLabel>
-              <h3 className="mt-2 text-2xl font-black text-emerald-950">
-                Make trusted pet care simpler — without making it less human.
-              </h3>
-              <ul className="mt-5 space-y-3">
-                {[
-                  "Help Pet Parents find local care they can trust",
-                  "Help Gurus grow through clarity and consistency",
-                  "Strengthen community connections around pets",
-                  "Keep technology in service of real relationships",
-                ].map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2 text-sm font-bold leading-6 text-slate-700"
-                  >
-                    <CheckCircle2
-                      className="mt-0.5 shrink-0 text-emerald-700"
-                      size={16}
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              <SectionLabel icon={<Heart size={16} />}>Our promise</SectionLabel>
+              <h3 className="mt-2 text-2xl font-black text-emerald-950">{SITGURU_IDENTITY.tagline}</h3>
+              <p className="mt-4 text-base font-semibold leading-7 text-slate-700">We earn trust through every connection, business decision and care experience.</p>
+              <Link href="#trust-framework" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0D5C3A] px-4 text-sm font-bold !text-white">
+                Explore our TRUST Framework <ArrowRight size={16} />
+              </Link>
             </div>
           </div>
         </section>
+
+        <CorporateIdentity anchors />
 
         <SitGuruJourney />
 
@@ -586,28 +550,6 @@ export default function AboutPage() {
                   />
                 </span>
               </Link>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-[32px] border border-emerald-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
-          <SectionLabel icon={<Heart size={16} />}>Our values</SectionLabel>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-emerald-950 sm:text-4xl">
-            What shapes every SitGuru decision.
-          </h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            {values.map((value) => (
-              <div
-                key={value.title}
-                className="rounded-[24px] border border-[#e3ece5] bg-[#fbfcf9] p-5"
-              >
-                <h3 className="text-lg font-black text-emerald-950">
-                  {value.title}
-                </h3>
-                <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                  {value.description}
-                </p>
-              </div>
             ))}
           </div>
         </section>

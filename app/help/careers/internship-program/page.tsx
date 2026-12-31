@@ -1,3 +1,4 @@
+import { TrustFramework } from "@/components/sitguru/CorporateIdentity";
 import type { Metadata } from "next";
 import Link from "next/link";
 import HelpArticleChrome from "@/components/help/HelpArticleChrome";
@@ -27,6 +28,7 @@ export default function InternshipProgramHelpPage() {
         { href: "/help/careers/sitguru-careers", label: "Company careers" },
       ]}
     >
+      <TrustFramework audience="intern" compact />
       <HelpFaqList items={internshipFaqs} />
       <div className="grid gap-2 sm:grid-cols-2">
         <Link
