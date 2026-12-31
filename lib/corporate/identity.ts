@@ -3,15 +3,15 @@ export const SITGURU_IDENTITY = {
   brandPromise: "One marketplace. One community. Everything pet care.",
   tagline: "Built on Trust. Driven by Community.",
   vision: "To become the nation's most trusted and inclusive pet care community, uniting Pet Parents, independent professionals, entrepreneurs and industry partners through one comprehensive marketplace built on trust, transparency and meaningful relationships.",
-  mission: "To simplify pet care, empower independent entrepreneurs and strengthen local communities by building trusted connections, removing barriers to business ownership, and delivering transparent technology, education and community-driven support.",
-  valueProposition: "SitGuru brings a saturated and fragmented pet care industry together through a free-to-join, trust-centered marketplace where Pet Parents can discover local care, independent businesses can grow without sacrificing their identity or independence, and the entire pet care community can connect, collaborate and thrive.",
+  mission: "To simplify pet care, empower independent entrepreneurs and strengthen local communities by building trusted connections, removing barriers to business ownership, and delivering transparent technology, education and support from our community.",
+  valueProposition: "SitGuru brings a fragmented and crowded pet care industry together in a marketplace built on trust that is free to join. Pet Parents can discover local care, independent businesses can grow while keeping their own identity, and the entire pet care community can connect and thrive.",
 } as const;
 
 export const TRUST_FRAMEWORK = [
   { id: "transparency", letter: "T", title: "Transparency", description: "We communicate openly, honestly and clearly in everything we do.", question: "Are we being transparent?" },
   { id: "relationships", letter: "R", title: "Relationships", description: "We build meaningful, lasting connections that deliver mutual value.", question: "Does this strengthen relationships?" },
   { id: "community", letter: "U", title: "Unified Community", description: "We foster inclusion, collaboration and opportunity across the pet care industry.", question: "Does this benefit our community?" },
-  { id: "stewardship", letter: "S", title: "Safety & Stewardship", description: "We act responsibly, protect those we serve and prioritize the well-being of pets.", question: "Are we acting safely and responsibly?" },
+  { id: "stewardship", letter: "S", title: "Safety & Stewardship", description: "We act responsibly, protect those we serve and prioritize the wellbeing of pets.", question: "Are we acting safely and responsibly?" },
   { id: "technology", letter: "T", title: "Technology with Integrity", description: "We innovate responsibly to empower people and strengthen human relationships.", question: "Are we using technology with integrity?" },
 ] as const;
 
@@ -23,7 +23,7 @@ export const CORE_VALUES = [
   { title: "Purposeful Innovation", description: "Use technology responsibly to support people and simplify pet care." },
   { title: "Education & Professional Growth", description: "Invest in learning, mentorship and continued professional development." },
   { title: "Accessibility & Independence", description: "Make opportunities accessible while respecting each provider's business identity and choices." },
-  { title: "Pets at the Heart of Everything", description: "Put the well-being of pets, their families and caregivers at the center of our decisions." },
+  { title: "Pets at the Heart of Everything", description: "Put the wellbeing of pets, their families and caregivers at the center of our decisions." },
 ] as const;
 
 export const TRUST_APPLICATIONS = {
