@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase/client";
+// Match signup/login’s cookie-backed browser client and static NEXT_PUBLIC_* config.
+import { supabase } from "@/lib/supabase";
 import { normalizeRegistrationPhone, registrationNext, validRegistrationEmail, validRegistrationName } from "@/lib/auth/registration-policy";
 
 type Registration = { pending: boolean; fullName?: string; zipCode?: string; email?: string; phone?: string; emailVerified?: boolean; phoneVerified?: boolean; hasPhoto?: boolean };

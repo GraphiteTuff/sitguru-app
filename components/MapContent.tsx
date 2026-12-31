@@ -1003,6 +1003,7 @@ export default function MapContent({
   const lastViewportSignatureRef = useRef("");
   const lastHoverTargetSignatureRef = useRef("");
   const [mapError, setMapError] = useState("");
+  const [mapReady, setMapReady] = useState(false);
 
   const normalizedMarkers = useMemo(
     () =>
@@ -1074,6 +1075,9 @@ export default function MapContent({
 
         mapRef.current = map;
         layerGroupRef.current = layerGroup;
+        // Initialization is deferred to a frame; re-run marker painting and
+        // viewport positioning even when the initial markers never change.
+        setMapReady(true);
 
         const invalidate = () => {
           map.invalidateSize({ animate: false });
@@ -1128,7 +1132,7 @@ export default function MapContent({
     const map = mapRef.current;
     const layerGroup = layerGroupRef.current;
 
-    if (!map || !layerGroup) return;
+    if (!mapReady || !map || !layerGroup) return;
 
     layerGroup.clearLayers();
 
@@ -1195,12 +1199,12 @@ export default function MapContent({
         })),
       );
     }
-  }, [highlightedMarkerId, normalizedMarkers]);
+  }, [mapReady, highlightedMarkerId, normalizedMarkers]);
 
   useEffect(() => {
     const map = mapRef.current;
 
-    if (!map) return;
+    if (!mapReady || !map) return;
 
     const highlightedMarker = highlightedMarkerId
       ? normalizedMarkers.find((marker) => marker.id === highlightedMarkerId)
@@ -1276,6 +1280,7 @@ export default function MapContent({
 
     return () => window.clearTimeout(timer);
   }, [
+    mapReady,
     center,
     highlightedMarkerId,
     highlightedMarkerPosition,
