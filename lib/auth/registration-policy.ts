@@ -31,3 +31,7 @@ export function registrationExemptPath(path: string) {
     path === "/api/geo/zip" || path === "/api/location/zip" ||
     /\.[a-z0-9]{2,6}$/i.test(path);
 }
+
+export function registrationCompletionPath(next: string) {
+  return REGISTRATION_PATH + "?next=" + encodeURIComponent(registrationNext(next));
+}

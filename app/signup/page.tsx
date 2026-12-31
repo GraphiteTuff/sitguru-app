@@ -1,6 +1,7 @@
 "use client";
 
 import { normalizeRegistrationName, hasFirstAndLastName } from "@/lib/gurus/display-name";
+import { registrationCompletionPath } from "@/lib/auth/registration-policy";
 
 import { trackEvent } from "@/lib/analytics/track";
 import { WAVE_TAG, isWaveCode } from "@/lib/creators/affiliate-model";
@@ -751,7 +752,7 @@ function SignupPageContent() {
           event === "TOKEN_REFRESHED" ||
           event === "USER_UPDATED")
       ) {
-        router.push(redirectPath);
+        router.push(registrationCompletionPath(redirectPath));
       }
     });
 
@@ -1078,7 +1079,7 @@ function SignupPageContent() {
         });
       }
       if (data.session) {
-        router.push(redirectPath);
+        router.push(registrationCompletionPath(redirectPath));
         return;
       }
 
@@ -1355,7 +1356,7 @@ function SignupPageContent() {
           source: phoneSignupSource,
         });
       }
-      router.push(redirectPath);
+      router.push(registrationCompletionPath(redirectPath));
     } catch (caughtError) {
       setError(
         caughtError instanceof Error

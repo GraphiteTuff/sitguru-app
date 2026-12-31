@@ -19,8 +19,12 @@ export default function CompleteRegistration() {
   const [message, setMessage] = useState("");
   const [place, setPlace] = useState("");
   function next() { return registrationNext(new URLSearchParams(window.location.search).get("next")); }
+  async function authHeaders() {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ? { Authorization: "Bearer " + data.session.access_token } : undefined;
+  }
   async function refresh(initial = false) {
-    const res = await fetch(endpoint, { cache: "no-store" });
+    const res = await fetch(endpoint, { cache: "no-store", headers: await authHeaders() });
     if (res.status === 401) { window.location.replace("/login?next=" + encodeURIComponent("/registration/complete")); return; }
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Unable to load registration.");
@@ -63,8 +67,15 @@ export default function CompleteRegistration() {
     if (error) throw error;
     await refresh(); setMessage("Mobile number verified.");
   }
+  async function uploadPhoto(file: File) {
+    const body=new FormData();body.append("photo",file);
+    const res=await fetch(endpoint,{method:"POST",headers:await authHeaders(),body});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error || "Could not upload your photo.");
+    await refresh();setMessage("Profile photo saved.");
+  }
   async function complete() {
-    const res = await fetch(endpoint, { method:"POST", headers:{"Content-Type":"application/json"},
+    const res = await fetch(endpoint, { method:"POST", headers:{"Content-Type":"application/json", ...await authHeaders()},
       body:JSON.stringify({fullName:name,zipCode:zip,acceptedTerms:terms}) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Could not save registration.");
@@ -92,8 +103,12 @@ export default function CompleteRegistration() {
         <button className="text-sm font-bold text-emerald-800 underline" disabled={busy} onClick={()=>void run(()=>refresh())}>Refresh verification status</button>
         <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
           <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100 font-bold text-emerald-900">{name.trim().split(/\s+/).map(n=>n[0]).slice(0,2).join("").toUpperCase()||"SG"}</span>
-          <p className="text-sm">Add a personal profile photo after registration. If you prefer, upload a photo of your pet instead. Your initials display until you choose a photo.</p>
+          <p className="text-sm">Choose a personal profile photo or a photo of your pet. Your initials display until you choose a photo.</p>
         </div>
+        <label className="block font-semibold">{record.hasPhoto?"Profile photo on file — replace if desired":"Add a profile or pet photo"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} className={field} onChange={e=>{const file=e.target.files?.[0];if(file)void run(()=>uploadPhoto(file));}}/>
+          <span className="block text-xs font-normal text-slate-600">Use a photo you have permission to share publicly on your profile.</span>
+        </label>
         <label className="flex gap-2 text-sm"><input type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/><span>I agree to the <a className="underline" href="/terms" target="_blank" rel="noreferrer">SitGuru Terms</a> and <a className="underline" href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</span></label>
         <button className={button+" w-full"} disabled={busy || !record.emailVerified || !record.phoneVerified || !validRegistrationName(name) || !/^\d{5}$/.test(zip) || !terms} onClick={()=>void run(complete)}>Complete registration</button>
       </div>}

@@ -4,6 +4,7 @@
  */
 
 import { OAuth2Client } from "google-auth-library";
+import { mayRequireRegistration, registrationCompletionPath } from "@/lib/auth/registration-policy";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { createClientFromCookieStore } from "@/lib/supabase/server";
@@ -209,9 +210,14 @@ export async function POST(request: NextRequest) {
       campaignTag: readCampaignTag(key => request.cookies.get("sitguru_utm_"+key)?.value),
     });
 
+    let destination = redirectUrl;
+    if (mayRequireRegistration(user.created_at)) {
+      const { data: pending, error } = await createSupabaseAdminClient().rpc("sitguru_registration_pending_for", { p_user_id: user.id });
+      if (error || pending === true) destination = registrationCompletionPath(redirectUrl);
+    }
     return NextResponse.json({
       success: true,
-      redirectUrl,
+      redirectUrl: destination,
       role: targetRole,
       email,
       name: name || null,

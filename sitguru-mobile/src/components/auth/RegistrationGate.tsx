@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAuth } from '@/hooks/useAuth';
 import { getSitGuruApiBaseUrl, sitguruApiFetch } from '@/lib/data/api';
@@ -73,7 +75,18 @@ export default function RegistrationGate() {
         },busy)}
         {sent&&!record.phoneVerified?<><TextInput accessibilityLabel="SMS verification code" style={styles.input} value={code} onChangeText={setCode} keyboardType="number-pad"/>{button('Verify mobile number',async()=>{const {error}=await supabase.auth.verifyOtp({phone:phoneNumber(phone),token:code.trim(),type:'phone_change'});if(error)throw error;await refresh();},busy||code.trim().length!==6)}</>:null}
         {button('Refresh verification status',()=>refresh(),busy)}
-        <View style={styles.photo}><Text style={styles.initials}>{name.trim().split(/\s+/).map(n=>n[0]).slice(0,2).join('').toUpperCase()||'SG'}</Text><Text style={[styles.copy,{flex:1}]}>Add your profile photo, or a photo of your pet, after registration. Your initials appear until you choose one.</Text></View>
+        <View style={styles.photo}><Text style={styles.initials}>{name.trim().split(/\s+/).map(n=>n[0]).slice(0,2).join('').toUpperCase()||'SG'}</Text><Text style={[styles.copy,{flex:1}]}>Choose a profile photo or a photo of your pet. Your initials appear until you choose one.</Text></View>
+        {button(record.hasPhoto?'Replace profile photo':'Choose a profile or pet photo',async()=>{
+          const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:0.6});
+          if(result.canceled||!result.assets[0])return;
+          const image=result.assets[0];
+          const body=new FormData();
+          if(Platform.OS==='web' && image.file) body.append('photo',image.file);
+          else body.append('photo',{uri:image.uri,name:image.fileName||'profile.jpg',type:image.mimeType||'image/jpeg'} as unknown as Blob);
+          const uploaded=await sitguruApiFetch<Registration>(endpoint,{method:'POST',body,timeoutMs:30000});
+          if(uploaded.error)throw new Error(uploaded.error);await refresh();setMessage('Profile photo saved.');
+        },busy)}
+        <Text style={styles.copy}>Use a photo you have permission to share publicly.</Text>
         <Pressable accessibilityRole="checkbox" accessibilityState={{checked:terms}} onPress={()=>setTerms(!terms)} style={styles.photo}><Text style={styles.label}>{terms?'✓':'○'}</Text><Text style={styles.copy}>I agree to the SitGuru Terms and Privacy Policy.</Text></Pressable>
         <Pressable onPress={()=>void Linking.openURL(getSitGuruApiBaseUrl()+'/terms')}><Text style={styles.link}>Read terms</Text></Pressable>
         <Pressable onPress={()=>void Linking.openURL(getSitGuruApiBaseUrl()+'/privacy')}><Text style={styles.link}>Read privacy policy</Text></Pressable>
