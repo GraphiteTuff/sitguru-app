@@ -1,3 +1,4 @@
+import { mayRequireRegistration, registrationCompletionPath } from "@/lib/auth/registration-policy";
 import { normalizeRegistrationName, hasFirstAndLastName } from "@/lib/gurus/display-name";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -811,6 +812,14 @@ export async function GET(request: Request) {
   }
 
   const safeNextPath = getSafeNextPath(nextParam, type);
+  if (mayRequireRegistration(user.created_at)) {
+    const { data: pending, error } = await createSupabaseAdminClient().rpc("sitguru_registration_pending_for", { p_user_id: user.id });
+    if (error || pending === true) {
+      return NextResponse.redirect(new URL(registrationCompletionPath(safeNextPath ||
+        (explicitIntent ? getIntentRedirectPath(explicitIntent) : existingDatabaseRedirect || metadataRedirect || fallbackRoutes.customerProfile)), requestUrl.origin));
+    }
+  }
+
 
   if (explicitIntent) {
     return NextResponse.redirect(

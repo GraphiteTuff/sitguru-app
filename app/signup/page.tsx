@@ -1,6 +1,7 @@
 "use client";
 
 import { normalizeRegistrationName, hasFirstAndLastName } from "@/lib/gurus/display-name";
+import { registrationCompletionPath } from "@/lib/auth/registration-policy";
 
 import { trackEvent } from "@/lib/analytics/track";
 import { WAVE_TAG, isWaveCode } from "@/lib/creators/affiliate-model";
@@ -751,7 +752,7 @@ function SignupPageContent() {
           event === "TOKEN_REFRESHED" ||
           event === "USER_UPDATED")
       ) {
-        router.push(redirectPath);
+        router.push(registrationCompletionPath(redirectPath));
       }
     });
 
@@ -960,8 +961,8 @@ function SignupPageContent() {
         return;
       }
 
-      if (phone.trim() && !normalizedOptionalPhone) {
-        setError("Please enter a valid 10-digit mobile number or leave it blank.");
+      if (!normalizedOptionalPhone) {
+        setError("Please enter a valid 10-digit mobile number.");
         return;
       }
 
@@ -1078,7 +1079,7 @@ function SignupPageContent() {
         });
       }
       if (data.session) {
-        router.push(redirectPath);
+        router.push(registrationCompletionPath(redirectPath));
         return;
       }
 
@@ -1088,7 +1089,7 @@ function SignupPageContent() {
           ? "Your Ambassador account and workspace were created. Confirm the email we just sent and we’ll take you to onboarding automatically."
           : shouldCreateGuruProfile(intent)
             ? "Account created. Confirm your email to continue. You can set up payouts later in Guru Earnings."
-            : "Account created. Confirm the email we just sent and we’ll open your dashboard automatically.",
+            : "Account started. Confirm your email, then finish your required registration details.",
       );
     } catch (caughtError) {
       setError(
@@ -1131,8 +1132,8 @@ function SignupPageContent() {
         return;
       }
 
-      if (cleanOptionalEmail && !isValidEmailAddress(cleanOptionalEmail)) {
-        setError("Please enter a valid email address or leave it blank.");
+      if (!isValidEmailAddress(cleanOptionalEmail)) {
+        setError("Please enter a valid email address.");
         return;
       }
 
@@ -1260,8 +1261,8 @@ function SignupPageContent() {
         return;
       }
 
-      if (cleanOptionalEmail && !isValidEmailAddress(cleanOptionalEmail)) {
-        setError("Please enter a valid email address or leave it blank.");
+      if (!isValidEmailAddress(cleanOptionalEmail)) {
+        setError("Please enter a valid email address.");
         return;
       }
 
@@ -1355,7 +1356,7 @@ function SignupPageContent() {
           source: phoneSignupSource,
         });
       }
-      router.push(redirectPath);
+      router.push(registrationCompletionPath(redirectPath));
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -1570,7 +1571,7 @@ function SignupPageContent() {
                 Create your account
               </h2>
               <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-                Join the Pack for free with your phone, email, Google, or Apple.
+                Join the Pack for free with your phone, email, Google, or Apple. Finish registration by verifying your email, mobile number and ZIP-based location.
                 You can finish your profile after you sign up.
               </p>
             </div>
@@ -1782,8 +1783,7 @@ function SignupPageContent() {
 
               <label className="block space-y-2">
                 <span className="block text-sm font-black text-slate-900">
-                  Mobile phone{" "}
-                  <span className="font-semibold text-slate-400">(optional)</span>
+                  Mobile phone <span className="text-red-500">*</span>
                 </span>
                 <div className="relative">
                   <Phone className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-emerald-700" />
@@ -1953,8 +1953,7 @@ function SignupPageContent() {
 
               <label className="block space-y-2">
                 <span className="block text-sm font-black text-slate-900">
-                  Email address{" "}
-                  <span className="font-semibold text-slate-600">(optional)</span>
+                  Email address <span className="text-red-500">*</span>
                 </span>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-emerald-700" />
@@ -1972,7 +1971,7 @@ function SignupPageContent() {
                   />
                 </div>
                 <span id="phone-signup-email-help" className="block text-xs font-medium leading-5 text-slate-600">
-                  No email needed to join. Add one for booking updates and important account notices, or provide it later.
+                  Required for your account and booking notices. Email and mobile number will be verified before registration is complete.
                 </span>
               </label>
 

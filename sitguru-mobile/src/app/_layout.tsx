@@ -23,6 +23,7 @@ import { PawPulseHost } from '@/components/mobile/PawPulseHost';
 import RootErrorBoundary from '@/components/RootErrorBoundary';
 import SitGuruPaymentsProvider from '@/components/SitGuruPaymentsProvider';
 import { AuthProvider } from '@/context/AuthContext';
+import RegistrationGate from '@/components/auth/RegistrationGate';
 import { TabBarMotionProvider } from '@/context/TabBarMotionContext';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import {
@@ -145,6 +146,7 @@ export default function RootLayout() {
                 />
 
                 <MobileAlertHosts />
+                <RegistrationGate />
               </PawPulseHost>
               </TabBarMotionProvider>
             </AuthProvider>

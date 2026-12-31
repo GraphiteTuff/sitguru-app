@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server
 import { identifyCrawler,isProductionHost,publicLanding } from "@/lib/ai-search/model";
 import { campaignQuery,campaignCookieEntries,isCampaignLandingPath,automatedCampaignVisit } from "@/lib/growth-center-v2/campaign-tracking";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { mayRequireRegistration, registrationExemptPath, REGISTRATION_PATH } from "@/lib/auth/registration-policy";
 import {
   isFounderPersonalMarketplaceEmail,
   isHardcodedSuperUserEmail,
@@ -320,6 +322,32 @@ export async function proxy(request: NextRequest, event?: NextFetchEvent) {
     return NextResponse.next();
   }
 
+  // Every new self-service account must finish its contact/location checkpoint
+  // before entering a workspace or making authenticated application requests.
+  // Existing users bypass this lookup; unverified API tokens are not trusted.
+  let registrationPassthrough: NextResponse | undefined;
+  const bearer = request.headers.get("authorization")?.match(/^Bearer (eyJ[^ ]+)$/i)?.[1];
+  const hasSessionCookie = request.cookies.getAll().some(({name}) =>
+    name.startsWith("sb-") || name.startsWith("sitguru-session"));
+  if (request.method !== "OPTIONS" && !registrationExemptPath(pathname) && (bearer || hasSessionCookie)) {
+    const registrationResponse = { current: NextResponse.next({ request: { headers: request.headers } }) };
+    const registrationClient = createSupabaseMiddlewareClient(request, registrationResponse);
+    const { data: { user: registrationUser } } = await registrationClient.auth.getUser(bearer);
+    registrationPassthrough = registrationResponse.current;
+    if (registrationUser && mayRequireRegistration(registrationUser.created_at)) {
+      const { data: pending, error } = await supabaseAdmin.rpc("sitguru_registration_pending_for", { p_user_id: registrationUser.id });
+      if (error || pending === true) {
+        if (pathname.startsWith("/api/")) {
+          return NextResponse.json({ error: error ? "Registration verification temporarily unavailable." : "Complete your SitGuru registration at https://www.sitguru.com/registration/complete.", registrationRequired: !error },
+            { status: error ? 503 : 428 });
+        }
+        const response = NextResponse.redirect(makeRedirectUrl({ request, pathname: REGISTRATION_PATH, nextPath: pathname + request.nextUrl.search }), 303);
+        for (const cookie of registrationResponse.current.cookies.getAll()) response.cookies.set(cookie);
+        return response;
+      }
+    }
+  }
+
   // Capture ?ref= on any public hit and set 30-day attribution cookie (non-blocking).
   const refParam =
     request.nextUrl.searchParams.get("ref") ||
@@ -345,7 +373,7 @@ export async function proxy(request: NextRequest, event?: NextFetchEvent) {
     !requiresAmbassadorAccess &&
     !requiresInternAccess
   ) {
-    const passthrough = NextResponse.next();
+    const passthrough = registrationPassthrough || NextResponse.next();
     if (request.method === "GET" && isCampaignLandingPath(pathname) && !automatedCampaignVisit(request.headers)) {
       const tag = campaignQuery(request.nextUrl.searchParams);
       if (tag) for (const cookie of campaignCookieEntries(tag)) passthrough.cookies.set({...cookie,path:"/",sameSite:"lax",secure:process.env.NODE_ENV === "production",httpOnly:false});

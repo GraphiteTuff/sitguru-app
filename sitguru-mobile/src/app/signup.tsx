@@ -406,7 +406,7 @@ export default function SignupScreen() {
                   <Text style={styles.subtitle}>
                     {fromCommunity
                       ? 'Quick signup — then we’ll take you back to finish saying I’m Going.'
-                      : 'Create one account for pet care, Guru services, Ambassador referrals, or multiple roles.'}
+                      : 'Create one account for pet care, Guru services, Ambassador referrals, or multiple roles. Verify your email, mobile number and ZIP-based location to finish joining.'}
                   </Text>
                 </View>
 

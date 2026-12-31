@@ -90,6 +90,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Check web TypeScript
         run: npm run typecheck
+      - name: Test registration grandfathering and required fields
+        run: npx tsx --test lib/auth/registration-policy.test.ts
       - name: Test first-party campaign attribution
         run: npx tsx --test lib/growth-center-v2/campaign-tracking.test.ts
       - name: Test executive dashboard access, reporting dates and metric integrity
