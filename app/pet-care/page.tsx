@@ -28,7 +28,7 @@ export default async function Page(){
    const cities=locations.filter(l=>l.state===state&&!l.statewide&&localGurus(gurus,LOCAL_SERVICES[0],l).length>0);
    return <section key={state} className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
     <h2 className="text-xl font-bold text-slate-900">{name}</h2>
-    <p className="mt-1 text-sm font-medium text-slate-600">{count?count+" published Guru profile"+(count===1?"":"s"):"No published profiles in this directory yet."}</p>
+    <p className="mt-1 text-sm font-medium text-slate-600">{count?"Explore published Guru profiles.":"No published profiles in this directory yet."}</p>
     {count>0?<><Link className="mt-3 inline-flex font-bold text-emerald-800 underline underline-offset-4" href={localPath(LOCAL_SERVICES[0],statewide)}>Explore {name}</Link><div className="mt-3 space-y-2">{cities.map(l=><div key={l.slug}><Link href={localPath(LOCAL_SERVICES[0],l)} className="text-sm font-semibold text-slate-900 underline underline-offset-4">{l.name}</Link><div className="mt-1 flex flex-wrap gap-2">{LOCAL_SERVICES.slice(1).filter(s=>localGurus(gurus,s,l).length>0).map(s=><Link key={s.path} href={localPath(s,l)} className="text-xs font-semibold text-emerald-800">{s.title}</Link>)}</div></div>)}</div></>:<Link className="mt-3 inline-flex text-sm font-bold text-blue-800" href={"/search?state="+state}>Search {name}</Link>}
    </section>;
   })}</div>

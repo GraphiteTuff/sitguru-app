@@ -2612,11 +2612,6 @@ function SearchPageContent() {
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-600">
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-slate-700">
-                {filteredGurus.length} Guru
-                {filteredGurus.length === 1 ? "" : "s"} nearby
-              </span>
-
               {cleanZip(zipFilter) ? (
                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-medium text-emerald-700">
                   Radius-matched care area
