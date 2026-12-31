@@ -311,9 +311,19 @@ function hasUsableContact(guru: GuruRow) {
 }
 
 function isApprovedLocationMissingSetupPreview(guru: GuruRow) {
-  return LOCATION_MISSING_SETUP_PREVIEW_EMAILS.has(
-    normalizeStatus(guru.email),
+  if (!LOCATION_MISSING_SETUP_PREVIEW_EMAILS.has(normalizeStatus(guru.email))) {
+    return false;
+  }
+
+  // These legacy exceptions are for location-missing setup only. A corrected
+  // service area and explicit booking approval must release the old preview.
+  const hasCompleteServiceLocation = Boolean(
+    getGuruCity(guru) &&
+      getGuruState(guru) &&
+      getGuruZip(guru).length === 5,
   );
+
+  return !(hasCompleteServiceLocation && isBookableSearchGuru(guru));
 }
 
 function parseServiceArea(value: unknown) {
