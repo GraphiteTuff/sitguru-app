@@ -5,6 +5,11 @@ on:
     branches: [sitguru-main]
     paths:
       - "app/**/internship/**"
+      - "app/careers/**"
+      - "app/help/careers/**"
+      - "components/careers/**"
+      - "lib/careers/**"
+      - "lib/help/content.ts"
       - "app/intern/**"
       - "app/announcements/**"
       - "components/announcements/**"
