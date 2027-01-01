@@ -25,11 +25,11 @@ import { VETERANS_MILITARY_FAMILIES_PROGRAM } from "@/lib/programs/veterans-mili
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Careers, Internships & Opportunities | SitGuru",
+  title: "Careers & Internships | SitGuru",
   description:
     "Search SitGuru careers and internships for academic credit, or grow as a Guru through Student Hire, Community Hire, and Veterans & Military Families pathways.",
   openGraph: {
-    title: "Careers, Internships & Opportunities | SitGuru",
+    title: "Careers & Internships | SitGuru",
     description:
       "Open company roles, SitGuru Internship Program postings, marketplace Guru paths, and guided hire programs.",
   },

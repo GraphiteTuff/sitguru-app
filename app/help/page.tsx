@@ -42,7 +42,7 @@ export default async function HelpIndexPage() {
 
         <div className="mt-8 rounded-3xl border border-emerald-200 bg-emerald-50/90 p-5 text-left shadow-sm">
           <p className="text-[10px] font-black uppercase tracking-[0.14em] text-emerald-700">
-            Careers & internships
+            Careers &amp; Internships
           </p>
           <h2 className="mt-2 text-lg font-black tracking-[-0.03em] text-slate-950">
             Looking for a SitGuru job or internship?
@@ -68,7 +68,7 @@ export default async function HelpIndexPage() {
               href="/help/careers"
               className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-emerald-200 bg-white px-4 text-sm font-extrabold text-emerald-950 hover:bg-white/80"
             >
-              Careers help
+              Careers &amp; Internships help
             </Link>
           </div>
         </div>

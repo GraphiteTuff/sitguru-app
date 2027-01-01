@@ -128,6 +128,7 @@ const publicNavLinks: NavLink[] = [
   { label: "Why SitGuru?", href: "/why-sitguru" },
   { label: "Programs", href: "/programs" },
   { label: "Ambassadors", href: "/ambassadors" },
+  { label: "Careers & Internships", href: "/careers" },
   { label: "Help", href: "/help" },
   { label: "My Pets", href: "/pets" },
 ];
