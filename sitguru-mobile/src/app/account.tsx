@@ -199,6 +199,11 @@ export default function AccountScreen() {
         onPress: () => router.push('/payments'),
       },
       {
+        icon: <UsersRound color={palette.primary} size={21} strokeWidth={2.4} />,
+        label: 'Creator & Partner',
+        onPress: () => router.push('/partner-command-center' as Href),
+      },
+      {
         icon: <Gift color={palette.primary} size={21} strokeWidth={2.4} />,
         label: 'PawPerks',
         onPress: () => router.push('/pawperks'),

@@ -1,3 +1,4 @@
+import { CommandCenterNav } from "@/components/creators/CommandCenterNav";
 import Link from "next/link";
 import {
   ArrowDownToLine,
@@ -357,7 +358,8 @@ export default async function AdminPartnersOverviewPage() {
 
   return (
     <main className="min-h-screen bg-[#F7FAF3] text-[#17382B]">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+        <CommandCenterNav items={[{label:"Creator Network",href:"/admin/creators"},{label:"Partner growth",href:"/admin/partners"},{label:"Partner dashboards",href:"/partners/dashboard"}]}/>
         <section className="rounded-[2rem] border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
             <div className="max-w-4xl">

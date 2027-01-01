@@ -33,6 +33,11 @@ export async function verifiedUser(){
 }
 export async function creatorAccess(){
  const user=await verifiedUser();if(!user)return null;
+ return creatorAccessForUser(user);
+}
+// Only pass an identity returned by Supabase auth.getUser().
+export async function creatorAccessForUser(user: import("@supabase/supabase-js").User){
+ if(!user.email || !user.email_confirmed_at)return null;
  const {data,error}=await db.from("creator_network_profiles").select("slug,public_name,organization,show_name,bio,website,avatar_url,founding,active,owner_user_id").eq("owner_email",user.email!.trim().toLowerCase()).eq("active",true).maybeSingle();
  if(error)throw new Error("Creator workspace unavailable");
  if(!data||(data.owner_user_id&&data.owner_user_id!==user.id))return null;
