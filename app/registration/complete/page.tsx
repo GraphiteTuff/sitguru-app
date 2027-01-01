@@ -1,12 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 // Match signup/login’s cookie-backed browser client and static NEXT_PUBLIC_* config.
 import { supabase } from "@/lib/supabase";
 import { normalizeRegistrationPhone, registrationNext, validRegistrationEmail, validRegistrationName } from "@/lib/auth/registration-policy";
 
 type Registration = { pending: boolean; fullName?: string; zipCode?: string; email?: string; phone?: string; emailVerified?: boolean; phoneVerified?: boolean; hasPhoto?: boolean };
 const endpoint = "/api/auth/complete-registration";
+
+function next() { return registrationNext(new URLSearchParams(window.location.search).get("next")); }
+async function authHeaders() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ? { Authorization: "Bearer " + data.session.access_token } : undefined;
+}
+async function loadRegistration(signal?: AbortSignal): Promise<Registration | null> {
+  const headers = await authHeaders();
+  if (signal?.aborted) return null;
+  const res = await fetch(endpoint, { cache: "no-store", headers, signal });
+  if (signal?.aborted) return null;
+  if (res.status === 401) { window.location.replace("/login?next=" + encodeURIComponent("/registration/complete")); return null; }
+  const data = await res.json();
+  if (signal?.aborted) return null;
+  if (!res.ok) throw new Error(data.error || "Unable to load registration.");
+  if (!data.pending) { window.location.replace(next()); return null; }
+  return data;
+}
+
 export default function CompleteRegistration() {
   const [record, setRecord] = useState<Registration | null>(null);
   const [name, setName] = useState("");
@@ -18,30 +37,40 @@ export default function CompleteRegistration() {
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [place, setPlace] = useState("");
-  function next() { return registrationNext(new URLSearchParams(window.location.search).get("next")); }
-  async function authHeaders() {
-    const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ? { Authorization: "Bearer " + data.session.access_token } : undefined;
-  }
-  async function refresh(initial = false) {
-    const res = await fetch(endpoint, { cache: "no-store", headers: await authHeaders() });
-    if (res.status === 401) { window.location.replace("/login?next=" + encodeURIComponent("/registration/complete")); return; }
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Unable to load registration.");
-    if (!data.pending) { window.location.replace(next()); return; }
+  const [placeResult, setPlaceResult] = useState<{ zip: string; label: string } | null>(null);
+  const place = placeResult && placeResult.zip === zip ? placeResult.label : "";
+  const applyRegistration = useCallback((data: Registration, initial: boolean) => {
     setRecord(data);
-    if (initial) { setName(data.fullName || ""); setZip(data.zipCode || ""); setEmail(data.email || ""); setPhone(data.phone || ""); }
+    if (initial) {
+      setName(data.fullName || "");
+      setZip(data.zipCode || "");
+      setEmail(data.email || "");
+      setPhone(data.phone || "");
+    }
+  }, []);
+  async function refresh(initial = false) {
+    const data = await loadRegistration();
+    if (data) applyRegistration(data, initial);
   }
-  useEffect(() => { void refresh(true).catch((e) => setMessage(e.message)); }, []);
   useEffect(() => {
-    setPlace("");
+    const controller = new AbortController();
+    void loadRegistration(controller.signal).then(data => {
+      if (data && !controller.signal.aborted) applyRegistration(data, true);
+    }).catch(e => {
+      if (!controller.signal.aborted) setMessage(e instanceof Error ? e.message : "Unable to load registration.");
+    });
+    return () => controller.abort();
+  }, [applyRegistration]);
+  useEffect(() => {
     if (!/^\d{5}$/.test(zip)) return;
     const controller = new AbortController();
-    void fetch("/api/zip-lookup?zip=" + zip, { signal: controller.signal }).then(r=>r.json()).then(d=>{
-      const loc=d.location || d;
-      if(loc.city && loc.state) setPlace(loc.city + ", " + loc.state);
-    }).catch(()=>{});
+    void fetch("/api/zip-lookup?zip=" + zip, { signal: controller.signal }).then(r => r.json()).then(d => {
+      if (controller.signal.aborted) return;
+      const loc = d.location || d;
+      setPlaceResult({ zip, label: loc.city && loc.state ? loc.city + ", " + loc.state : "" });
+    }).catch(() => {
+      if (!controller.signal.aborted) setPlaceResult({ zip, label: "" });
+    });
     return () => controller.abort();
   }, [zip]);
   async function run(action: () => Promise<void>) {

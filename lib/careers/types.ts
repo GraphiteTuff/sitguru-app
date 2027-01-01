@@ -109,7 +109,7 @@ export const COMPENSATION_LABELS: Record<CompensationType, string> = {
   paid_hourly: "Paid hourly",
   paid_salary: "Paid salary",
   paid_plus_credit: "Paid + academic credit",
-  academic_credit: "Academic credit (college-coordinated)",
+  academic_credit: "Unpaid · Academic credit only",
 };
 
 export function slugifyTitle(title: string) {
@@ -131,5 +131,5 @@ export function jobMetaChips(job: CareerJob) {
   ];
   if (job.hoursPerWeek) chips.push(`${job.hoursPerWeek} hrs/week`);
   if (job.academicCreditEligible) chips.push("Academic credit eligible");
-  return chips.filter(Boolean);
+  return [...new Set(chips.filter(Boolean))];
 }

@@ -13,10 +13,9 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
   const isInternship = job.category === "internship";
 
   return (
-    <main className="min-h-screen bg-[#f6faf7] pb-[calc(7.25rem+env(safe-area-inset-bottom))] text-slate-950 lg:pb-16">
+    <main className="min-h-screen bg-[#f6f8fc] pb-[calc(7.25rem+env(safe-area-inset-bottom))] text-slate-950 lg:pb-16">
       <section
-        className="public-dark-section bg-[#0D5C3A] px-4 py-8 text-white sm:px-6 sm:py-10 lg:px-8"
-        data-brand-green
+        className="bg-gradient-to-br from-[#14263e] via-[#17345d] to-[#563a83] px-4 py-8 text-white sm:px-6 sm:py-10 lg:px-8"
       >
         <div className="mx-auto max-w-6xl">
           <Link
@@ -27,7 +26,7 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
             Back to careers
           </Link>
 
-          <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.16em] !text-emerald-100">
+          <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.16em] !text-violet-100">
             {CATEGORY_LABELS[job.category]} · {TRACK_LABELS[job.track]}
           </p>
           <h1 className="mt-2 max-w-4xl text-[1.75rem] font-extrabold leading-tight tracking-normal !text-white sm:text-4xl lg:text-5xl">
@@ -37,11 +36,17 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
             {job.summary}
           </p>
 
+          {job.compensationType === "academic_credit" ? (
+            <div className="mt-5 max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+              <p className="font-extrabold">Unpaid · Academic credit only</p>
+              <p className="mt-1 text-sm leading-6">Gain real-world experience through supervised projects. Academic credit must be arranged through your college or university before the internship begins.</p>
+            </div>
+          ) : null}
           <div className="mt-5 flex flex-wrap gap-2">
-            {facts.slice(0, 5).map((fact) => (
+            {facts.filter((fact) => job.compensationType !== "academic_credit" || fact.label !== "Compensation").slice(0, 5).map((fact) => (
               <span
                 key={fact.label}
-                className="rounded-full bg-white px-3 py-1.5 text-xs font-bold tracking-normal text-emerald-950"
+                className="rounded-full bg-white px-3 py-1.5 text-xs font-bold tracking-normal text-violet-950"
               >
                 {fact.value}
               </span>
@@ -55,7 +60,7 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
       </section>
 
       <div className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-8 lg:py-10">
-        <article className="rounded-[28px] border border-emerald-100 bg-white p-5 shadow-sm sm:p-8">
+        <article className="rounded-[28px] border border-violet-200 bg-white p-5 shadow-sm sm:p-8">
           <div className="space-y-4">
             {blocks.map((block) =>
               block.type === "heading" ? (
@@ -101,7 +106,7 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
           ) : null}
 
           {isInternship ? (
-            <p className="mt-8 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold leading-6 tracking-normal text-emerald-950">
+            <p className="mt-8 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold leading-6 tracking-normal text-violet-950">
               Open to students at any college or university whose academic
               program approves the experience.
             </p>
@@ -109,8 +114,8 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
         </article>
 
         <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-4 rounded-[28px] border border-emerald-100 bg-white p-5 shadow-sm">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-800">
+          <div className="sticky top-24 space-y-4 rounded-[28px] border border-violet-200 bg-white p-5 shadow-sm">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-violet-800">
               {isInternship ? "Apply for this internship" : "Apply for this role"}
             </p>
             <h2 className="text-2xl font-extrabold tracking-normal text-slate-950">
@@ -125,7 +130,7 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
             <dl className="space-y-3 border-t border-emerald-50 pt-4">
               {facts.map((fact) => (
                 <div key={fact.label}>
-                  <dt className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-emerald-800">
+                  <dt className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-violet-800">
                     {fact.label}
                   </dt>
                   <dd className="mt-1 text-sm font-semibold leading-6 tracking-normal text-slate-700">
@@ -136,7 +141,7 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
             </dl>
             <Link
               href="/careers#open-roles"
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-emerald-200 px-5 text-sm font-extrabold text-emerald-950 hover:bg-emerald-50"
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-emerald-200 px-5 text-sm font-extrabold text-violet-950 hover:bg-emerald-50"
             >
               See all openings
             </Link>
@@ -144,7 +149,7 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-emerald-100 bg-white/95 px-4 pt-3 shadow-[0_-10px_30px_rgba(15,23,42,0.12)] backdrop-blur lg:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-violet-200 bg-white/95 px-4 pt-3 shadow-[0_-10px_30px_rgba(15,23,42,0.12)] backdrop-blur lg:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <CareerApplyActions job={job} compact={!job.applyUrl} />
       </div>
     </main>
