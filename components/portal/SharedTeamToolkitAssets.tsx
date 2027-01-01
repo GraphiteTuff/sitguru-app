@@ -1,4 +1,5 @@
 import Link from "next/link";
+import WorkplaceDashboardGuide from "@/components/portal/WorkplaceDashboardGuide";
 import { ArrowUpRight, FileVideo, FolderOpen, ImageIcon, Palette } from "lucide-react";
 import { APPROVED_TEAM_ASSET_CATEGORIES, teamBrandHref, teamResourcesHref, type TeamToolkitRole } from "@/lib/manager/shared-team-toolkit";
 import { DESK_UI } from "@/lib/portal/desk-ui";
@@ -35,6 +36,7 @@ export default function SharedTeamToolkitAssets({
           </Link>
         </div>
       </div>
+      <WorkplaceDashboardGuide role={role} />
       <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {APPROVED_TEAM_ASSET_CATEGORIES.map((category) => (
           <Link key={category.id} href={teamBrandHref(role, category.id)} className="rounded-xl border border-slate-100 bg-[#F4F7FB] p-3 hover:border-[#BFDBFE] hover:bg-[#EFF6FF]">
