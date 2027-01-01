@@ -25,7 +25,7 @@ export default function InternshipProgramHelpPage() {
           label: "Spring 2027 posting",
         },
         { href: "/careers#open-roles", label: "All openings" },
-        { href: "/careers#internship-sessions", label: "Summer & Fall 2027 interest" },
+        { href: "/careers#internship-sessions", label: "Summer & Fall 2027 opportunities" },
         { href: "/help/careers/sitguru-careers", label: "Company careers" },
       ]}
     >
@@ -33,8 +33,8 @@ export default function InternshipProgramHelpPage() {
       <HelpFaqList items={internshipFaqs} />
       <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4 sm:p-5">
         <h2 className="font-extrabold text-sky-950">Planning for Summer or Fall 2027?</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-700">Express early interest in a future semester. Dates, eligibility, compensation and available roles have not been finalized.</p>
-        <Link href="/careers#internship-sessions" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-sky-800 px-4 text-sm font-extrabold !text-white hover:bg-sky-900">Explore future semesters</Link>
+        <p className="mt-2 text-sm leading-6 text-slate-700">Summer and Fall 2027 will emphasize campus growth, social media, community growth and business development, with optional supervised local promotion. Students may propose senior capstone, practicum or academic internship projects. School approval and placement availability are required.</p>
+        <Link href="/careers#internship-application" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-sky-800 px-4 text-sm font-extrabold !text-white hover:bg-sky-900">Choose a semester &amp; apply</Link>
       </section>
       <div className="grid gap-2 sm:grid-cols-2">
         <Link
@@ -43,12 +43,12 @@ export default function InternshipProgramHelpPage() {
         >
           View internship posting
         </Link>
-        <a
-          href="mailto:intern@sitguru.com?subject=SitGuru%20internship%20application"
+        <Link
+          href="/careers#internship-application"
           className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-emerald-200 bg-white px-4 text-sm font-extrabold text-emerald-950 hover:bg-emerald-50"
         >
-          Email intern@sitguru.com
-        </a>
+          Internship application
+        </Link>
       </div>
     </HelpArticleChrome>
   );

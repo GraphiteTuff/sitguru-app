@@ -17,6 +17,7 @@ import {
   Trophy,
   UsersRound,
 } from "lucide-react";
+import { InternshipApplication } from "@/components/careers/InternshipApplication";
 import { CareersJobBoard } from "@/components/careers/CareersJobBoard";
 import { listPublishedCareerJobs } from "@/lib/careers/jobs";
 import { VETERANS_MILITARY_FAMILIES_PROGRAM } from "@/lib/programs/veterans-military-families";
@@ -33,12 +34,6 @@ export const metadata: Metadata = {
       "Open company roles, SitGuru Internship Program postings, marketplace Guru paths, and guided hire programs.",
   },
 };
-
-function internshipInterestHref(semester: string) {
-  const subject = encodeURIComponent(`SitGuru ${semester} internship interest`);
-  const body = encodeURIComponent(`Hello SitGuru team,\n\nI am interested in learning more about the ${semester} internship program.\n\nName:\nCollege or university:\nMajor or field of study:\nAreas of interest:\n\nThank you!`);
-  return `mailto:intern@sitguru.com?subject=${subject}&body=${body}`;
-}
 
 type OpportunityCard = {
   title: string;
@@ -499,7 +494,7 @@ export default async function CareersPage() {
 
           <section id="internship-sessions" aria-labelledby="internship-sessions-heading" className="mt-8 scroll-mt-28 border-t border-slate-200 pt-6">
             <h3 id="internship-sessions-heading" className="text-xl font-black text-slate-950 sm:text-2xl">2027 internship semesters</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-700">Explore current opportunities or express interest in a future semester.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-700">Choose your preferred semester when completing the internship application.</p>
             <div className="mt-4 grid gap-3 lg:grid-cols-3">
               <article className="flex flex-col rounded-2xl border border-violet-200 bg-violet-50 p-4 sm:p-5">
                 <div className="flex items-center gap-3">
@@ -511,32 +506,32 @@ export default async function CareersPage() {
                 </div>
                 <p className="mt-3 text-sm font-semibold text-violet-900">Unpaid, for academic credit only, and remote</p>
                 <p className="mt-1 flex-1 text-sm leading-6 text-slate-700">Supervised startup experience. Academic credit must be approved by your school.</p>
-                <Link href="#career-listings" className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-2 text-center text-sm font-extrabold !text-white hover:bg-violet-800">Browse listings <ArrowRight size={16} aria-hidden="true" /></Link>
+                <Link href="#internship-application" className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-2 text-center text-sm font-extrabold !text-white hover:bg-violet-800">Apply for Spring <ArrowRight size={16} aria-hidden="true" /></Link>
               </article>
               {[
-                { semester: "Summer 2027", description: "Explore a future summer internship and tell us what you hope to learn.", icon: <Sun size={21} aria-hidden="true" />, surface: "border-amber-200 bg-amber-50", ink: "text-amber-950", button: "bg-amber-800 hover:bg-amber-900" },
-                { semester: "Fall 2027", description: "Plan ahead for the next academic year and share your internship interests.", icon: <CalendarDays size={21} aria-hidden="true" />, surface: "border-sky-200 bg-sky-50", ink: "text-sky-950", button: "bg-sky-800 hover:bg-sky-900" },
+                { semester: "Summer 2027", description: "Explore campus growth, social media campaigns, community outreach, local events and business partnerships through supervised projects.", icon: <Sun size={21} aria-hidden="true" />, surface: "border-amber-200 bg-amber-50", ink: "text-amber-950", button: "bg-amber-800 hover:bg-amber-900" },
+                { semester: "Fall 2027", description: "Develop campus partnerships, community and business growth strategies, marketing analytics and a capstone or applied learning project.", icon: <CalendarDays size={21} aria-hidden="true" />, surface: "border-sky-200 bg-sky-50", ink: "text-sky-950", button: "bg-sky-800 hover:bg-sky-900" },
               ].map((session) => (
                 <article key={session.semester} className={`flex flex-col rounded-2xl border p-4 sm:p-5 ${session.surface}`}>
                   <div className="flex items-center gap-3">
                     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl !text-white ${session.button}`}>{session.icon}</span>
                     <div>
                       <p className={`font-black ${session.ink}`}>{session.semester}</p>
-                      <p className={`text-xs font-semibold ${session.ink}`}>Early interest</p>
+                      <p className={`text-xs font-semibold ${session.ink}`}>Future cohort</p>
                     </div>
                   </div>
                   <p className="mt-3 flex-1 text-sm leading-6 text-slate-700">{session.description}</p>
-                  <a href={internshipInterestHref(session.semester)} aria-label={`Email interest for ${session.semester} internship`} className={`mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-center text-sm font-extrabold !text-white ${session.button}`}>Express interest <ArrowRight size={16} aria-hidden="true" /></a>
+                  <Link href="#internship-application" aria-label={`Open the internship application for ${session.semester}`} className={`mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-center text-sm font-extrabold !text-white ${session.button}`}>Choose semester &amp; apply <ArrowRight size={16} aria-hidden="true" /></Link>
                 </article>
               ))}
             </div>
-            <p className="mt-3 text-sm leading-6 text-slate-600">Summer and Fall interest emails are not applications or offers. Dates, eligibility, compensation and available roles will be announced when finalized.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Summer and Fall applications are considered for planned cohorts. Dates, placement availability and terms will be confirmed before an offer. School approval is required for academic credit.</p>
           </section>
         </section>
 
         <section id="internship-program" className="scroll-mt-28 rounded-[28px] border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-sky-50 p-5 shadow-sm sm:p-6 lg:p-8">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-violet-800">Spring 2027 Internship Program</p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Real-world experience. Academic credit. A stronger portfolio.</h2>
+          <p className="text-xs font-black uppercase tracking-[0.12em] text-violet-800">2027 Internship Program</p>
+          <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Real world experience. Academic credit. A stronger portfolio.</h2>
           <p className="mt-3 max-w-4xl text-base font-medium leading-7 text-slate-700">
             Our Spring 2027 internships are unpaid and offered exclusively for academic credit, subject to your school&apos;s approval. Join a remote, supervised learning experience with guidance from SitGuru&apos;s team, flexible scheduling around classes, and meaningful projects that connect classroom knowledge to real-world practice.
           </p>
@@ -554,15 +549,60 @@ export default async function CareersPage() {
               </article>
             ))}
           </div>
+          <section aria-labelledby="campus-growth-heading" className="mt-6 rounded-2xl border border-violet-200 bg-white p-4 sm:p-6">
+            <h3 id="campus-growth-heading" className="text-2xl font-black text-violet-950">Campus growth is at the heart of Summer and Fall 2027</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-700">Learn how to build awareness around your college, connect with student organizations and help research local opportunities. Projects are supervised and aligned with academic learning objectives.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {[
+                { title: "Campus Growth", detail: "Campus awareness plans, student organization partnerships, campus events and engagement with students interested in pet care.", color: "border-violet-200 bg-violet-50 text-violet-950" },
+                { title: "Social Media & Digital Marketing", detail: "Content planning, approved campaigns, audience research and campaign analytics.", color: "border-sky-200 bg-sky-50 text-sky-950" },
+                { title: "Community Growth", detail: "Community events, pet care awareness and local outreach. Optional in-person promotion may be arranged with supervision and school approval.", color: "border-emerald-200 bg-emerald-50 text-emerald-950" },
+                { title: "Business Development", detail: "Research local pet businesses, partnership opportunities, market feasibility and expansion strategies.", color: "border-amber-200 bg-amber-50 text-amber-950" },
+              ].map((area) => (
+                <article key={area.title} className={`rounded-2xl border p-4 ${area.color}`}>
+                  <h4 className="font-extrabold">{area.title}</h4>
+                  <p className="mt-2 text-sm leading-6 text-slate-700">{area.detail}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section aria-labelledby="capstone-heading" className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-6">
+            <div className="flex items-start gap-3">
+              <GraduationCap className="mt-1 shrink-0 text-amber-800" size={28} aria-hidden="true" />
+              <div>
+                <h3 id="capstone-heading" className="text-2xl font-black text-amber-950">Senior capstone & experiential learning opportunities</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-700">Summer and Fall students may align projects with a senior capstone, academic internship, practicum or applied learning course. Eligibility, credit and assessment are determined by each college or university.</p>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl bg-white p-4">
+                <h4 className="font-extrabold text-amber-950">Relevant academic areas</h4>
+                <p className="mt-2 text-sm leading-6 text-slate-700">Marketing, digital marketing, business administration, entrepreneurship, communications, advertising, public relations, business analytics, management, hospitality and event management, graphic design and economics.</p>
+              </div>
+              <div className="rounded-xl bg-white p-4">
+                <h4 className="font-extrabold text-amber-950">Potential academic deliverables</h4>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700">
+                  <li>Campus and community growth playbook</li>
+                  <li>Integrated marketing campaign and analytics report</li>
+                  <li>Market feasibility or partnership analysis</li>
+                  <li>Consumer research or event marketing plan</li>
+                  <li>Portfolio, final presentation and recommendations</li>
+                </ul>
+              </div>
+            </div>
+            <p className="mt-4 text-sm leading-6 text-slate-700">Students can gain practical experience with Microsoft Teams, SharePoint, CRM and analytics tools. Faculty and academic advisors can coordinate learning objectives, evaluations and required deliverables with SitGuru.</p>
+          </section>
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <h3 className="font-extrabold text-slate-950">For students, faculty & career centers</h3>
             <p className="mt-2 text-sm leading-6 text-slate-700">SitGuru supports school-approved placements with learning goals, hour verification, supervision, and midpoint and final evaluations. Interns learn alongside experienced team members and do not replace paid employees.</p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <Link href="#open-roles" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-extrabold !text-white hover:bg-violet-800">Explore openings <ArrowRight size={16} /></Link>
+              <Link href="#internship-application" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-extrabold !text-white hover:bg-violet-800">Internship application <ArrowRight size={16} /></Link>
               <Link href="/help/careers/internship-program" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-violet-200 bg-white px-5 text-sm font-extrabold text-violet-900 hover:bg-violet-50">Program information</Link>
             </div>
           </div>
         </section>
+
+        <InternshipApplication />
 
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StepCard

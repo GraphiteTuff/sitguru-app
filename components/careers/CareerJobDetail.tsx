@@ -123,7 +123,9 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
             </h2>
             <p className="text-sm font-medium leading-6 tracking-normal text-slate-600">
               {isInternship
-                ? "Send a short note and any relevant work samples. Selected candidates are contacted for an interview."
+                ? job.slug === "social-media-community-growth-intern" && !job.applyUrl
+                  ? "Choose your preferred semester in the internship application. Include any relevant work samples when sending your application email. Selected candidates are contacted for an interview."
+                  : "Send a short note and any relevant work samples. Selected candidates are contacted for an interview."
                 : "Apply online or email SitGuru careers. We review complete applications first."}
             </p>
             <CareerApplyActions job={job} />

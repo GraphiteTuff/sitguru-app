@@ -18,8 +18,9 @@ export function CareerApplyActions({
   job: CareerJob;
   compact?: boolean;
 }) {
-  const applyHref = getCareerApplyHref(job);
-  const applyLabel = getCareerApplyLabel(job);
+  const useInternshipForm = job.slug === "social-media-community-growth-intern" && job.category === "internship" && !job.applyUrl;
+  const applyHref = useInternshipForm ? "/careers#internship-application" : getCareerApplyHref(job);
+  const applyLabel = useInternshipForm ? "Internship application" : getCareerApplyLabel(job);
   const showEmail = Boolean(job.applyUrl && job.applyEmail);
 
   return (
@@ -32,7 +33,7 @@ export function CareerApplyActions({
           : {})}
       >
         <span className="min-w-0 break-words">{applyLabel}</span>
-        {job.applyUrl ? <ArrowRight className="shrink-0" size={16} /> : <Mail className="shrink-0" size={16} />}
+        {job.applyUrl || useInternshipForm ? <ArrowRight className="shrink-0" size={16} /> : <Mail className="shrink-0" size={16} />}
       </a>
       {showEmail ? (
         <a href={getCareerMailtoHref(job)} className={secondaryClass}>
