@@ -108,8 +108,7 @@ export function CareersJobBoard({ jobs }: { jobs: CareerJob[] }) {
         })}
       </div>
 
-      <p aria-live="polite" className="mt-4 text-sm font-semibold text-slate-600">{visible.length} {visible.length === 1 ? "opening" : "openings"}</p>
-      <div className="mt-3 grid gap-4 md:grid-cols-2">
+      <div className="mt-5 grid gap-4 md:grid-cols-2">
         {visible.map((job) => (
           <article
             key={job.id}
@@ -135,7 +134,7 @@ export function CareersJobBoard({ jobs }: { jobs: CareerJob[] }) {
                 ))}
             </div>
             <div className={`mt-3 rounded-xl border px-3 py-2 text-sm font-extrabold leading-6 ${job.compensationType === "academic_credit" ? "border-amber-200 bg-amber-50 text-amber-950" : "border-emerald-200 bg-emerald-50 text-emerald-950"}`}>
-              {job.compensationType === "academic_credit" ? "Unpaid · Academic credit only" : job.compensationNote || COMPENSATION_LABELS[job.compensationType]}
+              {job.compensationType === "academic_credit" ? "Unpaid, for academic credit only" : job.compensationNote || COMPENSATION_LABELS[job.compensationType]}
             </div>
             <p className="mt-3 flex-1 text-sm font-medium leading-6 tracking-normal text-slate-600 sm:text-base sm:leading-7">
               {job.summary}

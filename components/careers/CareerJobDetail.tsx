@@ -38,7 +38,7 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
 
           {job.compensationType === "academic_credit" ? (
             <div className="mt-5 max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
-              <p className="font-extrabold">Unpaid · Academic credit only</p>
+              <p className="font-extrabold">Unpaid, for academic credit only</p>
               <p className="mt-1 text-sm leading-6">Gain real-world experience through supervised projects. Academic credit must be arranged through your college or university before the internship begins.</p>
             </div>
           ) : null}
@@ -123,7 +123,9 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
             </h2>
             <p className="text-sm font-medium leading-6 tracking-normal text-slate-600">
               {isInternship
-                ? "Send a short note and any relevant work samples. Selected candidates are contacted for an interview."
+                ? job.slug === "social-media-community-growth-intern" && !job.applyUrl
+                  ? "Choose your preferred semester in the internship application. Include any relevant work samples when sending your application email. Selected candidates are contacted for an interview."
+                  : "Send a short note and any relevant work samples. Selected candidates are contacted for an interview."
                 : "Apply online or email SitGuru careers. We review complete applications first."}
             </p>
             <CareerApplyActions job={job} />

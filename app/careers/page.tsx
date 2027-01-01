@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BriefcaseBusiness,
   Building2,
+  CalendarDays,
   CheckCircle2,
   GraduationCap,
   Handshake,
@@ -12,9 +13,11 @@ import {
   Medal,
   PawPrint,
   Sparkles,
+  Sun,
   Trophy,
   UsersRound,
 } from "lucide-react";
+import { InternshipApplication } from "@/components/careers/InternshipApplication";
 import { CareersJobBoard } from "@/components/careers/CareersJobBoard";
 import { listPublishedCareerJobs } from "@/lib/careers/jobs";
 import { VETERANS_MILITARY_FAMILIES_PROGRAM } from "@/lib/programs/veterans-military-families";
@@ -24,7 +27,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Careers, Internships & Opportunities | SitGuru",
   description:
-    "Search SitGuru careers and academic-credit internships, or grow as a Guru through Student Hire, Community Hire, and Veterans & Military Families pathways.",
+    "Search SitGuru careers and internships for academic credit, or grow as a Guru through Student Hire, Community Hire, and Veterans & Military Families pathways.",
   openGraph: {
     title: "Careers, Internships & Opportunities | SitGuru",
     description:
@@ -48,7 +51,7 @@ const guruOpportunities: OpportunityCard[] = [
     title: "Become a SitGuru Guru",
     eyebrow: "Primary path · Marketplace",
     description:
-      "Join SitGuru as a Guru — an independent pet care provider who connects with Pet Parents looking for trusted local care.",
+      "Join SitGuru as a Guru, an independent pet care provider who connects with Pet Parents looking for trusted local care.",
     icon: <PawPrint size={28} />,
     href: "/become-a-guru",
     cta: "Become a Guru",
@@ -65,7 +68,7 @@ const guruOpportunities: OpportunityCard[] = [
     tone: "sky",
     eyebrow: "Guided pathway · Students",
     description:
-      "For current students, recent graduates, and summer workers who want flexible pet care opportunities and a supported path toward Guru status — not a traditional campus job board listing.",
+      "For current students, recent graduates, and summer workers who want flexible pet care opportunities and a supported path toward Guru status. This is not a traditional campus job board listing.",
     icon: <GraduationCap size={28} />,
     href: "/programs/apply?program=student-hire",
     cta: "Apply Today",
@@ -119,7 +122,7 @@ const opportunityTypes = [
   {
     title: "Guided programs",
     description:
-      "Student Hire, Community Hire, and Veterans & Military Families — structured on-ramps toward Guru status.",
+      "Student Hire, Community Hire, and Veterans & Military Families provide structured pathways toward Guru status.",
   },
   {
     title: "Company careers & internships",
@@ -323,12 +326,12 @@ export default async function CareersPage() {
             <p className="mt-5 max-w-3xl text-base font-semibold leading-8 !text-white/90 sm:text-lg">
               Open company roles and the SitGuru Internship Program are posted
               here. Most marketplace opportunities still start with becoming a
-              Guru — plus Student Hire, Community Hire, and{" "}
+              Guru through Student Hire, Community Hire, and{" "}
               {VETERANS_MILITARY_FAMILIES_PROGRAM.shortName}.
             </p>
 
             <p className="mt-4 max-w-3xl text-base font-medium leading-8 tracking-normal !text-white/80">
-              Spring 2027 internships are unpaid, academic-credit only, and fully
+              Spring 2027 internships are unpaid, for academic credit only, and fully
               remote. Learn with a real startup team through supervised projects,
               mentoring, and school-approved learning objectives.
             </p>
@@ -485,22 +488,50 @@ export default async function CareersPage() {
               SitGuru HR and go live as soon as they are published.
             </p>
           </div>
-          <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-4 sm:flex-row sm:items-start">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-700 text-white">
-              <GraduationCap size={23} />
-            </div>
-            <div>
-              <p className="font-extrabold text-violet-950">Spring 2027 internship program</p>
-              <p className="mt-1 text-sm font-semibold leading-6 text-violet-900">Unpaid · Academic credit only · 100% remote</p>
-              <p className="mt-1 text-sm leading-6 text-slate-700">Gain hands-on startup experience through supervised projects and school-approved learning. Academic credit must be arranged with your college or university.</p>
-            </div>
+          <div id="career-listings" className="scroll-mt-28">
+            <CareersJobBoard jobs={openJobs} />
           </div>
-          <CareersJobBoard jobs={openJobs} />
+
+          <section id="internship-sessions" aria-labelledby="internship-sessions-heading" className="mt-8 scroll-mt-28 border-t border-slate-200 pt-6">
+            <h3 id="internship-sessions-heading" className="text-xl font-black text-slate-950 sm:text-2xl">2027 internship semesters</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-700">Choose your preferred semester when completing the internship application.</p>
+            <div className="mt-4 grid gap-3 lg:grid-cols-3">
+              <article className="flex flex-col rounded-2xl border border-violet-200 bg-violet-50 p-4 sm:p-5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-700 text-white"><GraduationCap size={21} aria-hidden="true" /></span>
+                  <div>
+                    <p className="font-black text-violet-950">Spring 2027</p>
+                    <p className="text-xs font-semibold text-violet-900">Current semester listings</p>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm font-semibold text-violet-900">Unpaid, for academic credit only, and remote</p>
+                <p className="mt-1 flex-1 text-sm leading-6 text-slate-700">Supervised startup experience. Academic credit must be approved by your school.</p>
+                <Link href="#internship-application" className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-2 text-center text-sm font-extrabold !text-white hover:bg-violet-800">Apply for Spring <ArrowRight size={16} aria-hidden="true" /></Link>
+              </article>
+              {[
+                { semester: "Summer 2027", description: "Explore campus growth, social media campaigns, community outreach, local events and business partnerships through supervised projects.", icon: <Sun size={21} aria-hidden="true" />, surface: "border-amber-200 bg-amber-50", ink: "text-amber-950", button: "bg-amber-800 hover:bg-amber-900" },
+                { semester: "Fall 2027", description: "Develop campus partnerships, community and business growth strategies, marketing analytics and a capstone or applied learning project.", icon: <CalendarDays size={21} aria-hidden="true" />, surface: "border-sky-200 bg-sky-50", ink: "text-sky-950", button: "bg-sky-800 hover:bg-sky-900" },
+              ].map((session) => (
+                <article key={session.semester} className={`flex flex-col rounded-2xl border p-4 sm:p-5 ${session.surface}`}>
+                  <div className="flex items-center gap-3">
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl !text-white ${session.button}`}>{session.icon}</span>
+                    <div>
+                      <p className={`font-black ${session.ink}`}>{session.semester}</p>
+                      <p className={`text-xs font-semibold ${session.ink}`}>Future cohort</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 flex-1 text-sm leading-6 text-slate-700">{session.description}</p>
+                  <Link href="#internship-application" aria-label={`Open the internship application for ${session.semester}`} className={`mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-center text-sm font-extrabold !text-white ${session.button}`}>Choose semester &amp; apply <ArrowRight size={16} aria-hidden="true" /></Link>
+                </article>
+              ))}
+            </div>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Summer and Fall applications are considered for planned cohorts. Dates, placement availability and terms will be confirmed before an offer. School approval is required for academic credit.</p>
+          </section>
         </section>
 
         <section id="internship-program" className="scroll-mt-28 rounded-[28px] border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-sky-50 p-5 shadow-sm sm:p-6 lg:p-8">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-violet-800">Spring 2027 · Internship Program</p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Real-world experience. Academic credit. A stronger portfolio.</h2>
+          <p className="text-xs font-black uppercase tracking-[0.12em] text-violet-800">2027 Internship Program</p>
+          <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Real world experience. Academic credit. A stronger portfolio.</h2>
           <p className="mt-3 max-w-4xl text-base font-medium leading-7 text-slate-700">
             Our Spring 2027 internships are unpaid and offered exclusively for academic credit, subject to your school&apos;s approval. Join a remote, supervised learning experience with guidance from SitGuru&apos;s team, flexible scheduling around classes, and meaningful projects that connect classroom knowledge to real-world practice.
           </p>
@@ -518,15 +549,60 @@ export default async function CareersPage() {
               </article>
             ))}
           </div>
+          <section aria-labelledby="campus-growth-heading" className="mt-6 rounded-2xl border border-violet-200 bg-white p-4 sm:p-6">
+            <h3 id="campus-growth-heading" className="text-2xl font-black text-violet-950">Campus growth is at the heart of Summer and Fall 2027</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-700">Learn how to build awareness around your college, connect with student organizations and help research local opportunities. Projects are supervised and aligned with academic learning objectives.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {[
+                { title: "Campus Growth", detail: "Campus awareness plans, student organization partnerships, campus events and engagement with students interested in pet care.", color: "border-violet-200 bg-violet-50 text-violet-950" },
+                { title: "Social Media & Digital Marketing", detail: "Content planning, approved campaigns, audience research and campaign analytics.", color: "border-sky-200 bg-sky-50 text-sky-950" },
+                { title: "Community Growth", detail: "Community events, pet care awareness and local outreach. Optional in-person promotion may be arranged with supervision and school approval.", color: "border-emerald-200 bg-emerald-50 text-emerald-950" },
+                { title: "Business Development", detail: "Research local pet businesses, partnership opportunities, market feasibility and expansion strategies.", color: "border-amber-200 bg-amber-50 text-amber-950" },
+              ].map((area) => (
+                <article key={area.title} className={`rounded-2xl border p-4 ${area.color}`}>
+                  <h4 className="font-extrabold">{area.title}</h4>
+                  <p className="mt-2 text-sm leading-6 text-slate-700">{area.detail}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section aria-labelledby="capstone-heading" className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-6">
+            <div className="flex items-start gap-3">
+              <GraduationCap className="mt-1 shrink-0 text-amber-800" size={28} aria-hidden="true" />
+              <div>
+                <h3 id="capstone-heading" className="text-2xl font-black text-amber-950">Senior capstone & experiential learning opportunities</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-700">Summer and Fall students may align projects with a senior capstone, academic internship, practicum or applied learning course. Eligibility, credit and assessment are determined by each college or university.</p>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl bg-white p-4">
+                <h4 className="font-extrabold text-amber-950">Relevant academic areas</h4>
+                <p className="mt-2 text-sm leading-6 text-slate-700">Marketing, digital marketing, business administration, entrepreneurship, communications, advertising, public relations, business analytics, management, hospitality and event management, graphic design and economics.</p>
+              </div>
+              <div className="rounded-xl bg-white p-4">
+                <h4 className="font-extrabold text-amber-950">Potential academic deliverables</h4>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700">
+                  <li>Campus and community growth playbook</li>
+                  <li>Integrated marketing campaign and analytics report</li>
+                  <li>Market feasibility or partnership analysis</li>
+                  <li>Consumer research or event marketing plan</li>
+                  <li>Portfolio, final presentation and recommendations</li>
+                </ul>
+              </div>
+            </div>
+            <p className="mt-4 text-sm leading-6 text-slate-700">Students can gain practical experience with Microsoft Teams, SharePoint, CRM and analytics tools. Faculty and academic advisors can coordinate learning objectives, evaluations and required deliverables with SitGuru.</p>
+          </section>
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <h3 className="font-extrabold text-slate-950">For students, faculty & career centers</h3>
             <p className="mt-2 text-sm leading-6 text-slate-700">SitGuru supports school-approved placements with learning goals, hour verification, supervision, and midpoint and final evaluations. Interns learn alongside experienced team members and do not replace paid employees.</p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <Link href="#open-roles" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-extrabold !text-white hover:bg-violet-800">Explore openings <ArrowRight size={16} /></Link>
+              <Link href="#internship-application" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-extrabold !text-white hover:bg-violet-800">Internship application <ArrowRight size={16} /></Link>
               <Link href="/help/careers/internship-program" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-violet-200 bg-white px-5 text-sm font-extrabold text-violet-900 hover:bg-violet-50">Program information</Link>
             </div>
           </div>
         </section>
+
+        <InternshipApplication />
 
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StepCard
@@ -571,7 +647,7 @@ export default async function CareersPage() {
                 trusted Gurus who help Pet Parents find reliable care. As
                 SitGuru grows, future company roles may include operations,
                 support, partnerships, marketing, technology, trust and safety,
-                and customer experience — listed separately when available.
+                and customer experience, listed separately when available.
               </p>
 
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

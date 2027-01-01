@@ -451,17 +451,21 @@ export const internshipFaqs: HelpFaqItem[] = [
   {
     question: "Which schools can apply?",
     answer:
-      "The internship is open to students at any college or university whose academic program approves the experience. Corporate Communication and Business are especially strong fits. SitGuru does not limit the posting to one campus.",
+      "The internship is open to students at any college or university whose academic program approves the experience. Marketing, communications, business, entrepreneurship, analytics and related programs are especially strong fits. SitGuru does not limit the posting to one campus.",
   },
   {
     question: "Is the internship remote?",
     answer:
-      "Yes. The internship is 100% remote and flexible around the academic calendar. Hours follow the student’s approved school requirement rather than a fixed SitGuru schedule.",
+      "Spring 2027 is fully remote and flexible around the academic calendar. Summer and Fall may include optional, supervised local campus and community activities when aligned with school requirements. Hours follow the approved academic requirement.",
   },
   {
     question: "How do I apply for the internship?",
     answer:
-      "Read the live posting at sitguru.com/careers/social-media-community-growth-intern, then email a short note and any relevant work samples to intern@sitguru.com. Selected candidates are contacted for an interview.",
+      "Complete the internship application at sitguru.com/careers#internship-application and choose Spring, Summer or Fall 2027. The form prepares an email to intern@sitguru.com that you send from your email app, with any relevant work samples. Selected candidates are contacted for an interview.",
+  },
+  {
+    question: "Can I use a Summer or Fall internship for a senior capstone?",
+    answer: "Potential projects include campus and community growth, social media campaigns, marketing analytics and business development. Speak with your academic advisor about capstone, practicum or course eligibility. Your school determines credit and approval.",
   },
   {
     question: "Is this the same as Student Hire?",
