@@ -38,7 +38,7 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
 
           {job.compensationType === "academic_credit" ? (
             <div className="mt-5 max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
-              <p className="font-extrabold">Unpaid · Academic credit only</p>
+              <p className="font-extrabold">Unpaid, for academic credit only</p>
               <p className="mt-1 text-sm leading-6">Gain real-world experience through supervised projects. Academic credit must be arranged through your college or university before the internship begins.</p>
             </div>
           ) : null}

@@ -16,7 +16,7 @@ export default function InternshipProgramHelpPage() {
     <HelpArticleChrome
       eyebrow="Careers & Internships"
       title="SitGuru Internship Program"
-      summary="Spring 2027 internships are unpaid and academic-credit only: remote, supervised, project-based learning for students whose college or university approves the experience."
+      summary="Spring 2027 internships are unpaid and offered for academic credit only. Students gain remote, supervised, project-based experience with approval from their college or university."
       backHref="/help/careers"
       backLabel="Back to Careers & Internships"
       jumps={[
@@ -25,11 +25,17 @@ export default function InternshipProgramHelpPage() {
           label: "Spring 2027 posting",
         },
         { href: "/careers#open-roles", label: "All openings" },
+        { href: "/careers#internship-sessions", label: "Summer & Fall 2027 interest" },
         { href: "/help/careers/sitguru-careers", label: "Company careers" },
       ]}
     >
       <TrustFramework audience="intern" compact />
       <HelpFaqList items={internshipFaqs} />
+      <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4 sm:p-5">
+        <h2 className="font-extrabold text-sky-950">Planning for Summer or Fall 2027?</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-700">Express early interest in a future semester. Dates, eligibility, compensation and available roles have not been finalized.</p>
+        <Link href="/careers#internship-sessions" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-sky-800 px-4 text-sm font-extrabold !text-white hover:bg-sky-900">Explore future semesters</Link>
+      </section>
       <div className="grid gap-2 sm:grid-cols-2">
         <Link
           href="/careers/social-media-community-growth-intern"
