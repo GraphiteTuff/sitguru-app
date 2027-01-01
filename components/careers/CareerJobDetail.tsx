@@ -23,7 +23,7 @@ export function CareerJobDetail({ job }: { job: CareerJob }) {
             className="inline-flex min-h-11 items-center gap-2 text-sm font-bold !text-white/85 hover:!text-white"
           >
             <ArrowLeft size={16} />
-            Back to careers
+            Back to Careers &amp; Internships
           </Link>
 
           <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.16em] !text-violet-100">

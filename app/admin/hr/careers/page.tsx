@@ -62,7 +62,7 @@ export default async function AdminCareerJobsPage({
           </Link>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-              Careers & internships
+              Careers &amp; Internships
             </h1>
             <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-emerald-800">
               Feeds sitguru.com/careers
@@ -70,7 +70,7 @@ export default async function AdminCareerJobsPage({
           </div>
           <p className="mt-3 max-w-3xl text-sm font-semibold leading-6 text-slate-600">
             Add company careers and SitGuru Internship Program roles. Published
-            posts appear on the public Careers page with search. Prefer paid
+            posts appear on the public Careers &amp; Internships page with search. Prefer paid
             internships plus college credit — do not advertise unpaid “free
             labor for credit.”
           </p>

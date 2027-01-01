@@ -66,7 +66,7 @@ const companyLinks = [
   { label: "Our TRUST Framework", href: "/about#trust-framework" },
   { label: "Why Choose SitGuru?", href: "/why-sitguru" },
   { label: "Contact", href: "/contact" },
-  { label: "Careers", href: "/careers" },
+  { label: "Careers & Internships", href: "/careers" },
   { label: "Reads & Listens", href: "/reads" },
   { label: "Help", href: "/help", featured: true },
   {

@@ -13,10 +13,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const job = await getPublishedCareerJobBySlug(slug);
   if (!job) {
-    return { title: "Role not found | SitGuru Careers" };
+    return { title: "Role not found | SitGuru Careers & Internships" };
   }
   return {
-    title: `${job.title} | SitGuru Careers`,
+    title: `${job.title} | SitGuru Careers & Internships`,
     description: job.summary,
   };
 }

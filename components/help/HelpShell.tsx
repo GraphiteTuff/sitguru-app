@@ -61,7 +61,7 @@ export default function HelpShell({
               Billing
             </Link>
             <Link href="/help/careers" className="hover:text-emerald-800">
-              Careers
+              Careers &amp; Internships
             </Link>
             <Link href="/contact" className="hover:text-emerald-800">
               Contact
