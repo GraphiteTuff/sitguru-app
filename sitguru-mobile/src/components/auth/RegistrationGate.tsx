@@ -14,11 +14,22 @@ function phoneNumber(phone: string) {
   const national = digits.length===11 && digits.startsWith('1') ? digits.slice(1) : digits;
   return /^[2-9]\d{9}$/.test(national) ? '+1'+national : '';
 }
+async function loadRegistration(): Promise<Registration> {
+  const result = await sitguruApiFetch<Registration>(endpoint, { cache: 'no-store' });
+  if (result.error || !result.data) throw new Error(result.error || 'Could not check registration.');
+  return result.data;
+}
+
 export default function RegistrationGate() {
   const { user, signOut, reloadProfileAndRoles } = useAuth();
   const userId = user?.id;
   const candidate = Boolean(userId && (!user?.created_at || Date.parse(user.created_at)>=earliest));
-  const [resolvedId,setResolvedId] = useState('');
+  if (!candidate || !userId) return null;
+  // Scope all verification and form state to the active account.
+  return <RegistrationGateForUser key={userId} signOut={signOut} reloadProfileAndRoles={reloadProfileAndRoles} />;
+}
+
+function RegistrationGateForUser({ signOut, reloadProfileAndRoles }: Pick<ReturnType<typeof useAuth>, 'signOut' | 'reloadProfileAndRoles'>) {
   const [record,setRecord] = useState<Registration | null>(null);
   const [name,setName] = useState('');
   const [zip,setZip] = useState('');
@@ -29,27 +40,32 @@ export default function RegistrationGate() {
   const [terms,setTerms] = useState(false);
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
-  const refresh = useCallback(async (initial=false) => {
-    const result=await sitguruApiFetch<Registration>(endpoint,{cache:'no-store'});
-    if(result.error || !result.data) throw new Error(result.error||'Could not check registration.');
-    setRecord(result.data);
-    if(initial) {
-      setName(result.data.fullName||''); setZip(result.data.zipCode||'');
-      setEmail(result.data.email||''); setPhone(result.data.phone||'');
+  const applyRegistration = useCallback((data: Registration, initial: boolean) => {
+    setRecord(data);
+    if (initial) {
+      setName(data.fullName || ''); setZip(data.zipCode || '');
+      setEmail(data.email || ''); setPhone(data.phone || '');
     }
-    if(userId) setResolvedId(userId);
-  },[userId]);
-  useEffect(()=>{
-    setResolvedId('');setRecord(null);setTerms(false);setSent(false);setMessage('');
-    if(candidate) void refresh(true).catch(e=>setMessage(e.message));
-  },[candidate, refresh]);
+  }, []);
+  async function refresh(initial = false) {
+    const data = await loadRegistration();
+    applyRegistration(data, initial);
+  }
+  useEffect(() => {
+    let active = true;
+    void loadRegistration().then(data => {
+      if (active) applyRegistration(data, true);
+    }).catch(e => {
+      if (active) setMessage(e instanceof Error ? e.message : 'Could not check registration.');
+    });
+    return () => { active = false; };
+  }, [applyRegistration]);
   async function run(action:()=>Promise<void>) {
     setBusy(true);setMessage('');
     try { await action(); } catch(e) {setMessage(e instanceof Error?e.message:'Please try again.');}
     finally {setBusy(false);}
   }
-  const visible=candidate && (resolvedId!==userId || record?.pending!==false);
-  if(!visible) return null;
+  if (record?.pending === false) return null;
   const disabled=busy || !record?.emailVerified || !record?.phoneVerified || name.trim().split(/\s+/).length<2 || !/^\d{5}$/.test(zip) || !terms;
   const button=(label:string,action:()=>Promise<void>,off=false)=><Pressable accessibilityRole="button" style={[styles.button,off&&{opacity:0.5}]} disabled={off} onPress={()=>void run(action)}><Text style={styles.buttonText}>{label}</Text></Pressable>;
   return <Modal visible animationType="slide" transparent={false} onRequestClose={()=>{}}>
