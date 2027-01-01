@@ -446,7 +446,7 @@ export const internshipFaqs: HelpFaqItem[] = [
   {
     question: "Is the internship paid?",
     answer:
-      "The current internship is an unpaid educational internship at the employer level. Academic credit and required hours are set by the student’s university and approved academic program. SitGuru supports credit-bearing placements with documentation, hour verification, supervision, and midpoint/final evaluations.",
+      "Spring 2027 internships are unpaid and offered for academic credit only. Your college or university must approve the placement and determines credit and required hours. SitGuru supports school-approved placements with learning objectives, documentation, hour verification, supervision, and midpoint/final evaluations.",
   },
   {
     question: "Which schools can apply?",

@@ -16,7 +16,7 @@ export default function InternshipProgramHelpPage() {
     <HelpArticleChrome
       eyebrow="Careers & Internships"
       title="SitGuru Internship Program"
-      summary="A remote, project-based educational internship open to students at any college or university whose program approves the experience."
+      summary="Spring 2027 internships are unpaid and academic-credit only: remote, supervised, project-based learning for students whose college or university approves the experience."
       backHref="/help/careers"
       backLabel="Back to Careers & Internships"
       jumps={[

@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Careers, Internships & Opportunities | SitGuru",
   description:
-    "Search SitGuru careers and paid internships, or grow as a Guru through Student Hire, Community Hire, and Veterans & Military Families pathways.",
+    "Search SitGuru careers and academic-credit internships, or grow as a Guru through Student Hire, Community Hire, and Veterans & Military Families pathways.",
   openGraph: {
     title: "Careers, Internships & Opportunities | SitGuru",
     description:
@@ -40,7 +40,7 @@ type OpportunityCard = {
   href: string;
   cta: string;
   highlights: string[];
-  featured?: boolean;
+  tone?: "emerald" | "sky" | "violet" | "amber";
 };
 
 const guruOpportunities: OpportunityCard[] = [
@@ -52,7 +52,7 @@ const guruOpportunities: OpportunityCard[] = [
     icon: <PawPrint size={28} />,
     href: "/become-a-guru",
     cta: "Become a Guru",
-    featured: true,
+    tone: "emerald",
     highlights: [
       "Connect with Pet Parents nearby",
       "Build a trusted local profile",
@@ -62,6 +62,7 @@ const guruOpportunities: OpportunityCard[] = [
   },
   {
     title: "Student Hire Program",
+    tone: "sky",
     eyebrow: "Guided pathway · Students",
     description:
       "For current students, recent graduates, and summer workers who want flexible pet care opportunities and a supported path toward Guru status — not a traditional campus job board listing.",
@@ -77,6 +78,7 @@ const guruOpportunities: OpportunityCard[] = [
   },
   {
     title: "Community Hire Program",
+    tone: "violet",
     eyebrow: "Guided pathway · Community",
     description:
       "For qualified people connected through city, state, federal, nonprofit, and community workforce programs who are ready to learn and grow into SitGuru Gurus.",
@@ -92,6 +94,7 @@ const guruOpportunities: OpportunityCard[] = [
   },
   {
     title: VETERANS_MILITARY_FAMILIES_PROGRAM.displayName,
+    tone: "amber",
     eyebrow: VETERANS_MILITARY_FAMILIES_PROGRAM.eyebrow,
     description:
       "For veterans, eligible service members, National Guard, reservists, military spouses, and qualified dependents over 18 who want to grow into trusted SitGuru Gurus.",
@@ -169,24 +172,28 @@ const applicationSupport = [
   "Guru pathway support",
 ];
 
+const opportunityTones = {
+  emerald: { surface: "border-emerald-200 bg-emerald-50", icon: "bg-emerald-700", text: "text-emerald-900", button: "bg-emerald-800 hover:bg-emerald-900" },
+  sky: { surface: "border-sky-200 bg-sky-50", icon: "bg-sky-700", text: "text-sky-900", button: "bg-sky-800 hover:bg-sky-900" },
+  violet: { surface: "border-violet-200 bg-violet-50", icon: "bg-violet-700", text: "text-violet-900", button: "bg-violet-800 hover:bg-violet-900" },
+  amber: { surface: "border-amber-200 bg-amber-50", icon: "bg-amber-700", text: "text-amber-950", button: "bg-amber-800 hover:bg-amber-900" },
+};
+
 function OpportunityCard({ opportunity }: { opportunity: OpportunityCard }) {
+  const tone = opportunityTones[opportunity.tone ?? "emerald"];
   return (
     <article
-      className={`rounded-[32px] border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6 ${
-        opportunity.featured
-          ? "border-emerald-200 bg-emerald-50"
-          : "border-[#e3ece5] bg-white hover:border-green-200"
-      }`}
+      className={`flex flex-col rounded-2xl border p-5 shadow-sm transition hover:shadow-md sm:p-6 ${tone.surface}`}
     >
-      <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-green-800 text-white shadow-lg shadow-emerald-900/15">
+      <div className={`flex h-14 w-14 items-center justify-center rounded-2xl !text-white ${tone.icon}`}>
         {opportunity.icon}
       </div>
 
-      <p className="mt-5 text-xs font-black uppercase tracking-[0.16em] text-green-700">
+      <p className={`mt-5 text-xs font-black uppercase tracking-[0.12em] ${tone.text}`}>
         {opportunity.eyebrow}
       </p>
 
-      <h2 className="mt-2 text-2xl font-black tracking-tight text-green-950">
+      <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950">
         {opportunity.title}
       </h2>
 
@@ -194,7 +201,7 @@ function OpportunityCard({ opportunity }: { opportunity: OpportunityCard }) {
         {opportunity.description}
       </p>
 
-      <div className="mt-5 space-y-2">
+      <div className="mt-5 flex-1 space-y-2">
         {opportunity.highlights.map((highlight) => (
           <div
             key={highlight}
@@ -208,7 +215,7 @@ function OpportunityCard({ opportunity }: { opportunity: OpportunityCard }) {
 
       <Link
         href={opportunity.href}
-        className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-green-800 px-5 py-3 text-sm font-black text-white shadow-lg shadow-emerald-900/15 transition hover:bg-green-900"
+        className={`mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-center text-sm font-black !text-white transition ${tone.button}`}
       >
         {opportunity.cta}
         <ArrowRight size={17} />
@@ -275,14 +282,14 @@ export default async function CareersPage() {
   const openJobs = await listPublishedCareerJobs();
 
   return (
-    <main className="min-h-screen bg-[#f9faf5] pb-[calc(8.5rem+env(safe-area-inset-bottom))] text-slate-950 sm:pb-0">
+    <main className="min-h-screen bg-[#f6f8fc] pb-[calc(8.5rem+env(safe-area-inset-bottom))] text-slate-950 sm:pb-0">
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-emerald-200 bg-white/95 px-4 py-3 shadow-[0_-12px_35px_rgba(15,23,42,0.12)] backdrop-blur sm:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="grid grid-cols-2 gap-2">
           <Link
             href="#open-roles"
             className="flex min-h-12 items-center justify-center rounded-full border border-emerald-200 bg-white px-3 text-sm font-black text-green-900"
           >
-            Search jobs
+            Explore openings
           </Link>
           <Link
             href="/become-a-guru"
@@ -295,23 +302,22 @@ export default async function CareersPage() {
       </div>
 
       <section
-        className="public-dark-section relative overflow-hidden bg-gradient-to-br from-green-950 via-green-900 to-emerald-800 px-4 py-12 text-white sm:px-6 sm:py-16 lg:px-8 lg:py-20"
-        data-brand-green
-      >
+        className="relative overflow-hidden bg-gradient-to-br from-[#14263e] via-[#17345d] to-[#563a83] px-4 py-12 text-white sm:px-6 sm:py-16 lg:px-8 lg:py-20"
+        >
         <div className="absolute inset-0 opacity-20">
           <div className="absolute left-[-80px] top-[-80px] h-72 w-72 rounded-full bg-white blur-3xl" />
-          <div className="absolute bottom-[-120px] right-[-120px] h-96 w-96 rounded-full bg-emerald-300 blur-3xl" />
+          <div className="absolute bottom-[-120px] right-[-120px] h-96 w-96 rounded-full bg-violet-300 blur-3xl" />
         </div>
 
         <div className="relative mx-auto grid max-w-[1400px] gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
           <div>
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-black uppercase tracking-[0.18em] !text-white">
               <BriefcaseBusiness size={15} />
-              Careers &amp; Opportunities
+              Careers &amp; Internships
             </div>
 
             <h1 className="max-w-5xl text-4xl font-black leading-[1.05] tracking-tight !text-white drop-shadow-sm sm:text-5xl lg:text-6xl">
-              Search SitGuru careers, internships, and Guru pathways.
+              Build your future with SitGuru.
             </h1>
 
             <p className="mt-5 max-w-3xl text-base font-semibold leading-8 !text-white/90 sm:text-lg">
@@ -322,10 +328,9 @@ export default async function CareersPage() {
             </p>
 
             <p className="mt-4 max-w-3xl text-base font-medium leading-8 tracking-normal !text-white/80">
-              Internships are remote, project-based, and open to students at any
-              college or university. Academic credit and hours are set by the
-              student&apos;s school. Company careers are listed separately when
-              SitGuru is hiring.
+              Spring 2027 internships are unpaid, academic-credit only, and fully
+              remote. Learn with a real startup team through supervised projects,
+              mentoring, and school-approved learning objectives.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -401,8 +406,8 @@ export default async function CareersPage() {
                 {[
                   "Search company careers and internships by track",
                   "Or start as a Guru / apply to a hire program",
-                  "Interns do real market-growth work and may earn school credit",
-                  "Standout interns can grow into paid SitGuru roles",
+                  "Spring 2027: unpaid, for academic credit only",
+                  "Gain real-world experience and portfolio-ready work",
                 ].map((item) => (
                   <div
                     key={item}
@@ -448,12 +453,12 @@ export default async function CareersPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            {opportunityTypes.map((item) => (
+            {opportunityTypes.map((item, index) => (
               <div
                 key={item.title}
-                className="rounded-[26px] border border-[#e3ece5] bg-[#fbfcf9] p-5"
+                className={`rounded-2xl border p-5 ${["border-emerald-200 bg-emerald-50", "border-sky-200 bg-sky-50", "border-violet-200 bg-violet-50"][index]}`}
               >
-                <h3 className="text-lg font-black text-green-950">
+                <h3 className="text-lg font-black text-slate-950">
                   {item.title}
                 </h3>
                 <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
@@ -466,7 +471,7 @@ export default async function CareersPage() {
 
         <section
           id="open-roles"
-          className="rounded-[32px] border border-green-100 bg-white p-5 shadow-sm sm:p-6 lg:p-8"
+          className="scroll-mt-28 rounded-[28px] border border-indigo-100 bg-white p-4 shadow-sm sm:p-6 lg:p-8"
         >
           <div className="mb-5 max-w-3xl">
             <p className="text-xs font-black uppercase tracking-[0.16em] text-green-700">
@@ -480,50 +485,46 @@ export default async function CareersPage() {
               SitGuru HR and go live as soon as they are published.
             </p>
           </div>
+          <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-4 sm:flex-row sm:items-start">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-700 text-white">
+              <GraduationCap size={23} />
+            </div>
+            <div>
+              <p className="font-extrabold text-violet-950">Spring 2027 internship program</p>
+              <p className="mt-1 text-sm font-semibold leading-6 text-violet-900">Unpaid · Academic credit only · 100% remote</p>
+              <p className="mt-1 text-sm leading-6 text-slate-700">Gain hands-on startup experience through supervised projects and school-approved learning. Academic credit must be arranged with your college or university.</p>
+            </div>
+          </div>
           <CareersJobBoard jobs={openJobs} />
         </section>
 
-        <section className="rounded-[32px] border border-green-100 bg-emerald-50 p-5 shadow-sm sm:p-6 lg:p-8">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-green-700">
-            SitGuru Internship Program
+        <section id="internship-program" className="scroll-mt-28 rounded-[28px] border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-sky-50 p-5 shadow-sm sm:p-6 lg:p-8">
+          <p className="text-xs font-black uppercase tracking-[0.12em] text-violet-800">Spring 2027 · Internship Program</p>
+          <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Real-world experience. Academic credit. A stronger portfolio.</h2>
+          <p className="mt-3 max-w-4xl text-base font-medium leading-7 text-slate-700">
+            Our Spring 2027 internships are unpaid and offered exclusively for academic credit, subject to your school&apos;s approval. Join a remote, supervised learning experience with guidance from SitGuru&apos;s team, flexible scheduling around classes, and meaningful projects that connect classroom knowledge to real-world practice.
           </p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-green-950 sm:text-4xl">
-            Build your portfolio with a real startup — and earn college credit.
-          </h2>
-          <p className="mt-3 max-w-4xl text-base font-semibold leading-7 text-slate-600">
-            Students, you&apos;ll join a live SitGuru team for a semester:
-            paid hourly, fully remote, and scheduled around class. Pick the
-            funnel that matches your major — social, community, events, design,
-            product, data, or another opening we post. You get mentoring,
-            real work for your résumé, and credit through your college when
-            your school approves it.
-          </p>
-          <p className="mt-3 max-w-4xl text-base font-semibold leading-7 text-slate-600">
-            Career centers and faculty: SitGuru is glad to serve as an
-            internship site. We can align with courses such as marketing
-            internships, communications, design, and computer science, with
-            learning goals, a semester calendar, and a SitGuru mentor. Interns
-            support a paid teammate. They do not replace one.
-          </p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              "Social Media & Digital Marketing",
-              "Community Partnerships",
-              "Pet Event Marketing",
-              "Graphic Design / Content",
-              "Software Development",
-              "Data / Analytics",
-              "Guru Success",
-              "Pet Parent Growth",
-              "Operations",
-            ].map((track) => (
-              <div
-                key={track}
-                className="rounded-2xl border border-emerald-100 bg-white px-4 py-3 text-sm font-black text-green-950"
-              >
-                {track}
-              </div>
+              { title: "Hands-on learning", detail: "Practice market research, social media strategy, and community engagement through guided projects.", icon: <BriefcaseBusiness size={22} />, color: "border-sky-200 bg-sky-50 text-sky-900", iconColor: "bg-sky-700 text-white" },
+              { title: "Mentoring & feedback", detail: "Receive guidance, regular feedback, and support as you develop professional skills.", icon: <UsersRound size={22} />, color: "border-violet-200 bg-violet-50 text-violet-900", iconColor: "bg-violet-700 text-white" },
+              { title: "Academic alignment", detail: "Coordinate learning objectives, required hours, and evaluations with your college or university.", icon: <GraduationCap size={22} />, color: "border-amber-200 bg-amber-50 text-amber-950", iconColor: "bg-amber-700 text-white" },
+              { title: "Portfolio experience", detail: "Develop approved, portfolio-ready case studies and present evidence-based findings.", icon: <Trophy size={22} />, color: "border-emerald-200 bg-emerald-50 text-emerald-900", iconColor: "bg-emerald-700 text-white" },
+            ].map((benefit) => (
+              <article key={benefit.title} className={`rounded-2xl border p-4 ${benefit.color}`}>
+                <div className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${benefit.iconColor}`}>{benefit.icon}</div>
+                <h3 className="text-base font-extrabold">{benefit.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-700">{benefit.detail}</p>
+              </article>
             ))}
+          </div>
+          <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+            <h3 className="font-extrabold text-slate-950">For students, faculty & career centers</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-700">SitGuru supports school-approved placements with learning goals, hour verification, supervision, and midpoint and final evaluations. Interns learn alongside experienced team members and do not replace paid employees.</p>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <Link href="#open-roles" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-extrabold !text-white hover:bg-violet-800">Explore openings <ArrowRight size={16} /></Link>
+              <Link href="/help/careers/internship-program" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-violet-200 bg-white px-5 text-sm font-extrabold text-violet-900 hover:bg-violet-50">Program information</Link>
+            </div>
           </div>
         </section>
 
@@ -674,7 +675,7 @@ export default async function CareersPage() {
           </div>
         </section>
 
-        <section className="rounded-[32px] border border-green-100 bg-green-950 p-6 text-white shadow-sm sm:p-8">
+        <section className="rounded-[32px] border border-green-100 bg-[#233451] p-6 text-white shadow-sm sm:p-8">
           <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.16em] !text-emerald-200">
