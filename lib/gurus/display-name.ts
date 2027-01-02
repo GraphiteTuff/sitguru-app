@@ -78,5 +78,6 @@ export function applyFirstNamePrivacyOverride<T extends PrivacyIdentity>(
   const slug = typeof override.slug === "string" && /^[a-z0-9][a-z0-9-]{1,119}$/.test(override.slug)
     ? override.slug : null;
   return { ...profile, display_name: name, full_name: name, name,
-    first_name: name, last_name: null, ...(slug ? { slug, public_slug: slug } : {}) };
+    first_name: name, last_name: null, public_name_privacy_applied: true,
+    ...(slug ? { slug, public_slug: slug } : {}) };
 }
