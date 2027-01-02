@@ -50,3 +50,34 @@ export function resolveGuruDisplayName(
   }
   return formatDisplayName(preferred, fallback);
 }
+
+
+/** An explicit staff-managed request, never inferred from a missing surname. */
+export const FIRST_NAME_PRIVACY_REASON = "member_requested_first_name_only";
+
+type PrivacyIdentity = {
+  id?: unknown; user_id?: unknown; profile_id?: unknown;
+  display_name?: unknown; full_name?: unknown; name?: unknown;
+  first_name?: unknown; last_name?: unknown; slug?: unknown; public_slug?: unknown;
+};
+type PrivacyOverride = {
+  user_id?: unknown; target_role?: unknown; reason?: unknown;
+  display_name?: unknown; slug?: unknown;
+};
+
+/** Project an explicitly requested first name without changing private account records. */
+export function applyFirstNamePrivacyOverride<T extends PrivacyIdentity>(
+  profile: T,
+  override: PrivacyOverride | null | undefined,
+): T {
+  if (!override || override.reason !== FIRST_NAME_PRIVACY_REASON ||
+      override.target_role !== "guru" || typeof override.user_id !== "string" ||
+      ![profile.user_id, profile.profile_id, profile.id].includes(override.user_id)) return profile;
+  const name = typeof override.display_name === "string" ? override.display_name.trim() : "";
+  if (!/^\p{L}[\p{L}\p{M}'’.-]*$/u.test(name)) return profile;
+  const slug = typeof override.slug === "string" && /^[a-z0-9][a-z0-9-]{1,119}$/.test(override.slug)
+    ? override.slug : null;
+  return { ...profile, display_name: name, full_name: name, name,
+    first_name: name, last_name: null, public_name_privacy_applied: true,
+    ...(slug ? { slug, public_slug: slug } : {}) };
+}

@@ -1,4 +1,4 @@
-import { resolveGuruDisplayName } from "@/lib/gurus/display-name";
+import { resolveGuruDisplayName, applyFirstNamePrivacyOverride, FIRST_NAME_PRIVACY_REASON } from "@/lib/gurus/display-name";
 import {guruQrScanUrl,isGuruQrOwnerId} from "@/lib/referrals/guru-qr-contract";
 import { guruExperienceCopy } from "@/lib/customer/guru-experience-copy";
 import ReadableProfileText from "@/components/customer/ReadableProfileText";
@@ -4285,7 +4285,23 @@ async function GuruDashboardView({
   );
 }
 
-const loadPublicGuruProfile = cache(getPublicGuruProfile);
+const loadPublicGuruProfile = cache(async (identifier: string) => {
+  const profile = await getPublicGuruProfile(identifier);
+  if (!profile?.user_id) return profile;
+  // The listing keeps its own public name; an explicit override prevents account
+  // profile hydration from recovering a surname after the member opts out.
+  const publicName = String(profile.display_name || profile.full_name || "").trim();
+  const { data, error } = await supabaseAdmin.from("sitguru_public_search_overrides")
+    .select("user_id,target_role,reason,display_name,slug")
+    .eq("user_id", profile.user_id).eq("target_role", "guru")
+    .eq("reason", FIRST_NAME_PRIVACY_REASON).maybeSingle();
+  if (error && publicName && !/\s/.test(publicName)) {
+    // Do not expose a hydrated surname while the privacy lookup is unavailable.
+    return { ...profile, display_name: publicName, full_name: publicName,
+      name: publicName, first_name: publicName, last_name: null };
+  }
+  return applyFirstNamePrivacyOverride(profile, data);
+});
 
 /** Share images use exactly the same lookup and public visibility policy as profile pages. */
 /** Never issue a referral for a hidden/removed profile, demo, or unlinked identity. */
@@ -4296,7 +4312,9 @@ export async function getGuruPublicQrIdentity(raw:string){
   if(!profile||isRemovedGuruAccount(profile)||!isPubliclyVisibleGuruProfile(profile))return null;
   const demo=isPlaceholderGuruProfile(profile)||profile.is_demo===true||profile.is_test_account===true;
   const ownerUserId=!demo&&isGuruQrOwnerId(profile.user_id)?profile.user_id:null;
-  return {slug,name:String(getGuruName(profile)).trim()||"SitGuru Guru",ownerUserId,demo};
+  const publicSlug = profile.public_name_privacy_applied === true && safeSocialSlug(String(profile.public_slug || profile.slug || ""))
+    ? String(profile.public_slug || profile.slug) : slug;
+  return {slug:publicSlug,name:String(getGuruName(profile)).trim()||"SitGuru Guru",ownerUserId,demo};
 }
 export async function getGuruPublicQrUrl(raw: string): Promise<string | null> {
   const identity=await getGuruPublicQrIdentity(raw);
@@ -4304,10 +4322,12 @@ export async function getGuruPublicQrUrl(raw: string): Promise<string | null> {
 }
 
 export async function getGuruSocialCardData(raw: string): Promise<PublicSocialCard | null> {
-  const slug = cleanIdentifier(raw);
+  let slug = cleanIdentifier(raw);
   if (!safeSocialSlug(slug) || isRemovedGuruProfileIdentifier(slug)) return null;
   const profile = await loadPublicGuruProfile(slug);
   if (!profile || isRemovedGuruAccount(profile) || !isPubliclyVisibleGuruProfile(profile)) return null;
+  const publicSlug = String(profile.public_slug || profile.slug || "");
+  if (profile.public_name_privacy_applied === true && safeSocialSlug(publicSlug)) slug = publicSlug;
   const name = String(getGuruName(profile)).trim() || "SitGuru Guru";
   const location = getGuruLocation(profile);
   const rates = await getGuruServiceRates(profile);
@@ -4405,6 +4425,10 @@ export default async function GuruSlugPage({ params }: PageProps) {
 
   if (!isPubliclyVisible && !isViewingOwnGuruProfile && !isAdminViewer) {
     notFound();
+  }
+  const privacySlug = String(publicGuruProfile.public_slug || publicGuruProfile.slug || "");
+  if (publicGuruProfile.public_name_privacy_applied === true && safeSocialSlug(privacySlug) && privacySlug !== identifier) {
+    redirect("/guru/" + encodeURIComponent(privacySlug));
   }
 
   const [serviceRates, universityProgress, reviews, gallery, inboxRecipientId] = await Promise.all([
