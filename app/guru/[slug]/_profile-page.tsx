@@ -1,4 +1,4 @@
-import { resolveGuruDisplayName } from "@/lib/gurus/display-name";
+import { resolveGuruDisplayName, applyFirstNamePrivacyOverride, FIRST_NAME_PRIVACY_REASON } from "@/lib/gurus/display-name";
 import {guruQrScanUrl,isGuruQrOwnerId} from "@/lib/referrals/guru-qr-contract";
 import { guruExperienceCopy } from "@/lib/customer/guru-experience-copy";
 import ReadableProfileText from "@/components/customer/ReadableProfileText";
@@ -4285,7 +4285,24 @@ async function GuruDashboardView({
   );
 }
 
-const loadPublicGuruProfile = cache(getPublicGuruProfile);
+const loadPublicGuruProfile = cache(async (identifier: string) => {
+  const profile = await getPublicGuruProfile(identifier);
+  if (!profile?.user_id) return profile;
+  // The listing keeps its own public name; an explicit override prevents account
+  // profile hydration from recovering a surname after the member opts out.
+  const publicName = String(profile.display_name || profile.full_name || "").trim();
+  if (!publicName || /\s/.test(publicName)) return profile;
+  const { data, error } = await supabaseAdmin.from("sitguru_public_search_overrides")
+    .select("user_id,target_role,reason,display_name,slug")
+    .eq("user_id", profile.user_id).eq("target_role", "guru")
+    .eq("reason", FIRST_NAME_PRIVACY_REASON).maybeSingle();
+  if (error) {
+    // Do not expose a hydrated surname while the privacy lookup is unavailable.
+    return { ...profile, display_name: publicName, full_name: publicName,
+      name: publicName, first_name: publicName, last_name: null };
+  }
+  return applyFirstNamePrivacyOverride(profile, data);
+});
 
 /** Share images use exactly the same lookup and public visibility policy as profile pages. */
 /** Never issue a referral for a hidden/removed profile, demo, or unlinked identity. */

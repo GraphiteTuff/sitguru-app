@@ -1,3 +1,4 @@
+import { applyFirstNamePrivacyOverride, FIRST_NAME_PRIVACY_REASON } from "./display-name";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicDirectoryIdentity, type DirectoryGuru } from "@/lib/seo/local-care";
 import { cache } from "react";
@@ -947,6 +948,10 @@ function applyOverrideToGuru(
   const override = findOverrideForGuru(guru, overrideMap);
 
   if (!override) return guru;
+  // Name privacy does not create a listing or change booking/visibility flags.
+  if (override.reason === FIRST_NAME_PRIVACY_REASON) {
+    return applyFirstNamePrivacyOverride(guru, override);
+  }
 
   const publicVisible =
     typeof override.is_public_visible === "boolean"
@@ -1511,6 +1516,7 @@ async function loadVisiblePublicSearchRows(fullDirectory=false) {
     }
 
     const standaloneOverrideRows = overrides
+      .filter((override) => override.reason !== FIRST_NAME_PRIVACY_REASON)
       .map(overrideToStandaloneGuru)
       .map((guru) => applyOverrideToGuru(guru, overrideMap))
       .filter(shouldDisplaySearchGuru)
